@@ -92,12 +92,12 @@ Priority A is needed for a first public build, B makes it feel finished, C is po
 | CT-01 | **Class tiles**, one per ATC group, with its letter | 10 | Shape and colour both carry meaning (colour-blind safe) | A |
 | CT-02 | Special tiles: strip (horizontal, vertical), jar, for each class | 10 × 3, or 3 overlays | Overlays are cheaper | A |
 | CT-03 | Quarantined batch (blocker) and its break | 1 + 4 frames | Now a brown crate | A |
-| CT-04 | Clear burst and drop dust | 2 effects | B |
-| CT-05 | Prescription slip: paper, torn top, Rx mark, done stamp | 1 set | A |
+| CT-04 | Clear burst and drop dust | 2 effects | | B |
+| CT-05 | Prescription slip: paper, torn top, Rx mark, done stamp | 1 set | | A |
 | CT-06 | Big-batch order card: crate stack, progress bar, buyer badge per plant stage | 1 card + 5 badges | Buyers: district, province, national programme, regional pool, worldwide | A |
 | CT-07 | Patient portraits | 12–18 | Diverse, Indonesian-first; neutral and happy | B |
 | CT-08 | Ocha behind the counter, three moods | 3 renders per outfit | From the 3D pipeline | A |
-| CT-09 | Prescription-mode chips: Labelled, Formulary, Indication | 3 icons | B |
+| CT-09 | Prescription-mode chips: Labelled, Formulary, Indication | 3 icons | | B |
 
 ### Committee, her room, shell
 
@@ -106,9 +106,9 @@ Priority A is needed for a first public build, B makes it feel finished, C is po
 | CM-01 | Committee room backdrop and agenda card | 1 + 1 | Now plain card | B |
 | CM-02 | Cost-per-healthy-year bars | 1 style | Now CSS | C |
 | OC-01 | Wardrobe renders, full body, per outfit | 8 | From the 3D pipeline | A |
-| OC-02 | Formulary notebook page and class tabs | 1 + 10 | B |
-| SH-01 | App icon set, splash, wordmark | 1 set | A |
-| SH-02 | Tab icons: campus, counter, committee, her room | 4 × 2 states | A |
-| SH-03 | Building emblems for cards and toasts | 8 | B |
+| OC-02 | Formulary notebook page and class tabs | 1 + 10 | | B |
+| SH-01 | App icon set, splash, wordmark | 1 set | | A |
+| SH-02 | Tab icons: campus, counter, committee, her room | 4 × 2 states | | A |
+| SH-03 | Building emblems for cards and toasts | 8 | | B |
 | SH-04 | Fonts shipped with the app (Bricolage Grotesque, Atkinson Hyperlegible) | 2 families | For offline play | A |
-| SH-05 | Sounds: swap, clear, order shipped, building rises | 4–6 | B |
+| SH-05 | Sounds: swap, clear, order shipped, building rises | 4–6 | | B |
