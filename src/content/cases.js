@@ -6,10 +6,10 @@
 export const CASES = [
   {
     id: 'statins', title: 'Two statins, one budget', method: 'Cost-minimisation',
-    ask: 'Both statins lower cholesterol about equally. The town has 12,000 coins for them this year.',
+    ask: 'Both statins lower cholesterol about equally. The town has £12,000 for them this year.',
     options: [
-      { label: 'List the generic', detail: '30 coins a person each year', cost: 12000, hy: 80, note: 'Treats 400 neighbours.' },
-      { label: 'List the new brand', detail: '480 coins a person each year', cost: 12000, hy: 5, note: 'Treats 25 neighbours.' },
+      { label: 'List the generic', detail: '£30 a person each year', cost: 12000, hy: 80, note: 'Treats 400 neighbours.' },
+      { label: 'List the new brand', detail: '£480 a person each year', cost: 12000, hy: 5, note: 'Treats 25 neighbours.' },
     ],
     best: 0,
     learn: 'When two medicines work equally well, choose the cheaper one. The saving is not a cut. It is health for the next 375 people.',
@@ -17,10 +17,10 @@ export const CASES = [
   },
   {
     id: 'icer', title: 'Which new medicine?', method: 'Cost per healthy year (ICER)',
-    ask: 'The town will pay up to 30,000 coins for each healthy year gained. Two new medicines are on the table.',
+    ask: 'The town will pay up to £30,000 for each healthy year gained. Two new medicines are on the table.',
     options: [
-      { label: 'Fund medicine X', detail: '10,000 coins more, 0.5 healthy years more', cost: 10000, hy: 0.5, note: '20,000 coins for each healthy year.' },
-      { label: 'Fund medicine Y', detail: '8,000 coins more, 0.1 healthy years more', cost: 8000, hy: 0.1, note: '80,000 coins for each healthy year.' },
+      { label: 'Fund medicine X', detail: '£10,000 more, 0.5 healthy years more', cost: 10000, hy: 0.5, note: '£20,000 for each healthy year.' },
+      { label: 'Fund medicine Y', detail: '£8,000 more, 0.1 healthy years more', cost: 8000, hy: 0.1, note: '£80,000 for each healthy year.' },
     ],
     best: 0,
     learn: 'Divide the extra cost by the extra health. X is under the town’s limit. Y looks cheaper, but each healthy year from it costs four times as much.',
@@ -30,8 +30,8 @@ export const CASES = [
     id: 'trial', title: 'An old drug, a new question', method: 'Value of evidence',
     ask: 'A new illness is filling the ward. Doctors are trying an old, cheap steroid, but nobody knows if it helps.',
     options: [
-      { label: 'Pay for a fair trial', detail: '4,000 coins, and an answer in weeks', cost: 4000, hy: 120, note: 'The town learns what works and stops paying for what does not.' },
-      { label: 'Buy the costly new antiviral', detail: '4,000 coins, and no proof yet', cost: 4000, hy: 15, note: 'Hope, at a high price.' },
+      { label: 'Pay for a fair trial', detail: '£4,000, and an answer in weeks', cost: 4000, hy: 120, note: 'The town learns what works and stops paying for what does not.' },
+      { label: 'Buy the costly new antiviral', detail: '£4,000, and no proof yet', cost: 4000, hy: 15, note: 'Hope, at a high price.' },
     ],
     best: 0,
     learn: 'Knowing is worth money. A good trial of a cheap medicine can add more health than a new product without proof.',
@@ -39,7 +39,7 @@ export const CASES = [
   },
   {
     id: 'nms', title: 'A phone call from the pharmacist', method: 'Adherence',
-    ask: 'Many neighbours stop a new medicine in the first weeks. The committee has 2,000 coins.',
+    ask: 'Many neighbours stop a new medicine in the first weeks. The committee has £2,000.',
     options: [
       { label: 'Pay pharmacists to follow up', detail: 'Two short talks after a new prescription', cost: 2000, hy: 50, note: 'More people keep taking the medicine, and fewer come back sicker.' },
       { label: 'Print leaflets', detail: 'One for every bag', cost: 2000, hy: 8, note: 'Most are never read.' },
@@ -83,7 +83,7 @@ export const CASES = [
   },
   {
     id: 'equity', title: 'Many a little, or a few a lot', method: 'Equity and severity',
-    ask: 'One budget, 9,000 coins. Two programmes ask for it.',
+    ask: 'One budget, £9,000. Two programmes ask for it.',
     options: [
       { label: 'Hay fever tablets for 600 people', detail: '100 healthy years in total', cost: 9000, hy: 100, note: 'Many mild gains.' },
       { label: 'Treatment for 12 gravely ill children', detail: '80 healthy years in total', cost: 9000, hy: 80, note: 'A few very large gains.' },

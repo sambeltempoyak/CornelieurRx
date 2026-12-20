@@ -6,9 +6,10 @@
 // medicine belongs to.
 import { S, on, gain, patch, tire } from '../core/store.js';
 import { focusBand, bandText } from '../sim/focus.js';
-import { CLASS, MED, MEDS, NAMES, MODES, medCoins, medHealth } from '../content/formulary.js';
+import { CLASS, MED, MEDS, NAMES, MODES, medHealth } from '../content/formulary.js';
 import { effects, rankOf, stagesBuilt } from '../sim/campus.js';
 import { createBoard, step, swap, canSwap, findMove, findRuns, reshuffle, CRATE } from '../sim/match3.js';
+import { REACH, packs, reachOf, slipTier, slipDoses, slipPay, scaleOf, SPARE_MOVE, gbp } from '../sim/economy.js';
 import { $, fmt, esc, toast, sheet, closeSheet, reducedMotion } from '../ui/dom.js';
 import { ICON, classIcon } from '../ui/icons.js';
 import { avatar } from '../ui/avatar.js';
@@ -44,6 +45,7 @@ function newShift() {
   let kinds = order ? [order.cls] : [];
   kinds = kinds.concat(shuffled(fx.classes.filter(c => !kinds.includes(c)))).slice(0, KINDS);
   const pool = MEDS.filter(m => fx.meds.includes(m.id) && kinds.includes(m.cls));
+  const reach = reachOf(rankOf(stagesBuilt(S.levels)).ix);
   const queue = [];
   for (let i = 0; i < fx.patients; i++) {
     // Newer medicines turn up a little more often, so the formulary feels alive.
@@ -54,11 +56,13 @@ function newShift() {
       const others = shuffled(pool.filter(m => m.cls !== med.cls && m.use !== med.use)).slice(0, 2).map(m => m.id);
       choices = shuffled([med.id, ...others]);
     }
-    queue.push({ name: pick(NAMES), med: med.id, cls: med.cls, got: 0, known: mode === 0, firstTry: true, choices, wrong: [], done: false });
+    const tier = slipTier(reach);
+    const name = tier ? pick(REACH[tier].buyers) : pick(NAMES);
+    queue.push({ name, tier, need: slipDoses(fx.doses, tier), pay: slipPay(med, tier), med: med.id, cls: med.cls, got: 0, known: mode === 0, firstTry: true, choices, wrong: [], done: false });
   }
   const band = focusBand(S.focus);
   const moves = Math.max(8, fx.moves + band.moves);
-  shift = { fx, band, moves, refreshes: band.refreshes, mode, kinds, queue, slots: Array(fx.slots).fill(null), served: 0, movesLeft: moves, coins: 0, health: 0, tidy: 0, toOrder: 0, over: false };
+  shift = { fx, band, reach, moves, refreshes: band.refreshes, mode, kinds, queue, slots: Array(fx.slots).fill(null), served: 0, movesLeft: moves, coins: 0, health: 0, tidy: 0, toOrder: 0, over: false };
   fillSlots();
   grid = createBoard(ROWS, COLS, kinds.length, rng, fx.crates + band.crates);
   busy = false; sel = null; ghosts = []; mood = 'idle';
@@ -75,7 +79,7 @@ function giveDoses(counts) {
     const cls = shift.kinds[k];
     for (const p of active()) {
       if (!p.known || p.cls !== cls || left <= 0) continue;
-      const take = Math.min(left, shift.fx.doses - p.got);
+      const take = Math.min(left, p.need - p.got);
       p.got += take; left -= take;
     }
     if (left > 0 && S.order && S.order.cls === cls && S.order.got < S.order.need) {
@@ -88,8 +92,8 @@ function giveDoses(counts) {
 function settle(p) {
   const med = MED[p.med], fx = shift.fx, bonus = 1 + 0.25 * shift.mode;
   p.done = true; shift.served++;
-  shift.coins += Math.round(medCoins(med) * fx.coinMult * fx.evidenceMult * bonus);
-  shift.health += medHealth(med) * fx.healthMult * bonus * (shift.mode > 0 && p.firstTry ? 1.25 : 1);
+  shift.coins += Math.round(p.pay * fx.coinMult * fx.evidenceMult * bonus);
+  shift.health += medHealth(med) * (1 + 2 * p.tier) * fx.healthMult * bonus * (shift.mode > 0 && p.firstTry ? 1.25 : 1);
   S.seenMeds[p.med] = 1;
   mood = 'happy';
 }
@@ -112,11 +116,11 @@ function choose(slot, val) {
 function endShift() {
   shift.over = true;
   const waiting = active().length + shift.queue.length;
-  const spare = shift.movesLeft * 2 + Math.floor(shift.tidy / 3);
+  const spare = Math.round((shift.movesLeft + shift.tidy / 6) * SPARE_MOVE * scaleOf(shift.reach));
   let coins = shift.coins + spare, orderLine = '';
   if (S.order && S.order.got >= S.order.need) {
     coins += S.order.pay;
-    orderLine = `<div class="boardfx"><b>Order shipped.</b> ${S.order.need} packs of ${esc(CLASS[S.order.cls].name)} for ${esc(S.order.buyer)}: +${fmt(S.order.pay)} coins.</div>`;
+    orderLine = `<div class="boardfx"><b>Order shipped.</b> ${S.order.need} pallets of ${esc(CLASS[S.order.cls].name)} for ${esc(S.order.buyer)}: +${gbp(S.order.pay)}.</div>`;
     S.order = null;
   } else if (S.order && shift.toOrder) {
     orderLine = `<div class="boardfx">${shift.toOrder} spare tiles went to the order for ${esc(S.order.buyer)} (${S.order.got} of ${S.order.need}).</div>`;
@@ -133,7 +137,7 @@ function endShift() {
     <h2>${shift.served} ${shift.served === 1 ? 'patient' : 'patients'} served</h2>
     <div class="perday">
       <div><b class="num">+${shift.health.toFixed(1)}</b>healthy years</div>
-      <div><b class="num">+${fmt(coins)}</b>coins${spare ? `, ${spare} from a tidy shelf` : ''}</div>
+      <div><b class="num">+${gbp(coins)}</b>earned${spare ? `, ${gbp(spare)} of it from a tidy shelf` : ''}</div>
     </div>
     ${orderLine}
     <div class="boardfx">${lesson}</div>
@@ -147,26 +151,31 @@ function endShift() {
 }
 
 /* ---------- desk (patients) ---------- */
+// A buyer's name on a narrow slip: drop the leading article, start with a capital.
+const slipName = n => { const t = n.replace(/^(the|a|an) /, ''); return t[0].toUpperCase() + t.slice(1); };
 function slipHtml(p, slot) {
   if (!p) return `<div class="slip empty">${shift.queue.length ? 'Next, please' : 'No one waiting'}</div>`;
   const med = MED[p.med], c = CLASS[p.cls];
-  const line = shift.mode === 2 ? `“It’s for ${med.use}.”` : `“${med.name}, please.”`;
+  const line = p.tier
+    ? (shift.mode === 2 ? `${packs(REACH[p.tier].packs)} packs of a medicine for ${med.use}.` : `${packs(REACH[p.tier].packs)} packs of ${med.name}.`)
+    : (shift.mode === 2 ? `“It’s for ${med.use}.”` : `“${med.name}, please.”`);
+  const r = REACH[p.tier], lot = `<div class="lot"><span class="buyer t${p.tier}">${esc(r.badge)}</span><span class="num">${gbp(p.pay * shift.fx.coinMult * shift.fx.evidenceMult * (1 + 0.25 * shift.mode))}</span></div>`;
   let body;
   if (p.known) {
-    body = `<div class="need">${classIcon(c)}<span>${esc(shift.mode === 2 ? med.name : c.name)}</span></div><div class="pips" style="--pc:${c.col}">${Array.from({ length: shift.fx.doses }, (_, i) => `<i class="${i < p.got ? 'on' : ''}"></i>`).join('')}</div>`;
+    body = `<div class="need">${classIcon(c)}<span>${esc(shift.mode === 2 ? med.name : c.name)}</span></div><div class="pips" style="--pc:${c.col}">${Array.from({ length: p.need }, (_, i) => `<i class="${i < p.got ? 'on' : ''}"></i>`).join('')}</div>`;
   } else if (shift.mode === 1) {
     body = `<div class="choices">${p.choices.map(id => `<button data-slot="${slot}" data-val="${id}" ${p.wrong.includes(id) ? 'disabled' : ''}>${classIcon(CLASS[id])}${esc(CLASS[id].name)}</button>`).join('')}</div>`;
   } else {
     body = `<div class="choices">${p.choices.map(id => `<button data-slot="${slot}" data-val="${id}" ${p.wrong.includes(id) ? 'disabled' : ''}>${esc(MED[id].name)}</button>`).join('')}</div>`;
   }
-  return `<div class="slip ${p.done ? 'done' : ''}"><div class="nm"><span>${esc(p.name)}</span><span class="rx">Rx</span></div><div class="say">${esc(line)}</div>${body}</div>`;
+  return `<div class="slip ${p.done ? 'done' : ''} t${p.tier}"><div class="nm"><span title="${esc(p.name)}">${esc(slipName(p.name))}</span><span class="rx">Rx</span></div>${lot}<div class="say">${esc(line)}</div>${body}</div>`;
 }
 function renderOrder() {
   const o = S.order, el = $('order');
   if (!o) { el.hidden = true; return; }
   const c = CLASS[o.cls];
   el.hidden = false;
-  el.innerHTML = `<span class="ic">${classIcon(c)}</span><span class="txt"><b>Big batch</b> for ${esc(o.buyer)}: ${o.need} packs of ${esc(c.name)}<span class="bar"><i style="width:${Math.min(100, 100 * o.got / o.need)}%;background:${c.col}"></i></span></span><span class="num pay">${o.got}/${o.need}<br><small>${fmt(o.pay)} coins</small></span>`;
+  el.innerHTML = `<span class="ic">${classIcon(c)}</span><span class="txt"><b>Plant contract</b> for ${esc(o.buyer)}: ${o.need} pallets of ${esc(c.name)}<span class="bar"><i style="width:${Math.min(100, 100 * o.got / o.need)}%;background:${c.col}"></i></span></span><span class="num pay">${o.got}/${o.need}<br><small>${gbp(o.pay)}</small></span>`;
 }
 function renderDesk() {
   $('slips').style.gridTemplateColumns = `repeat(${shift.slots.length}, minmax(0, 1fr))`;
@@ -268,11 +277,11 @@ function draw() {
   if (!cx || !grid) return;
   cx.clearRect(0, 0, CELL * COLS, CELL * ROWS);
   for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
-    cx.fillStyle = (r + c) % 2 ? '#3c4345' : '#383f41';
+    cx.fillStyle = (r + c) % 2 ? '#3E5558' : '#384D50';
     rr(c * CELL + 2, r * CELL + 2, CELL - 4, CELL - 4, 9); cx.fill();
   }
   const ring = (cell, col, grow = 0) => { cx.strokeStyle = col; cx.lineWidth = 2.5; rr(cell.c * CELL + 3 - grow, cell.r * CELL + 3 - grow, CELL - 6 + grow * 2, CELL - 6 + grow * 2, 9); cx.stroke(); };
-  if (sel) ring(sel, '#CCD6E6');
+  if (sel) ring(sel, '#F7CBC3');
   if (hint) { const g = Math.sin(performance.now() / 260) * 1.5; hint.forEach(h => ring(h, 'rgba(238,222,209,.9)', g)); }
   for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
     const t = grid[r][c]; if (!t) continue;

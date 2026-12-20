@@ -3,15 +3,16 @@ import { S, on, gain, patch } from '../core/store.js';
 import { CASES } from '../content/cases.js';
 import { SOURCES } from '../content/sources.js';
 import { rankOf, stagesBuilt } from '../sim/campus.js';
+import { gbp, scaleOf, reachOf } from '../sim/economy.js';
 import { $, fmt, esc } from '../ui/dom.js';
 import { ICON } from '../ui/icons.js';
 
 let picked = null, nav = null;
 
 function reward(c, ix) {
-  const scale = rankOf(stagesBuilt(S.levels)).ix + 1;
-  if (c.best === null) return { health: 18 * scale, coins: 30 };
-  return ix === c.best ? { health: 25 * scale, coins: 40 } : { health: 8 * scale, coins: 15 };
+  const rank = rankOf(stagesBuilt(S.levels)).ix, scale = rank + 1, fee = scaleOf(reachOf(rank));
+  if (c.best === null) return { health: 18 * scale, coins: 300 * fee };
+  return ix === c.best ? { health: 25 * scale, coins: 400 * fee } : { health: 8 * scale, coins: 150 * fee };
 }
 
 function minutes() {
@@ -55,12 +56,12 @@ function render() {
     <span class="eyebrow">Item ${S.caseIx + 1} · ${esc(c.method)}</span>
     <h2>${verdict}</h2>
     <div class="cmp">${c.options.map((o, i) => `<div class="line ${c.best === i ? 'good' : ''}">
-      <span><b>${esc(o.label)}</b>${i === picked ? ' (your choice)' : ''}: ${per[i] === Infinity ? 'no health gained' : `${fmt(per[i])} coins for each healthy year`}. ${esc(o.note)}</span>
+      <span><b>${esc(o.label)}</b>${i === picked ? ' (your choice)' : ''}: ${per[i] === Infinity ? 'no health gained' : `${gbp(per[i])} for each healthy year`}. ${esc(o.note)}</span>
       <div class="bar"><i style="width:${per[i] === Infinity ? 0 : Math.max(3, 100 * per[i] / worst)}%"></i></div></div>`).join('')}
       <span class="muted">A shorter bar is a cheaper healthy year.</span></div>
     <p class="learn">${esc(c.learn)}</p>
     <div class="real"><span class="eyebrow">In the real world</span><span>${esc(c.real)}</span><a href="${src.url}" target="_blank" rel="noopener">Source</a></div>
-    <div class="row spread"><span><b class="num">+${fmt(r.health)}</b> healthy years · <b class="num">+${r.coins}</b> coins</span><button class="btn" id="closeCase">Close the meeting</button></div>
+    <div class="row spread"><span><b class="num">+${fmt(r.health)}</b> healthy years · <b class="num">+${gbp(r.coins)}</b> fee</span><button class="btn" id="closeCase">Close the meeting</button></div>
   </article>`;
   scr.querySelector('#closeCase').onclick = () => {
     const ix = picked; picked = null;

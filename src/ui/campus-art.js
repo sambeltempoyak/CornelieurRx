@@ -38,7 +38,7 @@ function box(x, y, z, w, d, h, col, o = {}) {
   return s;
 }
 // Windows on the front-left face (y + d) and the front-right face (x + w).
-function winL(x, y, z, w, d, h, floors, per, col = '#F6F4EF', op = 0.85) {
+function winL(x, y, z, w, d, h, floors, per, col = '#F8F4F1', op = 0.85) {
   let s = '';
   const fh = h / floors, ww = Math.min(1.4, (w / per) * 0.55);
   for (let f = 0; f < floors; f++) for (let i = 0; i < per; i++) {
@@ -47,7 +47,7 @@ function winL(x, y, z, w, d, h, floors, per, col = '#F6F4EF', op = 0.85) {
   }
   return s;
 }
-function winR(x, y, z, w, d, h, floors, per, col = '#F6F4EF', op = 0.7) {
+function winR(x, y, z, w, d, h, floors, per, col = '#F8F4F1', op = 0.7) {
   let s = '';
   const fh = h / floors, ww = Math.min(1.4, (d / per) * 0.55);
   for (let f = 0; f < floors; f++) for (let i = 0; i < per; i++) {
@@ -56,7 +56,7 @@ function winR(x, y, z, w, d, h, floors, per, col = '#F6F4EF', op = 0.7) {
   }
   return s;
 }
-function door(x, y, z, w, d, at = 0.5, col = '#33393B') {
+function door(x, y, z, w, d, at = 0.5, col = '#34474A') {
   const u = x + w * at;
   return poly([[u - 0.7, y + d, z], [u + 0.7, y + d, z], [u + 0.7, y + d, z + 1.8], [u - 0.7, y + d, z + 1.8]], col, ' opacity=".8"');
 }
@@ -111,7 +111,7 @@ function beds(x, y, w, d, rows, col = '#8FB58A') {
 }
 function glass(x, y, z, w, d, h, ridge = true) {
   const g = '#CFE4E6';
-  let s = box(x, y, z, w, d, h, g, { stroke: '#F6F4EF' });
+  let s = box(x, y, z, w, d, h, g, { stroke: '#F8F4F1' });
   for (let i = 1; i < w; i += 1.5) s += `<polyline points="${pts([[x + i, y + d, z], [x + i, y + d, z + h]])}" stroke="#fff" stroke-width=".7" fill="none"/>`;
   for (let i = 1; i < d; i += 1.5) s += `<polyline points="${pts([[x + w, y + i, z], [x + w, y + i, z + h]])}" stroke="#fff" stroke-width=".7" fill="none"/>`;
   if (ridge) s += roofX(x, y, z + h, w, d, Math.min(2.4, d * 0.4), '#DDEDEE', g);
@@ -126,31 +126,31 @@ function flag(x, y, z, col) {
   const [bx, by] = P(x, y, z), ty = by - 5 * U;
   return `<line x1="${bx.toFixed(1)}" y1="${by.toFixed(1)}" x2="${bx.toFixed(1)}" y2="${ty.toFixed(1)}" stroke="#6b7072" stroke-width="1"/><path d="M${bx.toFixed(1)} ${ty.toFixed(1)}l${(2.2 * U).toFixed(1)} ${(0.7 * U).toFixed(1)}l-${(2.2 * U).toFixed(1)} ${(0.7 * U).toFixed(1)}z" fill="${col}"/>`;
 }
-function van(x, y, col = '#F6F4EF') { return box(x, y, 0, 2.6, 1.3, 1.2, col) + box(x + 2.6, y, 0, 0.9, 1.3, 0.9, '#B2ABB4'); }
+function van(x, y, col = '#F8F4F1') { return box(x, y, 0, 2.6, 1.3, 1.2, col) + box(x + 2.6, y, 0, 0.9, 1.3, 0.9, '#B2ABB4'); }
 function pad(x, y, z, r) {
   const [cx, cy] = P(x, y, z);
-  return `<ellipse cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" rx="${(r * U * 1.22).toFixed(1)}" ry="${(r * U * 0.7).toFixed(1)}" fill="#7B7F80"/><ellipse cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" rx="${(r * U * 0.9).toFixed(1)}" ry="${(r * U * 0.52).toFixed(1)}" fill="none" stroke="#F6F4EF" stroke-width="1"/><text x="${cx.toFixed(1)}" y="${(cy + 2.5).toFixed(1)}" font-size="7" font-weight="700" text-anchor="middle" fill="#F6F4EF">H</text>`;
+  return `<ellipse cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" rx="${(r * U * 1.22).toFixed(1)}" ry="${(r * U * 0.7).toFixed(1)}" fill="#7B7F80"/><ellipse cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" rx="${(r * U * 0.9).toFixed(1)}" ry="${(r * U * 0.52).toFixed(1)}" fill="none" stroke="#F8F4F1" stroke-width="1"/><text x="${cx.toFixed(1)}" y="${(cy + 2.5).toFixed(1)}" font-size="7" font-weight="700" text-anchor="middle" fill="#F8F4F1">H</text>`;
 }
 function drone(x, y, z) {
   const [cx, cy] = P(x, y, z);
-  return `<g class="drone"><path d="M${cx - 4} ${cy - 2}l8 4M${cx + 4} ${cy - 2}l-8 4" stroke="#33393B" stroke-width="1.2"/><circle cx="${cx}" cy="${cy}" r="1.6" fill="#D6A84E"/></g>`;
+  return `<g class="drone"><path d="M${cx - 4} ${cy - 2}l8 4M${cx + 4} ${cy - 2}l-8 4" stroke="#34474A" stroke-width="1.2"/><circle cx="${cx}" cy="${cy}" r="1.6" fill="#D6A84E"/></g>`;
 }
 function dish(x, y, z) {
   const [cx, cy] = P(x, y, z);
-  return `<line x1="${cx}" y1="${cy}" x2="${cx}" y2="${cy - 6}" stroke="#6b7072" stroke-width="1.2"/><ellipse cx="${cx - 2}" cy="${cy - 9}" rx="5" ry="3.2" transform="rotate(-30 ${cx - 2} ${cy - 9})" fill="#F6F4EF" stroke="#B2ABB4"/>`;
+  return `<line x1="${cx}" y1="${cy}" x2="${cx}" y2="${cy - 6}" stroke="#6b7072" stroke-width="1.2"/><ellipse cx="${cx - 2}" cy="${cy - 9}" rx="5" ry="3.2" transform="rotate(-30 ${cx - 2} ${cy - 9})" fill="#F8F4F1" stroke="#B2ABB4"/>`;
 }
 function awning(x, y, z, w, col) {
   let s = '';
   const n = Math.max(3, Math.round(w / 1));
   for (let i = 0; i < n; i++) {
     const a = x + i * w / n, b = a + w / n;
-    s += poly([[a, y, z], [b, y, z], [b, y + 1.3, z - 0.8], [a, y + 1.3, z - 0.8]], i % 2 ? '#F6F4EF' : col);
+    s += poly([[a, y, z], [b, y, z], [b, y + 1.3, z - 0.8], [a, y + 1.3, z - 0.8]], i % 2 ? '#F8F4F1' : col);
   }
   return s;
 }
 function columns(x, y, z, w, h, n) {
   let s = '';
-  for (let i = 0; i < n; i++) s += box(x + 0.3 + i * (w - 0.9) / (n - 1), y, z, 0.6, 0.6, h, '#F6F4EF');
+  for (let i = 0; i < n; i++) s += box(x + 0.3 + i * (w - 0.9) / (n - 1), y, z, 0.6, 0.6, h, '#F8F4F1');
   return s;
 }
 function band(x, y, z, w, d, col) {
@@ -211,7 +211,7 @@ const ART = {
   depot: [
     () => [D(9, bldg(4, 4, 4, 3, 2.4, '#E7DFCF', { roof: 'x', r: 1, roofCol: SLATE })), D(12, box(8.4, 6, 0, 1, 1, 1, '#C9A877') + box(8.4, 6, 1, 1, 1, 0.8, '#D6B98A'))],
     () => [D(8, bldg(2, 2, 8, 5, 3.4, '#E7DFCF', { roof: 'x', r: 1.6, roofCol: '#D6A84E', doorAt: 0.3 })), D(13, box(10.4, 5, 0, 1.2, 1.2, 1, '#C9A877'))],
-    () => [D(8, bldg(1, 1.5, 8, 5.5, 3.6, '#E7DFCF', { roof: 'x', r: 1.6, roofCol: '#D6A84E', doorAt: 0.3 })), D(13, bldg(9.4, 2, 3.4, 4, 3, '#F6F4EF', { roof: 'flat', door: false }) + sign(11.1, 6, 2.2, '#5B92E5', '❄')), D(19, van(6, 9.5))],
+    () => [D(8, bldg(1, 1.5, 8, 5.5, 3.6, '#E7DFCF', { roof: 'x', r: 1.6, roofCol: '#D6A84E', doorAt: 0.3 })), D(13, bldg(9.4, 2, 3.4, 4, 3, '#F8F4F1', { roof: 'flat', door: false }) + sign(11.1, 6, 2.2, '#5B92E5', '❄')), D(19, van(6, 9.5))],
     () => [D(8, bldg(0.8, 1, 10, 6.5, 4.6, '#E7DFCF', { floors: 1, per: 5, roof: 'x', r: 1.8, roofCol: '#D6A84E' })), D(20, pad(12, 9, 0, 1.6)), D(17, van(2, 9.6)), D(19, van(5.5, 10.4, '#D6A84E'))],
     () => [D(8, bldg(0.5, 0.5, 11.5, 8, 6.5, '#E7DFCF', { floors: 2, per: 7, roof: 'flat', band: '#D6A84E' })), D(5, pad(4, 3, 6.5, 1.5) + pad(8.5, 4.5, 6.5, 1.5)), D(30, drone(6, 6, 13) + drone(11, 3, 15)), D(22, van(1, 10.6)), D(24, van(4.6, 11.4, '#D6A84E')), D(27, van(8.4, 12.2))],
   ],
@@ -234,7 +234,7 @@ const ART = {
     () => [D(9, bldg(3, 3.5, 6, 4.5, 3.6, WALL, { floors: 1, roof: 'flat', doorAt: 0.3 }) + awning(3, 8, 2.8, 6, '#4FA3A5') + sign(8, 8, 4.4, '#4FA3A5', 'Rx')), D(21, tree(11, 10, 1.2))],
     () => [D(8, bldg(2, 2.5, 7, 5, 4, WALL, { floors: 1, roof: 'flat', doorAt: 0.3 }) + awning(2, 7.5, 3.2, 7, '#4FA3A5') + sign(7, 7.5, 4.8, '#4FA3A5', 'Rx')), D(11, bldg(9.5, 3.5, 3, 3.5, 3, '#E6E0D6', { roof: 'x', r: 1.2, roofCol: '#4FA3A5', door: false })), D(18, box(4, 10, 0, 3, 0.8, 0.6, WOOD)), D(23, tree(11.5, 11.5, 1.2))],
     () => [D(8, bldg(1.5, 2, 8, 6, 7, WALL, { floors: 2, roof: 'flat', band: '#4FA3A5', doorAt: 0.3 }) + awning(1.5, 8, 3.2, 8, '#4FA3A5') + cross(1.5, 2, 5.4, 8, 6, 0.78, '#3F9F6A')), D(21, van(9.5, 10.5, '#4FA3A5')), D(24, tree(12.5, 12, 1.2))],
-    () => [D(8, bldg(0.8, 1, 10, 7, 8.5, WALL, { floors: 3, roof: 'flat', band: '#4FA3A5', door: false }) + cross(0.8, 1, 7, 10, 7, 0.85, '#3F9F6A')), D(12, glass(2, 8, 0, 6.5, 1.8, 3, false) + awning(2, 9.8, 3.4, 6.5, '#4FA3A5')), D(19, box(10, 9.5, 0, 2, 2, 2.2, '#4FA3A5') + sign(11, 11.5, 2.8, '#33393B', 'Rx')), D(23, tree(12.6, 12.6, 1.2)), D(15, tree(1, 12.5, 1.2))],
+    () => [D(8, bldg(0.8, 1, 10, 7, 8.5, WALL, { floors: 3, roof: 'flat', band: '#4FA3A5', door: false }) + cross(0.8, 1, 7, 10, 7, 0.85, '#3F9F6A')), D(12, glass(2, 8, 0, 6.5, 1.8, 3, false) + awning(2, 9.8, 3.4, 6.5, '#4FA3A5')), D(19, box(10, 9.5, 0, 2, 2, 2.2, '#4FA3A5') + sign(11, 11.5, 2.8, '#34474A', 'Rx')), D(23, tree(12.6, 12.6, 1.2)), D(15, tree(1, 12.5, 1.2))],
   ],
 };
 
@@ -261,7 +261,7 @@ export function campusSvg(levels, fresh = null) {
   const [minX] = P(0, SIZE), [maxX] = P(SIZE, 0), [, maxY] = P(SIZE, SIZE);
   const vb = [minX - 8, -TOP * U, maxX - minX + 16, maxY + TOP * U + 10].map(v => v.toFixed(0)).join(' ');
   let s = `<svg viewBox="${vb}" role="img" aria-label="Her campus: eight buildings around a quad">`;
-  s += `<defs><linearGradient id="csky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#CCD6E6"/><stop offset="1" stop-color="#F6F4EF"/></linearGradient></defs>`;
+  s += `<defs><linearGradient id="csky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#DCEEEB"/><stop offset="1" stop-color="#F8F4F1"/></linearGradient></defs>`;
   s += `<rect x="${minX - 8}" y="${-TOP * U}" width="${maxX - minX + 16}" height="${maxY + TOP * U + 10}" fill="url(#csky)"/>`;
   s += box(0, 0, -1.2, SIZE, SIZE, 1.2, '#E9E4DA', { top: '#ECE7DE' });
   const order = Object.entries(LAYOUT).concat([['quad', [1, 1]]]).sort((a, b) => (a[1][0] + a[1][1]) - (b[1][0] + b[1][1]) || a[1][0] - b[1][0]);
@@ -281,7 +281,7 @@ export function campusSvg(levels, fresh = null) {
     const p = PILLARS.find(x => x.id === id), lv = levels[id] || 0;
     const [ox, oy] = shift(gx, gy), [lx, ly] = P(ox + PLOT, oy + PLOT, 0);
     const pips = Array.from({ length: 5 }, (_, i) => `<circle cx="${(lx - 8 + i * 4).toFixed(1)}" cy="${(ly + 12.5).toFixed(1)}" r="1.4" fill="${i < lv ? p.color : '#B2ABB4'}"/>`).join('');
-    s += `<g class="lbl" data-id="${id}"><rect x="${(lx - 17).toFixed(1)}" y="${(ly + 1).toFixed(1)}" width="34" height="15.5" rx="5" fill="#F6F4EF" opacity=".88"/><text x="${lx.toFixed(1)}" y="${(ly + 8.6).toFixed(1)}" text-anchor="middle">${p.short}</text>${pips}</g>`;
+    s += `<g class="lbl" data-id="${id}"><rect x="${(lx - 17).toFixed(1)}" y="${(ly + 1).toFixed(1)}" width="34" height="15.5" rx="5" fill="#F8F4F1" opacity=".88"/><text x="${lx.toFixed(1)}" y="${(ly + 8.6).toFixed(1)}" text-anchor="middle">${p.short}</text>${pips}</g>`;
   }
   return s + '</svg>';
 }

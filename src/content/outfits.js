@@ -2,7 +2,7 @@
 // col and trim drive the placeholder doll until the real renders arrive.
 export const HEROINE = 'Ocha';
 export const OUTFITS = [
-  { id: 'coat', name: 'Pharmacy coat', price: 0, col: '#F6F4EF', trim: '#49546D' },
+  { id: 'coat', name: 'Pharmacy coat', price: 0, col: '#F8F4F1', trim: '#4D7B90' },
   { id: 'C001', name: 'Pearl white dress', price: 150, col: '#EFE9DF', trim: '#C8BBA8' },
   { id: 'C002', name: 'England jersey', price: 300, col: '#FFFFFF', trim: '#C0605A' },
   { id: 'C003', name: 'Wool trench coat', price: 600, col: '#B79A74', trim: '#7D6447' },

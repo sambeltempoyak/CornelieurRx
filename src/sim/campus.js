@@ -4,27 +4,35 @@
 // counter, and the player decides which change she wants next.
 import { PILLARS, PILLAR, RANKS, MAX_STAGE } from '../content/pillars.js';
 import { CLASSES, MEDS } from '../content/formulary.js';
+import { gbp } from './economy.js';
 
 export const DAY_SECONDS = 60;      // one campus day of real time
 export const OFFLINE_CAP_DAYS = 240;
 
-// Five stage prices, scaled a little by building.
-const STAGE_PRICE = [60, 180, 480, 1200, 3000];
+// Five stage prices in pounds, about what each real step would cost: a hut by
+// the herb beds is a few thousand, a university research centre a few
+// hundred million. Scaled by building: a factory costs more than a shop.
+const STAGE_PRICE = [3000, 90000, 1.5e6, 20e6, 180e6];
+const FACTOR = { garden: 1.0, clinic: 1.3, qc: 0.8, plant: 1.5, depot: 0.9, value: 0.7, school: 1.1, apotek: 0.6 };
+const sig2 = n => { const p = 10 ** (Math.floor(Math.log10(n)) - 1); return Math.round(n / p) * p; };
 export function stageCost(id, lv) {
   if (lv >= MAX_STAGE) return Infinity;
-  return Math.round(STAGE_PRICE[lv] * PILLAR[id].base / 5) * 5;
+  return sig2(STAGE_PRICE[lv] * (FACTOR[id] || 1));
 }
 
-// Worldwide-scale orders from the production plant, by plant level.
+// The plant's standing contract, by plant level: pallets of one class, paid in pounds.
 const ORDERS = [
   null,
-  { need: 24, pay: 140, buyer: 'the district health office' },
-  { need: 36, pay: 320, buyer: 'a provincial tender' },
-  { need: 50, pay: 650, buyer: 'a national health programme' },
-  { need: 66, pay: 1250, buyer: 'a regional pooled purchase' },
-  { need: 84, pay: 2400, buyer: 'a worldwide public order' },
+  { need: 24, pay: 30000, buyer: 'the district health office' },
+  { need: 36, pay: 300000, buyer: 'a provincial tender' },
+  { need: 50, pay: 3.5e6, buyer: 'a national health programme' },
+  { need: 66, pay: 35e6, buyer: 'a regional pooled purchase' },
+  { need: 84, pay: 150e6, buyer: 'a worldwide public order' },
 ];
 export const orderSpec = lv => ORDERS[Math.min(lv, MAX_STAGE)];
+
+// What the teaching pharmacy earns in a campus day, by its stage.
+const IDLE = [0, 30, 250, 2500, 20000, 150000];
 
 // Everything the campus does to the counter.
 export function effects(levels) {
@@ -43,7 +51,7 @@ export function effects(levels) {
     slots: lv('school') >= 2 ? 3 : 2,
     doses: [8, 7, 7, 6, 5, 4][lv('school')],
     patients: 3 + lv('apotek'),
-    idlePerDay: 6 * lv('apotek') * (1 + 0.3 * lv('value')),
+    idlePerDay: IDLE[lv('apotek')] * (1 + 0.3 * lv('value')),
   };
 }
 
@@ -61,11 +69,11 @@ export function counterChange(levels, id) {
     }
     case 'clinic': return `Healthy years per patient ×${b.healthMult.toFixed(1)} (now ×${a.healthMult.toFixed(1)}), and proven medicines earn ${Math.round((b.evidenceMult - 1) * 100)}% more.`;
     case 'qc': return `${b.crates} quarantined ${b.crates === 1 ? 'batch' : 'batches'} on the shelf (now ${a.crates}).`;
-    case 'plant': return `Big-batch orders from ${b.order.buyer}: ${b.order.need} tiles of one class for ${b.order.pay} coins.`;
+    case 'plant': return `Big-batch orders from ${b.order.buyer}: ${b.order.need} pallets of one class for ${gbp(b.order.pay)}.`;
     case 'depot': return `${b.moves} moves in each shift (now ${a.moves}).`;
     case 'value': return `Prescriptions pay ×${b.coinMult.toFixed(1)} (now ×${a.coinMult.toFixed(1)})${a.committee ? '' : ', and the committee room opens'}.`;
     case 'school': return b.slots > a.slots ? `A third patient at the counter at once.${b.doses < a.doses ? ` Prescriptions need ${b.doses} doses.` : ''}` : `Prescriptions need ${b.doses} doses (now ${a.doses}).`;
-    case 'apotek': return `${b.patients} patients each shift (now ${a.patients}), and ${Math.round(b.idlePerDay)} coins a day while you are away.`;
+    case 'apotek': return `${b.patients} patients each shift (now ${a.patients}), and ${gbp(b.idlePerDay)} a day while you are away.`;
     default: return '';
   }
 }

@@ -3,6 +3,7 @@ import { S, on, load, save, tick, patch } from './core/store.js';
 import { DAY_SECONDS, rankOf, stagesBuilt } from './sim/campus.js';
 import { MODES } from './content/formulary.js';
 import { HEROINE } from './content/outfits.js';
+import { gbp } from './sim/economy.js';
 import { $, fmt, toast, sheet, closeSheet, initSheet } from './ui/dom.js';
 import { ICON } from './ui/icons.js';
 import { initCampus } from './screens/campus.js';
@@ -18,7 +19,7 @@ const screens = {};
 
 function header() {
   const set = (id, v) => { const el = $(id); if (el.textContent !== v) { el.textContent = v; } };
-  set('coins', fmt(S.coins)); set('health', fmt(S.health)); set('focus', String(Math.round(S.focus)));
+  set('coins', gbp(S.coins)); set('health', fmt(S.health)); set('focus', String(Math.round(S.focus)));
   $('focusStat').className = 'stat focus ' + focusBand(S.focus).id;
   $('rank').textContent = rankOf(stagesBuilt(S.levels)).name;
   const dot = $('caseDot'); if (dot) dot.hidden = !(S.caseReady && S.levels.value >= 1);
@@ -39,7 +40,7 @@ function intro() {
     <div class="steps">
       <div><i>1</i><span><b>Work a shift.</b> Shelf tiles are coloured by formulary class. Patients ask for real medicines: match the class each one belongs to.</span></div>
       <div><i>2</i><span><b>Build her campus.</b> Eight buildings, in any order you like, from a hut by the herb garden to a university. Each stage is a real chapter of the pharmaceutical economy, and each one changes the counter.</span></div>
-      <div><i>3</i><span><b>Go for a jog.</b> Jogging picks up coins and builds her focus. A focused Ocha gets hints and shelf refreshes; a tired one finds the counter harder.</span></div>
+      <div><i>3</i><span><b>Go for a jog.</b> Jogging picks up a little money and builds her focus. A focused Ocha gets hints and shelf refreshes; a tired one finds the counter harder.</span></div>
       <div><i>4</i><span><b>Sit on the committee.</b> Once the health economics institute stands, decide what a health system pays for.</span></div>
     </div>
     <p class="muted">There is no timer and nothing to lose.</p>
@@ -81,7 +82,7 @@ function start(hot) {
   const offerJog = () => {
     if (current === 'jog' || $('scrim').classList.contains('on')) return;
     const el = sheet(`<span class="eyebrow">You are offline</span><h2>No signal. Time for a jog?</h2>
-      <p class="muted">Everything still works offline. A jog picks up coins and brings back her focus.</p>
+      <p class="muted">Everything still works offline. A jog picks up a little money and brings back her focus.</p>
       <div class="row"><button class="btn" id="offJog" style="flex:1">Jog</button><button class="btn ghost" id="offStay" style="flex:1">Not now</button></div>`);
     el.querySelector('#offJog').onclick = () => { closeSheet(); go('jog'); };
     el.querySelector('#offStay').onclick = closeSheet;
@@ -90,7 +91,7 @@ function start(hot) {
 
   if (!S.intro) intro();
   else if (navigator.onLine === false) offerJog();
-  else if (away && away.coins >= 1) toast(`While you were away, the teaching pharmacy earned ${fmt(away.coins)} coins.`, 4500);
+  else if (away && away.coins >= 1) toast(`While you were away, the teaching pharmacy earned ${gbp(away.coins)}.`, 4500);
 
   try { window.claude?.hot?.snapshot?.(() => ({ S })); } catch (e) { /* not in a host */ }
   if ('serviceWorker' in navigator && location.protocol === 'https:' && window.top === window) {

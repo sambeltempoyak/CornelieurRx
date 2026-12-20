@@ -2,15 +2,16 @@
 // Screens read `S`, call the actions below, and listen with `on()`.
 import { PILLARS, MAX_STAGE } from '../content/pillars.js';
 import { FOCUS_START, FOCUS_PER_SHIFT, FOCUS_DECAY_PER_DAY, OFFLINE_DECAY_CAP, clampFocus, jogFocus } from '../sim/focus.js';
+import { START_MONEY } from '../sim/economy.js';
 import { stageCost, advance, rankOf, stagesBuilt, DAY_SECONDS, OFFLINE_CAP_DAYS } from '../sim/campus.js';
 
-const KEY = 'crx-save-03';
+const KEY = 'crx-save-04';
 const VERSION = 3;
 
 function fresh() {
   return {
     v: VERSION,
-    coins: 80,
+    coins: START_MONEY,  // pounds sterling
     health: 0,              // healthy years gained in total (her impact score)
     focus: FOCUS_START,     // Ocha's own health, 0-100; jogging raises it
     jogBest: 0, jogs: 0,

@@ -4,6 +4,7 @@ import { OUTFITS, HEROINE } from '../content/outfits.js';
 import { MEDS, CLASSES } from '../content/formulary.js';
 import { SOURCES } from '../content/sources.js';
 import { rankOf, stagesBuilt } from '../sim/campus.js';
+import { gbp } from '../sim/economy.js';
 import { $, fmt, esc, toast, sheet, closeSheet } from '../ui/dom.js';
 import { ICON, classIcon } from '../ui/icons.js';
 import { avatar } from '../ui/avatar.js';
@@ -20,7 +21,7 @@ function render() {
   <div class="fits">${OUTFITS.map(o => {
     const own = S.owned.includes(o.id), wearing = S.wear === o.id;
     return `<div class="fit"><div class="sw">${avatar(o.id, 88)}</div><div class="nm">${esc(o.name)}</div>
-      <div class="pr">${own ? (wearing ? 'Wearing' : 'Owned') : `${fmt(o.price)} coins`}</div>
+      <div class="pr">${own ? (wearing ? 'Wearing' : 'Owned') : gbp(o.price)}</div>
       ${own ? `<button class="btn small ${wearing ? 'ghost' : ''}" data-wear="${o.id}" ${wearing ? 'disabled' : ''}>${wearing ? 'On her' : 'Wear'}</button>`
         : `<button class="btn small" data-buy="${o.id}" ${S.coins < o.price ? 'disabled' : ''}>Buy</button>`}</div>`;
   }).join('')}</div>

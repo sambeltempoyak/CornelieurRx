@@ -13,7 +13,7 @@
 export const CLASSES = [
   { id: 'A', name: 'Digestion & metabolism', col: '#6E9C7E', shape: 'hex', unlock: 0 },
   { id: 'C', name: 'Heart & circulation', col: '#C0605A', shape: 'heart', unlock: 0 },
-  { id: 'J', name: 'Anti-infectives', col: '#49546D', shape: 'shield', unlock: 0 },
+  { id: 'J', name: 'Anti-infectives', col: '#4D7B90', shape: 'shield', unlock: 0 },
   { id: 'N', name: 'Nervous system & pain', col: '#8D72A8', shape: 'diamond', unlock: 0 },
   { id: 'R', name: 'Breathing & allergy', col: '#4FA3A5', shape: 'circle', unlock: 0 },
   { id: 'M', name: 'Muscles, bones & joints', col: '#B7794B', shape: 'capsule', unlock: 1 },

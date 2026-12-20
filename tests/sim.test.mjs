@@ -5,6 +5,7 @@ import { CASES } from '../src/content/cases.js';
 import { CLASSES, MEDS, CLASS } from '../src/content/formulary.js';
 import { SOURCES } from '../src/content/sources.js';
 import { effects, stageCost, counterChange, rankOf, stagesBuilt, advance } from '../src/sim/campus.js';
+import { gbp, REACH, slipPay, slipTier, START_MONEY, reachOf } from '../src/sim/economy.js';
 import { createBoard, findRuns, findMove, step, swap, canSwap, CRATE } from '../src/sim/match3.js';
 
 const zero = () => Object.fromEntries(PILLARS.map(p => [p.id, 0]));
@@ -41,7 +42,29 @@ test('every stage changes the counter, and the text says how', () => {
 test('stages get dearer, and a full campus is reachable', () => {
   for (const p of PILLARS) for (let i = 1; i < MAX_STAGE; i++) assert.ok(stageCost(p.id, i) > stageCost(p.id, i - 1));
   const total = PILLARS.reduce((n, p) => n + [0, 1, 2, 3, 4].reduce((a, i) => a + stageCost(p.id, i), 0), 0);
-  assert.ok(total > 20000 && total < 80000, `total ${total}`);
+  assert.ok(total > 1e9 && total < 3e9, `total ${total}`);   // a whole university campus: about £1.6bn
+  assert.ok(stageCost('garden', 0) <= 5000 && stageCost('garden', 4) >= 1e8, 'a hut costs thousands, a research centre hundreds of millions');
+});
+
+test('money is pounds, and the buyers cascade so each stage can be paid for', () => {
+  assert.equal(gbp(850), '£850'); assert.equal(gbp(1234), '£1,234'); assert.equal(gbp(12300), '£12.3k');
+  assert.equal(gbp(4.5e6), '£4.5m'); assert.equal(gbp(1.2e9), '£1.2bn');
+  // The starting money builds the first stages that open clinic orders (rank 1).
+  const firsts = PILLARS.map(p => stageCost(p.id, 0)).sort((a, b) => a - b);
+  assert.ok(firsts.slice(0, RANKS[1].at).reduce((a, b) => a + b, 0) <= START_MONEY);
+  // Each reach tier opens with a rank, and a typical order from it pays for the
+  // next stage in a handful of orders: never one, never a slog.
+  const avg = t => MEDS.reduce((n, m) => n + slipPay(m, t), 0) / MEDS.length;
+  for (let t = 1; t < REACH.length; t++) {
+    assert.equal(REACH[t].rank, t);
+    assert.ok(avg(t) > avg(t - 1) * 8, `tier ${t} grows`);
+    const stage = PILLARS.reduce((n, p) => n + stageCost(p.id, t), 0) / PILLARS.length;
+    const orders = stage / avg(t);
+    assert.ok(orders > 2 && orders < 15, `tier ${t}: ${orders.toFixed(1)} orders a stage`);
+  }
+  assert.equal(slipTier(0, 0.1), 0); assert.equal(slipTier(3, 0.1), 3); assert.equal(slipTier(3, 0.6), 2);
+  for (let r = 0; r < 1; r += 0.01) assert.ok(slipTier(4, r) >= 0 && slipTier(4, r) <= 4);
+  assert.equal(reachOf(5), 4);
 });
 
 test('the start and the end of the campus feel different at the counter', () => {

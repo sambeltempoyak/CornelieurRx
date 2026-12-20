@@ -122,7 +122,7 @@ export const PILLARS = [
     ],
   },
   {
-    id: 'value', name: 'Health economics institute', short: 'Value', dim: 'Pricing & reimbursement (HTA)', color: '#49546D', base: 1.1,
+    id: 'value', name: 'Health economics institute', short: 'Value', dim: 'Pricing & reimbursement (HTA)', color: '#4D7B90', base: 1.1,
     concept: 'No system can pay for everything. Health technology assessment weighs extra cost against extra health, and decides what is listed and at what price. This is pharmacoeconomics proper.',
     counter: 'Every prescription is reimbursed at a better price. Opens the committee room.',
     stages: [
