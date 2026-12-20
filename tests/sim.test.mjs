@@ -1,70 +1,75 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { PILLARS } from '../src/content/pillars.js';
+import { PILLARS, MAX_STAGE, RANKS } from '../src/content/pillars.js';
 import { CASES } from '../src/content/cases.js';
-import { MEDS, CONDITIONS, HAZARDS } from '../src/content/medicines.js';
+import { CLASSES, MEDS, CLASS } from '../src/content/formulary.js';
 import { SOURCES } from '../src/content/sources.js';
-import { cascade, preview, bestBuy, bottleneck, upgradeCost, shiftParams, rankOf, advance, MAX_LEVEL, NEED } from '../src/sim/town.js';
+import { effects, stageCost, counterChange, rankOf, stagesBuilt, advance } from '../src/sim/campus.js';
 import { createBoard, findRuns, findMove, step, swap, canSwap, CRATE } from '../src/sim/match3.js';
 
 const zero = () => Object.fromEntries(PILLARS.map(p => [p.id, 0]));
-const full = () => Object.fromEntries(PILLARS.map(p => [p.id, MAX_LEVEL]));
+const full = () => Object.fromEntries(PILLARS.map(p => [p.id, MAX_STAGE]));
 function rngFrom(seed) { let s = seed; return () => { s = (s * 1664525 + 1013904223) % 4294967296; return s / 4294967296; }; }
 const T = (k, s = null) => ({ id: Math.random(), k, s, fall: 0 });
 const board = rows => rows.map(r => r.map(k => T(k)));
 
-test('the cascade starts small and ends large', () => {
-  const a = cascade(zero()), b = cascade(full());
-  assert.ok(a.treated > 3 && a.treated < 8, `start ${a.treated}`);
-  assert.ok(b.treated > 60 && b.treated < 85, `end ${b.treated}`);
-  assert.equal(a.stages.length, 8);
-  assert.ok(Math.abs(a.stages.reduce((n, s) => n + s.lost, 0) + a.treated - NEED) < 1e-9);
-});
-
-test('every upgrade helps, and each level helps less than the one before', () => {
+test('eight buildings, five stages each, every stage sourced', () => {
+  assert.equal(PILLARS.length, 8);
   for (const p of PILLARS) {
-    const lv = zero();
-    let last = Infinity;
-    for (let i = 0; i < 4; i++) {
-      const pv = preview(lv, p.id);
-      const gain = p.kind === 'price' ? pv.dCoins : pv.dHealth;
-      assert.ok(gain > 0, `${p.id} level ${i} gains nothing`);
-      if (p.kind === 'price') assert.ok(gain < last);
-      last = gain; lv[p.id]++;
+    assert.equal(p.stages.length, MAX_STAGE, p.id);
+    for (const st of p.stages) {
+      assert.ok(st.name && st.look && st.real.title && st.real.text, `${p.id} ${st.name}`);
+      assert.ok(SOURCES[st.real.src], `missing source ${st.real.src}`);
     }
   }
 });
 
-test('the best buy moves on once a gate is fixed', () => {
-  const lv = zero();
-  const first = bestBuy(lv);
-  for (let i = 0; i < 8; i++) lv[first]++;
-  assert.notEqual(bestBuy(lv), first);
-  assert.ok(PILLARS.some(p => p.id === bottleneck(lv)));
-});
-
-test('a greedy player reaches half the town treated in a sensible time', () => {
-  const lv = zero(); let coins = 60, days = 0;
-  while (cascade(lv).treated < 50 && days < 5000) {
-    const id = bestBuy(lv), cost = upgradeCost(id, lv[id]);
-    if (coins >= cost) { coins -= cost; lv[id]++; } else { coins += advance(lv, 1).coins; days++; }
+test('every stage changes the counter, and the text says how', () => {
+  for (const p of PILLARS) {
+    const lv = zero();
+    for (let i = 0; i < MAX_STAGE; i++) {
+      const before = JSON.stringify(effects(lv));
+      const words = counterChange(lv, p.id);
+      lv[p.id] = i + 1;
+      assert.notEqual(JSON.stringify(effects(lv)), before, `${p.id} stage ${i + 1} changes nothing`);
+      assert.ok(words.length > 10 && !words.includes('undefined') && !words.includes('NaN'), words);
+    }
+    assert.equal(counterChange(lv, p.id), 'Complete.');
   }
-  assert.ok(days > 60 && days < 1500, `took ${days} town days`);
 });
 
-test('pillars change the shift', () => {
-  const a = shiftParams(zero()), b = shiftParams(full());
-  assert.ok(b.queue > a.queue && b.moves > a.moves && b.crates < a.crates);
-  assert.ok(b.meds.length > a.meds.length && b.coinsPerPatient > a.coinsPerPatient && b.healthPerPatient > a.healthPerPatient);
-  assert.equal(a.flagHistory, false); assert.equal(b.flagHistory, true);
-  assert.equal(rankOf(0).ix, 0); assert.ok(rankOf(1e6).next === null);
+test('stages get dearer, and a full campus is reachable', () => {
+  for (const p of PILLARS) for (let i = 1; i < MAX_STAGE; i++) assert.ok(stageCost(p.id, i) > stageCost(p.id, i - 1));
+  const total = PILLARS.reduce((n, p) => n + [0, 1, 2, 3, 4].reduce((a, i) => a + stageCost(p.id, i), 0), 0);
+  assert.ok(total > 20000 && total < 80000, `total ${total}`);
+});
+
+test('the start and the end of the campus feel different at the counter', () => {
+  const a = effects(zero()), b = effects(full());
+  assert.equal(a.classes.length, 5); assert.equal(b.classes.length, CLASSES.length);
+  assert.ok(a.meds.length >= 8 && b.meds.length === MEDS.length, `${a.meds.length} -> ${b.meds.length}`);
+  assert.equal(a.order, null); assert.ok(b.order.need > 50);
+  assert.ok(b.moves > a.moves && b.patients > a.patients && b.crates < a.crates && b.doses < a.doses);
+  assert.ok(b.coinMult > a.coinMult && b.healthMult > a.healthMult);
+  assert.equal(a.idlePerDay, 0); assert.ok(advance(full(), 1).coins > 0);
+});
+
+test('every unlocked class has a medicine to ask for', () => {
+  for (let g = 0; g <= MAX_STAGE; g++) {
+    const fx = effects({ ...zero(), garden: g });
+    for (const c of fx.classes) assert.ok(fx.meds.some(id => MEDS.find(m => m.id === id).cls === c), `class ${c} empty at R&D ${g}`);
+  }
+});
+
+test('ranks follow stages built', () => {
+  assert.equal(rankOf(0).name, RANKS[0].name);
+  assert.equal(rankOf(stagesBuilt(full())).name, RANKS.at(-1).name);
 });
 
 test('content is wired up', () => {
-  for (const p of PILLARS) assert.ok(SOURCES[p.real.src], p.id);
-  for (const c of CASES) { assert.ok(SOURCES[c.src], c.id); assert.ok(c.best === null || c.options[c.best]); }
-  for (const c of CONDITIONS) assert.ok(MEDS.some(m => m.id === c.med), c.id);
-  for (const h of HAZARDS) assert.ok(CONDITIONS.some(c => c.id === h.cond) && MEDS.some(m => m.id === h.use));
+  for (const m of MEDS) assert.ok(CLASS[m.cls] && m.use && m.why, m.id);
+  assert.equal(new Set(MEDS.map(m => m.id)).size, MEDS.length);
+  for (const c of CASES) assert.ok(SOURCES[c.src], `case source ${c.src}`);
 });
 
 test('a new board has no matches, a move, and its crates', () => {

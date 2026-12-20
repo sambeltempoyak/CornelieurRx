@@ -1,22 +1,24 @@
 // One saved state, one place that changes it.
 // Screens read `S`, call the actions below, and listen with `on()`.
-import { PILLARS } from '../content/pillars.js';
-import { upgradeCost, advance, rankOf, MAX_LEVEL, DAY_SECONDS, OFFLINE_CAP_DAYS } from '../sim/town.js';
+import { PILLARS, MAX_STAGE } from '../content/pillars.js';
+import { stageCost, advance, rankOf, stagesBuilt, DAY_SECONDS, OFFLINE_CAP_DAYS } from '../sim/campus.js';
 
-const KEY = 'crx-save';
-const VERSION = 2;
+const KEY = 'crx-save-03';
+const VERSION = 3;
 
 function fresh() {
   return {
     v: VERSION,
-    coins: 60,
-    health: 0,              // healthy years gained in total
+    coins: 80,
+    health: 0,              // healthy years gained in total (her impact score)
     levels: Object.fromEntries(PILLARS.map(p => [p.id, 0])),
-    mode: 0,                // practice level at the counter
+    mode: 0,                // how prescriptions read at the counter
+    order: null,            // the current big-batch order: { cls, need, got, pay, buyer }
+    fresh: null,            // the building just upgraded, for the campus animation
     shifts: 0,
     caseIx: 0, caseReady: false, decided: {},   // committee
     owned: ['coat'], wear: 'coat',
-    seenMeds: {}, lessons: {},
+    seenMeds: {},
     intro: false,
     last: Date.now(),
   };
@@ -45,7 +47,7 @@ export function load(hotData) {
   let away = null;
   if (days >= 1) {
     const got = advance(S.levels, days);
-    S.coins += got.coins; S.health += got.health;
+    S.coins += got.coins;
     away = { days: Math.floor(days), ...got };
   }
   save();
@@ -64,28 +66,27 @@ export function reset() {
 }
 
 export function tick(days) {
-  const before = rankOf(S.health).ix;
-  const got = advance(S.levels, days);
-  S.coins += got.coins; S.health += got.health;
-  emit(rankOf(S.health).ix > before ? 'rank' : 'tick');
+  S.coins += advance(S.levels, days).coins;
+  emit('tick');
 }
 
 export function gain({ coins = 0, health = 0 }) {
-  const before = rankOf(S.health).ix;
   S.coins += coins; S.health += health;
   save();
-  emit(rankOf(S.health).ix > before ? 'rank' : 'gain');
+  emit('gain');
 }
 
 export function upgrade(id) {
   const lv = S.levels[id];
-  const cost = upgradeCost(id, lv);
-  if (lv >= MAX_LEVEL || S.coins < cost) return false;
+  const cost = stageCost(id, lv);
+  if (lv >= MAX_STAGE || S.coins < cost) return false;
+  const before = rankOf(stagesBuilt(S.levels)).ix;
   S.coins -= cost;
   S.levels[id] = lv + 1;
-  if (id === 'committee' && lv === 0) S.caseReady = true;
+  S.fresh = id;
+  if (id === 'value' && lv === 0) S.caseReady = true;
   save();
-  emit('upgrade');
+  emit(rankOf(stagesBuilt(S.levels)).ix > before ? 'rank' : 'upgrade');
   return true;
 }
 

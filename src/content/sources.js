@@ -44,4 +44,100 @@ export const SOURCES = {
   'who-ors': {
     cite: 'WHO guidance on oral rehydration salts.',
     url: 'https://www.who.int/publications/i/item/WHO-FCH-CAH-06.1', checked: false },
+  'hortus-medicus': {
+    cite: 'Ministry of Health, Indonesia (2013). Health minister opens the jamu research house Hortus Medicus at B2P2TOOT, Tawangmangu, a clinical testing site for jamu.',
+    url: 'https://www.kemkes.go.id/eng/menkes-resmikan-rumah-riset-jamu-hortus-medicus-di-tawangmangu', checked: true },
+  'nobel-tu': {
+    cite: 'The Nobel Prize in Physiology or Medicine 2015: Tu Youyou, for her discoveries concerning a novel therapy against malaria (artemisinin).',
+    url: 'https://www.nobelprize.org/prizes/medicine/2015/tu/facts/', checked: false },
+  'aspirin': {
+    cite: 'Jeffreys D (2004). Aspirin: The Remarkable Story of a Wonder Drug. Bloomsbury. (Bayer, 1897; willow bark and salicylates.)',
+    url: 'https://en.wikipedia.org/wiki/History_of_aspirin', checked: false },
+  'dndi': {
+    cite: 'DNDi. Fexinidazole, the first all-oral treatment for sleeping sickness (positive EMA opinion, 2018).',
+    url: 'https://dndi.org/research-development/portfolio/fexinidazole/', checked: false },
+  'kew-jodrell': {
+    cite: 'Royal Botanic Gardens, Kew. The Jodrell Laboratory, founded 1876.',
+    url: 'https://www.kew.org/science', checked: false },
+  'lind': {
+    cite: 'Lind J (1753). A Treatise of the Scurvy. The 1747 comparison of six remedies on HMS Salisbury. James Lind Library.',
+    url: 'https://www.jameslindlibrary.org/lind-j-1753/', checked: false },
+  'mrc-strep': {
+    cite: 'Medical Research Council (1948). Streptomycin treatment of pulmonary tuberculosis. BMJ 2:769-782.',
+    url: 'https://www.jameslindlibrary.org/medical-research-council-1948b/', checked: false },
+  'cochrane': {
+    cite: 'Cochrane, founded 1993: systematic reviews of health evidence.',
+    url: 'https://www.cochrane.org/about-us', checked: false },
+  'solidarity': {
+    cite: 'WHO Solidarity Trial Consortium (2021, 2022). Repurposed antiviral drugs for COVID-19. NEJM 384:497-511; Lancet 399:1941-1953.',
+    url: 'https://www.who.int/emergencies/diseases/novel-coronavirus-2019/global-research-on-novel-coronavirus-2019-ncov/solidarity-clinical-trial-for-covid-19-treatments', checked: false },
+  'usp': {
+    cite: 'United States Pharmacopeia, first published 1820.',
+    url: 'https://www.usp.org/about/usp-history', checked: false },
+  'who-aki-indonesia': {
+    cite: 'WHO Indonesia (2023). Investigation of acute kidney injury in children in Indonesia: results and regulatory actions. Over 300 cases, over half fatal; DEG/EG in oral syrups; recalls by BPOM.',
+    url: 'https://www.who.int/indonesia/news-room/item/01-03-2023-investigation-of-acute-kidney-injury-in-children-in-indonesia--results-and-regulatory-actions', checked: true },
+  'kefauver': {
+    cite: 'US FDA. Kefauver-Harris Amendments (1962): proof of effectiveness required before marketing, after thalidomide.',
+    url: 'https://www.fda.gov/about-fda/fda-history-exhibits/kefauver-harris-amendments-revolutionized-drug-development', checked: false },
+  'who-pq': {
+    cite: 'WHO Prequalification of medicines and vaccines, used by UN procurement agencies.',
+    url: 'https://extranet.who.int/prequal/', checked: false },
+  'kina-bandung': {
+    cite: 'West Java Provincial Government. Bandung Quinine Factory: a trace of the history of the Indonesian pharmaceutical industry since 1896 (nationalised 1958, now part of Kimia Farma).',
+    url: 'https://jabarprov.go.id/en/berita/pabrik-kina-bandung-jejak-sejarah-industri-farmasi-indonesia-sejak-1896-25200', checked: true },
+  'cipla': {
+    cite: 'Médecins Sans Frontières (7 February 2001). AIDS triple therapy for less than $1 a day: Cipla offers US$350 per patient per year, against about US$10,400 in the US.',
+    url: 'https://www.doctorswithoutborders.org/latest/aids-triple-therapy-less-1-day', checked: true },
+  'biofarma': {
+    cite: 'VOI (2023). Bio Farma vaccines exported to 153 countries; the company says its polio vaccine accounts for 70% of global use.',
+    url: 'https://voi.id/en/amp/339363', checked: true },
+  'serum': {
+    cite: 'Bloomberg Law. World’s largest vaccine maker (Serum Institute of India) sees demand doubling in five years.',
+    url: 'https://news.bloomberglaw.com/health-law-and-business/worlds-largest-vaccine-maker-sees-demand-doubling-in-five-years', checked: false },
+  'last-mile': {
+    cite: 'Project Last Mile: Coca-Cola Foundation, Global Fund and partners, supporting public medicine supply chains in Africa.',
+    url: 'https://www.projectlastmile.com/', checked: false },
+  'who-epi': {
+    cite: 'WHO. Vaccine storage at 2-8 °C and vaccine vial monitors.',
+    url: 'https://www.who.int/teams/immunization-vaccines-and-biologicals/essential-programme-on-immunization/supply-chain', checked: false },
+  'zipline': {
+    cite: 'Gavi (2016). Rwanda launches world’s first national drone delivery service powered by Zipline.',
+    url: 'https://www.gavi.org/news/media-room/rwanda-launches-worlds-first-national-drone-delivery-service-powered-zipline', checked: false },
+  'unicef-supply': {
+    cite: 'UNICEF Supply Division. The world’s largest humanitarian warehouse, Copenhagen.',
+    url: 'https://www.unicef.org/supply/stories/worlds-largest-humanitarian-warehouse-transformation-through-years', checked: false },
+  'who-eml': {
+    cite: 'WHO (1977). The selection of essential drugs. First WHO Model List of Essential Medicines.',
+    url: 'https://www.who.int/groups/expert-committee-on-selection-and-use-of-essential-medicines/essential-medicines-lists', checked: false },
+  'hitap': {
+    cite: 'Health Intervention and Technology Assessment Program (HITAP), Thailand, founded 2007; advises the Universal Coverage Scheme benefit package.',
+    url: 'https://en.wikipedia.org/wiki/Health_Intervention_and_Technology_Assessment_Program', checked: true },
+  'rps': {
+    cite: 'Royal Pharmaceutical Society. History: founded 1841 as the Pharmaceutical Society of Great Britain.',
+    url: 'https://www.rpharms.com/about-us/history-of-the-society', checked: false },
+  'pcp': {
+    cite: 'Philadelphia College of Pharmacy, founded 1821 (now Saint Joseph’s University).',
+    url: 'https://en.wikipedia.org/wiki/Philadelphia_College_of_Pharmacy', checked: false },
+  'ucsf-9th': {
+    cite: 'UCSF School of Pharmacy. The Ninth Floor Project (1966) and the birth of clinical pharmacy.',
+    url: 'https://pharmacy.ucsf.edu/about/history', checked: false },
+  'fip': {
+    cite: 'International Pharmaceutical Federation (FIP), founded 1912; global pharmaceutical workforce reports.',
+    url: 'https://www.fip.org/about', checked: false },
+  'ucl-pharmacy': {
+    cite: 'UCL School of Pharmacy: founded 1842 by the Pharmaceutical Society; merged with UCL in 2012.',
+    url: 'https://www.ucl.ac.uk/pharmacy/about-us', checked: false },
+  'jamu-gendong': {
+    cite: 'Jamu gendong: Javanese herbal tonic sellers who carry their bottles door to door.',
+    url: 'https://en.wikipedia.org/wiki/Jamu', checked: false },
+  'kimia-farma': {
+    cite: 'Kimia Farma: Dutch East Indies pharmaceutical firms, including Rathkamp & Co., nationalised in 1957; PT Kimia Farma (Persero) from 1971.',
+    url: 'https://en.wikipedia.org/wiki/Kimia_Farma', checked: true },
+  'posyandu': {
+    cite: 'Posyandu: Indonesia’s integrated village health posts, run by community volunteers (kader) since the 1980s.',
+    url: 'https://en.wikipedia.org/wiki/Posyandu', checked: false },
+  'who-atc': {
+    cite: 'WHO Collaborating Centre for Drug Statistics Methodology. ATC/DDD Index: the Anatomical Therapeutic Chemical classification.',
+    url: 'https://atcddd.fhi.no/atc_ddd_index/', checked: false },
 };

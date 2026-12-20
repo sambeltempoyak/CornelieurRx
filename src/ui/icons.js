@@ -4,7 +4,7 @@ const svg = (body, vb = '0 0 24 24') => `<svg viewBox="${vb}" fill="none" stroke
 
 export const ICON = {
   // navigation
-  town: svg('<path d="M3 20h18M5 20V10l4-3 4 3v10M13 20v-7h6v7"/><path d="M8 13h2M8 16h2M16 16h.01"/>'),
+  town: svg('<path d="M2.5 20.5h19M4 20.5V9.5L12 4l8 5.5v11"/><path d="M9 20.5v-5h6v5M7.5 11h9"/>'),
   counter: svg('<rect x="3" y="8.5" width="18" height="7" rx="3.5" transform="rotate(-35 12 12)"/><path d="M9.2 6.6l5.6 8"/>'),
   committee: svg('<path d="M12 4v16M7 20h10M5 8h14"/><path d="M5 8l-2.5 6a2.7 2.7 0 0 0 5 0L5 8zM19 8l-2.5 6a2.7 2.7 0 0 0 5 0L19 8z"/>'),
   ocha: svg('<path d="M12 8a2 2 0 1 0-2-2"/><path d="M12 8v2l8.2 5.5a1.4 1.4 0 0 1-.8 2.5H4.6a1.4 1.4 0 0 1-.8-2.5L12 10"/>'),
@@ -28,19 +28,21 @@ export const ICON = {
 ICON.committeeEmblem = ICON.committee;
 export const emblem = id => (id === 'committee' ? ICON.committee : ICON[id]);
 
-// A medicine as a small SVG chip, matching its tile on the board.
-export function medIcon(m) {
+// A formulary class as a small SVG chip, matching its tile on the board.
+export function classIcon(c) {
   let shape;
-  switch (m.shape) {
-    case 'circle': shape = '<circle cx="12" cy="12" r="9"/>'; break;
+  switch (c.shape) {
+    case 'circle': shape = '<circle cx="12" cy="12" r="9.5"/>'; break;
     case 'capsule': shape = '<rect x="1.5" y="6" width="21" height="12" rx="6"/>'; break;
-    case 'hex': shape = '<path d="M12 2.5l8.2 4.75v9.5L12 21.5l-8.2-4.75v-9.5z"/>'; break;
-    case 'diamond': shape = '<path d="M12 2l8.5 10L12 22 3.5 12z"/>'; break;
-    case 'drop': shape = '<path d="M12 2c5 6 7.5 9.5 7.5 13a7.5 7.5 0 0 1-15 0C4.5 11.500 7 8 12 2z"/>'; break;
-    case 'shield': shape = '<path d="M12 2l8.5 3v7c0 5-3.5 8.300-8.5 10-5-1.700-8.500-5-8.500-10V5z"/>'; break;
-    case 'tri': shape = '<path d="M12 3l10 17.500H2z" stroke-linejoin="round"/>'; break;
-    default: shape = '<rect x="3.500" y="3.500" width="17" height="17" rx="4"/>';
+    case 'hex': shape = '<path d="M12 2l8.7 5v10L12 22l-8.7-5V7z"/>'; break;
+    case 'diamond': shape = '<path d="M12 1.5l9 10.5-9 10.5L3 12z"/>'; break;
+    case 'drop': shape = '<path d="M12 2c5 6 7.5 9.5 7.5 13a7.5 7.5 0 0 1-15 0C4.5 11.5 7 8 12 2z"/>'; break;
+    case 'shield': shape = '<path d="M12 2l8.5 3v7c0 5-3.5 8.3-8.5 10-5-1.7-8.5-5-8.5-10V5z"/>'; break;
+    case 'tri': shape = '<path d="M12 2.5l10.5 18.5H1.5z" stroke-linejoin="round"/>'; break;
+    case 'heart': shape = '<path d="M12 21.5C5 16.5 1.5 12.5 1.5 8.5A5.2 5.2 0 0 1 12 6a5.2 5.2 0 0 1 10.5 2.5c0 4-3.5 8-10.5 13z"/>'; break;
+    case 'star': shape = '<path d="M12 1.5l3.1 6.6 7.2.8-5.4 4.9 1.5 7.1L12 17.3l-6.4 3.6 1.5-7.1-5.4-4.9 7.2-.8z"/>'; break;
+    default: shape = '<rect x="3" y="3" width="18" height="18" rx="4"/>';
   }
-  const ty = m.shape === 'tri' ? 17.500 : m.shape === 'drop' ? 17.500 : 15.500;
-  return `<svg viewBox="0 0 24 24" aria-hidden="true"><g fill="${m.col}">${shape}</g><text x="12" y="${ty}" font-size="9.500" font-weight="700" text-anchor="middle" fill="#fff" font-family="system-ui,sans-serif">${m.letter}</text></svg>`;
+  const ty = c.shape === 'tri' || c.shape === 'drop' ? 17.5 : c.shape === 'heart' ? 14.5 : 15.5;
+  return `<svg viewBox="0 0 24 24" aria-hidden="true"><g fill="${c.col}">${shape}</g><text x="12" y="${ty}" font-size="9.5" font-weight="700" text-anchor="middle" fill="#fff" font-family="system-ui,sans-serif">${c.id}</text></svg>`;
 }

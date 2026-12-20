@@ -2,14 +2,14 @@
 import { S, on, gain, patch } from '../core/store.js';
 import { CASES } from '../content/cases.js';
 import { SOURCES } from '../content/sources.js';
-import { rankOf } from '../sim/town.js';
+import { rankOf, stagesBuilt } from '../sim/campus.js';
 import { $, fmt, esc } from '../ui/dom.js';
 import { ICON } from '../ui/icons.js';
 
 let picked = null, nav = null;
 
 function reward(c, ix) {
-  const scale = rankOf(S.health).ix + 1;
+  const scale = rankOf(stagesBuilt(S.levels)).ix + 1;
   if (c.best === null) return { health: 18 * scale, coins: 30 };
   return ix === c.best ? { health: 25 * scale, coins: 40 } : { health: 8 * scale, coins: 15 };
 }
@@ -22,10 +22,10 @@ function minutes() {
 
 function render() {
   const scr = $('scr-committee');
-  if (S.levels.committee < 1) {
-    scr.innerHTML = `<div class="card lockbox">${ICON.committee}<h2>The committee has no house yet</h2>
-      <p class="muted">Build the Committee house in town. After each shift, the committee will bring you one decision that real health systems face.</p>
-      <button class="btn" id="goTown">Go to town</button></div>`;
+  if (S.levels.value < 1) {
+    scr.innerHTML = `<div class="card lockbox">${ICON.committee}<h2>The committee has no room yet</h2>
+      <p class="muted">Build the Health economics institute on campus. After each shift, its committee will bring you one decision that real health systems face.</p>
+      <button class="btn" id="goTown">Go to campus</button></div>`;
     scr.querySelector('#goTown').onclick = () => nav('town');
     return;
   }
