@@ -10,7 +10,7 @@ export const SOURCES = {
     url: 'https://msh.org/resources/mds-3-managing-access-to-medicines-and-health-technologies/', checked: true },
   'value-flower': {
     cite: 'Lakdawalla D, Doshi J, Garrison L, Phelps C, Basu A, Danzon P (2018). Defining elements of value in health care: an ISPOR Special Task Force report. Value in Health 21(2):131-139.',
-    url: 'https://www.ispor.org/publications/journals/value-in-health/abstract/Volume-25--Issue-4/The-History-and-Future-of-the-ISPOR-Value-Flower-Addressing-Limitations-of-Conventional-Cost-Effectiveness-Analysis', checked: true },
+    url: 'https://www.ispor.org/publications/journals/value-outcomes-spotlight/vos-archives/issue/view/navigating-the-changing-heor-publishing-landscape/novel-elements-of-the-value-flower-fake-or-truly-novel', checked: true },
   'tanahashi': {
     cite: 'Tanahashi T (1978). Health service coverage and its evaluation. Bulletin of the World Health Organization 56(2):295-303.',
     url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC2395571/', checked: false },
