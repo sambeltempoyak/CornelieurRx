@@ -8,7 +8,9 @@ export const ICON = {
   counter: svg('<rect x="3" y="8.5" width="18" height="7" rx="3.5" transform="rotate(-35 12 12)"/><path d="M9.2 6.6l5.6 8"/>'),
   committee: svg('<path d="M12 4v16M7 20h10M5 8h14"/><path d="M5 8l-2.5 6a2.7 2.7 0 0 0 5 0L5 8zM19 8l-2.5 6a2.7 2.7 0 0 0 5 0L19 8z"/>'),
   ocha: svg('<path d="M12 8a2 2 0 1 0-2-2"/><path d="M12 8v2l8.2 5.5a1.4 1.4 0 0 1-.8 2.5H4.6a1.4 1.4 0 0 1-.8-2.5L12 10"/>'),
+  jog: svg('<circle cx="14.5" cy="4.5" r="2"/><path d="M8 21l3-6 3 2v4M6 12l3-3h5l2 4 3 1M11 15l2-6"/>'),
   // currencies and marks
+  focus: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2L4.5 13.5H11L10 22l8.5-11.5H12z" fill="#8FC3A0"/></svg>`,
   coin: `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="#C9983B"/><circle cx="12" cy="12" r="6" fill="none" stroke="#F6F4EF" stroke-width="1.5" opacity=".8"/><path d="M12 8.5v7M10 10.3h3a1.2 1.2 0 0 1 0 2.4h-2a1.2 1.2 0 0 0 0 2.4h3" stroke="#F6F4EF" stroke-width="1.4" fill="none" stroke-linecap="round"/></svg>`,
   health: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5C6 16.5 3 13 3 9.3A4.8 4.8 0 0 1 12 7a4.8 4.8 0 0 1 9 2.3c0 3.7-3 7.2-9 11.2z" fill="#5F8F71"/><path d="M12 9.5v5M9.5 12h5" stroke="#F6F4EF" stroke-width="1.8" stroke-linecap="round"/></svg>`,
   lock: svg('<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>'),

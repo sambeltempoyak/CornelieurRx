@@ -4,7 +4,8 @@
 // Tiles are formulary classes (ATC main groups), each with a colour and a
 // shape. Patients ask for real medicines; the player matches the class the
 // medicine belongs to.
-import { S, on, gain, patch } from '../core/store.js';
+import { S, on, gain, patch, tire } from '../core/store.js';
+import { focusBand, bandText } from '../sim/focus.js';
 import { CLASS, MED, MEDS, NAMES, MODES, medCoins, medHealth } from '../content/formulary.js';
 import { effects, rankOf, stagesBuilt } from '../sim/campus.js';
 import { createBoard, step, swap, canSwap, findMove, findRuns, reshuffle, CRATE } from '../sim/match3.js';
@@ -55,9 +56,11 @@ function newShift() {
     }
     queue.push({ name: pick(NAMES), med: med.id, cls: med.cls, got: 0, known: mode === 0, firstTry: true, choices, wrong: [], done: false });
   }
-  shift = { fx, mode, kinds, queue, slots: Array(fx.slots).fill(null), served: 0, movesLeft: fx.moves, coins: 0, health: 0, tidy: 0, toOrder: 0, over: false };
+  const band = focusBand(S.focus);
+  const moves = Math.max(8, fx.moves + band.moves);
+  shift = { fx, band, moves, refreshes: band.refreshes, mode, kinds, queue, slots: Array(fx.slots).fill(null), served: 0, movesLeft: moves, coins: 0, health: 0, tidy: 0, toOrder: 0, over: false };
   fillSlots();
-  grid = createBoard(ROWS, COLS, kinds.length, rng, fx.crates);
+  grid = createBoard(ROWS, COLS, kinds.length, rng, fx.crates + band.crates);
   busy = false; sel = null; ghosts = []; mood = 'idle';
   renderAll(); size(); armHint();
 }
@@ -119,6 +122,7 @@ function endShift() {
     orderLine = `<div class="boardfx">${shift.toOrder} spare tiles went to the order for ${esc(S.order.buyer)} (${S.order.got} of ${S.order.need}).</div>`;
   }
   S.shifts++;
+  tire();
   if (shift.fx.committee) S.caseReady = true;
   gain({ coins, health: shift.health });
   const lesson = waiting > 0
@@ -184,7 +188,22 @@ function renderModes() {
     return `<button data-mode="${m.id}" class="${shift.mode === m.id ? 'on' : ''}" ${locked ? 'disabled' : ''} title="${esc(m.hint)}">${locked ? ICON.lock : ''}${m.name}</button>`;
   }).join('');
 }
-function renderAll() { renderBar(); renderModes(); renderDesk(); }
+function renderFocus() {
+  if (!shift) return;
+  const now = focusBand(S.focus), b = shift.band;
+  $('focusRow').innerHTML = `<span class="fchip ${b.id}"><b>Focus ${Math.round(S.focus)}</b> · ${esc(b.name)}: ${esc(bandText(b))}</span>
+    <button class="btn small ghost" id="refresh" ${shift.refreshes > 0 && !shift.over ? '' : 'disabled'}>Refresh shelf${shift.refreshes ? ` (${shift.refreshes})` : ''}</button>
+    ${now.id !== b.id ? '<span class="muted">Her new focus counts from the next shift.</span>' : ''}
+    ${b.id === 'tired' || b.id === 'drained' ? '<button class="btn small" id="goJog">Go for a jog</button>' : ''}`;
+}
+function refreshShelf() {
+  if (busy || !shift || shift.over || shift.refreshes <= 0) return;
+  shift.refreshes--;
+  reshuffle(grid, shift.kinds.length, rng);
+  toast('Fresh shelf. Her focus found a better layout.');
+  draw(); armHint(); renderFocus();
+}
+function renderAll() { renderBar(); renderModes(); renderDesk(); renderFocus(); }
 
 /* ---------- drawing ---------- */
 function size() {
@@ -274,12 +293,13 @@ const ease = k => k * k * (3 - 2 * k);
 /* ---------- playing a move ---------- */
 function armHint() {
   clearTimeout(hintTimer); hint = null;
+  if (!shift || !shift.band.hintDelay) return; // too tired for hints
   hintTimer = setTimeout(() => {
     if (busy || !shift || shift.over) return;
     hint = findMove(grid);
     const loop = () => { if (!hint) return; draw(); requestAnimationFrame(loop); };
     if (hint && !reducedMotion()) loop(); else draw();
-  }, 7000);
+  }, shift.band.hintDelay);
 }
 async function slide(a, b) {
   const ta = grid[a.r][a.c], tb = grid[b.r][b.c];
@@ -356,9 +376,14 @@ export function initCounter(navigate) {
     <div class="desk"><div class="who" id="deskWho"></div><div class="slips" id="slips"></div></div>
     <div class="legend shelf" id="legend"></div>
     <div class="boardwrap"><canvas id="board" aria-label="Medicine shelf, coloured by formulary class. Swipe a tile into its neighbour to line up three."></canvas></div>
-    <div class="under"><span id="waiting"></span><span>4 in a row makes a strip. 5 makes a jar.</span></div>`;
+    <div class="under"><span id="waiting"></span><span>4 in a row makes a strip. 5 makes a jar.</span></div>
+    <div class="focusrow" id="focusRow"></div>`;
   cv = $('board'); cx = cv.getContext('2d');
   wireBoard();
+  $('focusRow').addEventListener('click', e => {
+    if (e.target.closest('#refresh')) refreshShelf();
+    if (e.target.closest('#goJog')) nav('jog');
+  });
   $('slips').addEventListener('click', e => {
     const ch = e.target.closest('[data-val]');
     if (ch) choose(+ch.dataset.slot, ch.dataset.val);
@@ -372,7 +397,8 @@ export function initCounter(navigate) {
     if (what === 'reset') newShift();
     else if (what === 'wardrobe') renderDesk();
     else if (what === 'rank') renderModes();
-    else if ((what === 'upgrade' || what === 'rank') && shift && shift.movesLeft === shift.fx.moves && !busy) newShift();
+    else if ((what === 'upgrade' || what === 'rank') && shift && shift.movesLeft === shift.moves && !busy) newShift();
+    else if (what === 'focus' || what === 'gain') renderFocus();
   });
   newShift();
   return { show: () => { size(); armHint(); } };

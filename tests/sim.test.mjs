@@ -117,3 +117,13 @@ test('crates cannot be swapped and break beside a match', () => {
   assert.equal(g.flat().filter(t => t.k === CRATE).length, 0);
   swap(g, { r: 0, c: 0 }, { r: 0, c: 1 });
 });
+
+import { focusBand, jogFocus, clampFocus } from '../src/sim/focus.js';
+test('focus: jogging helps more the longer she runs, and bands change the counter', () => {
+  assert.ok(jogFocus(5) > 0 && jogFocus(30) > jogFocus(5) && jogFocus(120) > jogFocus(30));
+  assert.ok(jogFocus(60) >= 20 && jogFocus(60) <= 40, `60 s gives ${jogFocus(60)}`);
+  assert.equal(clampFocus(140), 100); assert.equal(clampFocus(-3), 0);
+  const hi = focusBand(90), lo = focusBand(5);
+  assert.ok(hi.hintDelay && hi.refreshes > 0 && hi.moves > 0);
+  assert.ok(lo.hintDelay === null && lo.refreshes === 0 && lo.moves < 0 && lo.crates > 0);
+});

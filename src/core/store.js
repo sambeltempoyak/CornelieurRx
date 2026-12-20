@@ -1,6 +1,7 @@
 // One saved state, one place that changes it.
 // Screens read `S`, call the actions below, and listen with `on()`.
 import { PILLARS, MAX_STAGE } from '../content/pillars.js';
+import { FOCUS_START, FOCUS_PER_SHIFT, FOCUS_DECAY_PER_DAY, OFFLINE_DECAY_CAP, clampFocus, jogFocus } from '../sim/focus.js';
 import { stageCost, advance, rankOf, stagesBuilt, DAY_SECONDS, OFFLINE_CAP_DAYS } from '../sim/campus.js';
 
 const KEY = 'crx-save-03';
@@ -11,6 +12,8 @@ function fresh() {
     v: VERSION,
     coins: 80,
     health: 0,              // healthy years gained in total (her impact score)
+    focus: FOCUS_START,     // Ocha's own health, 0-100; jogging raises it
+    jogBest: 0, jogs: 0,
     levels: Object.fromEntries(PILLARS.map(p => [p.id, 0])),
     mode: 0,                // how prescriptions read at the counter
     order: null,            // the current big-batch order: { cls, need, got, pay, buyer }
@@ -48,6 +51,7 @@ export function load(hotData) {
   if (days >= 1) {
     const got = advance(S.levels, days);
     S.coins += got.coins;
+    S.focus = clampFocus(S.focus - Math.min(OFFLINE_DECAY_CAP, days * FOCUS_DECAY_PER_DAY));
     away = { days: Math.floor(days), ...got };
   }
   save();
@@ -67,6 +71,7 @@ export function reset() {
 
 export function tick(days) {
   S.coins += advance(S.levels, days).coins;
+  S.focus = clampFocus(S.focus - days * FOCUS_DECAY_PER_DAY);
   emit('tick');
 }
 
@@ -74,6 +79,23 @@ export function gain({ coins = 0, health = 0 }) {
   S.coins += coins; S.health += health;
   save();
   emit('gain');
+}
+
+// A shift at the counter tires her a little.
+export function tire(n = FOCUS_PER_SHIFT) {
+  S.focus = clampFocus(S.focus - n);
+  save(); emit('focus');
+}
+
+// A finished jog: coins picked up, and focus from the time she ran.
+export function jogged({ coins, seconds, metres }) {
+  const before = S.focus;
+  S.focus = clampFocus(S.focus + jogFocus(seconds));
+  S.coins += coins;
+  S.jogs++;
+  S.jogBest = Math.max(S.jogBest, Math.floor(metres));
+  save(); emit('gain');
+  return S.focus - before;
 }
 
 export function upgrade(id) {

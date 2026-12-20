@@ -9,14 +9,17 @@ import { initCampus } from './screens/campus.js';
 import { initCounter } from './screens/counter.js';
 import { initCommittee } from './screens/committee.js';
 import { initOcha } from './screens/ocha.js';
+import { initJog } from './screens/jog.js';
+import { focusBand } from './sim/focus.js';
 
-const TABS = [['town', 'Campus'], ['counter', 'Counter'], ['committee', 'Committee'], ['ocha', HEROINE]];
+const TABS = [['town', 'Campus'], ['counter', 'Counter'], ['jog', 'Jog'], ['committee', 'Committee'], ['ocha', HEROINE]];
 let current = 'town';
 const screens = {};
 
 function header() {
   const set = (id, v) => { const el = $(id); if (el.textContent !== v) { el.textContent = v; } };
-  set('coins', fmt(S.coins)); set('health', fmt(S.health));
+  set('coins', fmt(S.coins)); set('health', fmt(S.health)); set('focus', String(Math.round(S.focus)));
+  $('focusStat').className = 'stat focus ' + focusBand(S.focus).id;
   $('rank').textContent = rankOf(stagesBuilt(S.levels)).name;
   const dot = $('caseDot'); if (dot) dot.hidden = !(S.caseReady && S.levels.value >= 1);
 }
@@ -36,7 +39,8 @@ function intro() {
     <div class="steps">
       <div><i>1</i><span><b>Work a shift.</b> Shelf tiles are coloured by formulary class. Patients ask for real medicines: match the class each one belongs to.</span></div>
       <div><i>2</i><span><b>Build her campus.</b> Eight buildings, in any order you like, from a hut by the herb garden to a university. Each stage is a real chapter of the pharmaceutical economy, and each one changes the counter.</span></div>
-      <div><i>3</i><span><b>Sit on the committee.</b> Once the health economics institute stands, decide what a health system pays for.</span></div>
+      <div><i>3</i><span><b>Go for a jog.</b> Jogging picks up coins and builds her focus. A focused Ocha gets hints and shelf refreshes; a tired one finds the counter harder.</span></div>
+      <div><i>4</i><span><b>Sit on the committee.</b> Once the health economics institute stands, decide what a health system pays for.</span></div>
     </div>
     <p class="muted">There is no timer and nothing to lose.</p>
     <button class="btn" id="start">See the plot</button>`, { closable: true, closed: () => patch({ intro: true }) });
@@ -46,13 +50,14 @@ function intro() {
 function start(hot) {
   const away = load(hot);
   $('tabs').innerHTML = TABS.map(([id, label]) => `<button data-tab="${id}">${ICON[id]}<span>${label}</span>${id === 'committee' ? '<i class="dot" id="caseDot" hidden></i>' : ''}</button>`).join('');
-  $('coinIcon').innerHTML = ICON.coin; $('healthIcon').innerHTML = ICON.health;
+  $('coinIcon').innerHTML = ICON.coin; $('healthIcon').innerHTML = ICON.health; $('focusIcon').innerHTML = ICON.focus;
   initSheet();
   const nav = name => go(name);
   screens.town = initCampus(nav);
   screens.counter = initCounter(nav);
   screens.committee = initCommittee(nav);
   screens.ocha = initOcha();
+  screens.jog = initJog(nav);
   $('tabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b) go(b.dataset.tab); });
 
   on(what => {
@@ -72,7 +77,19 @@ function start(hot) {
   setInterval(save, 5000);
   document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
 
+  // Like the browser's dinosaur: when the connection drops, offer a jog.
+  const offerJog = () => {
+    if (current === 'jog' || $('scrim').classList.contains('on')) return;
+    const el = sheet(`<span class="eyebrow">You are offline</span><h2>No signal. Time for a jog?</h2>
+      <p class="muted">Everything still works offline. A jog picks up coins and brings back her focus.</p>
+      <div class="row"><button class="btn" id="offJog" style="flex:1">Jog</button><button class="btn ghost" id="offStay" style="flex:1">Not now</button></div>`);
+    el.querySelector('#offJog').onclick = () => { closeSheet(); go('jog'); };
+    el.querySelector('#offStay').onclick = closeSheet;
+  };
+  window.addEventListener('offline', offerJog);
+
   if (!S.intro) intro();
+  else if (navigator.onLine === false) offerJog();
   else if (away && away.coins >= 1) toast(`While you were away, the teaching pharmacy earned ${fmt(away.coins)} coins.`, 4500);
 
   try { window.claude?.hot?.snapshot?.(() => ({ S })); } catch (e) { /* not in a host */ }

@@ -48,6 +48,13 @@ The Indonesian thread is deliberate: jamu, cinchona and quinine in Bandung, Kimi
 - **Big-batch orders** sit above the desk. Spare tiles of the ordered class flow into the order instead of being wasted, across as many shifts as it takes.
 - **Kept from 0.2:** strips from four in a row, jars from five, crates (now "quarantined batches"), hints after seven seconds, no timer, nothing to lose, the committee room and the wardrobe.
 
+## 4b. Jog and focus (0.3.1)
+
+- **Jog** is an endless runner in the spirit of the browser's offline dinosaur. Ocha jogs past her own campus (the skyline grows with the buildings). Tap or Space to jump over cones, puddles, benches, a cat, crates and scooters; pick up coins (3 each). Bumping into something ends the run; everything collected is kept.
+- **Focus** (0 to 100) is Ocha's own health. A jog adds focus, more the longer she runs (about +23 for a minute). Each shift costs 10, and it fades slowly with time.
+- **Focus changes the counter.** Sharp (70+): hints after 2.5 s, two shelf refreshes, +2 moves. Steady (40+): normal hints, one refresh. Tired (20+): no hints, −2 moves, +1 quarantined batch. Drained: no hints, −4 moves, +2 batches, and a "Go for a jog" button.
+- **Offline.** When the device loses its connection, the game offers a jog, as the browser does with its dinosaur.
+
 ## 5. What changed in the code
 
 - `src/content/pillars.js`: eight buildings, each with five `stages` of `{ name, look, real }`.
@@ -97,6 +104,10 @@ Priority A is needed for a first public build, B makes it feel finished, C is po
 | CT-06 | Big-batch order card: crate stack, progress bar, buyer badge per plant stage | 1 card + 5 badges | Buyers: district, province, national programme, regional pool, worldwide | A |
 | CT-07 | Patient portraits | 12–18 | Diverse, Indonesian-first; neutral and happy | B |
 | CT-08 | Ocha behind the counter, three moods | 3 renders per outfit | From the 3D pipeline | A |
+| JG-01 | Jogging Ocha: run cycle and jump, per outfit | 6–8 frames + 1 | From the 3D pipeline or a 2D sprite sheet | A |
+| JG-02 | Path obstacles: cone, puddle, bench, cat, crate, scooter | 6 | | A |
+| JG-03 | Jog backdrop: sky, hills, campus skyline layers | 3 layers | Parallax | B |
+| JG-04 | Focus icon and meter, four band colours | 1 + 4 | | A |
 | CT-09 | Prescription-mode chips: Labelled, Formulary, Indication | 3 icons | | B |
 
 ### Committee, her room, shell
