@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Cornelieur Rx — draft 0.1</title>
+<meta name="claude:search" content="A grey-box draft of a small pharmacy game for a phone, with three minigames on placeholder art. A calm match-3 counter where matched medicine tiles treat patients, an idle campus ledger with eight buildings that grow, and a three-lane morning run through true and false health claims. One purse pays for campus upgrades and a dress-up wardrobe.">
+<meta name="color-scheme" content="light">
+<style>
+:root{
+  --forest:#33393B; --indigo:#49546D; --rain:#B2ABB4; --vapor:#DFDDD7;
+  --vg:#F6F4EF; --dew:#EEDED1; --water:#CCD6E6;
+  --ink:#33393B; --soft:#6b7072;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--vapor);font-family:-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--ink)}
+#app{max-width:440px;margin:0 auto;height:100%;display:flex;flex-direction:column;background:var(--vg);position:relative;overflow:hidden}
+header{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:var(--forest);color:var(--vg)}
+header .t{font-weight:600;letter-spacing:.3px}
+header .t small{display:block;font-weight:400;opacity:.65;font-size:11px}
+.purse{background:var(--indigo);padding:6px 10px;border-radius:999px;font-weight:600;font-size:14px;display:flex;gap:6px;align-items:center}
+.purse i{width:14px;height:14px;border-radius:50%;background:var(--dew);display:inline-block;border:2px solid #d7c3b2}
+main{flex:1;overflow:auto;position:relative}
+nav{display:flex;border-top:1px solid var(--vapor);background:#fff}
+nav button{flex:1;border:0;background:none;padding:10px 0 12px;font-size:12px;color:var(--soft);display:flex;flex-direction:column;align-items:center;gap:3px}
+nav button b{font-size:18px;line-height:1}
+nav button.on{color:var(--forest);font-weight:600}
+nav button.on b{transform:scale(1.1)}
+.screen{display:none;padding:12px 14px 20px}
+.screen.on{display:block}
+h2{font-size:16px;margin:4px 0 8px}
+.muted{color:var(--soft);font-size:12px}
+.card{background:#fff;border-radius:14px;padding:12px;box-shadow:0 1px 0 rgba(0,0,0,.04),0 4px 14px rgba(51,57,59,.06);margin-bottom:10px}
+.btn{border:0;border-radius:12px;padding:10px 14px;font-weight:600;font-size:14px;background:var(--forest);color:var(--vg)}
+.btn.ghost{background:var(--vapor);color:var(--forest)}
+.btn.small{padding:6px 10px;font-size:12px;border-radius:10px}
+.btn:disabled{opacity:.4}
+.row{display:flex;gap:8px;align-items:center}
+.tiers{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 10px}
+.tiers button{border:1px solid var(--rain);background:#fff;border-radius:999px;padding:5px 10px;font-size:12px;color:var(--ink)}
+.tiers button.on{background:var(--indigo);color:#fff;border-color:var(--indigo)}
+/* counter */
+.counterTop{display:flex;gap:10px;align-items:stretch}
+.doll{width:84px;flex:none;background:var(--water);border-radius:14px;display:flex;align-items:flex-end;justify-content:center;overflow:hidden}
+.patient{flex:1;background:#fff;border-radius:14px;padding:10px;box-shadow:0 4px 14px rgba(51,57,59,.06);min-height:118px;position:relative}
+.patient .who{font-size:12px;color:var(--soft);display:flex;justify-content:space-between}
+.patient .say{font-size:14px;margin:4px 0 6px;min-height:36px}
+.patient .hist{font-size:12px;background:var(--dew);border-radius:8px;padding:4px 7px;margin-bottom:6px}
+.bar{height:10px;border-radius:6px;background:var(--vapor);overflow:hidden}
+.bar>div{height:100%;background:var(--indigo);transition:width .3s}
+.need{display:flex;align-items:center;gap:6px;font-size:12px;margin-bottom:5px}
+.queue{display:flex;gap:4px;margin-top:6px}
+.queue span{width:10px;height:10px;border-radius:50%;background:var(--vapor)}
+.queue span.done{background:var(--indigo)}
+.queue span.cur{background:var(--rain)}
+#board{display:block;margin:10px auto 0;touch-action:none;border-radius:14px;background:var(--forest)}
+.toast{position:absolute;left:50%;top:64px;transform:translateX(-50%);background:var(--forest);color:var(--vg);padding:9px 14px;border-radius:12px;font-size:13px;max-width:88%;text-align:center;opacity:0;transition:opacity .25s;pointer-events:none;z-index:20}
+.toast.on{opacity:.96}
+.modal{position:absolute;inset:0;background:rgba(51,57,59,.45);display:none;align-items:center;justify-content:center;z-index:30;padding:20px}
+.modal.on{display:flex}
+.modal .card{max-width:360px;width:100%;max-height:86%;overflow:auto}
+.why{background:var(--water);border-radius:10px;padding:8px 10px;font-size:13px;margin:8px 0}
+/* campus */
+#skyline{width:100%;display:block;border-radius:14px;background:linear-gradient(var(--water),var(--vg))}
+.pillar{display:flex;gap:10px;align-items:center}
+.pillar .sw{width:12px;height:36px;border-radius:4px;flex:none}
+.pillar .info{flex:1;min-width:0}
+.pillar .nm{font-weight:600;font-size:14px}
+.pillar .ef{font-size:12px;color:var(--soft)}
+.lv{font-size:11px;background:var(--vapor);padding:2px 7px;border-radius:999px;margin-left:4px}
+/* run */
+#runCv{display:block;margin:0 auto;border-radius:14px;touch-action:none;background:#e9e6df}
+/* wardrobe */
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.fit{background:#fff;border-radius:14px;padding:10px;text-align:center;box-shadow:0 4px 14px rgba(51,57,59,.06)}
+.fit .sw{height:86px;border-radius:10px;margin-bottom:6px;display:flex;align-items:flex-end;justify-content:center;overflow:hidden;background:var(--vapor)}
+.fit .nm{font-size:13px;font-weight:600}
+.fit .pr{font-size:12px;color:var(--soft);margin:2px 0 6px}
+.tag{display:inline-block;font-size:11px;padding:2px 7px;border-radius:999px;background:var(--dew)}
+.codex{display:grid;grid-template-columns:1fr;gap:6px}
+.codex div{font-size:12px;background:#fff;border-radius:10px;padding:7px 9px}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="t">Cornelieur Rx<small>draft 0.1 · placeholder art</small></div>
+    <div class="purse"><i></i><span id="coins">0</span></div>
+  </header>
+  <main>
+    <!-- COUNTER -->
+    <section class="screen on" id="scr-counter">
+      <div class="row" style="justify-content:space-between">
+        <h2>The counter</h2>
+        <span class="muted" id="shiftLbl"></span>
+      </div>
+      <div class="tiers" id="tiers"></div>
+      <div class="counterTop">
+        <div class="doll" id="dollCounter"></div>
+        <div class="patient" id="patient"></div>
+      </div>
+      <canvas id="board"></canvas>
+      <p class="muted" style="text-align:center;margin:8px 0 0">Swipe a medicine into its neighbour, or tap two. No timer, no losing.</p>
+    </section>
+
+    <!-- CAMPUS -->
+    <section class="screen" id="scr-campus">
+      <div class="row" style="justify-content:space-between">
+        <h2>The campus ledger</h2>
+        <span class="muted" id="idleLbl"></span>
+      </div>
+      <svg id="skyline" viewBox="0 0 400 170"></svg>
+      <div id="committee"></div>
+      <div id="pillars" style="margin-top:10px"></div>
+    </section>
+
+    <!-- RUN -->
+    <section class="screen" id="scr-run">
+      <div class="row" style="justify-content:space-between">
+        <h2>Morning run</h2>
+        <span class="muted">Swipe left/right · tap to hop</span>
+      </div>
+      <canvas id="runCv"></canvas>
+      <div style="text-align:center;margin-top:10px"><button class="btn" id="runBtn">Start a 40-second run</button></div>
+      <p class="muted" style="text-align:center">Run through the true sign at each gate. Myths slow you down a little; nothing ends the run.</p>
+    </section>
+
+    <!-- WARDROBE -->
+    <section class="screen" id="scr-wardrobe">
+      <h2>Wardrobe</h2>
+      <p class="muted" style="margin-top:0">One purse, two spends: the campus and her clothes. What she wears here follows her to the counter and the run.</p>
+      <div class="grid2" id="fits"></div>
+      <h2 style="margin-top:16px">Her codex</h2>
+      <p class="muted" style="margin-top:0">Every medicine she has dispensed, and every fact from the run.</p>
+      <div class="codex" id="codex"></div>
+      <div style="margin-top:14px"><button class="btn ghost small" id="resetBtn">Reset draft save</button></div>
+    </section>
+  </main>
+  <nav id="nav">
+    <button data-s="counter" class="on"><b>✚</b>Counter</button>
+    <button data-s="campus"><b>▦</b>Campus</button>
+    <button data-s="run"><b>➶</b>Run</button>
+    <button data-s="wardrobe"><b>♡</b>Wardrobe</button>
+  </nav>
+  <div class="toast" id="toast"></div>
+  <div class="modal" id="modal"><div class="card" id="modalBody"></div></div>
+</div>
+
+<script>
+/* =========================================================
+   CONTENT LAYER (draft). Every row: source + checked flag.
+   Pharmacology is general OTC knowledge; checked:false until
+   reviewed. Flags in FLAG comments.
+   ========================================================= */
+const CLASSES = [
+  {id:'para', name:'Paracetamol', group:'Analgesic / antipyretic', col:'#5B7DB1', shape:'circle', letter:'P',
+   why:'Paracetamol brings down fever and eases aches, and is gentle on the stomach.', source:'NHS medicines A–Z (general)', checked:false},
+  {id:'nsaid', name:'Ibuprofen', group:'NSAID', col:'#C0605A', shape:'capsule', letter:'I',
+   why:'Ibuprofen eases pain and swelling from inflammation; best taken with food.', source:'NHS medicines A–Z (general)', checked:false},
+  {id:'ppi', name:'Omeprazole', group:'Proton pump inhibitor', col:'#6E9C7E', shape:'hex', letter:'O',
+   why:'Omeprazole lowers stomach acid, so the burning after meals settles.', source:'NHS medicines A–Z (general)', checked:false},
+  {id:'ah', name:'Cetirizine', group:'Antihistamine', col:'#D6A84E', shape:'diamond', letter:'C',
+   why:'Cetirizine blocks histamine, the signal behind sneezing and itchy eyes.', source:'NHS medicines A–Z (general)', checked:false},
+  {id:'ors', name:'Oral rehydration salts', group:'Rehydration', col:'#4FA3A5', shape:'drop', letter:'R',
+   why:'Rehydration salts replace the water and salts lost in diarrhoea.', source:'WHO ORS guidance (general)', checked:false},
+  {id:'emo', name:'Emollient', group:'Skin barrier', col:'#8D72A8', shape:'square', letter:'E',
+   why:'An emollient seals moisture into dry skin and calms the itch.', source:'NHS eczema guidance (general)', checked:false},
+];
+const CONDITIONS = [
+  {id:'flu', cls:'para', name:'Flu-like fever', say:'Hot and aching all over, 38.5 °C since last night.'},
+  {id:'sprain', cls:'nsaid', name:'Sprained ankle', say:'Twisted my ankle on the stairs, it’s swollen.'},
+  {id:'gerd', cls:'ppi', name:'Heartburn', say:'Burning in my chest after big meals.'},
+  {id:'hay', cls:'ah', name:'Hay fever', say:'Sneezing and itchy eyes, every spring.'},
+  {id:'diar', cls:'ors', name:'Diarrhoea', say:'Loose stools since yesterday, I feel weak.'},
+  {id:'ecz', cls:'emo', name:'Dry, itchy skin', say:'Dry, itchy patches on my elbows.'},
+];
+/* Hazards (tier 3). FLAG: board card w3 said "NSAID locked until PPI first".
+   Safer real-world answer for an ulcer history is to avoid the NSAID and use
+   paracetamol, so the draft teaches that instead. Check with Ejak. */
+const HAZARDS = [
+  {id:'ulcer', ask:'sprain', avoid:'nsaid', use:'para', hist:'History: stomach ulcer last year.',
+   lesson:'NSAIDs like ibuprofen can make an ulcer bleed. Paracetamol is the safer pain relief here.'},
+  {id:'preg', ask:'sprain', avoid:'nsaid', use:'para', hist:'She is 7 months pregnant.',
+   lesson:'NSAIDs are usually avoided in late pregnancy; paracetamol is the usual first choice.'},
+];
+const NAMES = ['Bu Sari','Mr Okafor','Dewi','Mrs Patel','Pak Joko','Lena','Tom','Ayu','Grace','Mas Bayu','Nadia','Arif'];
+
+const PILLARS = [
+  {id:'apotek', name:'Apotek row', col:'#5B7DB1', base:50, eff:'Counter pays more; each patient stands for more people.'},
+  {id:'uni', name:'University faculty', col:'#8D72A8', base:80, eff:'Run capsules are worth more.'},
+  {id:'hosp', name:'Teaching hospital', col:'#C0605A', base:120, eff:'Higher counter tiers pay a bigger bonus.'},
+  {id:'fact', name:'Factory & cold chain', col:'#7B7F80', base:160, eff:'Every campus upgrade costs a little less.'},
+  {id:'res', name:'Residences & welfare', col:'#D6A84E', base:200, eff:'Campus earns while she is away.'},
+  {id:'policy', name:'Health policy house', col:'#49546D', base:260, eff:'Committee questions pay more.'},
+  {id:'square', name:'Public health square', col:'#4FA3A5', base:320, eff:'True signs on the run pay more.'},
+  {id:'works', name:'Essential medicines works', col:'#6E9C7E', base:400, eff:'Generics: steady idle income.'},
+];
+/* Committee cards (from pillar level 10). Numbers are illustrative and the
+   threshold is this town's own, so health system k4 is still open. */
+const COMMITTEE = [
+  {q:'Two statins for the town formulary. Both lower cholesterol about the same for most patients. Generic: 30 a year per patient. New brand: 480 a year.',
+   a:['List the generic','List the new brand'], right:0,
+   why:'When outcomes are about equal, choose the cheaper one (cost-minimisation). The money saved treats more people.'},
+  {q:'Budget for one new medicine. Drug X: +0.5 QALY for 10,000 more (10,000 ÷ 0.5 = 20,000 per QALY). Drug Y: +0.1 QALY for 8,000 more (80,000 per QALY). The town pays up to 30,000 per QALY.',
+   a:['Fund Drug X','Fund Drug Y'], right:0,
+   why:'Cost per QALY gained (the ICER) is extra cost ÷ extra health. X is under the town’s threshold; Y is far above it even though it is cheaper in total.'},
+  {q:'50,000 left this year. Flu jabs for 2,000 older people, or a new clinic sign and leaflets?',
+   a:['Flu jabs','Sign and leaflets'], right:0,
+   why:'Prevention in a high-risk group usually buys more health per pound than awareness alone. FLAG: illustrative, not a sourced figure.'},
+];
+/* Run claims: well-established public health facts. */
+const CLAIMS = [
+  {t:'Colds are caused by viruses', m:'Antibiotics cure a cold', fact:'Antibiotics don’t work on viruses, so they don’t help a cold.'},
+  {t:'The flu jab can’t give you flu', m:'The flu jab gives you flu', fact:'The injected flu vaccine has no live virus; it can’t cause flu.'},
+  {t:'Paracetamol has a daily maximum', m:'Double up if pain is bad', fact:'Taking more than the daily maximum of paracetamol can damage the liver.'},
+  {t:'Wash hands for about 20 seconds', m:'A quick rinse is enough', fact:'Soap and about 20 seconds of scrubbing remove far more germs.'},
+  {t:'Grapefruit can interact with medicines', m:'Natural means always safe', fact:'Grapefruit changes how some medicines are broken down; “natural” isn’t automatically safe.'},
+  {t:'Missed a dose? Don’t double the next', m:'Missed a dose? Take two next time', fact:'Doubling up after a missed dose can cause side effects; check the leaflet instead.'},
+];
+const FITS = [
+  {id:'coat', name:'Pharmacy coat', price:0, col:'#F6F4EF', trim:'#49546D'},
+  {id:'C001', name:'Pearl white dress', price:150, col:'#EFE9DF', trim:'#C8BBA8'},
+  {id:'C002', name:'England jersey', price:300, col:'#FFFFFF', trim:'#C0605A'},
+  {id:'C003', name:'Wool trench coat', price:600, col:'#B79A74', trim:'#7D6447'},
+  {id:'C007', name:'Brown gym set', price:1200, col:'#8B6A55', trim:'#5E4637'},
+  {id:'C009', name:'Leather chic', price:2500, col:'#3A3536', trim:'#6E6566'},
+  {id:'C004', name:'Fur coat', price:5000, col:'#D9C8B4', trim:'#A89078'},
+  {id:'C010', name:'Glam black', price:10000, col:'#22262A', trim:'#B2ABB4'},
+];
+
+/* =========================================================
+   STATE (saved per browser; draft only)
+   ========================================================= */
+const KEY='crx-draft-0.1';
+let S = {coins:0, tier:0, levels:{}, owned:['coat'], wear:'coat', seen:{}, facts:{}, last:Date.now(), cards:0, shifts:0};
+try{ const raw=localStorage.getItem(KEY); if(raw) S=Object.assign(S,JSON.parse(raw)); }catch(e){}
+try{ const hd=window.claude?.hot?.data; if(hd&&hd.S) S=Object.assign(S,hd.S); window.claude?.hot?.snapshot?.(()=>({S})); }catch(e){}
+PILLARS.forEach(p=>{ if(S.levels[p.id]==null) S.levels[p.id]=0; });
+function save(){ S.last=Date.now(); try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){} }
+const $=id=>document.getElementById(id);
+function fmt(n){ n=Math.floor(n); if(n<10000) return n.toLocaleString('en-GB'); const u=['K','M','B','T']; let i=-1; while(n>=1000&&i<3){n/=1000;i++;} return n.toFixed(n<10?2:n<100?1:0)+u[i]; }
+function addCoins(n){ S.coins+=n; $('coins').textContent=fmt(S.coins); save(); }
+let toastT; function toast(msg,ms=2200){ const t=$('toast'); t.textContent=msg; t.classList.add('on'); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove('on'),ms); }
+function modal(html){ $('modalBody').innerHTML=html; $('modal').classList.add('on'); }
+function closeModal(){ $('modal').classList.remove('on'); }
+
+/* ---------- economy helpers ---------- */
+const lv=id=>S.levels[id]||0;
+const mile=id=>Math.floor(lv(id)/10);            // milestone every 10 levels
+const look=id=>Math.min(4,mile(id));              // 5 looks per building
+function pillarCost(p){ const disc=Math.max(0.6,1-0.01*lv('fact')*Math.pow(2,mile('fact'))); return Math.ceil(p.base*Math.pow(1.15,lv(p.id))*disc); }
+function apotekMult(){ return (1+0.1*lv('apotek'))*Math.pow(2,mile('apotek')); }
+function reach(){ return Math.pow(10,mile('apotek')); }
+function tierMult(t){ return (1+0.5*t)*(t>=2?(1+0.05*lv('hosp')*Math.pow(2,mile('hosp'))):1); }
+function idlePerSec(){ return 0.2*lv('res')*Math.pow(2,mile('res')) + 0.3*lv('works')*Math.pow(2,mile('works')); }
+function runCapsuleVal(){ return Math.round(2*(1+0.1*lv('uni')*Math.pow(2,mile('uni')))); }
+function runTrueVal(){ return Math.round(10*(1+0.1*lv('square')*Math.pow(2,mile('square')))); }
+function policyMult(){ return 1+0.2*lv('policy')*Math.pow(2,mile('policy')); }
+
+/* offline income, capped at 6 h */
+(function offline(){ const secs=Math.min(6*3600,(Date.now()-S.last)/1000); const got=idlePerSec()*secs; if(got>=1){ S.coins+=got; setTimeout(()=>toast('While you were away the campus earned '+fmt(got)),600);} })();
+
+/* =========================================================
+   HEROINE placeholder (the Avatar component slot)
+   ========================================================= */
+function doll(h=110){
+  const f=FITS.find(x=>x.id===S.wear)||FITS[0];
+  return `<svg viewBox="0 0 60 110" height="${h}"><circle cx="30" cy="18" r="11" fill="#E9CDB6"/>
+  <path d="M18 18 Q18 4 30 4 Q43 4 42 20 L44 40 L38 34 L38 20 Q30 12 22 20 L22 34 L16 40 Z" fill="#2E2A2A"/>
+  <path d="M19 34 Q30 30 41 34 L47 96 Q30 102 13 96 Z" fill="${f.col}" stroke="${f.trim}" stroke-width="2"/>
+  <rect x="24" y="96" width="4" height="12" fill="#E9CDB6"/><rect x="32" y="96" width="4" height="12" fill="#E9CDB6"/></svg>`;
+}
+function refreshDolls(){ $('dollCounter').innerHTML=doll(112); }
+
+/* =========================================================
+   GAME 1 · THE COUNTER (match-3)
+   ========================================================= */
+const COLS=7, ROWS=8;
+const cv=$('board'), cx=cv.getContext('2d');
+let CELL=46, grid=[], sel=null, busy=false, anim=[];
+let shift=null; // {patients:[], i, moves, hazardHit}
+const TIERS=['Calm','Names','Symptoms','History'];
+
+function sizeBoard(){
+  const w=Math.min(400,cv.parentElement.clientWidth-4);
+  CELL=Math.floor(w/COLS); const dpr=window.devicePixelRatio||1;
+  cv.width=CELL*COLS*dpr; cv.height=CELL*ROWS*dpr; cv.style.width=CELL*COLS+'px'; cv.style.height=CELL*ROWS+'px';
+  cx.setTransform(dpr,0,0,dpr,0,0); draw();
+}
+function rk(){ return Math.floor(Math.random()*CLASSES.length); }
+function newGrid(){
+  grid=[]; for(let r=0;r<ROWS;r++){ grid[r]=[]; for(let c=0;c<COLS;c++){ let k; do{k=rk();}while((c>=2&&grid[r][c-1].k===k&&grid[r][c-2].k===k)||(r>=2&&grid[r-1][c].k===k&&grid[r-2][c].k===k)); grid[r][c]={k,oy:0,a:1}; } }
+  if(!hasMove()) newGrid();
+}
+function findMatches(){
+  const m=new Set();
+  for(let r=0;r<ROWS;r++){ let run=1; for(let c=1;c<=COLS;c++){ if(c<COLS&&grid[r][c].k===grid[r][c-1].k) run++; else { if(run>=3) for(let j=c-run;j<c;j++) m.add(r*COLS+j); run=1; } } }
+  for(let c=0;c<COLS;c++){ let run=1; for(let r=1;r<=ROWS;r++){ if(r<ROWS&&grid[r][c].k===grid[r-1][c].k) run++; else { if(run>=3) for(let j=r-run;j<r;j++) m.add(j*COLS+c); run=1; } } }
+  return m;
+}
+function swap(a,b){ const t=grid[a.r][a.c]; grid[a.r][a.c]=grid[b.r][b.c]; grid[b.r][b.c]=t; }
+function hasMove(){
+  for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){ for(const [dr,dc] of [[0,1],[1,0]]){ const r2=r+dr,c2=c+dc; if(r2>=ROWS||c2>=COLS) continue; swap({r,c},{r:r2,c:c2}); const ok=findMatches().size>0; swap({r,c},{r:r2,c:c2}); if(ok) return true; } }
+  return false;
+}
+function drawShape(x,y,s,cl){
+  const k=CLASSES[cl]; cx.fillStyle=k.col; cx.strokeStyle='rgba(255,255,255,.55)'; cx.lineWidth=2;
+  const h=s/2; cx.beginPath();
+  switch(k.shape){
+    case 'circle': cx.arc(x,y,h*.78,0,Math.PI*2); break;
+    case 'capsule': { const w=h*.95,hh=h*.55; cx.moveTo(x-w+hh,y-hh); cx.lineTo(x+w-hh,y-hh); cx.arc(x+w-hh,y,hh,-Math.PI/2,Math.PI/2); cx.lineTo(x-w+hh,y+hh); cx.arc(x-w+hh,y,hh,Math.PI/2,Math.PI*1.5); break; }
+    case 'hex': for(let i=0;i<6;i++){ const a=Math.PI/3*i+Math.PI/6; const px=x+Math.cos(a)*h*.82, py=y+Math.sin(a)*h*.82; i?cx.lineTo(px,py):cx.moveTo(px,py);} cx.closePath(); break;
+    case 'diamond': cx.moveTo(x,y-h*.85); cx.lineTo(x+h*.75,y); cx.lineTo(x,y+h*.85); cx.lineTo(x-h*.75,y); cx.closePath(); break;
+    case 'drop': cx.moveTo(x,y-h*.88); cx.bezierCurveTo(x+h*.9,y-h*.05,x+h*.6,y+h*.8,x,y+h*.8); cx.bezierCurveTo(x-h*.6,y+h*.8,x-h*.9,y-h*.05,x,y-h*.88); break;
+    case 'square': { const q=h*.68; const rr=6; cx.roundRect?cx.roundRect(x-q,y-q,q*2,q*2,rr):cx.rect(x-q,y-q,q*2,q*2); break; }
+  }
+  cx.fill(); cx.stroke();
+  cx.fillStyle='rgba(255,255,255,.92)'; cx.font=`600 ${Math.round(s*.28)}px system-ui,sans-serif`; cx.textAlign='center'; cx.textBaseline='middle'; cx.fillText(k.letter,x,y+1);
+}
+function draw(){
+  cx.clearRect(0,0,CELL*COLS,CELL*ROWS);
+  for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){
+    cx.fillStyle=(r+c)%2?'#3b4244':'#363d3f'; cx.fillRect(c*CELL,r*CELL,CELL,CELL);
+  }
+  const p=curPatient(); const locked=p&&p.hazard&&S.tier>=3?CLASSES.findIndex(k=>k.id===p.hazard.avoid):-1;
+  for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){
+    const t=grid[r]&&grid[r][c]; if(!t) continue;
+    cx.globalAlpha=t.a;
+    const x=c*CELL+CELL/2, y=(r+t.oy)*CELL+CELL/2;
+    if(sel&&sel.r===r&&sel.c===c){ cx.fillStyle='rgba(204,214,230,.35)'; cx.fillRect(c*CELL+2,r*CELL+2,CELL-4,CELL-4); }
+    drawShape(x,y,CELL*.86,t.k);
+    if(t.k===locked){ cx.globalAlpha=t.a*.5; cx.fillStyle='#33393B'; cx.beginPath(); cx.arc(x,y,CELL*.38,0,Math.PI*2); cx.fill(); cx.globalAlpha=t.a; cx.fillStyle='#F6F4EF'; cx.font=`${Math.round(CELL*.32)}px system-ui`; cx.fillText('!',x,y+1); }
+    cx.globalAlpha=1;
+  }
+}
+function tween(dur,step){ return new Promise(res=>{ const t0=performance.now(); function f(now){ const k=Math.min(1,(now-t0)/dur); step(k); draw(); if(k<1) requestAnimationFrame(f); else res(); } requestAnimationFrame(f); }); }
+async function animateSwap(a,b){
+  const ta=grid[a.r][a.c], tb=grid[b.r][b.c];
+  // visual: briefly fade, simple + robust for a draft
+  await tween(90,k=>{ ta.a=tb.a=1-0.35*k; }); ta.a=tb.a=1;
+}
+async function tryMove(a,b){
+  if(busy) return; busy=true; sel=null;
+  swap(a,b); await animateSwap(a,b);
+  let m=findMatches();
+  if(!m.size){ swap(a,b); await animateSwap(a,b); busy=false; draw(); return; }
+  shift.moves++;
+  let first=true;
+  while(m.size){
+    const counts={}; m.forEach(i=>{ const k=grid[Math.floor(i/COLS)][i%COLS].k; counts[k]=(counts[k]||0)+1; });
+    applyDoses(counts, first); first=false;
+    await tween(160,k=>{ m.forEach(i=>{ grid[Math.floor(i/COLS)][i%COLS].a=1-k; }); });
+    m.forEach(i=>{ grid[Math.floor(i/COLS)][i%COLS]=null; });
+    // gravity
+    for(let c=0;c<COLS;c++){
+      let w=ROWS-1;
+      for(let r=ROWS-1;r>=0;r--){ const t=grid[r][c]; if(t){ if(w!==r){ grid[w][c]=t; grid[r][c]=null; t.oy=r-w; } w--; } }
+      for(let r=w, n=1;r>=0;r--,n++){ grid[r][c]={k:rk(),oy:-(w+1),a:1}; }
+    }
+    const starts=[]; for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++) starts.push(grid[r][c].oy);
+    await tween(220,k=>{ let i=0; for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){ grid[r][c].oy=starts[i++]*(1-k*k*(3-2*k)); } });
+    for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++) grid[r][c].oy=0;
+    m=findMatches();
+  }
+  if(!hasMove()){ toast('No moves left — reshuffling the shelf'); newGrid(); }
+  busy=false; draw(); checkPatient();
+}
+/* input: swipe or tap-tap */
+let down=null;
+function cellAt(e){ const r=cv.getBoundingClientRect(); const x=e.clientX-r.left, y=e.clientY-r.top; return {c:Math.floor(x/CELL), r:Math.floor(y/CELL), x, y}; }
+cv.addEventListener('pointerdown',e=>{ if(busy) return; const p=cellAt(e); if(p.r<0||p.r>=ROWS||p.c<0||p.c>=COLS) return; down=p; cv.setPointerCapture(e.pointerId); });
+cv.addEventListener('pointerup',e=>{
+  if(!down||busy){ down=null; return; } const p=cellAt(e); const dx=p.x-down.x, dy=p.y-down.y;
+  if(Math.hypot(dx,dy)>CELL*.35){ const b=Math.abs(dx)>Math.abs(dy)?{r:down.r,c:down.c+Math.sign(dx)}:{r:down.r+Math.sign(dy),c:down.c}; if(b.r>=0&&b.r<ROWS&&b.c>=0&&b.c<COLS) tryMove({r:down.r,c:down.c},b); }
+  else { if(sel&&Math.abs(sel.r-down.r)+Math.abs(sel.c-down.c)===1) tryMove(sel,{r:down.r,c:down.c}); else { sel={r:down.r,c:down.c}; draw(); } }
+  down=null;
+});
+
+/* patients & shifts */
+function makePatient(i){
+  const tier=S.tier;
+  let cond=CONDITIONS[Math.floor(Math.random()*CONDITIONS.length)], hazard=null;
+  if(tier>=3 && i===1){ hazard=HAZARDS[Math.floor(Math.random()*HAZARDS.length)]; cond=CONDITIONS.find(c=>c.id===hazard.ask); }
+  const needCls=hazard?hazard.use:cond.cls;
+  return {name:NAMES[Math.floor(Math.random()*NAMES.length)], cond, hazard, need:CLASSES.findIndex(k=>k.id===needCls), got:0, n:tier===0?6:8, hit:false};
+}
+function newShift(){
+  shift={patients:[0,1,2,3].map(makePatient), i:0, moves:0, earned:0};
+  newGrid(); renderPatient(); draw();
+}
+const curPatient=()=>shift&&shift.patients[shift.i];
+function applyDoses(counts, playerMade){
+  const p=curPatient(); if(!p) return;
+  if(counts[p.need]) p.got=Math.min(p.n,p.got+counts[p.need]);
+  if(p.hazard && S.tier>=3 && playerMade){ const bad=CLASSES.findIndex(k=>k.id===p.hazard.avoid); if(counts[bad] && !p.hit){ p.hit=true; toast('Careful: '+p.hazard.lesson,4200); } }
+  renderPatient();
+}
+function payoutFor(p){
+  let v=20*tierMult(S.tier)*apotekMult();
+  if(p.hazard) v*= p.hit?0.8:1.3;
+  return Math.round(v);
+}
+function checkPatient(){
+  const p=curPatient(); if(!p||p.got<p.n) return;
+  const k=CLASSES[p.need]; const pay=payoutFor(p); shift.earned+=pay; S.seen[k.id]=1;
+  let extra=''; if(p.hazard) extra = p.hit?`<div class="why"><b>Hazard noticed late.</b> ${p.hazard.lesson}</div>`:`<div class="why"><b>Hazard avoided, bonus.</b> ${p.hazard.lesson}</div>`;
+  const people=reach()>1?` · stands for ×${fmt(reach())} people`:'';
+  modal(`<div class="muted">${p.name} is on the mend${people}</div><h2>${k.name} <span class="tag">${k.group}</span></h2>
+    <div class="why">“${k.why}”</div>${extra}<div class="row" style="justify-content:space-between;margin-top:10px"><b>+${fmt(pay)}</b><button class="btn" id="nextP">Next patient</button></div>`);
+  $('nextP').onclick=()=>{ closeModal(); shift.i++; if(shift.i>=shift.patients.length) endShift(); else { renderPatient(); draw(); } };
+}
+function endShift(){
+  S.shifts++; addCoins(shift.earned);
+  modal(`<h2>Shift done</h2><p>Four patients helped in ${shift.moves} moves.</p><p class="why">The purse grew by <b>${fmt(shift.earned)}</b>. Spend it on the campus or her wardrobe.</p>
+    <div class="row" style="justify-content:flex-end;gap:8px"><button class="btn ghost" id="toW">Wardrobe</button><button class="btn" id="again">Next shift</button></div>`);
+  $('again').onclick=()=>{ closeModal(); newShift(); };
+  $('toW').onclick=()=>{ closeModal(); go('wardrobe'); newShift(); };
+  renderCodex();
+}
+function renderPatient(){
+  const p=curPatient(); if(!p) return; const k=CLASSES[p.need]; const t=S.tier;
+  let ask='';
+  const icon=`<svg width="18" height="18" viewBox="0 0 18 18"><circle cx="9" cy="9" r="7" fill="${k.col}"/><text x="9" y="12.5" font-size="9" text-anchor="middle" fill="#fff" font-family="system-ui" font-weight="600">${k.letter}</text></svg>`;
+  if(t===0) ask=`I need some <b>${k.name}</b>, please.`;
+  else if(t===1) ask=`It’s my <b>${p.cond.name.toLowerCase()}</b>.`;
+  else ask=`“${p.cond.say}”`;
+  const showIcon = t<=1 || (t===2 && p.got>=3) || (t>=3 && p.got>=3);
+  const label = showIcon ? `${icon}<span>${k.name}</span>` : `<span class="muted">Which medicine? Dispense to find out.</span>`;
+  $('patient').innerHTML=`<div class="who"><span>${p.name}${reach()>1?' · ×'+fmt(reach())+' people':''}</span><span>${TIERS[t]}</span></div>
+    <div class="say">${ask}</div>${p.hazard&&t>=3?`<div class="hist">${p.hazard.hist}</div>`:''}
+    <div class="need">${label}<span style="margin-left:auto">${p.got}/${p.n}</span></div>
+    <div class="bar"><div style="width:${100*p.got/p.n}%"></div></div>
+    <div class="queue">${shift.patients.map((_,i)=>`<span class="${i<shift.i?'done':i===shift.i?'cur':''}"></span>`).join('')}</div>`;
+  $('shiftLbl').textContent=`Shift ${S.shifts+1} · ${shift.moves} moves`;
+}
+/* FLAG (tier 2): in symptoms mode a guess reveals the medicine after 3 doses,
+   so she can't fail. At tier 4 she will pick the plan before the board. */
+function renderTiers(){
+  $('tiers').innerHTML=TIERS.map((n,i)=>`<button class="${S.tier===i?'on':''}" data-t="${i}">${i} · ${n}</button>`).join('');
+  $('tiers').querySelectorAll('button').forEach(b=>b.onclick=()=>{ S.tier=+b.dataset.t; save(); renderTiers(); newShift(); toast(['Colours and names. Nothing to lose.','The condition shows instead of the medicine.','Symptoms only. The hint appears after three doses.','One patient has a history. Watch for the hazard.'][S.tier]); });
+}
+
+/* =========================================================
+   GAME 2 · THE CAMPUS LEDGER (idle, 8 pillars)
+   ========================================================= */
+function renderSkyline(){
+  const svg=$('skyline'); let g=`<rect x="0" y="140" width="400" height="30" fill="#DFDDD7"/><path d="M0 140 Q200 128 400 140" fill="none" stroke="#B2ABB4"/>`;
+  PILLARS.forEach((p,i)=>{
+    const L=lv(p.id), lk=look(p.id); const x=10+i*48.5, w=38;
+    const h = L===0? 10 : 28+lk*22+Math.min(9,L%10)*1.6;
+    const y=140-h;
+    g+=`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3" fill="${L?p.col:'#C9C6C0'}" opacity="${L?0.9:0.6}"/>`;
+    if(L){ // windows grow with the look
+      for(let f=0; f<Math.floor((h-8)/12); f++) for(let wi=0; wi<2+(lk>1?1:0); wi++) g+=`<rect x="${x+6+wi*(lk>1?10:14)}" y="${y+6+f*12}" width="5" height="5" fill="#F6F4EF" opacity=".75"/>`;
+      if(lk>=2) g+=`<polygon points="${x},${y} ${x+w/2},${y-10-lk*2} ${x+w},${y}" fill="${p.col}"/>`;
+      if(lk>=4) g+=`<circle cx="${x+w/2}" cy="${y-16-lk*2}" r="3" fill="#D6A84E"/>`;
+    }
+    g+=`<text x="${x+w/2}" y="160" font-size="8" text-anchor="middle" fill="#33393B">${L||''}</text>`;
+  });
+  svg.innerHTML=g;
+}
+function renderPillars(){
+  $('pillars').innerHTML=PILLARS.map(p=>{ const c=pillarCost(p); const L=lv(p.id); const toNext=10-(L%10);
+    return `<div class="card pillar"><div class="sw" style="background:${p.col}"></div><div class="info"><div class="nm">${p.name}<span class="lv">Lv ${L}</span></div>
+    <div class="ef">${p.eff}</div><div class="ef">${L?`Look ${look(p.id)+1}/5 · next milestone in ${toNext}`:'Not built yet'}</div></div>
+    <button class="btn small" data-p="${p.id}" ${S.coins<c?'disabled':''}>${L?'Grow':'Build'}<br>${fmt(c)}</button></div>`; }).join('');
+  $('pillars').querySelectorAll('button').forEach(b=>b.onclick=()=>{ const p=PILLARS.find(x=>x.id===b.dataset.p); const c=pillarCost(p); if(S.coins<c) return; S.coins-=c; S.levels[p.id]++; if(S.levels[p.id]%10===0) toast(p.name+' reached a milestone: new look, effect doubled'); addCoins(0); renderCampus(); });
+  $('idleLbl').textContent = idlePerSec()>0 ? `+${idlePerSec().toFixed(1)}/s idle` : 'build Residences or Works for idle income';
+}
+function renderCommittee(){
+  const ready = PILLARS.some(p=>lv(p.id)>=10);
+  if(!ready){ $('committee').innerHTML=`<div class="card muted" style="margin-top:10px">From any pillar’s level 10, the campus committee will sometimes ask her one question (never blocking, pays a bonus).</div>`; return; }
+  const card=COMMITTEE[S.cards%COMMITTEE.length];
+  $('committee').innerHTML=`<div class="card" style="margin-top:10px"><div class="muted">Committee question</div><p style="margin:6px 0 10px;font-size:14px">${card.q}</p>
+   <div class="row">${card.a.map((a,i)=>`<button class="btn ${i?'ghost':''} small" data-a="${i}" style="flex:1">${a}</button>`).join('')}</div></div>`;
+  $('committee').querySelectorAll('button').forEach(b=>b.onclick=()=>{ const ok=+b.dataset.a===card.right; const pay=Math.round((ok?200:60)*policyMult()*Math.max(1,mile('apotek')+1)); addCoins(pay);
+    modal(`<h2>${ok?'Well judged':'Worth another look'}</h2><div class="why">${card.why}</div><div class="row" style="justify-content:space-between"><b>+${fmt(pay)}</b><button class="btn" id="okC">Back to campus</button></div>`);
+    $('okC').onclick=()=>{ closeModal(); S.cards++; save(); renderCommittee(); }; });
+}
+function renderCampus(){ renderSkyline(); renderPillars(); renderCommittee(); }
+setInterval(()=>{ const v=idlePerSec(); if(v>0){ S.coins+=v; $('coins').textContent=fmt(S.coins); if(cur==='campus') renderPillars(); } },1000);
+setInterval(save,5000);
+
+/* =========================================================
+   GAME 3 · THE MORNING RUN (portrait, 3 lanes)
+   ========================================================= */
+const rc=$('runCv'), rx=rc.getContext('2d'); let RW=360, RH=520;
+let run=null;
+function sizeRun(){ RW=Math.min(400,rc.parentElement.clientWidth-4); RH=Math.round(RW*1.42); const dpr=window.devicePixelRatio||1; rc.width=RW*dpr; rc.height=RH*dpr; rc.style.width=RW+'px'; rc.style.height=RH+'px'; rx.setTransform(dpr,0,0,dpr,0,0); drawRun(); }
+const laneX=i=>RW*(0.5+ (i-1)*0.3);
+function startRun(){
+  run={t:0,dur:40,lane:1,x:laneX(1),hop:0,objs:[],coins:0,spawn:0,gate:6,speed:RH*0.42,scroll:0,slow:0,log:[],last:performance.now()};
+  $('runBtn').disabled=true; requestAnimationFrame(stepRun);
+}
+function stepRun(now){
+  if(!run) return; const dt=Math.min(0.05,(now-run.last)/1000); run.last=now; run.t+=dt;
+  const sp=run.speed*(run.slow>0?0.55:1)*(1+run.t/80); run.slow-=dt; run.scroll+=sp*dt;
+  run.x+= (laneX(run.lane)-run.x)*Math.min(1,dt*14); if(run.hop>0) run.hop-=dt;
+  // spawn
+  run.spawn-=dt; if(run.spawn<=0){ run.spawn=0.55+Math.random()*0.4; const l=Math.floor(Math.random()*3);
+    if(Math.random()<0.25) run.objs.push({type:'puddle',lane:l,y:-30}); else run.objs.push({type:'cap',lane:l,y:-20}); }
+  run.gate-=dt; if(run.gate<=0){ run.gate=6.5; const c=CLAIMS[Math.floor(Math.random()*CLAIMS.length)]; const tl=Math.floor(Math.random()*3);
+    const other=CLAIMS.filter(x=>x!==c)[Math.floor(Math.random()*(CLAIMS.length-1))];
+    const myths={}; [0,1,2].filter(i=>i!==tl).forEach((l,j)=>myths[l]=j?other:c);
+    run.objs=run.objs.filter(o=>o.y>40||o.y<-120); run.objs.push({type:'gate',y:-60,claim:c,trueLane:tl,myths}); }
+  const py=RH*0.8;
+  run.objs.forEach(o=>{ o.y+=sp*dt;
+    if(o.done) return;
+    if(o.type==='cap' && o.lane===run.lane && Math.abs(o.y-py)<22){ o.done=true; run.coins+=runCapsuleVal(); }
+    if(o.type==='puddle' && o.lane===run.lane && Math.abs(o.y-py)<18 && run.hop<=0){ o.done=true; run.slow=0.8; }
+    if(o.type==='gate' && o.y>py-10){ o.done=true; const ok=run.lane===o.trueLane;
+      if(ok){ run.coins+=runTrueVal(); S.facts[o.claim.t]=o.claim.fact; run.log.push('✓ '+o.claim.fact); }
+      else { const mc=o.myths[run.lane]; run.slow=1.2; run.log.push('✗ Myth: “'+mc.m+'”. '+mc.fact); S.facts[mc.t]=mc.fact; }
+    }
+  });
+  run.objs=run.objs.filter(o=>o.y<RH+80);
+  drawRun();
+  if(run.t>=run.dur){ endRun(); return; }
+  requestAnimationFrame(stepRun);
+}
+function wrap(ctx,text,x,y,maxW,lh){ const words=text.split(' '); let line=''; const lines=[]; words.forEach(w=>{ const t=line?line+' '+w:w; if(ctx.measureText(t).width>maxW&&line){ lines.push(line); line=w; } else line=t; }); lines.push(line); lines.forEach((l,i)=>ctx.fillText(l,x,y+(i-(lines.length-1)/2)*lh)); }
+function drawRun(){
+  rx.clearRect(0,0,RW,RH);
+  // grass + path
+  rx.fillStyle='#D7DDD0'; rx.fillRect(0,0,RW,RH);
+  rx.fillStyle='#EEDED1'; rx.fillRect(RW*0.18,0,RW*0.64,RH);
+  const sc=run?run.scroll:0;
+  rx.strokeStyle='rgba(178,171,180,.7)'; rx.lineWidth=2; rx.setLineDash([14,16]); rx.lineDashOffset=-sc;
+  [RW*0.35,RW*0.65].forEach(x=>{ rx.beginPath(); rx.moveTo(x,0); rx.lineTo(x,RH); rx.stroke(); }); rx.setLineDash([]);
+  // her campus passing by on both sides (height from pillar levels)
+  PILLARS.forEach((p,i)=>{ const L=lv(p.id); const h=L?24+look(p.id)*14:10; const side=i%2; const yy=((i*95+sc*0.9)%(RH+120))-80;
+    rx.fillStyle=L?p.col:'#C9C6C0'; rx.globalAlpha=.75; rx.fillRect(side?RW*0.85:RW*0.02, yy, RW*0.13, h); rx.globalAlpha=1; });
+  if(!run){ rx.fillStyle='#33393B'; rx.font='600 15px system-ui'; rx.textAlign='center'; rx.fillText('Campus morning run',RW/2,RH*0.42); rx.font='12px system-ui'; rx.fillStyle='#6b7072'; rx.fillText('Her buildings line the path as they grow.',RW/2,RH*0.42+20); drawRunner(RW/2,RH*0.8,0); return; }
+  run.objs.forEach(o=>{
+    if(o.type==='cap'&&!o.done){ rx.save(); rx.translate(laneX(o.lane),o.y); rx.rotate(0.5); rx.fillStyle='#5B7DB1'; rx.beginPath(); rx.roundRect?rx.roundRect(-10,-5,20,10,5):rx.rect(-10,-5,20,10); rx.fill(); rx.fillStyle='#F6F4EF'; rx.fillRect(0,-5,10,10); rx.restore(); }
+    if(o.type==='puddle'){ rx.fillStyle='rgba(73,84,109,.45)'; rx.beginPath(); rx.ellipse(laneX(o.lane),o.y,26,9,0,0,Math.PI*2); rx.fill(); }
+    if(o.type==='gate'){ const w=RW*0.27;
+      [0,1,2].forEach(l=>{ const isT=l===o.trueLane; const txt=isT?o.claim.t:o.myths[l].m; const x=laneX(l);
+        rx.fillStyle=o.done?(isT?'#6E9C7E':'#C9C6C0'):'#FFFFFF'; rx.strokeStyle='#49546D'; rx.lineWidth=1.5;
+        rx.beginPath(); rx.roundRect?rx.roundRect(x-w/2,o.y-26,w,52,8):rx.rect(x-w/2,o.y-26,w,52); rx.fill(); rx.stroke();
+        rx.fillStyle='#33393B'; rx.font='600 10px system-ui'; rx.textAlign='center'; rx.textBaseline='middle'; wrap(rx,txt,x,o.y,w-10,12); });
+    }
+  });
+  drawRunner(run.x,RH*0.8,run.hop>0?Math.sin((0.6-run.hop)/0.6*Math.PI)*22:0);
+  // HUD
+  rx.fillStyle='rgba(51,57,59,.85)'; rx.beginPath(); rx.roundRect?rx.roundRect(10,10,RW-20,30,10):rx.rect(10,10,RW-20,30); rx.fill();
+  rx.fillStyle='#F6F4EF'; rx.font='600 13px system-ui'; rx.textAlign='left'; rx.textBaseline='middle'; rx.fillText('◷ '+Math.max(0,Math.ceil(run.dur-run.t))+'s',22,25);
+  rx.textAlign='right'; rx.fillText('+'+run.coins,RW-22,25);
+  if(run.slow>0){ rx.textAlign='center'; rx.fillStyle='#33393B'; rx.font='12px system-ui'; rx.fillText('slowed a little',RW/2,56); }
+}
+function drawRunner(x,y,lift){
+  const f=FITS.find(z=>z.id===S.wear)||FITS[0];
+  rx.fillStyle='rgba(0,0,0,.12)'; rx.beginPath(); rx.ellipse(x,y+18,14-lift/4,5,0,0,Math.PI*2); rx.fill();
+  const yy=y-lift; rx.fillStyle=f.col; rx.strokeStyle=f.trim; rx.lineWidth=2;
+  rx.beginPath(); rx.roundRect?rx.roundRect(x-11,yy-14,22,30,10):rx.rect(x-11,yy-14,22,30); rx.fill(); rx.stroke();
+  rx.fillStyle='#E9CDB6'; rx.beginPath(); rx.arc(x,yy-22,9,0,Math.PI*2); rx.fill();
+  rx.fillStyle='#2E2A2A'; rx.beginPath(); rx.arc(x,yy-25,9,Math.PI,0); rx.fill(); rx.fillRect(x-9,yy-25,4,14); rx.fillRect(x+5,yy-25,4,14);
+}
+function endRun(){
+  const got=run.coins, log=run.log; run=null; addCoins(got); $('runBtn').disabled=false; drawRun(); renderCodex();
+  modal(`<h2>Run done</h2><p><b>+${fmt(got)}</b> for the purse.</p>${log.length?log.map(l=>`<div class="why">${l}</div>`).join(''):'<p class="muted">No gates this time.</p>'}
+   <div style="text-align:right"><button class="btn" id="okR">Nice</button></div>`); $('okR').onclick=closeModal;
+}
+$('runBtn').onclick=startRun;
+// run input
+let rDown=null;
+rc.addEventListener('pointerdown',e=>{ rDown={x:e.clientX,y:e.clientY}; });
+rc.addEventListener('pointerup',e=>{ if(!run||!rDown) return; const dx=e.clientX-rDown.x; if(Math.abs(dx)>24) run.lane=Math.max(0,Math.min(2,run.lane+Math.sign(dx))); else if(run.hop<=0) run.hop=0.6; rDown=null; });
+window.addEventListener('keydown',e=>{ if(!run) return; if(e.key==='ArrowLeft') run.lane=Math.max(0,run.lane-1); if(e.key==='ArrowRight') run.lane=Math.min(2,run.lane+1); if(e.key===' '||e.key==='ArrowUp'){ if(run.hop<=0) run.hop=0.6; e.preventDefault(); } });
+
+/* =========================================================
+   WARDROBE + CODEX
+   ========================================================= */
+function renderFits(){
+  $('fits').innerHTML=FITS.map(f=>{ const own=S.owned.includes(f.id); const on=S.wear===f.id;
+    const mini=`<svg viewBox="0 0 60 110" height="84"><circle cx="30" cy="18" r="11" fill="#E9CDB6"/><path d="M18 18 Q18 4 30 4 Q43 4 42 20 L44 40 L38 34 L38 20 Q30 12 22 20 L22 34 L16 40 Z" fill="#2E2A2A"/><path d="M19 34 Q30 30 41 34 L47 96 Q30 102 13 96 Z" fill="${f.col}" stroke="${f.trim}" stroke-width="2"/></svg>`;
+    return `<div class="fit"><div class="sw">${mini}</div><div class="nm">${f.name}</div><div class="pr">${own?(on?'Wearing':'Owned'):fmt(f.price)}</div>
+    ${own?`<button class="btn small ${on?'ghost':''}" data-w="${f.id}" ${on?'disabled':''}>${on?'On her':'Wear'}</button>`:`<button class="btn small" data-b="${f.id}" ${S.coins<f.price?'disabled':''}>Buy</button>`}</div>`; }).join('');
+  $('fits').querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{ S.wear=b.dataset.w; save(); renderFits(); refreshDolls(); });
+  $('fits').querySelectorAll('[data-b]').forEach(b=>b.onclick=()=>{ const f=FITS.find(x=>x.id===b.dataset.b); if(S.coins<f.price) return; S.coins-=f.price; S.owned.push(f.id); S.wear=f.id; addCoins(0); renderFits(); refreshDolls(); toast(f.name+' is hers now'); });
+}
+function renderCodex(){
+  const meds=CLASSES.filter(k=>S.seen[k.id]).map(k=>`<div><b style="color:${k.col}">${k.name}</b> · ${k.group}<br>${k.why}</div>`);
+  const facts=Object.values(S.facts).map(f=>`<div>☼ ${f}</div>`);
+  $('codex').innerHTML=(meds.concat(facts).join(''))||'<div class="muted">Empty so far. Help a patient or go for a run.</div>';
+}
+$('resetBtn').onclick=()=>{ if(confirm('Reset the draft save?')){ try{localStorage.removeItem(KEY);}catch(e){} location.reload(); } };
+
+/* =========================================================
+   NAV
+   ========================================================= */
+let cur='counter';
+function go(s){ cur=s; document.querySelectorAll('.screen').forEach(x=>x.classList.toggle('on',x.id==='scr-'+s)); document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.s===s));
+  if(s==='campus') renderCampus(); if(s==='run') sizeRun(); if(s==='wardrobe'){ renderFits(); renderCodex(); } if(s==='counter'){ sizeBoard(); renderPatient(); } }
+$('nav').querySelectorAll('button').forEach(b=>b.onclick=()=>go(b.dataset.s));
+$('modal').addEventListener('click',e=>{ if(e.target.id==='modal') closeModal(); });
+window.addEventListener('resize',()=>{ if(cur==='counter') sizeBoard(); if(cur==='run') sizeRun(); });
+
+$('coins').textContent=fmt(S.coins);
+refreshDolls(); renderTiers(); newShift(); sizeBoard();
+</script>
+</body>
+</html>
