@@ -11,6 +11,8 @@
  *
  * Run from the editor:  setup()  importSeed()  publish()  showConfig()
  *                       installAutoPublish()  removeAutoPublish()
+ * Web app, POST {fn, args} (accounts and saves, see the PLAYERS section):
+ *   register login logout me loadSave putSave
  * Web app (GET, read only):
  *   ?action=ping
  *   ?action=content&have=<version>[&channel=draft&key=<DRAFT_KEY>]
@@ -49,6 +51,9 @@ var TREE = [
   ['READY', '30 GAME READY'],
   ['RELEASE', '40 RELEASE'],
   ['PLAYTEST', '50 PLAYTEST'],
+  ['PLAYERS', '60 PLAYERS'],
+  ['SAVES', '60 PLAYERS/saves'],
+  ['PRIVATE', '70 PRIVATE'],
   ['ARCHIVE', '90 ARCHIVE'],
 ];
 
@@ -124,6 +129,7 @@ function setup() {
   var blank = ss.getSheetByName('Sheet1');
   if (blank && ss.getSheets().length > 1 && blank.getLastRow() === 0) ss.deleteSheet(blank);
 
+  setupPlayers_(store.FOLDER_PLAYERS);
   writeReadme_(root);
   Logger.log('Done. Folders and the sheet are ready: ' + ss.getUrl());
   Logger.log('Next: set GAME_URL if you have not, then run importSeed(), then publish().');
@@ -144,6 +150,8 @@ function writeReadme_(root) {
     '30 GAME READY     optimised files, same names as their rows (C002.glb, F103.webp)',
     '40 RELEASE        what publish() writes: content.json and manifest.json',
     '50 PLAYTEST       feedback, screen recordings, exported saves',
+    '60 PLAYERS        the private players sheet and one save file per player. Never share',
+    '70 PRIVATE        files only approved players receive (her face texture). Never share',
     '90 ARCHIVE        old versions. Nothing is deleted, it moves here',
     '',
     'Row letters: A face, B hair, C body, D accessories, E clips (from the 3D pipeline),',
@@ -330,4 +338,209 @@ function doGet(e) {
   } catch (err) {
     return out_({ ok: false, error: String(err && err.message || err) });
   }
+}
+
+/* ================= PLAYERS: accounts and saves =================
+ * The rule from Belajar Bahasa Laboya: anyone can make an account with a name
+ * (email optional) and a password. New accounts are `player`. You tick
+ * `approved` on a row in CRX players > Players for people you know; only
+ * approved accounts will receive private files (her face texture, phase 4).
+ * Forgotten password: clear that row's `hash` cell, and the person signs up
+ * again with the same name or email to choose a new one. There is no
+ * self-service reset, so nobody can take over an approved account.
+ * Admins: ADMIN_EMAILS (comma separated), set to the script owner by setup().
+ */
+var PLAYERS_SHEET = 'CRX players';
+var PLAYER_COLS = ['id', 'email', 'name', 'hash', 'salt', 'role', 'approved', 'token', 'token_expires', 'registered', 'last_login',
+  'saved_at', 'save_kb', 'hy', 'stages', 'rank', 'shifts', 'last_played', 'note'];
+var TOKEN_DAYS = 180;
+
+function setupPlayers_(folderId) {
+  var ss = null, id = prop_('PLAYERS_SHEET_ID');
+  if (id) { try { ss = SpreadsheetApp.openById(id); } catch (e) { ss = null; } }
+  if (!ss) {
+    var folder = DriveApp.getFolderById(folderId);
+    var found = folder.getFilesByName(PLAYERS_SHEET);
+    if (found.hasNext()) ss = SpreadsheetApp.open(found.next());
+    else { ss = SpreadsheetApp.create(PLAYERS_SHEET); DriveApp.getFileById(ss.getId()).moveTo(folder); }
+    props_().setProperty('PLAYERS_SHEET_ID', ss.getId());
+  }
+  var sh = ss.getSheetByName('Players');
+  if (!sh) { sh = ss.getSheets()[0]; sh.setName('Players'); }
+  if (sh.getLastRow() === 0) {
+    sh.getRange(1, 1, 1, PLAYER_COLS.length).setValues([PLAYER_COLS]).setFontWeight('bold');
+    sh.setFrozenRows(1);
+  } else {
+    // Add any column a newer script knows and the sheet does not.
+    var head = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0];
+    PLAYER_COLS.forEach(function (c) { if (head.indexOf(c) < 0) { sh.getRange(1, sh.getLastColumn() + 1).setValue(c).setFontWeight('bold'); } });
+  }
+  // A real checkbox for approving people.
+  var col = colOf_(sh, 'approved');
+  sh.getRange(2, col, Math.max(1, sh.getMaxRows() - 1), 1).insertCheckboxes();
+  if (!prop_('ADMIN_EMAILS')) props_().setProperty('ADMIN_EMAILS', Session.getEffectiveUser().getEmail());
+}
+
+function playersSheet_() {
+  return SpreadsheetApp.openById(prop_('PLAYERS_SHEET_ID', true)).getSheetByName('Players');
+}
+function colOf_(sh, name) {
+  return sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].indexOf(name) + 1;
+}
+function players_() {
+  var sh = playersSheet_(), values = sh.getDataRange().getValues(), head = values.shift();
+  return values.map(function (r, i) {
+    var o = { _row: i + 2 };
+    head.forEach(function (h, j) { if (h) o[h] = r[j]; });
+    return o;
+  });
+}
+function setRow_(row, patch) {
+  var sh = playersSheet_();
+  var head = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0];
+  Object.keys(patch).forEach(function (k) {
+    var c = head.indexOf(k);
+    if (c >= 0) sh.getRange(row, c + 1).setValue(patch[k]);
+  });
+}
+function addRow_(o) {
+  var sh = playersSheet_();
+  var head = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0];
+  sh.appendRow(head.map(function (h) { return o[h] === undefined ? '' : o[h]; }));
+  var row = sh.getLastRow();
+  var c = head.indexOf('approved');
+  if (c >= 0) sh.getRange(row, c + 1).insertCheckboxes().setValue(false);
+  return row;
+}
+
+var norm_ = function (s) { return String(s || '').trim().toLowerCase().replace(/\s+/g, ' '); };
+function hash_(salt, pw) {
+  return Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, salt + '|' + pw, Utilities.Charset.UTF_8));
+}
+function isAdmin_(u) {
+  var admins = prop_('ADMIN_EMAILS').toLowerCase().split(/[\s,;]+/).filter(String);
+  return u.role === 'admin' || (u.email && admins.indexOf(norm_(u.email)) >= 0);
+}
+function approved_(u) { return u.approved === true || String(u.approved).toUpperCase() === 'TRUE' || isAdmin_(u); }
+// saved_at is kept as milliseconds (a plain number), so Sheets never turns it into a date.
+var savedAt_ = function (u) { return Number(u.saved_at) || null; };
+function pub_(u) {
+  return { name: String(u.name), email: String(u.email || ''), approved: approved_(u), admin: isAdmin_(u), savedAt: savedAt_(u) };
+}
+// One account can be signed in on a few devices: `token` holds up to five, newest first.
+var tokens_ = function (u) { return String(u.token || '').split(/\s+/).filter(String); };
+function user_(token) {
+  if (!token) throw new Error('SIGNED_OUT|Please sign in again.');
+  var u = players_().filter(function (r) { return tokens_(r).indexOf(token) >= 0; })[0];
+  if (!u || new Date(u.token_expires) < new Date()) throw new Error('SIGNED_OUT|Your session ended. Please sign in again.');
+  return u;
+}
+function find_(key) {
+  var k = norm_(key);
+  if (!k) return null;
+  return players_().filter(function (r) { return norm_(r.email) === k || norm_(r.name) === k; })[0] || null;
+}
+function newToken_(u) {
+  var token = Utilities.getUuid() + Utilities.getUuid().slice(0, 8);
+  setRow_(u._row, { token: [token].concat(tokens_(u)).slice(0, 5).join(' '), token_expires: new Date(Date.now() + TOKEN_DAYS * 864e5).toISOString(), last_login: new Date().toISOString() });
+  return token;
+}
+function locked_(fn) {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try { return fn(); } finally { lock.releaseLock(); }
+}
+
+function apiRegister(o) {
+  o = o || {};
+  var name = String(o.name || '').trim().replace(/\s+/g, ' '), email = norm_(o.email), pw = String(o.password || '');
+  if (name.length < 2 || name.length > 40) throw new Error('BAD_NAME|Choose a name of 2 to 40 letters.');
+  if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new Error('BAD_EMAIL|That email does not look right.');
+  if (pw.length < 6) throw new Error('SHORT_PASSWORD|Use at least 6 characters.');
+  return locked_(function () {
+    var all = players_();
+    var byName = all.filter(function (r) { return norm_(r.name) === norm_(name); })[0];
+    var byEmail = email ? all.filter(function (r) { return norm_(r.email) === email; })[0] : null;
+    var ex = byEmail || byName;
+    // Taken, unless the admin cleared the password so the owner can choose a new one.
+    if (ex && ex.hash) throw new Error('TAKEN|That ' + (byEmail ? 'email' : 'name') + ' already has an account. Sign in instead.');
+    if (ex && byEmail && byName && byEmail._row !== byName._row) throw new Error('TAKEN|That name belongs to another account.');
+    var salt = Utilities.getUuid(), now = new Date().toISOString(), row;
+    if (ex) { row = ex._row; setRow_(row, { name: name, hash: hash_(salt, pw), salt: salt }); }
+    else row = addRow_({ id: Utilities.getUuid().slice(0, 13), email: email, name: name, hash: hash_(salt, pw), salt: salt, role: 'player', registered: now });
+    var u = players_().filter(function (r) { return r._row === row; })[0];
+    var token = newToken_(u);
+    return { token: token, user: pub_(user_(token)) };
+  });
+}
+
+function apiLogin(o) {
+  o = o || {};
+  var u = find_(o.who);
+  if (!u || !u.hash) throw new Error('NO_ACCOUNT|No account with that name or email.');
+  if (hash_(u.salt, String(o.password || '')) !== u.hash) {
+    Utilities.sleep(800); // slows guessing
+    throw new Error('WRONG_PASSWORD|Wrong password.');
+  }
+  var token = newToken_(u);
+  return { token: token, user: pub_(user_(token)) };
+}
+
+function apiMe(token) { return pub_(user_(token)); }
+function apiLogout(token) {
+  var u = user_(token);
+  setRow_(u._row, { token: tokens_(u).filter(function (t) { return t !== token; }).join(' ') });
+  return true;
+}
+
+function saveFile_(u, create) {
+  var folder = DriveApp.getFolderById(prop_('FOLDER_SAVES', true));
+  var id = String(u.id || '');
+  if (!id) { id = Utilities.getUuid().slice(0, 13); setRow_(u._row, { id: id }); u.id = id; }
+  var name = 'save-' + id + '.json';
+  var it = folder.getFilesByName(name);
+  if (it.hasNext()) return it.next();
+  return create ? folder.createFile(name, '{}', 'application/json') : null;
+}
+
+function apiLoadSave(token) {
+  var u = user_(token), f = saveFile_(u, false);
+  return { save: f ? f.getBlob().getDataAsString('UTF-8') : '', savedAt: savedAt_(u) };
+}
+
+// base: the savedAt this device last saw. If another device saved since, the
+// save is refused with CONFLICT (unless force), so one phone never silently
+// overwrites a newer game from another.
+function apiPutSave(token, json, stats, base, force) {
+  var u = user_(token);
+  if (!force && savedAt_(u) && Number(base || 0) !== savedAt_(u)) throw new Error('CONFLICT|Another device saved a newer game.');
+  json = String(json || '');
+  if (json.length > 500000) throw new Error('TOO_BIG|The save is too large.');
+  JSON.parse(json);
+  stats = stats || {};
+  var at = Date.now();
+  saveFile_(u, true).setContent(json);
+  setRow_(u._row, {
+    saved_at: at, save_kb: Math.round(json.length / 102.4) / 10, last_played: new Date(at),
+    hy: Math.round(Number(stats.hy) || 0), stages: Number(stats.stages) || 0, rank: String(stats.rank || ''), shifts: Number(stats.shifts) || 0,
+  });
+  return { savedAt: at };
+}
+
+var API_ = { register: apiRegister, login: apiLogin, me: apiMe, logout: apiLogout, loadSave: apiLoadSave, putSave: apiPutSave };
+
+function doPost(e) {
+  var out;
+  try {
+    var req = JSON.parse((e && e.postData && e.postData.contents) || '{}');
+    var fn = API_[req.fn];
+    if (!fn) throw new Error('UNKNOWN|Unknown request.');
+    out = { ok: true, result: fn.apply(null, Array.isArray(req.args) ? req.args : []) };
+  } catch (err) {
+    var msg = String((err && err.message) || err), bar = msg.indexOf('|');
+    out = bar > 0 && /^[A-Z_]+$/.test(msg.slice(0, bar)) ? { ok: false, code: msg.slice(0, bar), error: msg.slice(bar + 1) }
+      : { ok: false, code: 'SERVER', error: 'The server stumbled. Try again in a moment.' };
+    if (!out.code || out.code === 'SERVER') console.error(msg);
+  }
+  return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);
 }

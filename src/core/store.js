@@ -64,6 +64,13 @@ export function save() {
   try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* ignore */ }
 }
 
+// A save from the cloud replaces this phone's game (accounts, core/account.js).
+export function replaceState(raw) {
+  S = migrate(raw);
+  save();
+  emit('reset');
+}
+
 export function reset() {
   S = fresh();
   save();

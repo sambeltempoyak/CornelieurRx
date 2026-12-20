@@ -14,6 +14,8 @@ import { initJog } from './screens/jog.js';
 import { focusBand } from './sim/focus.js';
 import { loadConfig } from './core/config.js';
 import { bootContent, refreshContent } from './core/remote.js';
+import { initAccount, onAccount } from './core/account.js';
+import { chooseSave } from './screens/account.js';
 
 const TABS = [['town', 'Campus'], ['counter', 'Counter'], ['jog', 'Jog'], ['committee', 'Committee'], ['ocha', HEROINE]];
 let current = 'town';
@@ -97,8 +99,15 @@ function start(hot) {
   else if (navigator.onLine === false) offerJog();
   else if (away && away.coins >= 1) toast(`While you were away, the teaching pharmacy earned ${gbp(away.coins)}.`, 4500);
 
-  // Then, quietly: find the server and ask for newer content for next time.
-  setTimeout(() => loadConfig().then(refreshContent).then(r => {
+  // Then, quietly: find the server, check the account, ask for newer content for next time.
+  const accountOpen = initAccount();
+  onAccount((what, data) => {
+    if (what === 'choice') chooseSave(data);
+    if (what === 'pulled') toast('Your newer game from another device is here.', 3600);
+  });
+  setTimeout(() => loadConfig().then(async cfg => {
+    await accountOpen();
+    const r = await refreshContent();
     if (r && r.updated) toast(`New medicines and cases (${r.version}) are ready. They join next time you open the game.`, 4200);
   }).catch(() => { /* play on */ }), 1200);
 

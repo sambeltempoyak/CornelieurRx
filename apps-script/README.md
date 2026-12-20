@@ -32,3 +32,24 @@ When you change `Code.gs` later: Deploy > Manage deployments > edit > Version:
 
 The web app only reads. It never writes to Drive when a player calls it, and it
 never shows a folder id.
+
+## Accounts and cloud saves (v0.0.3)
+
+After pasting a newer `Code.gs`: **run `setup` once more** (it adds `60 PLAYERS`,
+`60 PLAYERS/saves`, `70 PRIVATE` and the private sheet *CRX players*, and sets
+`ADMIN_EMAILS` to you), then Deploy > Manage deployments > edit > *New version*.
+
+- **Players** tab in *CRX players*: one row per account. Tick `approved` for
+  people you know. Only approved accounts will receive private files (her face
+  texture, a later phase). Your own email in `ADMIN_EMAILS` counts as approved.
+- **Before you tick a row**, make sure the person told you they registered: the
+  game does not check that an email belongs to whoever typed it.
+- **Forgot password:** clear that row's `hash` cell. The person makes the
+  account again with the same name or email and chooses a new password. There
+  is no self-service reset, so nobody can take over an approved account.
+- **Saves:** `60 PLAYERS/saves/save-<id>.json`, one per player. `hy`, `stages`,
+  `rank`, `shifts` on the row are for the board (next phase).
+- An account can be signed in on up to five devices. If two devices change the
+  same game, the second one is asked which game to keep; nothing is overwritten
+  silently.
+- Never share `60 PLAYERS` or `70 PRIVATE`.

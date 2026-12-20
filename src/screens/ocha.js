@@ -9,6 +9,8 @@ import { $, fmt, esc, toast, sheet, closeSheet } from '../ui/dom.js';
 import { ICON, classIcon } from '../ui/icons.js';
 import { avatar } from '../ui/avatar.js';
 import { serverCard, openServer } from './server.js';
+import { accountCard, openAccount } from './account.js';
+import { onAccount } from '../core/account.js';
 
 function render() {
   const rank = rankOf(stagesBuilt(S.levels));
@@ -18,6 +20,7 @@ function render() {
     <div class="say"><span class="eyebrow">${HEROINE} · ${esc(rank.name)}</span>
     <h2>${meds.length} of ${MEDS.length} medicines dispensed, after ${S.shifts} ${S.shifts === 1 ? 'shift' : 'shifts'}.</h2>
     <p class="muted">One purse pays for her campus and for her wardrobe. What she wears here, she wears at the counter.</p></div></div>
+  ${accountCard()}
   <h2 class="sec">Wardrobe</h2>
   <div class="fits">${OUTFITS.map(o => {
     const own = S.owned.includes(o.id), wearing = S.wear === o.id;
@@ -49,6 +52,7 @@ export function initOcha() {
     if (w) wear(w.dataset.wear);
     if (b) { const o = OUTFITS.find(x => x.id === b.dataset.buy); if (buyOutfit(o)) toast(`${o.name} is hers now.`); }
     if (e.target.closest('#serverBtn')) openServer();
+    if (e.target.closest('#accBtn')) openAccount();
     if (e.target.id === 'resetBtn') {
       const el = sheet(`<h2>Start the campus again?</h2><p>This clears the purse, the buildings, the wardrobe and the notebook on this device.</p>
         <div class="row"><button class="btn ghost" id="no" style="flex:1">Keep my town</button><button class="btn" id="yes" style="flex:1;background:var(--rose)">Start again</button></div>`);
@@ -57,5 +61,6 @@ export function initOcha() {
     }
   });
   on(what => { if (what !== 'tick' && scr.classList.contains('on')) render(); });
+  onAccount(() => { if (scr.classList.contains('on')) render(); });
   return { show: render };
 }
