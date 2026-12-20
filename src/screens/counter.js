@@ -183,6 +183,7 @@ function renderDesk() {
   $('slips').innerHTML = shift.slots.map(slipHtml).join('');
   $('deskWho').innerHTML = avatar(S.wear, 108, mood, true);
   $('waiting').textContent = shift.queue.length ? `${shift.queue.length} more waiting outside` : 'Last patients of the day';
+  requestAnimationFrame(size); // the desk may have changed height
   renderOrder();
 }
 function renderBar() {
@@ -203,7 +204,8 @@ function renderFocus() {
   $('focusRow').innerHTML = `<span class="fchip ${b.id}"><b>Focus ${Math.round(S.focus)}</b> · ${esc(b.name)}: ${esc(bandText(b))}</span>
     <button class="btn small ghost" id="refresh" ${shift.refreshes > 0 && !shift.over ? '' : 'disabled'}>Refresh shelf${shift.refreshes ? ` (${shift.refreshes})` : ''}</button>
     ${now.id !== b.id ? '<span class="muted">Her new focus counts from the next shift.</span>' : ''}
-    ${b.id === 'tired' || b.id === 'drained' ? '<button class="btn small" id="goJog">Go for a jog</button>' : ''}`;
+    ${b.id === 'tired' || b.id === 'drained' ? '<button class="btn small" id="goJog">Go for a jog</button>' : ''}
+    <button class="btn small ghost tipbtn" id="tips" aria-label="How the shelf works">?</button>`;
 }
 function refreshShelf() {
   if (busy || !shift || shift.over || shift.refreshes <= 0) return;
@@ -216,9 +218,13 @@ function renderAll() { renderBar(); renderModes(); renderDesk(); renderFocus(); 
 
 /* ---------- drawing ---------- */
 function size() {
-  if (!cv || !cv.parentElement.clientWidth) return;
-  const w = Math.min(430, cv.parentElement.clientWidth);
-  CELL = Math.floor(w / COLS);
+  const wrap = cv && cv.parentElement;
+  if (!wrap || !wrap.clientWidth) return;
+  // The counter fills the screen without scrolling: the shelf takes whatever
+  // room the slips leave, as a square, never wider than the column.
+  const h = wrap.clientHeight > 120 ? wrap.clientHeight : Infinity;
+  const side = Math.min(430, wrap.clientWidth, h);
+  CELL = Math.max(22, Math.floor(side / Math.max(COLS, ROWS)));
   const dpr = window.devicePixelRatio || 1;
   cv.width = CELL * COLS * dpr; cv.height = CELL * ROWS * dpr;
   cv.style.width = CELL * COLS + 'px'; cv.style.height = CELL * ROWS + 'px';
@@ -379,19 +385,30 @@ export const debugMove = () => (busy || !grid ? null : findMove(grid));
 export function initCounter(navigate) {
   nav = navigate;
   $('scr-counter').innerHTML = `
-    <div class="shiftbar"><h2 id="shiftTitle">Shift</h2><div class="moves" aria-label="Moves left"><span style="width:18px;height:18px;display:block">${ICON.moves}</span><b class="num" id="movesLeft">0</b><span class="muted">moves</span></div></div>
-    <div class="modes" id="modes" aria-label="Practice level"></div>
+    <div class="shiftbar"><div class="st"><h2 id="shiftTitle">Shift</h2><small id="waiting"></small></div><div class="moves" aria-label="Moves left"><span style="width:18px;height:18px;display:block">${ICON.moves}</span><b class="num" id="movesLeft">0</b><span class="muted">moves</span></div></div>
+    <div class="modes seg" id="modes" aria-label="Practice level"></div>
     <div class="order" id="order" hidden></div>
     <div class="desk"><div class="who" id="deskWho"></div><div class="slips" id="slips"></div></div>
+    <div class="boardwrap" id="boardWrap"><canvas id="board" aria-label="Medicine shelf, coloured by formulary class. Swipe a tile into its neighbour to line up three."></canvas></div>
     <div class="legend shelf" id="legend"></div>
-    <div class="boardwrap"><canvas id="board" aria-label="Medicine shelf, coloured by formulary class. Swipe a tile into its neighbour to line up three."></canvas></div>
-    <div class="under"><span id="waiting"></span><span>4 in a row makes a strip. 5 makes a jar.</span></div>
     <div class="focusrow" id="focusRow"></div>`;
   cv = $('board'); cx = cv.getContext('2d');
   wireBoard();
   $('focusRow').addEventListener('click', e => {
     if (e.target.closest('#refresh')) refreshShelf();
     if (e.target.closest('#goJog')) nav('jog');
+    if (e.target.closest('#tips')) {
+      const el = sheet(`<span class="eyebrow">The shelf</span><h2>Line up three of a class</h2>
+        <div class="steps">
+          <div><i>3</i><span>Three in a row fill doses for every patient waiting on that class.</span></div>
+          <div><i>4</i><span>Four in a row leave a <b>strip</b> that clears its whole line.</span></div>
+          <div><i>5</i><span>Five leave a <b>jar</b> that clears every tile of one class.</span></div>
+          <div><i>+</i><span>Spare tiles of a class go to the plant contract, if there is one. Crates clear when a match lands beside them.</span></div>
+        </div>
+        <div class="legend shelf" style="flex-wrap:wrap">${shift.kinds.map(k => `<span>${classIcon(CLASS[k])}${esc(CLASS[k].name)}</span>`).join('')}</div>
+        <button class="btn" id="tipsOk">Back to the counter</button>`);
+      el.querySelector('#tipsOk').onclick = closeSheet;
+    }
   });
   $('slips').addEventListener('click', e => {
     const ch = e.target.closest('[data-val]');

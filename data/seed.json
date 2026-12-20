@@ -1,0 +1,2586 @@
+{
+ "schema": "crx-seed/1",
+ "made": "2026-12-20",
+ "tabs": {
+  "Classes": [
+   [
+    "id",
+    "name",
+    "col",
+    "shape",
+    "unlock"
+   ],
+   [
+    "A",
+    "Digestion & metabolism",
+    "#6E9C7E",
+    "hex",
+    0
+   ],
+   [
+    "C",
+    "Heart & circulation",
+    "#C0605A",
+    "heart",
+    0
+   ],
+   [
+    "J",
+    "Anti-infectives",
+    "#4D7B90",
+    "shield",
+    0
+   ],
+   [
+    "N",
+    "Nervous system & pain",
+    "#8D72A8",
+    "diamond",
+    0
+   ],
+   [
+    "R",
+    "Breathing & allergy",
+    "#4FA3A5",
+    "circle",
+    0
+   ],
+   [
+    "M",
+    "Muscles, bones & joints",
+    "#B7794B",
+    "capsule",
+    1
+   ],
+   [
+    "D",
+    "Skin",
+    "#D69A8E",
+    "square",
+    2
+   ],
+   [
+    "P",
+    "Antiparasitics",
+    "#8A9A3B",
+    "tri",
+    3
+   ],
+   [
+    "B",
+    "Blood",
+    "#9E3D4F",
+    "drop",
+    4
+   ],
+   [
+    "H",
+    "Hormones",
+    "#D6A84E",
+    "star",
+    5
+   ]
+  ],
+  "Medicines": [
+   [
+    "id",
+    "cls",
+    "name",
+    "tier",
+    "use",
+    "why",
+    "reviewed",
+    "atc",
+    "form",
+    "strength",
+    "essential",
+    "notes"
+   ],
+   [
+    "ors",
+    "A",
+    "Oral rehydration salts",
+    0,
+    "diarrhoea",
+    "Replaces the water and salts lost in diarrhoea.",
+    "FALSE",
+    "",
+    "",
+    "",
+    "",
+    ""
+   ],
+   [
+    "omep",
+    "A",
+    "Omeprazole",
+    0,
+    "heartburn",
+    "Lowers stomach acid, so the burning after meals settles.",
+    "FALSE",
+    "",
+    "",
+    "",
+    "",
+    ""
+   ],
+   [
+    "zinc",
+    "A",
+    "Zinc tablets",
+    1,
+    "a child’s diarrhoea, with ORS",
+    "Given with rehydration salts, zinc shortens a child’s bout of diarrhoea.",
+    "FALSE",
+    "",
+    "",
+    "",
+    "",
+    ""
+   ],
+   [
+    "metf",
+    "A",
+    "Metformin",
+    2,
+    "type 2 diabetes",
+    "Helps the body use its own insulin and lowers blood sugar.",
+    "FALSE",
+    "",
+    "",
+    "",
+    "",
+    ""
+   ],
+   [
+    "ondan",
+    "A",
+    "Ondansetron",
+    3,
+    "nausea and vomiting",
+    "Blocks the signal that makes the stomach heave.",
+    "FALSE",
+    "",
+    "",
+    "",
+    "",
+    ""
+   ],
+   [
+    "insul",
+    "A",
+    "Insulin",
+    4,
+    "diabetes that needs insulin",
+    "Replaces the hormone the pancreas no longer makes. Kept cold until opened.",
+    "FALSE",
+    "",
+    "",
+    "",
+    "",
+    ""
+   ],
+   [
+    "glp1",
+    "A",
+    "Semaglutide",
+    5,
+    "type 2 diabetes and weight",
+    "A weekly injection that copies a gut hormone, lowering sugar and appetite.",
+    "FALSE",
+    "",
+    "",
+    "",
+    "",
+    ""
+   ],
+   [
+    "amlo",
+    "C",
+    "Amlodipine",
+    0,
+    "high blood pressure",
+    "Relaxes the walls of the arteries so blood flows more easily.",
+    "FALSE",
+    "",
+    "",
+    "",
+    "",
+    ""
+   ],
+   [
+    "hctz",
+    "C",
+    "Hydrochlorothiazide",
+    0,
+    "high blood pressure",
+    "A water tablet that eases pressure by clearing a little salt and water.",
+    "FALSE",
+    "",
+    "",
+    "",
+    "",
+    ""
+   ],
+   [
+    "simva",
+    "C",
+    "Simvastatin",
+    1,
+    "high cholesterol",
+    "Lowers cholesterol made by the liver, cutting the risk of heart attack.",
+    "FALSE",
+    "",
+    "",
+    "",
+    "",
+    ""
+   ],
+   [
+    "enal",
+    "C",
+    "Enalapril",
+    2,
+    "blood pressure and heart failure",
+    "An ACE inhibitor that widens blood vessels and rests a tired heart.",
+    "FALSE",
+    "",
+    "",
+    "",
+    "",
+    ""
+   ],
+   [
+    "biso",
+    "C",
+    "Bisoprolol",
+    3,
+    "heart failure and angina",
+    "A beta blocker that slows the heart so it works less hard.",
+    "FALSE",
+    "",
+    "",
+    "",
+    "",
+    ""
+   ],
+   [
+    "gtn",
+    "C",
+    "Glyceryl trinitrate spray",
+    4,
+    "angina attacks",
+    "Sprayed under the tongue, it opens the heart’s arteries within minutes.",
+    "FALSE",
+    "",
+    "",
+    "",
+    "",
+    ""
+   ],
+   [
+    "sacv",
+    "C",
+    "Sacubitril with valsartan",
+    5,
+    "heart failure",
+    "A newer pairing that helps a weak heart and keeps people out of hospital.",
+    "FALSE",
+    "",
+    "",
+    "",
+    "",
+    ""
+   ],
+   [
+    "amox",
+    "J",
+    "Amoxicillin",
+    0,
+    "a bacterial chest or ear infection",
+    "A penicillin that kills many common bacteria. Finish the course.",
+    "FALSE",
+    "",
+    "",
+    "",
+    "",
+    ""
+   ],
+   [
+    "cotri",
+    "J",
+    "Co-trimoxazole",
+    0,
+    "a urine infection",
+    "Two antibiotics in one tablet that stop bacteria from making folate.",
+    "FALSE",
+    "",
+    "",
+    "",
+    "",
+    ""
+   ],
+   [
+    "doxy",
+    "J",
+    "Doxycycline",
+    1,
+    "a chest infection or acne",
+    "A tetracycline antibiotic. Take it upright with plenty of water.",
+    "FALSE",
+    "",
+    "",
+    "",
+    "",
+    ""
+   ],
+   [
+    "azith",
+    "J",
+    "Azithromycin",
+    2,
+    "trachoma or a chest infection",
+    "An antibiotic that stays in the body for days, so the course is short.",
+    "FALSE",
+    "",
+    "",
+    "",
+    "",
+    ""
+   ],
+   [
+    "inh",
+    "J",
+    "Isoniazid",
+    3,
+    "tuberculosis",
+    "One of the core tuberculosis medicines, taken every day for months.",
+    "FALSE",
+    "",
+    "",
+    "",
+    "",
+    ""
+   ],
+   [
+    "dtg",
+    "J",
+    "Dolutegravir",
+    4,
+    "HIV",
+    "Blocks the enzyme HIV uses to enter a cell’s DNA. One tablet a day.",
+    "FALSE",
+    "",
+    "",
+    "",
+    "",
+    ""
+   ],
+   [
+    "mmr",
+    "J",
+    "Measles vaccine",
+    5,
+    "protection from measles",
+    "Teaches the body to fight measles before it meets it. Kept cold.",
+    "FALSE",
+    "",
+    "",
+    "",
+    "",
+    ""
+   ],
+   [
+    "para",
+    "N",
+    "Paracetamol",
+    0,
+    "fever and pain",
+    "Brings down fever and eases aches, and is gentle on the stomach.",
+    "FALSE",
+    "",
+    "",
+    "",
+    "",
+    ""
+   ],
+   [
+    "lido",
+    "N",
+    "Lidocaine",
+    1,
+    "numbing before a stitch",
+    "A local anaesthetic that numbs a small area for a short while.",
+    "FALSE",
+    "",
+    "",
+    "",
+    "",
+    ""
+   ],
+   [
+    "fluox",
+    "N",
+    "Fluoxetine",
+    2,
+    "depression",
+    "An SSRI antidepressant. It takes a few weeks to help.",
+    "FALSE",
+    "",
+    "",
+    "",
+    "",
+    ""
+   ],
+   [
+    "carba",
+    "N",
+    "Carbamazepine",
+    3,
+    "epilepsy",
+    "Calms the overactive signals in the brain that cause some seizures.",
+    "FALSE",
+    "",
+    "",
+    "",
+    "",
+    ""
+   ],
+   [
+    "morph",
+    "N",
+    "Morphine",
+    4,
+    "severe pain",
+    "A strong opioid for severe pain, kept under lock and key.",
+    "FALSE",
+    "",
+    "",
+    "",
+    "",
+    ""
+   ],
+   [
+    "levo",
+    "N",
+    "Levodopa with carbidopa",
+    5,
+    "Parkinson’s disease",
+    "The brain turns levodopa into dopamine, easing stiffness and tremor.",
+    "FALSE",
+    "",
+    "",
+    "",
+    "",
+    ""
+   ],
+   [
+    "salb",
+    "R",
+    "Salbutamol inhaler",
+    0,
+    "a wheeze",
+    "Relaxes the airways within minutes, so a wheeze eases.",
+    "FALSE",
+    "",
+    "",
+    "",
+    "",
+    ""
+   ],
+   [
+    "cetir",
+    "R",
+    "Cetirizine",
+    0,
+    "hay fever",
+    "Blocks histamine, the signal behind sneezing and itchy eyes.",
+    "FALSE",
+    "",
+    "",
+    "",
+    "",
+    ""
+   ],
+   [
+    "beclo",
+    "R",
+    "Beclometasone inhaler",
+    1,
+    "preventing asthma attacks",
+    "A steroid inhaler used every day to calm the airways.",
+    "FALSE",
+    "",
+    "",
+    "",
+    "",
+    ""
+   ],
+   [
+    "lorat",
+    "R",
+    "Loratadine",
+    2,
+    "hives and allergy",
+    "A once-daily antihistamine that rarely makes people sleepy.",
+    "FALSE",
+    "",
+    "",
+    "",
+    "",
+    ""
+   ],
+   [
+    "budf",
+    "R",
+    "Budesonide with formoterol",
+    3,
+    "asthma, as reliever and preventer",
+    "One inhaler that both calms the airways and opens them.",
+    "FALSE",
+    "",
+    "",
+    "",
+    "",
+    ""
+   ],
+   [
+    "tiot",
+    "R",
+    "Tiotropium inhaler",
+    4,
+    "COPD",
+    "Keeps the airways open for a whole day in long-term lung disease.",
+    "FALSE",
+    "",
+    "",
+    "",
+    "",
+    ""
+   ],
+   [
+    "ibu",
+    "M",
+    "Ibuprofen",
+    1,
+    "a sprain",
+    "Eases pain and swelling from inflammation. Best taken with food.",
+    "FALSE",
+    "",
+    "",
+    "",
+    "",
+    ""
+   ],
+   [
+    "diclo",
+    "M",
+    "Diclofenac gel",
+    2,
+    "a sore knee",
+    "An anti-inflammatory rubbed onto the joint, so less reaches the stomach.",
+    "FALSE",
+    "",
+    "",
+    "",
+    "",
+    ""
+   ],
+   [
+    "allo",
+    "M",
+    "Allopurinol",
+    3,
+    "preventing gout",
+    "Lowers uric acid so the crystals that cause gout stop forming.",
+    "FALSE",
+    "",
+    "",
+    "",
+    "",
+    ""
+   ],
+   [
+    "alen",
+    "M",
+    "Alendronic acid",
+    4,
+    "thin bones",
+    "Slows bone loss. Taken once a week, upright, before breakfast.",
+    "FALSE",
+    "",
+    "",
+    "",
+    "",
+    ""
+   ],
+   [
+    "hydc",
+    "D",
+    "Hydrocortisone cream",
+    2,
+    "an eczema flare",
+    "A mild steroid cream that calms red, itchy skin.",
+    "FALSE",
+    "",
+    "",
+    "",
+    "",
+    ""
+   ],
+   [
+    "clot",
+    "D",
+    "Clotrimazole cream",
+    2,
+    "athlete’s foot",
+    "Stops the fungus behind athlete’s foot from growing.",
+    "FALSE",
+    "",
+    "",
+    "",
+    "",
+    ""
+   ],
+   [
+    "emol",
+    "D",
+    "Emollient cream",
+    2,
+    "dry, itchy skin",
+    "Seals moisture into dry skin and calms the itch.",
+    "FALSE",
+    "",
+    "",
+    "",
+    "",
+    ""
+   ],
+   [
+    "ssd",
+    "D",
+    "Silver sulfadiazine",
+    3,
+    "a burn",
+    "An antibacterial cream that protects a burn while it heals.",
+    "FALSE",
+    "",
+    "",
+    "",
+    "",
+    ""
+   ],
+   [
+    "bpo",
+    "D",
+    "Benzoyl peroxide gel",
+    4,
+    "acne",
+    "Clears the bacteria and dead skin that block pores.",
+    "FALSE",
+    "",
+    "",
+    "",
+    "",
+    ""
+   ],
+   [
+    "al",
+    "P",
+    "Artemether with lumefantrine",
+    3,
+    "malaria",
+    "A combination built on artemisinin, from sweet wormwood. Three days of tablets.",
+    "FALSE",
+    "",
+    "",
+    "",
+    "",
+    ""
+   ],
+   [
+    "alb",
+    "P",
+    "Albendazole",
+    3,
+    "worms",
+    "One tablet clears most gut worms. Schools give it to whole classes.",
+    "FALSE",
+    "",
+    "",
+    "",
+    "",
+    ""
+   ],
+   [
+    "perm",
+    "P",
+    "Permethrin cream",
+    4,
+    "scabies",
+    "Kills the mites behind scabies. The whole household is treated together.",
+    "FALSE",
+    "",
+    "",
+    "",
+    "",
+    ""
+   ],
+   [
+    "prazi",
+    "P",
+    "Praziquantel",
+    4,
+    "schistosomiasis",
+    "Clears the blood flukes caught from infested fresh water.",
+    "FALSE",
+    "",
+    "",
+    "",
+    "",
+    ""
+   ],
+   [
+    "artes",
+    "P",
+    "Artesunate injection",
+    5,
+    "severe malaria",
+    "Works faster than quinine in severe malaria and saves more lives.",
+    "FALSE",
+    "",
+    "",
+    "",
+    "",
+    ""
+   ],
+   [
+    "iron",
+    "B",
+    "Ferrous sulfate",
+    4,
+    "iron-deficiency anaemia",
+    "Refills the body’s iron so it can make red blood cells again.",
+    "FALSE",
+    "",
+    "",
+    "",
+    "",
+    ""
+   ],
+   [
+    "folic",
+    "B",
+    "Folic acid",
+    4,
+    "pregnancy, from before conception",
+    "Taken early in pregnancy, it lowers the risk of spine defects in the baby.",
+    "FALSE",
+    "",
+    "",
+    "",
+    "",
+    ""
+   ],
+   [
+    "asp",
+    "B",
+    "Low-dose aspirin",
+    4,
+    "preventing clots after a heart attack",
+    "A small daily dose makes platelets less sticky.",
+    "FALSE",
+    "",
+    "",
+    "",
+    "",
+    ""
+   ],
+   [
+    "warf",
+    "B",
+    "Warfarin",
+    5,
+    "preventing clots",
+    "Thins the blood. Needs regular blood tests and care with food and other medicines.",
+    "FALSE",
+    "",
+    "",
+    "",
+    "",
+    ""
+   ],
+   [
+    "pred",
+    "H",
+    "Prednisolone",
+    5,
+    "a bad asthma flare",
+    "A steroid tablet that calms swollen airways over a few days.",
+    "FALSE",
+    "",
+    "",
+    "",
+    "",
+    ""
+   ],
+   [
+    "dexa",
+    "H",
+    "Dexamethasone",
+    5,
+    "severe COVID-19",
+    "An old, cheap steroid that a large trial showed saves lives in severe COVID-19.",
+    "FALSE",
+    "",
+    "",
+    "",
+    "",
+    ""
+   ],
+   [
+    "thyro",
+    "H",
+    "Levothyroxine",
+    5,
+    "an underactive thyroid",
+    "Replaces the thyroid hormone. One tablet each morning, for life.",
+    "FALSE",
+    "",
+    "",
+    "",
+    "",
+    ""
+   ]
+  ],
+  "Patients": [
+   [
+    "name",
+    "origin",
+    "notes"
+   ],
+   [
+    "Bu Sari",
+    "",
+    ""
+   ],
+   [
+    "Mr Okafor",
+    "",
+    ""
+   ],
+   [
+    "Dewi",
+    "",
+    ""
+   ],
+   [
+    "Mrs Patel",
+    "",
+    ""
+   ],
+   [
+    "Pak Joko",
+    "",
+    ""
+   ],
+   [
+    "Lena",
+    "",
+    ""
+   ],
+   [
+    "Tom",
+    "",
+    ""
+   ],
+   [
+    "Ayu",
+    "",
+    ""
+   ],
+   [
+    "Grace",
+    "",
+    ""
+   ],
+   [
+    "Mas Bayu",
+    "",
+    ""
+   ],
+   [
+    "Nadia",
+    "",
+    ""
+   ],
+   [
+    "Arif",
+    "",
+    ""
+   ],
+   [
+    "Ibu Ratna",
+    "",
+    ""
+   ],
+   [
+    "Kofi",
+    "",
+    ""
+   ],
+   [
+    "Mei",
+    "",
+    ""
+   ],
+   [
+    "Pak Umbu",
+    "",
+    ""
+   ],
+   [
+    "Rambu",
+    "",
+    ""
+   ],
+   [
+    "Hana",
+    "",
+    ""
+   ]
+  ],
+  "Buyers": [
+   [
+    "tier",
+    "reach",
+    "name"
+   ],
+   [
+    1,
+    "clinic",
+    "Puskesmas Gondokusuman"
+   ],
+   [
+    1,
+    "clinic",
+    "Klinik Pratama Kaliurang"
+   ],
+   [
+    1,
+    "clinic",
+    "a village midwife practice"
+   ],
+   [
+    1,
+    "clinic",
+    "Puskesmas Waingapu"
+   ],
+   [
+    1,
+    "clinic",
+    "a mission clinic in Sumba"
+   ],
+   [
+    1,
+    "clinic",
+    "a GP surgery in Leeds"
+   ],
+   [
+    2,
+    "city",
+    "Yogyakarta city hospital"
+   ],
+   [
+    2,
+    "city",
+    "the Surabaya city health office"
+   ],
+   [
+    2,
+    "city",
+    "a Jakarta teaching hospital"
+   ],
+   [
+    2,
+    "city",
+    "Kupang general hospital"
+   ],
+   [
+    2,
+    "city",
+    "Manchester hospitals trust"
+   ],
+   [
+    2,
+    "city",
+    "the Semarang city health office"
+   ],
+   [
+    3,
+    "nation",
+    "the East Nusa Tenggara health office"
+   ],
+   [
+    3,
+    "nation",
+    "the national TB programme"
+   ],
+   [
+    3,
+    "nation",
+    "the national malaria programme"
+   ],
+   [
+    3,
+    "nation",
+    "the national health insurance (JKN)"
+   ],
+   [
+    3,
+    "nation",
+    "the West Java health office"
+   ],
+   [
+    4,
+    "country",
+    "the Ministry of Health, Timor-Leste"
+   ],
+   [
+    4,
+    "country",
+    "the Ministry of Health, Papua New Guinea"
+   ],
+   [
+    4,
+    "country",
+    "the Ministry of Health, Fiji"
+   ],
+   [
+    4,
+    "country",
+    "the Ministry of Health, the Philippines"
+   ],
+   [
+    4,
+    "country",
+    "a pooled order for the Pacific islands"
+   ]
+  ],
+  "Cases": [
+   [
+    "id",
+    "title",
+    "method",
+    "ask",
+    "best",
+    "learn",
+    "real",
+    "src"
+   ],
+   [
+    "statins",
+    "Two statins, one budget",
+    "Cost-minimisation",
+    "Both statins lower cholesterol about equally. The town has £12,000 for them this year.",
+    0,
+    "When two medicines work equally well, choose the cheaper one. The saving is not a cut. It is health for the next 375 people.",
+    "A formulary is this choice made many times. Indonesia’s national formulary and its e-Catalogue of tendered prices exist to make it for a whole country.",
+    "wasir"
+   ],
+   [
+    "icer",
+    "Which new medicine?",
+    "Cost per healthy year (ICER)",
+    "The town will pay up to £30,000 for each healthy year gained. Two new medicines are on the table.",
+    0,
+    "Divide the extra cost by the extra health. X is under the town’s limit. Y looks cheaper, but each healthy year from it costs four times as much.",
+    "NICE in England uses this sum. Its usual limit is £25,000 to £35,000 for each quality-adjusted life year, raised from £20,000 to £30,000 in April 2026.",
+    "nice-threshold"
+   ],
+   [
+    "trial",
+    "An old drug, a new question",
+    "Value of evidence",
+    "A new illness is filling the ward. Doctors are trying an old, cheap steroid, but nobody knows if it helps.",
+    0,
+    "Knowing is worth money. A good trial of a cheap medicine can add more health than a new product without proof.",
+    "The RECOVERY trial showed that dexamethasone saves lives in severe COVID-19. One estimate put the cost at about £940 for each year of life gained in the UK.",
+    "recovery"
+   ],
+   [
+    "nms",
+    "A phone call from the pharmacist",
+    "Adherence",
+    "Many neighbours stop a new medicine in the first weeks. The committee has £2,000.",
+    0,
+    "Health gained and money saved together is called a dominant choice. It is rare, and worth taking every time.",
+    "England’s New Medicine Service raised adherence from 63% to 74%, added health, and cost about £144 less for each patient. It was 96.7% likely to be good value.",
+    "nms"
+   ],
+   [
+    "tender",
+    "The lowest bid",
+    "Price and supply",
+    "Two makers bid to supply the town’s blood pressure tablets for a year.",
+    "",
+    "There is no clean answer. A low price buys health only if the medicine still arrives. Good tenders score price and reliability together.",
+    "People working with Indonesia’s e-Catalogue told researchers that some tendered prices were so low they could affect quality and distribution.",
+    "wasir"
+   ],
+   [
+    "antibiotic",
+    "Paying for an antibiotic nobody should use",
+    "Delinked payment",
+    "A new antibiotic works against resistant infections. It should be kept for the worst cases, so the maker would sell very little.",
+    0,
+    "If pay follows volume, the maker needs the antibiotic to be overused. A subscription pays for it to be there.",
+    "The NHS in England was the first to pay this way, with fixed yearly fees for cefiderocol and ceftazidime-avibactam that do not depend on how much is used.",
+    "nhs-subscription"
+   ],
+   [
+    "amc",
+    "A promise to buy",
+    "Pull incentive",
+    "Children on the far hills need a vaccine that no maker thinks is worth building a factory for.",
+    0,
+    "A promise can be an investment. It moves the risk from the maker to the buyer, and costs nothing if nobody delivers.",
+    "Gavi’s pneumococcal Advance Market Commitment gathered US$1.5 billion from six donors and capped the price at US$3.50 a dose.",
+    "gavi-amc"
+   ],
+   [
+    "equity",
+    "Many a little, or a few a lot",
+    "Equity and severity",
+    "One budget, £9,000. Two programmes ask for it.",
+    "",
+    "A healthy year is not always worth the same to a town. Many committees give extra weight to severe illness and to people who start with less.",
+    "Severity of disease and equity are two petals of the ISPOR value flower, a map of what a plain count of healthy years leaves out.",
+    "value-flower"
+   ],
+   [
+    "register",
+    "Three odd rashes",
+    "Pharmacovigilance",
+    "Three neighbours on a new medicine have come to your counter with the same unusual rash.",
+    0,
+    "Rare harms show only when many small reports are put together. Reporting is cheap, and the signal is worth a great deal.",
+    "The WHO Programme for International Drug Monitoring began in 1968. Its database held over 35 million reports by 2023.",
+    "who-pidm"
+   ]
+  ],
+  "CaseOptions": [
+   [
+    "case_id",
+    "ix",
+    "label",
+    "detail",
+    "cost",
+    "hy",
+    "note"
+   ],
+   [
+    "statins",
+    0,
+    "List the generic",
+    "£30 a person each year",
+    12000,
+    80,
+    "Treats 400 neighbours."
+   ],
+   [
+    "statins",
+    1,
+    "List the new brand",
+    "£480 a person each year",
+    12000,
+    5,
+    "Treats 25 neighbours."
+   ],
+   [
+    "icer",
+    0,
+    "Fund medicine X",
+    "£10,000 more, 0.5 healthy years more",
+    10000,
+    0.5,
+    "£20,000 for each healthy year."
+   ],
+   [
+    "icer",
+    1,
+    "Fund medicine Y",
+    "£8,000 more, 0.1 healthy years more",
+    8000,
+    0.1,
+    "£80,000 for each healthy year."
+   ],
+   [
+    "trial",
+    0,
+    "Pay for a fair trial",
+    "£4,000, and an answer in weeks",
+    4000,
+    120,
+    "The town learns what works and stops paying for what does not."
+   ],
+   [
+    "trial",
+    1,
+    "Buy the costly new antiviral",
+    "£4,000, and no proof yet",
+    4000,
+    15,
+    "Hope, at a high price."
+   ],
+   [
+    "nms",
+    0,
+    "Pay pharmacists to follow up",
+    "Two short talks after a new prescription",
+    2000,
+    50,
+    "More people keep taking the medicine, and fewer come back sicker."
+   ],
+   [
+    "nms",
+    1,
+    "Print leaflets",
+    "One for every bag",
+    2000,
+    8,
+    "Most are never read."
+   ],
+   [
+    "tender",
+    0,
+    "Take the lowest price",
+    "40% cheaper, and late twice last year",
+    6000,
+    60,
+    "More money left over, if the lorry comes."
+   ],
+   [
+    "tender",
+    1,
+    "Take the reliable maker",
+    "Full price, and never late",
+    10000,
+    75,
+    "Shelves stay full."
+   ],
+   [
+    "antibiotic",
+    0,
+    "Pay a fixed yearly fee",
+    "The same sum whether one pack is used or a hundred",
+    5000,
+    70,
+    "The maker earns by keeping it available."
+   ],
+   [
+    "antibiotic",
+    1,
+    "Pay for each pack",
+    "The usual way",
+    5000,
+    20,
+    "The maker earns only when it is used a lot."
+   ],
+   [
+    "amc",
+    0,
+    "Promise to buy at a capped price",
+    "Pay only if someone makes it",
+    8000,
+    150,
+    "Makers can plan a factory around the promise."
+   ],
+   [
+    "amc",
+    1,
+    "Wait for the market",
+    "Costs nothing today",
+    0,
+    0,
+    "The vaccine may arrive in ten years."
+   ],
+   [
+    "equity",
+    0,
+    "Hay fever tablets for 600 people",
+    "100 healthy years in total",
+    9000,
+    100,
+    "Many mild gains."
+   ],
+   [
+    "equity",
+    1,
+    "Treatment for 12 gravely ill children",
+    "80 healthy years in total",
+    9000,
+    80,
+    "A few very large gains."
+   ],
+   [
+    "register",
+    0,
+    "Report it to the safety register",
+    "Ten minutes of your shift",
+    100,
+    40,
+    "Three reports in one town may match three hundred elsewhere."
+   ],
+   [
+    "register",
+    1,
+    "Wait and see",
+    "It may be chance",
+    0,
+    0,
+    "Nobody else can see your counter."
+   ]
+  ],
+  "Buildings": [
+   [
+    "id",
+    "name",
+    "short",
+    "dim",
+    "color",
+    "concept",
+    "counter"
+   ],
+   [
+    "garden",
+    "Herbal garden & R&D",
+    "R&D",
+    "Discovery",
+    "#6E9C7E",
+    "Most medicines begin as a question about a plant, a microbe or a molecule. Discovery is slow, costly and mostly fails, which is why it is the hardest part of the chain to pay for.",
+    "New formulary classes and newer medicines reach the counter. Newer medicines pay more."
+   ],
+   [
+    "clinic",
+    "Clinical research hospital",
+    "Trials",
+    "Clinical evidence",
+    "#C0605A",
+    "A fair trial shows how much good a medicine really does. Without it, a health system pays for hope. Evidence is what lets a medicine command its price.",
+    "Each patient counts for more healthy years, and proven medicines earn more."
+   ],
+   [
+    "qc",
+    "Quality control lab",
+    "Quality",
+    "Regulation & quality",
+    "#7B7F80",
+    "A regulator checks that every medicine is what it says it is, and keeps listening for harm after it is sold. Quality is invisible until it fails.",
+    "Fewer quarantined batches block your shelf."
+   ],
+   [
+    "plant",
+    "Production plant",
+    "Plant",
+    "Manufacturing & scale",
+    "#5B7DB1",
+    "Making medicines well, and in volume, brings the cost of each pack down. Scale turns a local pharmacy into a supplier to whole countries.",
+    "Big-batch orders from health programmes, far larger than any one patient."
+   ],
+   [
+    "depot",
+    "Cold chain & logistics hub",
+    "Supply",
+    "Supply chain",
+    "#D6A84E",
+    "A medicine that is chosen and paid for still has to arrive, and cold if it must be cold. Stock-outs waste every step before them.",
+    "More moves in every shift."
+   ],
+   [
+    "value",
+    "Health economics institute",
+    "Value",
+    "Pricing & reimbursement (HTA)",
+    "#4D7B90",
+    "No system can pay for everything. Health technology assessment weighs extra cost against extra health, and decides what is listed and at what price. This is pharmacoeconomics proper.",
+    "Every prescription is reimbursed at a better price. Opens the committee room."
+   ],
+   [
+    "school",
+    "School of pharmacy",
+    "School",
+    "Workforce & knowledge",
+    "#8D72A8",
+    "Every step of the chain needs trained people. A country with too few pharmacists cannot use the medicines it has bought.",
+    "More patients served side by side, and each prescription needs fewer doses."
+   ],
+   [
+    "apotek",
+    "Teaching pharmacy",
+    "Apotek",
+    "Access & responsible use",
+    "#4FA3A5",
+    "The counter is where the whole chain meets a person. A medicine helps only if people can reach it and take it as advised.",
+    "More patients come to each shift, and the pharmacy earns while you are away."
+   ]
+  ],
+  "Stages": [
+   [
+    "building",
+    "stage",
+    "name",
+    "look",
+    "real_title",
+    "real_text",
+    "src",
+    "art_id"
+   ],
+   [
+    "garden",
+    1,
+    "Garden hut",
+    "A wooden hut beside raised beds of medicinal plants, a drying rack, one shade tree.",
+    "Indonesia’s jamu research garden",
+    "In Tawangmangu, on the slope of Mount Lawu, Indonesia’s medicinal plant research centre grows the herbs used in jamu. In 2013 it opened Hortus Medicus, a jamu research house where herbal medicines are tested on patients.",
+    "hortus-medicus",
+    "F101"
+   ],
+   [
+    "garden",
+    2,
+    "Extraction room",
+    "A white extraction lab beside the hut, a roof vent, bigger beds.",
+    "Artemisinin from sweet wormwood",
+    "Tu Youyou read a 4th-century Chinese remedy, then extracted artemisinin from sweet wormwood at low temperature. It became the backbone of malaria treatment, and she shared the 2015 Nobel Prize.",
+    "nobel-tu",
+    "F102"
+   ],
+   [
+    "garden",
+    3,
+    "Chemistry lab",
+    "A two-storey lab replaces the hut. A small greenhouse appears.",
+    "Aspirin from willow bark",
+    "Willow bark eased pain for centuries. In 1897 a chemist at Bayer made a gentler, stable form of its active compound. Changing a natural molecule is called semi-synthesis.",
+    "aspirin",
+    "F103"
+   ],
+   [
+    "garden",
+    4,
+    "Research institute",
+    "A three-storey institute with a longer greenhouse and a row of trees.",
+    "Not-for-profit drug discovery",
+    "The Drugs for Neglected Diseases initiative develops medicines no company would fund. Its fexinidazole became the first all-oral treatment for sleeping sickness.",
+    "dndi",
+    "F104"
+   ],
+   [
+    "garden",
+    5,
+    "University research campus",
+    "A tall university lab with a coloured band, a great glasshouse, and the garden all around it.",
+    "Kew’s plant chemistry lab",
+    "At the Royal Botanic Gardens, Kew, the Jodrell Laboratory has studied the chemistry of plants beside the living collections since 1876. Garden and lab work as one.",
+    "kew-jodrell",
+    "F105"
+   ],
+   [
+    "clinic",
+    1,
+    "Consulting room",
+    "A small house with a red cross over the door.",
+    "Lind’s scurvy trial",
+    "In 1747 James Lind gave six pairs of sick sailors six different remedies. The two given oranges and lemons recovered. It is often called the first controlled trial.",
+    "lind",
+    "F201"
+   ],
+   [
+    "clinic",
+    2,
+    "Trial ward",
+    "A long single-storey ward with a row of windows.",
+    "The streptomycin trial",
+    "In 1948 the UK Medical Research Council published a trial of streptomycin for tuberculosis in which patients were allocated by chance. It is the first widely cited randomised controlled trial.",
+    "mrc-strep",
+    "F202"
+   ],
+   [
+    "clinic",
+    3,
+    "Clinical trials unit",
+    "A two-storey unit with an entrance canopy.",
+    "The RECOVERY trial",
+    "A large public trial found that dexamethasone, an old and cheap steroid, saves lives in severe COVID-19. One estimate put it at about £940 for each year of life gained in the UK.",
+    "recovery",
+    "F203"
+   ],
+   [
+    "clinic",
+    4,
+    "Evidence centre",
+    "A three-storey wing joins the unit, with a reading room.",
+    "Cochrane reviews",
+    "Since 1993 the Cochrane network has gathered every trial on a question and pooled them, so a decision rests on all the evidence, not the loudest study.",
+    "cochrane",
+    "F204"
+   ],
+   [
+    "clinic",
+    5,
+    "Academic medical centre",
+    "A hospital tower on a broad podium, with a helipad on the roof.",
+    "WHO’s Solidarity trial",
+    "In 2020 the WHO ran one trial of COVID-19 treatments across hundreds of hospitals in many countries at once, showing which popular medicines did not help.",
+    "solidarity",
+    "F205"
+   ],
+   [
+    "qc",
+    1,
+    "Inspection bench",
+    "A small shed with a bench and a shelf of reference books.",
+    "The pharmacopoeia",
+    "A pharmacopoeia is the book of standards a medicine must meet. The United States Pharmacopeia first appeared in 1820. Indonesia keeps its own, the Farmakope Indonesia.",
+    "usp",
+    "F301"
+   ],
+   [
+    "qc",
+    2,
+    "Testing lab",
+    "A flat-roofed lab with two fume stacks.",
+    "Indonesia’s syrup crisis",
+    "In 2022 children in Indonesia fell ill with kidney injury after taking syrups contaminated with diethylene and ethylene glycol. Over 300 cases were reported and over half died. BPOM, the regulator, recalled products and revoked licences.",
+    "who-aki-indonesia",
+    "F302"
+   ],
+   [
+    "qc",
+    3,
+    "Safety watch office",
+    "A larger lab with a listening dish on the roof.",
+    "The world’s side-effect register",
+    "Since 1968 the WHO Programme for International Drug Monitoring has gathered reports of side effects. Its database in Uppsala held over 35 million reports by 2023.",
+    "who-pidm",
+    "F303"
+   ],
+   [
+    "qc",
+    4,
+    "National regulator",
+    "A two-tone, three-storey building with stacks and a wide entrance.",
+    "After thalidomide",
+    "Thalidomide harmed thousands of babies around 1960. In 1962 the United States began to require proof that a medicine works, not only that it is safe, before it is sold.",
+    "kefauver",
+    "F304"
+   ],
+   [
+    "qc",
+    5,
+    "WHO-listed reference lab",
+    "A large lab with a glass atrium and a blue flag.",
+    "WHO prequalification",
+    "The WHO checks medicines and vaccines so that UN agencies and poorer countries can buy them with confidence. Being prequalified opens the world’s biggest public orders.",
+    "who-pq",
+    "F305"
+   ],
+   [
+    "plant",
+    1,
+    "Compounding room",
+    "A small room with a mortar-and-pestle sign.",
+    "The apothecary’s bench",
+    "Before factories, pharmacists made each medicine by hand, weighing and mixing powders for one patient at a time. Indonesian pharmacies still compound powders, called puyer, for children.",
+    "mds3",
+    "F401"
+   ],
+   [
+    "plant",
+    2,
+    "Quinine works",
+    "A workshop with a saw-tooth roof.",
+    "Bandung’s quinine factory",
+    "The Bandoengsche Kininefabriek opened in Bandung in 1896 to turn cinchona bark from Java’s plantations into quinine for the world market. It was nationalised in 1958 and became part of Kimia Farma.",
+    "kina-bandung",
+    "F402"
+   ],
+   [
+    "plant",
+    3,
+    "Generics plant",
+    "A larger factory with a chimney and a storage tank.",
+    "A dollar a day",
+    "In 2001 the Indian maker Cipla offered Médecins Sans Frontières a three-drug HIV treatment for US$350 a year, about a dollar a day. The same treatment cost about US$10,400 in the United States.",
+    "cipla",
+    "F403"
+   ],
+   [
+    "plant",
+    4,
+    "Vaccine plant",
+    "A wider plant with two tanks and a loading bay.",
+    "Bio Farma",
+    "Bio Farma in Bandung makes WHO-prequalified vaccines. The company says it has exported to 153 countries, and that its polio vaccine is used for a large share of the world’s children.",
+    "biofarma",
+    "F404"
+   ],
+   [
+    "plant",
+    5,
+    "Global manufacturing campus",
+    "A great plant with three tanks, conveyors, a chimney and a busy loading bay.",
+    "The world’s vaccine maker",
+    "The Serum Institute of India makes more vaccine doses each year than any other company, mostly sold at low prices to public programmes and UNICEF.",
+    "serum",
+    "F405"
+   ],
+   [
+    "depot",
+    1,
+    "Storeroom",
+    "A small storeroom with stacked boxes by the door.",
+    "The supply cycle",
+    "The standard handbook, MDS-3, describes supply as a cycle of selection, procurement, distribution and use. A break at any point empties the shelf.",
+    "mds3",
+    "F501"
+   ],
+   [
+    "depot",
+    2,
+    "Warehouse",
+    "A low warehouse with a rounded roof.",
+    "Last-mile logistics",
+    "Project Last Mile lends a soft-drink company’s know-how in getting bottles to remote shops to health ministries in Africa, so medicines and vaccines travel the same roads.",
+    "last-mile",
+    "F502"
+   ],
+   [
+    "depot",
+    3,
+    "Cold room",
+    "A white cold room with a snowflake joins the warehouse. A van parks outside.",
+    "The vaccine cold chain",
+    "Most vaccines must stay between 2 and 8 °C from factory to arm. A small heat-sensitive label on each vial changes colour if it has been too warm.",
+    "who-epi",
+    "F503"
+   ],
+   [
+    "depot",
+    4,
+    "Drone port",
+    "A bigger hub with two vans and a landing pad.",
+    "Zipline in Rwanda",
+    "In 2016 Rwanda launched the world’s first national drone delivery service with Zipline, flying blood to remote hospitals in minutes instead of hours.",
+    "zipline",
+    "F504"
+   ],
+   [
+    "depot",
+    5,
+    "Global supply hub",
+    "An automated warehouse with drones in the air and trucks at every dock.",
+    "UNICEF’s Copenhagen warehouse",
+    "UNICEF Supply Division runs what it calls the world’s largest humanitarian warehouse, in Copenhagen, packing medicines and vaccines for children everywhere.",
+    "unicef-supply",
+    "F505"
+   ],
+   [
+    "value",
+    1,
+    "Costing desk",
+    "A small kiosk with a hip roof and a ledger in the window.",
+    "The first essential medicines list",
+    "In 1977 the WHO published its first Model List of Essential Medicines, about 200 medicines that meet most of a population’s needs. Choosing is the first act of value for money.",
+    "who-eml",
+    "F601"
+   ],
+   [
+    "value",
+    2,
+    "Pharmacoeconomics office",
+    "An office with a pediment over the door.",
+    "NICE’s threshold",
+    "In England, NICE usually says yes to a medicine that costs up to £25,000 to £35,000 for each quality-adjusted life year gained. Until April 2026 the range was £20,000 to £30,000.",
+    "nice-threshold",
+    "F602"
+   ],
+   [
+    "value",
+    3,
+    "HTA agency",
+    "A columned building with a pediment.",
+    "Thailand’s HITAP",
+    "Thailand founded HITAP in 2007 to assess medicines and programmes for its universal coverage scheme. Its advice shapes what the scheme pays for.",
+    "hitap",
+    "F603"
+   ],
+   [
+    "value",
+    4,
+    "National formulary office",
+    "A larger columned hall with a side wing.",
+    "Indonesia’s JKN and Fornas",
+    "Indonesia’s national health insurance pays for medicines on the national formulary, Fornas, at prices set through the e-Catalogue. The law asks that the list is chosen with HTA.",
+    "wasir",
+    "F604"
+   ],
+   [
+    "value",
+    5,
+    "Global value institute",
+    "A domed institute with a colonnade and a flag.",
+    "Paying for a market",
+    "Six donors promised US$1.5 billion to buy pneumococcal vaccines for poorer countries if makers supplied them at no more than US$3.50 a dose. The promise came first, and the factories followed.",
+    "gavi-amc",
+    "F605"
+   ],
+   [
+    "school",
+    1,
+    "Apprentice’s room",
+    "A small room with a gable roof and a chalkboard.",
+    "Apprenticeship",
+    "For centuries pharmacists learned at an apothecary’s side. In 1841 the Pharmaceutical Society of Great Britain was founded to set exams and standards.",
+    "rps",
+    "F701"
+   ],
+   [
+    "school",
+    2,
+    "Lecture hall",
+    "A tall lecture hall with long windows.",
+    "The first college of pharmacy",
+    "The Philadelphia College of Pharmacy opened in 1821, the first school of pharmacy in the Americas.",
+    "pcp",
+    "F702"
+   ],
+   [
+    "school",
+    3,
+    "Pharmacy college",
+    "A two-storey college with a small clock tower.",
+    "Clinical pharmacy",
+    "In the 1960s, pharmacists at the University of California, San Francisco moved onto the hospital ward. The Ninth Floor Project gave birth to clinical pharmacy.",
+    "ucsf-9th",
+    "F703"
+   ],
+   [
+    "school",
+    4,
+    "Faculty with library",
+    "A library wing joins the college.",
+    "The global federation",
+    "The International Pharmaceutical Federation, founded in 1912, tracks how many pharmacists each country has, and helps schools teach to shared standards.",
+    "fip",
+    "F704"
+   ],
+   [
+    "school",
+    5,
+    "University school of pharmacy",
+    "A great faculty with a tall tower and trees.",
+    "A school inside a university",
+    "London’s School of Pharmacy began in 1842 as the Pharmaceutical Society’s school, and joined University College London in 2012.",
+    "ucl-pharmacy",
+    "F705"
+   ],
+   [
+    "apotek",
+    1,
+    "Jamu stall",
+    "A small stall with a basket of bottles under an awning.",
+    "Jamu gendong",
+    "In Java, jamu gendong sellers, mostly women, carry herbal tonics in bottles on their backs from door to door. It is one of the oldest ways medicine has reached people.",
+    "jamu-gendong",
+    "F801"
+   ],
+   [
+    "apotek",
+    2,
+    "Village apotek",
+    "A small shop with a striped awning and an Rx sign.",
+    "From colonial firms to Kimia Farma",
+    "Indonesia’s state pharmacy chain, Kimia Farma, grew from Dutch colonial drug firms, such as Rathkamp, that were nationalised in 1957.",
+    "kimia-farma",
+    "F802"
+   ],
+   [
+    "apotek",
+    3,
+    "Counselling room",
+    "A larger apotek with a counselling room and a bench outside.",
+    "England’s New Medicine Service",
+    "When pharmacists followed up people starting a new medicine, 74% took it as advised, against 63% without. The service gained health and cost less.",
+    "nms",
+    "F803"
+   ],
+   [
+    "apotek",
+    4,
+    "Community outreach",
+    "A two-storey apotek with a green cross and an outreach van.",
+    "Posyandu",
+    "Indonesia’s posyandu are monthly village health posts, run by volunteers, where mothers and children are weighed, immunised and given vitamins.",
+    "posyandu",
+    "F804"
+   ],
+   [
+    "apotek",
+    5,
+    "Teaching pharmacy",
+    "A glass-fronted teaching pharmacy with a kiosk, students and trees.",
+    "Universal coverage at the counter",
+    "Under Indonesia’s JKN, insured patients collect formulary medicines at partner pharmacies. Access means the medicine, the price and the pharmacist all meet at one counter.",
+    "wasir",
+    "F805"
+   ]
+  ],
+  "Stories": [
+   [
+    "id",
+    "chapter",
+    "title",
+    "text",
+    "unlocks_at",
+    "status"
+   ]
+  ],
+  "Issues": [
+   [
+    "id",
+    "topic",
+    "issue",
+    "game_hook",
+    "src",
+    "status"
+   ]
+  ],
+  "Sources": [
+   [
+    "id",
+    "cite",
+    "url",
+    "checked"
+   ],
+   [
+    "who-access",
+    "WHO framework for access to essential medicines: rational selection, affordable prices, sustainable financing, reliable health and supply systems.",
+    "https://www.emro.who.int/essential-medicines/strategy-access",
+    "TRUE"
+   ],
+   [
+    "mds3",
+    "Management Sciences for Health (2012). MDS-3: Managing Access to Medicines and Health Technologies. Selection, procurement, distribution, use.",
+    "https://msh.org/resources/mds-3-managing-access-to-medicines-and-health-technologies/",
+    "TRUE"
+   ],
+   [
+    "value-flower",
+    "Lakdawalla D, Doshi J, Garrison L, Phelps C, Basu A, Danzon P (2018). Defining elements of value in health care: an ISPOR Special Task Force report. Value in Health 21(2):131-139.",
+    "https://www.ispor.org/publications/journals/value-outcomes-spotlight/vos-archives/issue/view/navigating-the-changing-heor-publishing-landscape/novel-elements-of-the-value-flower-fake-or-truly-novel",
+    "TRUE"
+   ],
+   [
+    "tanahashi",
+    "Tanahashi T (1978). Health service coverage and its evaluation. Bulletin of the World Health Organization 56(2):295-303.",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC2395571/",
+    "FALSE"
+   ],
+   [
+    "nice-threshold",
+    "NICE (2025). Changes to NICE’s cost-effectiveness thresholds confirmed: from £20,000-£30,000 to £25,000-£35,000 per QALY, from April 2026.",
+    "https://www.nice.org.uk/news/articles/changes-to-nice-s-cost-effectiveness-thresholds-confirmed",
+    "TRUE"
+   ],
+   [
+    "wasir",
+    "Wasir R, Irawati S, Makady A, Postma M, Goettsch W, Feenstra T, Buskens E (2019). The implementation of HTA in medicine pricing and reimbursement policies in Indonesia. PLoS ONE 14(11):e0225626.",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC6881021/",
+    "TRUE"
+   ],
+   [
+    "nms",
+    "Elliott RA, Tanajewski L, Gkountouras G, et al. (2017). Cost effectiveness of support for people starting a new medication for a long-term condition through community pharmacies (New Medicine Service). PharmacoEconomics 35:1237-1255.",
+    "https://link.springer.com/doi/10.1007/s40273-017-0554-9",
+    "TRUE"
+   ],
+   [
+    "recovery",
+    "Águas R, Mahdi A, Shretta R, et al. (2021). Potential health and economic impacts of dexamethasone treatment for patients with COVID-19. Nature Communications 12:915.",
+    "https://www.nature.com/articles/s41467-021-21134-2",
+    "TRUE"
+   ],
+   [
+    "gavi-amc",
+    "Gavi. Pneumococcal Advance Market Commitment: US$1.5 billion from six donors, price capped at US$3.50 a dose.",
+    "https://www.gavi.org/investing-gavi/innovative-financing/pneumococcal-advance-market-commitment-amc/how-it-works",
+    "TRUE"
+   ],
+   [
+    "nhs-subscription",
+    "NHS England (2023). Antimicrobial subscription model: cefiderocol and ceftazidime-avibactam paid by fixed annual fee, not by volume.",
+    "https://www.england.nhs.uk/2023/07/nhs-steps-up-battle-against-life-threatening-infections-following-successful-world-first-pilot/",
+    "TRUE"
+   ],
+   [
+    "who-pidm",
+    "WHO Programme for International Drug Monitoring, founded 1968; Uppsala Monitoring Centre keeps VigiBase, over 35 million reports by July 2023.",
+    "https://www.who.int/teams/regulation-prequalification/regulation-and-safety/pharmacovigilance/networks/pidm",
+    "TRUE"
+   ],
+   [
+    "who-sf",
+    "WHO (2017). Global surveillance and monitoring system for substandard and falsified medical products: about 1 in 10 medical products in low- and middle-income countries.",
+    "https://www.who.int/publications/i/item/9789241513425",
+    "FALSE"
+   ],
+   [
+    "nhs-az",
+    "NHS medicines A-Z (general over-the-counter guidance).",
+    "https://www.nhs.uk/medicines/",
+    "FALSE"
+   ],
+   [
+    "who-ors",
+    "WHO guidance on oral rehydration salts.",
+    "https://www.who.int/publications/i/item/WHO-FCH-CAH-06.1",
+    "FALSE"
+   ],
+   [
+    "hortus-medicus",
+    "Ministry of Health, Indonesia (2013). Health minister opens the jamu research house Hortus Medicus at B2P2TOOT, Tawangmangu, a clinical testing site for jamu.",
+    "https://www.kemkes.go.id/eng/menkes-resmikan-rumah-riset-jamu-hortus-medicus-di-tawangmangu",
+    "TRUE"
+   ],
+   [
+    "nobel-tu",
+    "The Nobel Prize in Physiology or Medicine 2015: Tu Youyou, for her discoveries concerning a novel therapy against malaria (artemisinin).",
+    "https://www.nobelprize.org/prizes/medicine/2015/tu/facts/",
+    "FALSE"
+   ],
+   [
+    "aspirin",
+    "Jeffreys D (2004). Aspirin: The Remarkable Story of a Wonder Drug. Bloomsbury. (Bayer, 1897; willow bark and salicylates.)",
+    "https://en.wikipedia.org/wiki/History_of_aspirin",
+    "FALSE"
+   ],
+   [
+    "dndi",
+    "DNDi. Fexinidazole, the first all-oral treatment for sleeping sickness (positive EMA opinion, 2018).",
+    "https://dndi.org/research-development/portfolio/fexinidazole/",
+    "FALSE"
+   ],
+   [
+    "kew-jodrell",
+    "Royal Botanic Gardens, Kew. The Jodrell Laboratory, founded 1876.",
+    "https://www.kew.org/science",
+    "FALSE"
+   ],
+   [
+    "lind",
+    "Lind J (1753). A Treatise of the Scurvy. The 1747 comparison of six remedies on HMS Salisbury. James Lind Library.",
+    "https://www.jameslindlibrary.org/lind-j-1753/",
+    "FALSE"
+   ],
+   [
+    "mrc-strep",
+    "Medical Research Council (1948). Streptomycin treatment of pulmonary tuberculosis. BMJ 2:769-782.",
+    "https://www.jameslindlibrary.org/medical-research-council-1948b/",
+    "FALSE"
+   ],
+   [
+    "cochrane",
+    "Cochrane, founded 1993: systematic reviews of health evidence.",
+    "https://www.cochrane.org/about-us",
+    "FALSE"
+   ],
+   [
+    "solidarity",
+    "WHO Solidarity Trial Consortium (2021, 2022). Repurposed antiviral drugs for COVID-19. NEJM 384:497-511; Lancet 399:1941-1953.",
+    "https://www.who.int/emergencies/diseases/novel-coronavirus-2019/global-research-on-novel-coronavirus-2019-ncov/solidarity-clinical-trial-for-covid-19-treatments",
+    "FALSE"
+   ],
+   [
+    "usp",
+    "United States Pharmacopeia, first published 1820.",
+    "https://www.usp.org/about/usp-history",
+    "FALSE"
+   ],
+   [
+    "who-aki-indonesia",
+    "WHO Indonesia (2023). Investigation of acute kidney injury in children in Indonesia: results and regulatory actions. Over 300 cases, over half fatal; DEG/EG in oral syrups; recalls by BPOM.",
+    "https://www.who.int/indonesia/news-room/item/01-03-2023-investigation-of-acute-kidney-injury-in-children-in-indonesia--results-and-regulatory-actions",
+    "TRUE"
+   ],
+   [
+    "kefauver",
+    "US FDA. Kefauver-Harris Amendments (1962): proof of effectiveness required before marketing, after thalidomide.",
+    "https://www.fda.gov/about-fda/fda-history-exhibits/kefauver-harris-amendments-revolutionized-drug-development",
+    "FALSE"
+   ],
+   [
+    "who-pq",
+    "WHO Prequalification of medicines and vaccines, used by UN procurement agencies.",
+    "https://extranet.who.int/prequal/",
+    "FALSE"
+   ],
+   [
+    "kina-bandung",
+    "West Java Provincial Government. Bandung Quinine Factory: a trace of the history of the Indonesian pharmaceutical industry since 1896 (nationalised 1958, now part of Kimia Farma).",
+    "https://jabarprov.go.id/en/berita/pabrik-kina-bandung-jejak-sejarah-industri-farmasi-indonesia-sejak-1896-25200",
+    "TRUE"
+   ],
+   [
+    "cipla",
+    "Médecins Sans Frontières (7 February 2001). AIDS triple therapy for less than $1 a day: Cipla offers US$350 per patient per year, against about US$10,400 in the US.",
+    "https://www.doctorswithoutborders.org/latest/aids-triple-therapy-less-1-day",
+    "TRUE"
+   ],
+   [
+    "biofarma",
+    "VOI (2023). Bio Farma vaccines exported to 153 countries; the company says its polio vaccine accounts for 70% of global use.",
+    "https://voi.id/en/amp/339363",
+    "TRUE"
+   ],
+   [
+    "serum",
+    "Bloomberg Law. World’s largest vaccine maker (Serum Institute of India) sees demand doubling in five years.",
+    "https://news.bloomberglaw.com/health-law-and-business/worlds-largest-vaccine-maker-sees-demand-doubling-in-five-years",
+    "FALSE"
+   ],
+   [
+    "last-mile",
+    "Project Last Mile: Coca-Cola Foundation, Global Fund and partners, supporting public medicine supply chains in Africa.",
+    "https://www.projectlastmile.com/",
+    "FALSE"
+   ],
+   [
+    "who-epi",
+    "WHO. Vaccine storage at 2-8 °C and vaccine vial monitors.",
+    "https://www.who.int/teams/immunization-vaccines-and-biologicals/essential-programme-on-immunization/supply-chain",
+    "FALSE"
+   ],
+   [
+    "zipline",
+    "Gavi (2016). Rwanda launches world’s first national drone delivery service powered by Zipline.",
+    "https://www.gavi.org/news/media-room/rwanda-launches-worlds-first-national-drone-delivery-service-powered-zipline",
+    "FALSE"
+   ],
+   [
+    "unicef-supply",
+    "UNICEF Supply Division. The world’s largest humanitarian warehouse, Copenhagen.",
+    "https://www.unicef.org/supply/stories/worlds-largest-humanitarian-warehouse-transformation-through-years",
+    "FALSE"
+   ],
+   [
+    "who-eml",
+    "WHO (1977). The selection of essential drugs. First WHO Model List of Essential Medicines.",
+    "https://www.who.int/groups/expert-committee-on-selection-and-use-of-essential-medicines/essential-medicines-lists",
+    "FALSE"
+   ],
+   [
+    "hitap",
+    "Health Intervention and Technology Assessment Program (HITAP), Thailand, founded 2007; advises the Universal Coverage Scheme benefit package.",
+    "https://en.wikipedia.org/wiki/Health_Intervention_and_Technology_Assessment_Program",
+    "TRUE"
+   ],
+   [
+    "rps",
+    "Royal Pharmaceutical Society. History: founded 1841 as the Pharmaceutical Society of Great Britain.",
+    "https://www.rpharms.com/about-us/history-of-the-society",
+    "FALSE"
+   ],
+   [
+    "pcp",
+    "Philadelphia College of Pharmacy, founded 1821 (now Saint Joseph’s University).",
+    "https://en.wikipedia.org/wiki/Philadelphia_College_of_Pharmacy",
+    "FALSE"
+   ],
+   [
+    "ucsf-9th",
+    "UCSF School of Pharmacy. The Ninth Floor Project (1966) and the birth of clinical pharmacy.",
+    "https://pharmacy.ucsf.edu/about/history",
+    "FALSE"
+   ],
+   [
+    "fip",
+    "International Pharmaceutical Federation (FIP), founded 1912; global pharmaceutical workforce reports.",
+    "https://www.fip.org/about",
+    "FALSE"
+   ],
+   [
+    "ucl-pharmacy",
+    "UCL School of Pharmacy: founded 1842 by the Pharmaceutical Society; merged with UCL in 2012.",
+    "https://www.ucl.ac.uk/pharmacy/about-us",
+    "FALSE"
+   ],
+   [
+    "jamu-gendong",
+    "Jamu gendong: Javanese herbal tonic sellers who carry their bottles door to door.",
+    "https://en.wikipedia.org/wiki/Jamu",
+    "FALSE"
+   ],
+   [
+    "kimia-farma",
+    "Kimia Farma: Dutch East Indies pharmaceutical firms, including Rathkamp & Co., nationalised in 1957; PT Kimia Farma (Persero) from 1971.",
+    "https://en.wikipedia.org/wiki/Kimia_Farma",
+    "TRUE"
+   ],
+   [
+    "posyandu",
+    "Posyandu: Indonesia’s integrated village health posts, run by community volunteers (kader) since the 1980s.",
+    "https://en.wikipedia.org/wiki/Posyandu",
+    "FALSE"
+   ],
+   [
+    "who-atc",
+    "WHO Collaborating Centre for Drug Statistics Methodology. ATC/DDD Index: the Anatomical Therapeutic Chemical classification.",
+    "https://atcddd.fhi.no/atc_ddd_index/",
+    "FALSE"
+   ]
+  ],
+  "Strings": [
+   [
+    "key",
+    "en",
+    "id_ID"
+   ]
+  ],
+  "Assets": [
+   [
+    "id",
+    "kind",
+    "name",
+    "file",
+    "status",
+    "kb",
+    "notes"
+   ],
+   [
+    "C001",
+    "outfit",
+    "Pearl white dress",
+    "",
+    "source",
+    "",
+    ""
+   ],
+   [
+    "C002",
+    "outfit",
+    "England jersey",
+    "",
+    "source",
+    "",
+    ""
+   ],
+   [
+    "C003",
+    "outfit",
+    "Wool trench coat",
+    "",
+    "source",
+    "",
+    ""
+   ],
+   [
+    "C007",
+    "outfit",
+    "Brown gym set",
+    "",
+    "source",
+    "",
+    ""
+   ],
+   [
+    "C009",
+    "outfit",
+    "Leather chic",
+    "",
+    "source",
+    "",
+    ""
+   ],
+   [
+    "C004",
+    "outfit",
+    "Fur coat",
+    "",
+    "source",
+    "",
+    ""
+   ],
+   [
+    "C010",
+    "outfit",
+    "Glam black",
+    "",
+    "source",
+    "",
+    ""
+   ],
+   [
+    "F101",
+    "building",
+    "R&D: Garden hut",
+    "",
+    "brief",
+    "",
+    ""
+   ],
+   [
+    "F102",
+    "building",
+    "R&D: Extraction room",
+    "",
+    "brief",
+    "",
+    ""
+   ],
+   [
+    "F103",
+    "building",
+    "R&D: Chemistry lab",
+    "",
+    "brief",
+    "",
+    ""
+   ],
+   [
+    "F104",
+    "building",
+    "R&D: Research institute",
+    "",
+    "brief",
+    "",
+    ""
+   ],
+   [
+    "F105",
+    "building",
+    "R&D: University research campus",
+    "",
+    "brief",
+    "",
+    ""
+   ],
+   [
+    "F201",
+    "building",
+    "Trials: Consulting room",
+    "",
+    "brief",
+    "",
+    ""
+   ],
+   [
+    "F202",
+    "building",
+    "Trials: Trial ward",
+    "",
+    "brief",
+    "",
+    ""
+   ],
+   [
+    "F203",
+    "building",
+    "Trials: Clinical trials unit",
+    "",
+    "brief",
+    "",
+    ""
+   ],
+   [
+    "F204",
+    "building",
+    "Trials: Evidence centre",
+    "",
+    "brief",
+    "",
+    ""
+   ],
+   [
+    "F205",
+    "building",
+    "Trials: Academic medical centre",
+    "",
+    "brief",
+    "",
+    ""
+   ],
+   [
+    "F301",
+    "building",
+    "Quality: Inspection bench",
+    "",
+    "brief",
+    "",
+    ""
+   ],
+   [
+    "F302",
+    "building",
+    "Quality: Testing lab",
+    "",
+    "brief",
+    "",
+    ""
+   ],
+   [
+    "F303",
+    "building",
+    "Quality: Safety watch office",
+    "",
+    "brief",
+    "",
+    ""
+   ],
+   [
+    "F304",
+    "building",
+    "Quality: National regulator",
+    "",
+    "brief",
+    "",
+    ""
+   ],
+   [
+    "F305",
+    "building",
+    "Quality: WHO-listed reference lab",
+    "",
+    "brief",
+    "",
+    ""
+   ],
+   [
+    "F401",
+    "building",
+    "Plant: Compounding room",
+    "",
+    "brief",
+    "",
+    ""
+   ],
+   [
+    "F402",
+    "building",
+    "Plant: Quinine works",
+    "",
+    "brief",
+    "",
+    ""
+   ],
+   [
+    "F403",
+    "building",
+    "Plant: Generics plant",
+    "",
+    "brief",
+    "",
+    ""
+   ],
+   [
+    "F404",
+    "building",
+    "Plant: Vaccine plant",
+    "",
+    "brief",
+    "",
+    ""
+   ],
+   [
+    "F405",
+    "building",
+    "Plant: Global manufacturing campus",
+    "",
+    "brief",
+    "",
+    ""
+   ],
+   [
+    "F501",
+    "building",
+    "Supply: Storeroom",
+    "",
+    "brief",
+    "",
+    ""
+   ],
+   [
+    "F502",
+    "building",
+    "Supply: Warehouse",
+    "",
+    "brief",
+    "",
+    ""
+   ],
+   [
+    "F503",
+    "building",
+    "Supply: Cold room",
+    "",
+    "brief",
+    "",
+    ""
+   ],
+   [
+    "F504",
+    "building",
+    "Supply: Drone port",
+    "",
+    "brief",
+    "",
+    ""
+   ],
+   [
+    "F505",
+    "building",
+    "Supply: Global supply hub",
+    "",
+    "brief",
+    "",
+    ""
+   ],
+   [
+    "F601",
+    "building",
+    "Value: Costing desk",
+    "",
+    "brief",
+    "",
+    ""
+   ],
+   [
+    "F602",
+    "building",
+    "Value: Pharmacoeconomics office",
+    "",
+    "brief",
+    "",
+    ""
+   ],
+   [
+    "F603",
+    "building",
+    "Value: HTA agency",
+    "",
+    "brief",
+    "",
+    ""
+   ],
+   [
+    "F604",
+    "building",
+    "Value: National formulary office",
+    "",
+    "brief",
+    "",
+    ""
+   ],
+   [
+    "F605",
+    "building",
+    "Value: Global value institute",
+    "",
+    "brief",
+    "",
+    ""
+   ],
+   [
+    "F701",
+    "building",
+    "School: Apprentice’s room",
+    "",
+    "brief",
+    "",
+    ""
+   ],
+   [
+    "F702",
+    "building",
+    "School: Lecture hall",
+    "",
+    "brief",
+    "",
+    ""
+   ],
+   [
+    "F703",
+    "building",
+    "School: Pharmacy college",
+    "",
+    "brief",
+    "",
+    ""
+   ],
+   [
+    "F704",
+    "building",
+    "School: Faculty with library",
+    "",
+    "brief",
+    "",
+    ""
+   ],
+   [
+    "F705",
+    "building",
+    "School: University school of pharmacy",
+    "",
+    "brief",
+    "",
+    ""
+   ],
+   [
+    "F801",
+    "building",
+    "Apotek: Jamu stall",
+    "",
+    "brief",
+    "",
+    ""
+   ],
+   [
+    "F802",
+    "building",
+    "Apotek: Village apotek",
+    "",
+    "brief",
+    "",
+    ""
+   ],
+   [
+    "F803",
+    "building",
+    "Apotek: Counselling room",
+    "",
+    "brief",
+    "",
+    ""
+   ],
+   [
+    "F804",
+    "building",
+    "Apotek: Community outreach",
+    "",
+    "brief",
+    "",
+    ""
+   ],
+   [
+    "F805",
+    "building",
+    "Apotek: Teaching pharmacy",
+    "",
+    "brief",
+    "",
+    ""
+   ]
+  ]
+ }
+}

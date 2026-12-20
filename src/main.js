@@ -12,6 +12,8 @@ import { initCommittee } from './screens/committee.js';
 import { initOcha } from './screens/ocha.js';
 import { initJog } from './screens/jog.js';
 import { focusBand } from './sim/focus.js';
+import { loadConfig } from './core/config.js';
+import { bootContent, refreshContent } from './core/remote.js';
 
 const TABS = [['town', 'Campus'], ['counter', 'Counter'], ['jog', 'Jog'], ['committee', 'Committee'], ['ocha', HEROINE]];
 let current = 'town';
@@ -30,6 +32,7 @@ function go(name) {
   document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === 'scr-' + name));
   document.querySelectorAll('nav.tabs button').forEach(b => { const on = b.dataset.tab === name; b.classList.toggle('on', on); b.setAttribute('aria-current', on ? 'page' : 'false'); });
   $('main').scrollTop = 0;
+  $('main').classList.toggle('fit', name === 'counter'); // the counter fills the screen, no scrolling
   screens[name].show();
 }
 
@@ -49,6 +52,7 @@ function intro() {
 }
 
 function start(hot) {
+  bootContent(); // last content this phone saved; instant, no network
   const away = load(hot);
   $('tabs').innerHTML = TABS.map(([id, label]) => `<button data-tab="${id}">${ICON[id]}<span>${label}</span>${id === 'committee' ? '<i class="dot" id="caseDot" hidden></i>' : ''}</button>`).join('');
   $('coinIcon').innerHTML = ICON.coin; $('healthIcon').innerHTML = ICON.health; $('focusIcon').innerHTML = ICON.focus;
@@ -92,6 +96,11 @@ function start(hot) {
   if (!S.intro) intro();
   else if (navigator.onLine === false) offerJog();
   else if (away && away.coins >= 1) toast(`While you were away, the teaching pharmacy earned ${gbp(away.coins)}.`, 4500);
+
+  // Then, quietly: find the server and ask for newer content for next time.
+  setTimeout(() => loadConfig().then(refreshContent).then(r => {
+    if (r && r.updated) toast(`New medicines and cases (${r.version}) are ready. They join next time you open the game.`, 4200);
+  }).catch(() => { /* play on */ }), 1200);
 
   try { window.claude?.hot?.snapshot?.(() => ({ S })); } catch (e) { /* not in a host */ }
   if ('serviceWorker' in navigator && location.protocol === 'https:' && window.top === window) {

@@ -1,0 +1,4 @@
+{
+  "about": "The game server for everyone who opens this site. Paste the Apps Script web app URL (ends in /exec) into api, or leave it empty to play on the bundled content. Your own phone can also set it in Ocha > Game server, or by opening the site once with ?api=<url>.",
+  "api": ""
+}

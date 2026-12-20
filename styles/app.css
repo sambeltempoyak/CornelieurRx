@@ -312,3 +312,47 @@ body.jogging { overflow: hidden; }
 .slip.t3, .slip.t4 { box-shadow: inset 0 0 0 2px rgba(242,162,162,.55), var(--shadow); }
 .slip .nm span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .brand .ver { font-family: var(--body); font-style: normal; font-size: 10px; font-weight: 600; opacity: .6; letter-spacing: .04em; vertical-align: middle; }
+
+/* ---------- v0.0.2: settings (game server) ---------- */
+.servercard { background: var(--card); border-radius: var(--r); padding: 12px 14px; box-shadow: var(--shadow); display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.servercard > div { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.servercard .muted { font-size: 12px; overflow-wrap: anywhere; }
+.field { display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-weight: 600; }
+.field small { font-weight: 400; color: var(--soft); }
+.field input { font: inherit; font-weight: 400; font-size: 14px; border: 1.5px solid var(--rain); border-radius: 12px; padding: 10px 12px; background: var(--card); color: var(--forest); min-height: 44px; width: 100%; }
+.field input:focus { outline: none; border-color: var(--indigo); }
+.servstat { background: var(--water); border-radius: 12px; padding: 9px 12px; font-size: 13px; overflow-wrap: anywhere; }
+
+/* ---------- v0.0.2: the counter fills the screen, no page scroll ---------- */
+main.fit { overflow: hidden; }
+main.fit #scr-counter.on { height: 100%; padding: 10px 12px 8px; gap: 8px; }
+#scr-counter .shiftbar .st { display: flex; flex-direction: column; min-width: 0; }
+#scr-counter .shiftbar h2 { font-size: 18px; }
+#scr-counter .shiftbar small { font-size: 11.5px; color: var(--soft); }
+#scr-counter .moves { padding: 4px 11px; }
+.modes.seg { flex-wrap: nowrap; gap: 0; background: var(--vapor); border-radius: 999px; padding: 3px; }
+.modes.seg button { flex: 1; justify-content: center; border: 0; background: none; min-height: 30px; padding: 3px 6px; font-size: 12.5px; }
+.modes.seg button.on { background: var(--card); color: var(--forest); box-shadow: 0 1px 4px rgba(52,71,74,.15); }
+.order[hidden] { display: none; }
+#scr-counter .desk { flex: none; }
+#scr-counter .slip { min-height: 98px; padding: 10px 9px 8px; }
+#scr-counter .desk .who { min-height: 98px; }
+.boardwrap { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; }
+#scr-counter .legend.shelf { flex-wrap: nowrap; overflow-x: auto; justify-content: flex-start; scrollbar-width: none; flex: none; padding: 0 2px; }
+#scr-counter .legend.shelf::-webkit-scrollbar { display: none; }
+#scr-counter .legend.shelf span { white-space: nowrap; }
+#scr-counter .focusrow { flex: none; flex-wrap: nowrap; justify-content: space-between; }
+#scr-counter .focusrow .fchip { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#scr-counter .focusrow .muted { display: none; }
+.tipbtn { width: 34px; padding: 0; flex: none; font-weight: 700; }
+.focusrow .btn.small { flex: none; }
+@media (max-height: 700px) {
+  main.fit #scr-counter.on { gap: 6px; padding-top: 6px; }
+  #scr-counter .legend.shelf { display: none; }
+  #scr-counter .shiftbar small { display: none; }
+  .modes.seg button { min-height: 26px; }
+  #scr-counter .slip, #scr-counter .desk .who { min-height: 78px; }
+  #scr-counter .slip { gap: 3px; }
+  #scr-counter .slip .say { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+}
+#scr-counter .boardwrap { overflow: hidden; }
