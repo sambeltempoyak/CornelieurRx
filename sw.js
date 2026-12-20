@@ -1,0 +1,25 @@
+// Offline shell. Bump CACHE whenever a file in SHELL changes.
+const CACHE = 'crx-0.2.0';
+const SHELL = [
+  './', 'index.html', 'manifest.webmanifest', 'styles/app.css',
+  'assets/icon.svg', 'assets/icon-192.png', 'assets/icon-512.png',
+  'src/main.js', 'src/core/store.js',
+  'src/sim/town.js', 'src/sim/match3.js',
+  'src/content/pillars.js', 'src/content/medicines.js', 'src/content/cases.js', 'src/content/outfits.js', 'src/content/sources.js',
+  'src/screens/town.js', 'src/screens/counter.js', 'src/screens/committee.js', 'src/screens/ocha.js',
+  'src/ui/dom.js', 'src/ui/icons.js', 'src/ui/avatar.js',
+];
+self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
+self.addEventListener('activate', e => {
+  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+});
+// Network first, so a new version shows at once; the cache answers when offline.
+self.addEventListener('fetch', e => {
+  if (e.request.method !== 'GET') return;
+  e.respondWith(
+    fetch(e.request).then(res => {
+      if (res.ok && new URL(e.request.url).origin === location.origin) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); }
+      return res;
+    }).catch(() => caches.match(e.request).then(hit => hit || caches.match('index.html')))
+  );
+});

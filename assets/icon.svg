@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="112" fill="#33393B"/>
+  <path d="M0 380Q140 300 270 350T512 320V512H0z" fill="#49546D"/>
+  <g transform="rotate(-35 256 236)">
+    <rect x="96" y="166" width="320" height="140" rx="70" fill="#F6F4EF"/>
+    <path d="M256 166h90a70 70 0 0 1 0 140h-90z" fill="#CCD6E6"/>
+  </g>
+  <text x="256" y="452" font-family="Trebuchet MS, Segoe UI, sans-serif" font-weight="700" font-size="92" text-anchor="middle" fill="#F6F4EF">Rx</text>
+</svg>
