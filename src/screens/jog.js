@@ -1,14 +1,14 @@
 // Jog: an endless runner, in the spirit of the browser's offline dinosaur.
-// Ocha jogs east along the Thames, full screen, from Westminster towards
-// Canary Wharf, and each run carries on where the last one stopped. Behind her
-// is the river wall; when she jumps the view lifts and the river opens up,
-// with the far bank's landmarks going by. Tap anywhere, press the Jump button
+// Ocha jogs along the Thames, full screen. London's landmarks go by on the far
+// bank in a shuffled order that never repeats one before all have been seen,
+// and the day turns slowly from dawn to sunset as she runs. Behind her is the
+// river wall; when she jumps the view lifts and the river opens up. Tap anywhere, press the Jump button
 // or Space to jump over what is on the path and pick up coins. The longer she
 // runs, the more focus she gains. Bumping into something ends the run, and
 // everything collected is kept.
 import { S, on, jogged } from '../core/store.js';
 import { OUTFITS } from '../content/outfits.js';
-import { route, passedAt, START_NAME, END_NAME } from '../content/thames.js';
+import { GAP, LEAD, landmark, drawFromBag } from '../content/thames.js';
 import { focusBand, bandText, jogFocus } from '../sim/focus.js';
 import { rankOf, stagesBuilt } from '../sim/campus.js';
 import { gbp, reachOf, scaleOf, JOG_COIN } from '../sim/economy.js';
@@ -25,10 +25,8 @@ const PAR_SKY = 0.25, PAR_RIVER = 0.5;
 // How much the view rises with her jump: this is what lets the river show.
 const LIFT = 0.62;
 let cv, cx, dpr = 1, scale = 1, nav = null, raf = 0, last = 0, open = false;
-let run = null; // { state, t, speed, dist, y, vy, obs, coins, got, nextObs, nextCoin, step, scroll, base }
+let run = null; // { state, t, speed, dist, y, vy, obs, coins, got, nextObs, nextCoin, step, scroll, marks, nextX, bag, lastId, seen }
 let clouds = [];
-const ROUTE = route();
-const FILL = ROUTE.at.map((l, i) => makeFiller(i, 230 - 10));
 
 const OBSTACLES = [
   { id: 'cone', w: 14, h: 24, from: 0 },
@@ -43,10 +41,26 @@ const OBSTACLES = [
 const coinValue = () => JOG_COIN * scaleOf(reachOf(rankOf(stagesBuilt(S.levels)).ix));
 
 function fresh() {
-  const base = Number.isFinite(S.thames) ? S.thames : 0;
-  return { state: 'ready', t: 0, speed: 210, dist: 0, y: 0, vy: 0, obs: [], coins: [], got: 0, nextObs: 1.4, nextCoin: 0.8, step: 0, scroll: 0, base };
+  return { state: 'ready', t: 0, speed: 210, dist: 0, y: 0, vy: 0, obs: [], coins: [], got: 0, nextObs: 1.4, nextCoin: 0.8, step: 0, scroll: 0,
+    marks: [], nextX: LEAD, bag: Array.isArray(S.jogBag) ? S.jogBag.slice() : [], lastId: S.jogLast || null, seen: [] };
 }
-const along = () => run.base + run.scroll * PAR_SKY;
+// How far the far bank has slid by, in skyline units.
+const along = () => run.scroll * PAR_SKY;
+
+// Landmarks are placed as they come into sight, each taken from the bag, so
+// the bag only counts the ones she has actually seen.
+let fillSeed = 0;
+function placeMarks() {
+  const k = landK(L().FAR), o = along();
+  while ((run.nextX - o) * k < W + 4) {
+    const d = drawFromBag(run.bag, run.lastId), l = landmark(d.id);
+    run.bag = d.bag; run.lastId = d.id;
+    run.marks.push({ ...l, x: run.nextX, fill: makeFiller(fillSeed++ % 97, GAP - 10) });
+    run.nextX += l.w + GAP;
+  }
+  run.marks = run.marks.filter(m => (m.x + m.w + GAP - o) * k > -20);
+  for (const m of run.marks) if (!run.seen.includes(m.name) && (m.x + m.w / 2 - o) * k < OX) run.seen.push(m.name);
+}
 
 function makeClouds() {
   clouds = Array.from({ length: 6 }, (_, i) => ({ x: i * 90 + Math.random() * 40, y: 0.1 + Math.random() * 0.45, r: 10 + Math.random() * 10, warm: i % 2 }));
@@ -138,18 +152,48 @@ const L = () => {
 // Landmarks shrink on a short, wide screen so the Shard still fits under the HUD.
 const landK = far => Math.max(0.5, Math.min(1.25, (far - 100) / 170));
 
+/* ---------- the day: dawn to sunset over one run ---------- */
+// Every run starts at dawn; the light turns slowly to morning, noon, golden
+// hour and sunset, which it keeps after about two and a half minutes. The sky,
+// the sun, the river, the clouds and a wash over the far bank all follow it.
+const DAY_LEN = 150;
+const DAY = [
+  // at: share of the day; top/mid/low: sky; r1/r2: river near the far bank and near us;
+  // tint: wash over the far bank (white = none); cloud: cloud colour; sun: glow; lamps: how lit
+  { at: 0.00, top: '#4A5578', mid: '#B79AB4', low: '#F5C2A2', r1: '#A79AB0', r2: '#56627F', tint: '#D9C3CE', cloud: '#E9B9B6', sun: '#FFD3A8', lamps: 1 },
+  { at: 0.22, top: '#BFD7E4', mid: '#EEEDEA', low: '#FBE0D2', r1: '#B8CCD6', r2: '#7A9BAE', tint: '#FFF6F0', cloud: '#FFFFFF', sun: '#FFECCE', lamps: 0.15 },
+  { at: 0.50, top: '#97C3DE', mid: '#D6E8F1', low: '#EEF3F0', r1: '#A9CBDC', r2: '#6895AE', tint: '#FFFFFF', cloud: '#FFFFFF', sun: '#FFF7E6', lamps: 0 },
+  { at: 0.76, top: '#A6BCD5', mid: '#F2D7B6', low: '#F7B487', r1: '#D2B79B', r2: '#7C8AA0', tint: '#F6D9B8', cloud: '#F9D5BA', sun: '#FFC982', lamps: 0.3 },
+  { at: 1.00, top: '#4F557E', mid: '#DE8E83', low: '#F59A62', r1: '#C88A7C', r2: '#46506F', tint: '#E3A592', cloud: '#E69A8E', sun: '#FF9C5E', lamps: 1 },
+];
+const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+// The near layers take a softer share of the far bank's wash.
+DAY.forEach(d => { d.near = '#' + hex(d.tint).map(v => Math.round(v + (255 - v) * 0.45).toString(16).padStart(2, '0')).join(''); });
+const mix = (a, b, u) => { const A = hex(a), B = hex(b); return `rgb(${A.map((v, i) => Math.round(v + (B[i] - v) * u)).join(',')})`; };
+function dayAt(t) {
+  const u = Math.min(1, t / DAY_LEN);
+  let i = 0; while (i < DAY.length - 2 && u > DAY[i + 1].at) i++;
+  const a = DAY[i], b = DAY[i + 1], f = Math.max(0, Math.min(1, (u - a.at) / (b.at - a.at)));
+  const out = { u };
+  for (const key of Object.keys(a)) if (key !== 'at') out[key] = key === 'lamps' ? a.lamps + (b.lamps - a.lamps) * f : mix(a[key], b[key], f);
+  return out;
+}
+const rgba = (rgb, al) => rgb.replace('rgb(', 'rgba(').replace(')', `,${al})`);
+let day = dayAt(0);
+
 function drawSky(cam) {
-  const g = cx.createLinearGradient(0, 0, 0, L().FAR + cam);
-  g.addColorStop(0, '#D3E4EA'); g.addColorStop(0.55, '#F3F0EC'); g.addColorStop(1, '#FBE1D8');
+  const { FAR } = L();
+  const g = cx.createLinearGradient(0, 0, 0, FAR + cam);
+  g.addColorStop(0, day.top); g.addColorStop(0.55, day.mid); g.addColorStop(1, day.low);
   cx.fillStyle = g; cx.fillRect(0, 0, W, H);
-  // a low winter sun downriver, to the east
-  const sx = W * 0.82, sy = L().FAR - 40 + cam * 0.1;
-  const sg = cx.createRadialGradient(sx, sy, 2, sx, sy, 70);
-  sg.addColorStop(0, 'rgba(255,236,206,.95)'); sg.addColorStop(0.18, 'rgba(255,224,196,.6)'); sg.addColorStop(1, 'rgba(255,224,196,0)');
-  cx.fillStyle = sg; cx.fillRect(sx - 70, sy - 70, 140, 140);
+  // the sun climbs from low in the east, crosses, and sets in the west
+  const sx = W * (0.1 + 0.8 * day.u), sy = FAR - 6 - Math.sin(day.u * Math.PI) * Math.max(60, FAR - 150) + cam * 0.1;
+  const sg = cx.createRadialGradient(sx, sy, 2, sx, sy, 80);
+  sg.addColorStop(0, rgba(day.sun, 0.95)); sg.addColorStop(0.12, rgba(day.sun, 0.75)); sg.addColorStop(0.3, rgba(day.sun, 0.25)); sg.addColorStop(1, rgba(day.sun, 0));
+  cx.fillStyle = sg; cx.fillRect(sx - 80, sy - 80, 160, 160);
   for (const c of clouds) {
-    const x = ((c.x - run.scroll * 0.05) % (W + 80) + W + 80) % (W + 80) - 40, y = c.y * (L().FAR - 110) + 30 + cam * 0.05;
-    cx.fillStyle = c.warm ? 'rgba(247,203,195,.5)' : 'rgba(255,255,255,.75)';
+    const x = ((c.x - run.scroll * 0.05) % (W + 80) + W + 80) % (W + 80) - 40, y = c.y * (FAR - 110) + 30 + cam * 0.05;
+    cx.fillStyle = rgba(day.cloud, c.warm ? 0.5 : 0.75);
     cx.beginPath(); cx.ellipse(x, y, c.r * 1.8, c.r * 0.7, 0, 0, Math.PI * 2); cx.ellipse(x + c.r * 0.8, y - c.r * 0.35, c.r, c.r * 0.6, 0, 0, Math.PI * 2); cx.fill();
   }
 }
@@ -160,23 +204,26 @@ function drawFarBank(cam) {
   cx.fillStyle = 'rgba(196,190,206,.45)';
   const hz = (run.scroll * 0.1) % 120;
   for (let x = -hz - 120; x < W + 120; x += 30) { const h = 18 + ((x + hz + 1200) * 7 % 23); cx.fillRect(x, base - h * k - 6, 24, h * k + 6); }
-  // landmarks and the city between them, one lap after another
-  const o = along(), len = ROUTE.length;
-  const first = Math.floor((o - W / k - 400) / len), lastLap = Math.floor((o + W / k + 400) / len);
-  for (let lap = first; lap <= lastLap; lap++) ROUTE.at.forEach((l, i) => {
-    const x = (lap * len + l.x - o) * k;
-    if (x + (l.w + 230) * k < -10 || x > W + 10) return;
-    drawFiller(cx, FILL[i], x + l.w * k, base, k);
-    drawLandmark(cx, l.id, x, base, k, run.t);
-  });
+  // landmarks and the ordinary city between them
+  const o = along();
+  for (const m of run.marks) {
+    const x = (m.x - o) * k;
+    if (x + (m.w + GAP) * k < -10 || x > W + 10) continue;
+    drawFiller(cx, m.fill, x + m.w * k, base, k);
+    drawLandmark(cx, m.id, x, base, k, run.t);
+  }
   // the far embankment wall and its trees' shadow line
   cx.fillStyle = '#B9B1A4'; cx.fillRect(0, base, W, 3);
+  // the light of the hour on the buildings (multiply: white changes nothing)
+  const tg = cx.createLinearGradient(0, base - 190 * k, 0, base);
+  tg.addColorStop(0, 'rgb(255,255,255)'); tg.addColorStop(0.35, day.tint); tg.addColorStop(1, day.tint);
+  cx.save(); cx.globalCompositeOperation = 'multiply'; cx.fillStyle = tg; cx.fillRect(0, base - 190 * k, W, 190 * k + 3); cx.restore();
 }
 
 function drawRiver(cam) {
   const { FAR, WALLTOP } = L(), top = FAR + cam * PAR_SKY + 3, bottom = WALLTOP + cam + 30;
   const g = cx.createLinearGradient(0, top, 0, bottom);
-  g.addColorStop(0, '#B8CCD6'); g.addColorStop(0.5, '#8FAFC0'); g.addColorStop(1, '#7A9BAE');
+  g.addColorStop(0, day.r1); g.addColorStop(1, day.r2);
   cx.fillStyle = g; cx.fillRect(0, top, W, bottom - top);
   // glints, the sun's path on the water nearest the sun
   const depth = bottom - top;
@@ -184,7 +231,8 @@ function drawRiver(cam) {
     const row = (i * 37) % 11 / 11, y = top + 3 + row * (depth - 6);
     const x = ((i * 53 - run.scroll * PAR_RIVER * (0.6 + row * 0.6) - run.t * 6) % (W + 40) + W + 40) % (W + 40) - 20;
     const tw = 0.4 + 0.6 * Math.abs(Math.sin(run.t * 2 + i));
-    cx.fillStyle = `rgba(255,244,228,${(0.25 + 0.5 * tw * (x > W * 0.55 ? 1 : 0.55)).toFixed(2)})`;
+    const near = Math.abs(x - W * (0.1 + 0.8 * day.u)) < W * 0.3 ? 1 : 0.5;
+    cx.fillStyle = rgba(day.sun, (0.2 + 0.55 * tw * near).toFixed(2));
     cx.fillRect(x, y, 6 + row * 8, 1);
   }
   // two boats going about their day
@@ -213,7 +261,7 @@ function drawWall() {
     cx.beginPath(); cx.moveTo(x, WALLTOP - 44); cx.quadraticCurveTo(x + gap / 2, WALLTOP - 26, x + gap, WALLTOP - 44); cx.stroke();
     for (let b = 1; b < 12; b++) {
       const u = b / 12, bx = x + gap * u, by = (1 - u) * (1 - u) * (WALLTOP - 44) + 2 * (1 - u) * u * (WALLTOP - 26) + u * u * (WALLTOP - 44);
-      cx.fillStyle = 'rgba(255,226,160,.95)'; cx.beginPath(); cx.arc(bx, by + 1.2, 1, 0, Math.PI * 2); cx.fill();
+      cx.fillStyle = `rgba(255,226,160,${(0.45 + 0.5 * day.lamps).toFixed(2)})`; cx.beginPath(); cx.arc(bx, by + 1.2, 1, 0, Math.PI * 2); cx.fill();
     }
   }
   for (let x = off; x < W + gap; x += gap) {
@@ -222,9 +270,9 @@ function drawWall() {
     cx.beginPath(); cx.ellipse(x, WALLTOP - 8, 4, 3, 0, 0, Math.PI * 2); cx.fill();
     cx.fillRect(x - 1, WALLTOP - 42, 2, 34);             // post
     cx.fillRect(x - 3, WALLTOP - 42, 6, 1.5);
-    const gl = cx.createRadialGradient(x, WALLTOP - 47, 0.5, x, WALLTOP - 47, 10);
-    gl.addColorStop(0, 'rgba(255,232,170,.9)'); gl.addColorStop(1, 'rgba(255,232,170,0)');
-    cx.fillStyle = gl; cx.fillRect(x - 10, WALLTOP - 57, 20, 20);
+    const gl = cx.createRadialGradient(x, WALLTOP - 47, 0.5, x, WALLTOP - 47, 6 + 10 * day.lamps);
+    gl.addColorStop(0, `rgba(255,232,170,${(0.25 + 0.7 * day.lamps).toFixed(2)})`); gl.addColorStop(1, 'rgba(255,232,170,0)');
+    cx.fillStyle = gl; cx.fillRect(x - 16, WALLTOP - 63, 32, 32);
     cx.fillStyle = '#FBEBC4'; cx.beginPath(); cx.arc(x, WALLTOP - 47, 3.6, 0, Math.PI * 2); cx.fill();
     cx.fillStyle = '#3F4A48'; cx.beginPath(); cx.moveTo(x - 2.4, WALLTOP - 50); cx.lineTo(x, WALLTOP - 54); cx.lineTo(x + 2.4, WALLTOP - 50); cx.fill();
   }
@@ -264,6 +312,8 @@ function draw() {
   // The view rises as she jumps (the near layers more than the far), which is
   // what opens the river up behind the wall.
   const cam = run.y * LIFT;
+  day = dayAt(run.t);
+  placeMarks();
   drawSky(cam);
   drawFarBank(cam);
   drawRiver(cam);
@@ -274,6 +324,11 @@ function draw() {
   run.obs.forEach(drawObstacle);
   drawOcha(OX, GROUND - run.y, run.y > 0.5, run.step);
   cx.restore();
+  // the same light, softer, on the wall, the path and Ocha
+  const wt = L().WALLTOP + cam, ng = cx.createLinearGradient(0, wt - 70, 0, wt);
+  ng.addColorStop(0, 'rgb(255,255,255)'); ng.addColorStop(1, day.near);
+  cx.save(); cx.globalCompositeOperation = 'multiply'; cx.fillStyle = ng;
+  cx.fillRect(0, wt - 70, W, H); cx.restore();
   drawHud();
   if (run.state === 'ready') banner('Tap anywhere to jump');
   if (run.state === 'paused') banner('Paused · tap to go on');
@@ -281,33 +336,26 @@ function draw() {
 
 // Name the landmark nearest the middle of the screen, fading in and out.
 function caption() {
-  const { FAR } = L(), k = landK(FAR), o = along(), len = ROUTE.length;
+  const { FAR } = L(), k = landK(FAR), o = along();
   let best = null, bd = Infinity;
-  for (const l of ROUTE.at) {
-    let d = (l.x + l.w / 2 - o) - (W * 0.55) / k;
-    d = ((d % len) + len * 1.5) % len - len / 2;
-    if (Math.abs(d) < bd) { bd = Math.abs(d); best = l; }
+  for (const l of run.marks) {
+    const d = Math.abs((l.x + l.w / 2 - o) - (W * 0.55) / k);
+    if (d < bd) { bd = d; best = l; }
   }
+  if (!best) return null;
   const a = Math.max(0, Math.min(1, (190 - bd) / 80));
   return a > 0 ? { l: best, a } : null;
 }
 
 function drawHud() {
+  // a soft card behind the numbers, so they read at dawn and sunset too
+  cx.fillStyle = 'rgba(246,244,239,.72)';
+  cx.beginPath(); cx.roundRect ? cx.roundRect(W - 92, 6, 84, 63, 12) : cx.rect(W - 92, 6, 84, 63); cx.fill();
   cx.textAlign = 'right';
   cx.fillStyle = '#34474A'; cx.font = '650 15px Inter, system-ui, sans-serif';
   cx.fillText(`${Math.floor(run.dist)} m`, W - 12, 24);
   cx.fillStyle = '#9A7424'; cx.fillText(`${gbp(run.got * coinValue())}`, W - 12, 44);
   cx.fillStyle = '#4C7F55'; cx.font = '600 13px Inter, system-ui, sans-serif'; cx.fillText(`+${jogFocus(run.t)} focus`, W - 12, 62);
-  // the route, Westminster to Canary Wharf, with her dot on it
-  const x0 = 12, x1 = Math.min(W * 0.5, 190), y = 60;
-  const u = (((along() % ROUTE.length) + ROUTE.length) % ROUTE.length) / ROUTE.length;
-  cx.strokeStyle = 'rgba(77,123,144,.45)'; cx.lineWidth = 2; cx.lineCap = 'round';
-  cx.beginPath(); cx.moveTo(x0, y); for (let i = 0; i <= 20; i++) cx.lineTo(x0 + (x1 - x0) * i / 20, y + Math.sin(i / 20 * Math.PI * 2.2) * 2.5); cx.stroke();
-  ROUTE.at.forEach(l => { const p = (l.x + l.w / 2) / ROUTE.length; cx.fillStyle = 'rgba(77,123,144,.6)'; cx.beginPath(); cx.arc(x0 + (x1 - x0) * p, y + Math.sin(p * Math.PI * 2.2) * 2.5, 1.1, 0, Math.PI * 2); cx.fill(); });
-  cx.fillStyle = '#E58F7E'; cx.beginPath(); cx.arc(x0 + (x1 - x0) * u, y + Math.sin(u * Math.PI * 2.2) * 2.5, 3.4, 0, Math.PI * 2); cx.fill();
-  cx.fillStyle = '#5E6E72'; cx.font = '600 8px Inter, system-ui, sans-serif';
-  cx.textAlign = 'left'; cx.fillText(START_NAME, x0, y + 12);
-  cx.textAlign = 'right'; cx.fillText(END_NAME, x1, y + 12);
   // the landmark going by
   const c = caption();
   if (c && run.state !== 'over') {
@@ -401,19 +449,15 @@ function finish() {
   draw();
   const money = run.got * coinValue(), seconds = run.t, metres = run.dist;
   const best = metres > S.jogBest;
-  const at = along(), len = ROUTE.length;
-  // The landmark she last passed (its middle behind her, at her spot on screen).
-  const lead = OX / landK(L().FAR);
-  const now = passedAt(at, lead), laps = Math.floor((at + lead) / len) - Math.floor((run.base + lead) / len);
-  const reached = now >= 0 ? ROUTE.at[now].name : null;
-  const gained = jogged({ coins: money, seconds, metres, thames: ((at % len) + len) % len });
-  const where = reached ? `She got as far as ${reached}${laps > 0 ? ', on another lap of the river' : ''}.` : 'Still on the Westminster stretch.';
+  const gained = jogged({ coins: money, seconds, metres, bag: run.bag, last: run.lastId });
+  const seen = run.seen, list = seen.length > 1 ? `${seen.slice(0, -1).join(', ')} and ${seen.at(-1)}` : seen[0];
+  const where = seen.length ? `She ran past ${list}.` : 'Not past a landmark yet.';
   const band = focusBand(S.focus);
   const el = $('jogOver');
   el.innerHTML = `<div class="jogcard">
     <span class="eyebrow">Jog over · ${Math.floor(metres)} m${best ? ' · a new best' : ''}</span>
     <h2>${seconds < 8 ? 'A short one.' : seconds < 40 ? 'A good jog.' : 'What a run.'}</h2>
-    <p class="muted">${esc(where)} The next jog starts there.</p>
+    <p class="muted">${esc(where)}</p>
     <div class="perday">
       <div><b class="num">+${gained}</b>focus, now ${Math.round(S.focus)}</div>
       <div><b class="num">+${gbp(money)}</b>picked up</div>
@@ -496,7 +540,7 @@ export function initJog(navigate) {
     <section class="joglobby">
       <span class="eyebrow">Morning jog</span>
       <h1>A run along the Thames</h1>
-      <p class="muted">From Westminster towards Canary Wharf, past Big Ben, the London Eye, the National Theatre, King’s College, St Paul’s and Tower Bridge. Jump over cones, puddles, benches and the pigeons, and the river opens up behind the wall. Each jog starts where the last one stopped.</p>
+      <p class="muted">London goes by across the river: Big Ben, the London Eye, the National Theatre, King’s College, St Paul’s, Tower Bridge and more, never the same one twice until she has seen them all. The day turns from dawn to sunset as she runs. Jump over cones, puddles, benches and the pigeons, and the river opens up behind the wall.</p>
       <button class="btn big" id="jogStart">Start jogging</button>
     </section>
     <div id="jogPanel"></div>`;

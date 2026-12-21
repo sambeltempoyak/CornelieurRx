@@ -1,7 +1,7 @@
-// The jog runs east along the Thames, from Westminster to Canary Wharf, and
-// loops back. Landmarks come in their real order along the river; the spacing
-// is squeezed so a good run passes most of them. Each line was checked against
-// the landmark's own site or a standard reference; keep notes short and dated.
+// Landmarks on the far bank of the Thames jog. They come in a shuffled order,
+// not the real one: a bag is drawn from until every landmark has been seen,
+// then refilled, so none comes back before all the others have (across runs,
+// since the bag is saved). Keep notes short and dated.
 export const LANDMARKS = [
   { id: 'parliament', name: 'Big Ben', place: 'Westminster', note: 'The great bell in the Elizabeth Tower, 1859', w: 176 },
   { id: 'stthomas', name: 'St Thomas’ Hospital', place: 'Lambeth', note: 'Home of Nightingale’s nursing school, founded 1860', w: 96 },
@@ -19,27 +19,22 @@ export const LANDMARKS = [
   { id: 'canary', name: 'Canary Wharf', place: 'Isle of Dogs', note: 'One Canada Square, 1991', w: 156 },
 ];
 
-export const START_NAME = 'Westminster';
-export const END_NAME = 'Canary Wharf';
-
 // Room between landmarks, in skyline units. The ordinary city fills it.
 export const GAP = 230;
-// Where the first landmark starts, so Big Ben is in sight on the first run.
+// Where the first landmark starts, so one is in sight as the run begins.
 export const LEAD = 20;
 
-// Positions along the route: x of each landmark's left edge, and the length of one lap.
-export function route() {
-  let x = LEAD;
-  const at = LANDMARKS.map(l => { const p = { ...l, x }; x += l.w + GAP; return p; });
-  return { at, length: x };
-}
+const IDS = LANDMARKS.map(l => l.id);
+export const landmark = id => LANDMARKS.find(l => l.id === id);
 
-// Which landmark she has most recently passed (its middle behind her), for a
-// given distance along the lap. -1 before the first one.
-export function passedAt(offset, lead = 0) {
-  const { at, length } = route();
-  const o = ((offset % length) + length) % length;
-  let last = -1;
-  at.forEach((l, i) => { if (l.x + l.w / 2 <= o + lead) last = i; });
-  return last;
+// Take the next landmark from the bag. A missing or stale bag is refilled with
+// a fresh shuffle; a refill never starts with the landmark just shown.
+export function drawFromBag(bag, lastId = null, rnd = Math.random) {
+  let left = Array.isArray(bag) ? bag.filter(id => IDS.includes(id)) : [];
+  if (!left.length) {
+    left = IDS.slice();
+    for (let i = left.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [left[i], left[j]] = [left[j], left[i]]; }
+    if (left[0] === lastId && left.length > 1) [left[0], left[1]] = [left[1], left[0]];
+  }
+  return { id: left[0], bag: left.slice(1) };
 }

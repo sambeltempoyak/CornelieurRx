@@ -151,14 +151,15 @@ test('focus: jogging helps more the longer she runs, and bands change the counte
   assert.ok(lo.hintDelay === null && lo.refreshes === 0 && lo.moves < 0 && lo.crates > 0);
 });
 
-import { LANDMARKS, route, passedAt } from '../src/content/thames.js';
-test('thames: landmarks run west to east, Big Ben first, Canary Wharf last, and each lap carries on', () => {
+import { LANDMARKS, drawFromBag } from '../src/content/thames.js';
+test('thames: landmarks come shuffled and none repeats before all have been shown', () => {
   const ids = LANDMARKS.map(l => l.id);
-  assert.equal(ids[0], 'parliament'); assert.equal(ids.at(-1), 'canary');
-  for (const id of ['eye', 'nt', 'kcl', 'towerbridge']) assert.ok(ids.includes(id), id);
-  assert.ok(ids.indexOf('eye') < ids.indexOf('stpauls') && ids.indexOf('tower') < ids.indexOf('towerbridge'));
-  const { at, length } = route();
-  assert.equal(passedAt(0), -1);
-  assert.equal(passedAt(at[2].x + at[2].w), 2);
-  assert.equal(passedAt(length + at[2].x + at[2].w), 2, 'wraps round to a new lap');
+  for (const id of ['parliament', 'eye', 'nt', 'kcl', 'towerbridge', 'canary']) assert.ok(ids.includes(id), id);
+  let bag = [], last = null;
+  for (let round = 0; round < 4; round++) {
+    const got = [];
+    for (let i = 0; i < ids.length; i++) { const d = drawFromBag(bag, last); bag = d.bag; if (i === 0) assert.notEqual(d.id, last, 'a new round never opens with the last one'); last = d.id; got.push(d.id); }
+    assert.deepEqual(got.slice().sort(), ids.slice().sort(), `round ${round} shows each landmark once`);
+  }
+  assert.ok(ids.includes(drawFromBag(['gone', 'old']).id), 'a stale saved bag is refilled');
 });
