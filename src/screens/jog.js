@@ -1,46 +1,67 @@
 // Jog: an endless runner, in the spirit of the browser's offline dinosaur.
-// Ocha jogs past her own campus, full screen. Tap anywhere, press the Jump
-// button, or Space, to jump over what is on the path and pick up coins. The
-// longer she runs, the more focus she gains. Bumping into something ends the
-// run, and everything collected is kept.
+// Ocha jogs along the Thames, full screen. London's landmarks go by on the far
+// bank in a shuffled order that never repeats one before all have been seen,
+// and the day turns slowly from dawn to sunset as she runs. Behind her is the
+// river wall; when she jumps the view lifts and the river opens up. Tap anywhere, press the Jump button
+// or Space to jump over what is on the path and pick up coins. The longer she
+// runs, the more focus she gains. Bumping into something ends the run, and
+// everything collected is kept.
 import { S, on, jogged } from '../core/store.js';
-import { PILLARS } from '../content/pillars.js';
 import { OUTFITS } from '../content/outfits.js';
+import { GAP, LEAD, landmark, drawFromBag } from '../content/thames.js';
 import { focusBand, bandText, jogFocus } from '../sim/focus.js';
 import { rankOf, stagesBuilt } from '../sim/campus.js';
 import { gbp, reachOf, scaleOf, JOG_COIN } from '../sim/economy.js';
+import { drawLandmark, makeFiller, drawFiller, drawFillerLights, drawBoat } from '../ui/thames-art.js';
 import { $, fmt, esc } from '../ui/dom.js';
 
 // The world is measured in logical units; the canvas scales it to the screen.
 // W and H follow the screen's shape, so a phone held upright gets a tall sky.
 let W = 360, H = 240, GROUND = 200;
 const OX = 64;
+// How far each layer moves for one unit of path: the far bank slowly, the river
+// a little faster, the river wall and the path with her.
+const PAR_SKY = 0.25, PAR_RIVER = 0.5;
+// How much the view rises with her jump: this is what lets the river show.
+const LIFT = 0.62;
 let cv, cx, dpr = 1, scale = 1, nav = null, raf = 0, last = 0, open = false;
-let run = null; // { state, t, speed, dist, y, vy, obs, coins, got, nextObs, nextCoin, step, scroll }
+let run = null; // { state, t, speed, dist, y, vy, obs, coins, got, nextObs, nextCoin, step, scroll, marks, nextX, bag, lastId, seen }
 let clouds = [];
 
 const OBSTACLES = [
   { id: 'cone', w: 14, h: 24, from: 0 },
   { id: 'puddle', w: 34, h: 7, from: 0 },
   { id: 'bench', w: 38, h: 20, from: 6 },
-  { id: 'cat', w: 22, h: 16, from: 12 },
-  { id: 'crate', w: 24, h: 26, from: 20 },
-  { id: 'scooter', w: 30, h: 30, from: 30 },
+  { id: 'pigeon', w: 18, h: 14, from: 12 },
+  { id: 'board', w: 22, h: 26, from: 20 },
+  { id: 'bike', w: 34, h: 28, from: 30 },
 ];
 
 // One coin is worth more as her campus grows, so a jog always helps a little.
 const coinValue = () => JOG_COIN * scaleOf(reachOf(rankOf(stagesBuilt(S.levels)).ix));
 
 function fresh() {
-  return { state: 'ready', t: 0, speed: 210, dist: 0, y: 0, vy: 0, obs: [], coins: [], got: 0, nextObs: 1.4, nextCoin: 0.8, step: 0, scroll: 0 };
+  return { state: 'ready', t: 0, speed: 210, dist: 0, y: 0, vy: 0, obs: [], coins: [], got: 0, nextObs: 1.4, nextCoin: 0.8, step: 0, scroll: 0,
+    marks: [], nextX: LEAD, bag: Array.isArray(S.jogBag) ? S.jogBag.slice() : [], lastId: S.jogLast || null, seen: [] };
+}
+// How far the far bank has slid by, in skyline units.
+const along = () => run.scroll * PAR_SKY;
+
+// Landmarks are placed as they come into sight, each taken from the bag, so
+// the bag only counts the ones she has actually seen.
+let fillSeed = 0;
+function placeMarks() {
+  const k = landK(L().FAR), o = along();
+  while ((run.nextX - o) * k < W + 4) {
+    const d = drawFromBag(run.bag, run.lastId), l = landmark(d.id);
+    run.bag = d.bag; run.lastId = d.id;
+    run.marks.push({ ...l, x: run.nextX, fill: makeFiller(fillSeed++ % 97, GAP - 10) });
+    run.nextX += l.w + GAP;
+  }
+  run.marks = run.marks.filter(m => (m.x + m.w + GAP - o) * k > -20);
+  for (const m of run.marks) if (!run.seen.includes(m.name) && (m.x + m.w / 2 - o) * k < OX) run.seen.push(m.name);
 }
 
-/* ---------- drawing ---------- */
-function skyline() {
-  // Her campus in the background: one block per building, taller as it grows.
-  return PILLARS.map((p, i) => ({ col: p.color, h: 16 + (S.levels[p.id] || 0) * 9, w: 26 + (i % 3) * 6, gap: 18 + (i * 7) % 15 }));
-}
-let SKY = [];
 function makeClouds() {
   clouds = Array.from({ length: 6 }, (_, i) => ({ x: i * 90 + Math.random() * 40, y: 0.1 + Math.random() * 0.45, r: 10 + Math.random() * 10, warm: i % 2 }));
 }
@@ -79,25 +100,36 @@ function drawObstacle(o) {
       cx.fillStyle = '#E08A3C'; cx.beginPath(); cx.moveTo(x, b); cx.lineTo(x + o.w / 2, b - o.h); cx.lineTo(x + o.w, b); cx.closePath(); cx.fill();
       cx.fillStyle = '#F8F4F1'; cx.fillRect(x + 4, b - 12, o.w - 8, 3); break;
     case 'puddle':
-      cx.fillStyle = '#9FC3CF'; cx.beginPath(); cx.ellipse(x + o.w / 2, b - 2, o.w / 2, 4, 0, 0, Math.PI * 2); cx.fill(); break;
-    case 'bench':
-      cx.fillStyle = '#B7794B'; cx.fillRect(x, b - o.h, o.w, 4); cx.fillRect(x, b - o.h + 8, o.w, 3);
-      cx.fillStyle = '#5E6668'; cx.fillRect(x + 3, b - o.h, 3, o.h); cx.fillRect(x + o.w - 6, b - o.h, 3, o.h); break;
-    case 'cat': {
-      const bob = Math.sin(run.t * 10) * 1.2;
-      cx.fillStyle = '#6b5d4c'; cx.beginPath(); cx.ellipse(x + 11, b - 7 + bob, 10, 6, 0, 0, Math.PI * 2); cx.fill();
-      cx.beginPath(); cx.arc(x + 3, b - 12 + bob, 5, 0, Math.PI * 2); cx.fill();
-      cx.beginPath(); cx.moveTo(x, b - 16 + bob); cx.lineTo(x + 1, b - 21 + bob); cx.lineTo(x + 4, b - 16 + bob); cx.fill();
-      cx.strokeStyle = '#6b5d4c'; cx.lineWidth = 2; cx.beginPath(); cx.moveTo(x + 20, b - 8); cx.quadraticCurveTo(x + 26, b - 16, x + 23, b - 20); cx.stroke(); break;
+      cx.fillStyle = '#9FC3CF'; cx.beginPath(); cx.ellipse(x + o.w / 2, b - 2, o.w / 2, 4, 0, 0, Math.PI * 2); cx.fill();
+      cx.fillStyle = 'rgba(255,255,255,.6)'; cx.fillRect(x + 8, b - 3, 8, 1); break;
+    case 'bench': // an Embankment bench, cast-iron ends painted dark green
+      cx.fillStyle = '#B7794B'; cx.fillRect(x, b - o.h + 6, o.w, 3); cx.fillRect(x, b - o.h, o.w, 3); cx.fillRect(x + 2, b - 9, o.w - 4, 3);
+      cx.fillStyle = '#3F5A4E';
+      for (const ex of [x + 1, x + o.w - 6]) { cx.beginPath(); cx.moveTo(ex, b); cx.lineTo(ex + 1, b - o.h - 2); cx.quadraticCurveTo(ex + 6, b - o.h - 4, ex + 5, b - 10); cx.lineTo(ex + 5, b); cx.closePath(); cx.fill(); }
+      break;
+    case 'pigeon': {
+      const bob = Math.abs(Math.sin(run.t * 9)) * 2;
+      cx.fillStyle = '#8B949B'; cx.beginPath(); cx.ellipse(x + 9, b - 6 - bob, 8, 5.5, -0.15, 0, Math.PI * 2); cx.fill();
+      cx.fillStyle = '#6E7A82'; cx.beginPath(); cx.arc(x + 3, b - 11 - bob, 3.6, 0, Math.PI * 2); cx.fill();
+      cx.fillStyle = '#7FA08F'; cx.fillRect(x + 3, b - 9 - bob, 4, 2);
+      cx.fillStyle = '#D69B6B'; cx.beginPath(); cx.moveTo(x - 0.5, b - 11 - bob); cx.lineTo(x - 3, b - 10 - bob); cx.lineTo(x - 0.5, b - 9.5 - bob); cx.fill();
+      cx.fillStyle = '#6E7A82'; cx.beginPath(); cx.moveTo(x + 15, b - 7 - bob); cx.lineTo(x + 20, b - 5 - bob); cx.lineTo(x + 15, b - 3 - bob); cx.fill();
+      cx.strokeStyle = '#D69B6B'; cx.lineWidth = 1; cx.beginPath(); cx.moveTo(x + 8, b - 1 - bob); cx.lineTo(x + 8, b); cx.moveTo(x + 11, b - 1 - bob); cx.lineTo(x + 11, b); cx.stroke();
+      break;
     }
-    case 'crate':
-      cx.fillStyle = '#8a7a66'; cx.fillRect(x, b - o.h, o.w, o.h);
-      cx.strokeStyle = '#6b5d4c'; cx.lineWidth = 2; cx.strokeRect(x + 1, b - o.h + 1, o.w - 2, o.h - 2);
-      cx.beginPath(); cx.moveTo(x + 3, b - o.h + 3); cx.lineTo(x + o.w - 3, b - 3); cx.stroke(); break;
-    default: // scooter
-      cx.strokeStyle = '#4D7B90'; cx.lineWidth = 3;
-      cx.beginPath(); cx.moveTo(x + 4, b - 5); cx.lineTo(x + o.w - 4, b - 5); cx.moveTo(x + o.w - 6, b - 5); cx.lineTo(x + o.w - 10, b - o.h); cx.lineTo(x + o.w - 4, b - o.h); cx.stroke();
-      cx.fillStyle = '#34474A'; cx.beginPath(); cx.arc(x + 5, b - 4, 4, 0, Math.PI * 2); cx.arc(x + o.w - 5, b - 4, 4, 0, Math.PI * 2); cx.fill();
+    case 'board': // a café's A-board on the path
+      cx.fillStyle = '#34474A'; cx.beginPath(); cx.moveTo(x + 2, b); cx.lineTo(x + 6, b - o.h); cx.lineTo(x + o.w - 6, b - o.h); cx.lineTo(x + o.w - 2, b); cx.closePath(); cx.fill();
+      cx.fillStyle = '#F6F4EF'; cx.font = '700 5px Inter, system-ui, sans-serif'; cx.textAlign = 'center';
+      cx.fillText('COFFEE', x + o.w / 2, b - o.h + 9); cx.fillText('FLAT', x + o.w / 2, b - o.h + 16); cx.fillText('WHITE', x + o.w / 2, b - o.h + 21); break;
+    default: { // a hire bike left on the path
+      cx.strokeStyle = '#34474A'; cx.lineWidth = 1.6;
+      cx.beginPath(); cx.arc(x + 6, b - 6, 6, 0, Math.PI * 2); cx.arc(x + o.w - 6, b - 6, 6, 0, Math.PI * 2); cx.stroke();
+      cx.strokeStyle = '#4D7B90'; cx.lineWidth = 2.6;
+      cx.beginPath(); cx.moveTo(x + 6, b - 6); cx.lineTo(x + 13, b - 18); cx.lineTo(x + 24, b - 18); cx.lineTo(x + o.w - 6, b - 6); cx.moveTo(x + 13, b - 18); cx.lineTo(x + 17, b - 6); cx.lineTo(x + 24, b - 18); cx.stroke();
+      cx.lineWidth = 2; cx.strokeStyle = '#34474A';
+      cx.beginPath(); cx.moveTo(x + 24, b - 18); cx.lineTo(x + 26, b - o.h); cx.lineTo(x + 31, b - o.h); cx.moveTo(x + 12, b - 20); cx.lineTo(x + 17, b - 20); cx.stroke();
+      cx.fillStyle = '#E9D9A6'; cx.fillRect(x + 24, b - 16, 5, 3);
+    }
   }
   cx.restore();
 }
@@ -109,54 +141,286 @@ function drawCoin(c) {
 }
 
 
-function draw() {
-  if (!cx) return;
-  const g = cx.createLinearGradient(0, 0, 0, GROUND);
-  g.addColorStop(0, '#D3EAE6'); g.addColorStop(0.6, '#F3F1EE'); g.addColorStop(1, '#FCE3DF');
+/* ---------- the Thames ---------- */
+// Layout, in logical units, for the current screen. The path is where her feet
+// are; the river wall stands just behind it; the far bank sits a little above
+// the wall top, so at rest only a sliver of water shows between them.
+const L = () => {
+  const WALLTOP = GROUND - 36;           // top of the parapet
+  return { WALLTOP, PATH: GROUND - 10, FAR: WALLTOP - 9 };
+};
+// Landmarks shrink on a short, wide screen so the Shard still fits under the HUD.
+const landK = far => Math.max(0.5, Math.min(1.25, (far - 100) / 170));
+
+/* ---------- the day: a full turn, dawn to night and round again ---------- */
+// Every run starts at dawn. The light turns slowly through morning, noon,
+// golden hour and sunset (about two and a half minutes), then dusk and night
+// with stars and a moon, and back to dawn: one turn takes four minutes. The
+// sky, sun, moon, river, clouds, lamps, windows and a wash over everything
+// follow the hour.
+const CYCLE = 240, SUNSET = 0.625;
+const DAY = [
+  // at: share of the turn; top/mid/low: sky; r1/r2: river near the far bank and near us;
+  // tint: wash over the far bank (white = none); cloud; sun: glow colour; lamps: how lit; night: stars and windows
+  { at: 0.000, top: '#4A5578', mid: '#B79AB4', low: '#F5C2A2', r1: '#A79AB0', r2: '#56627F', tint: '#D9C3CE', cloud: '#E9B9B6', sun: '#FFD3A8', lamps: 1, night: 0.15 },
+  { at: 0.140, top: '#BFD7E4', mid: '#EEEDEA', low: '#FBE0D2', r1: '#B8CCD6', r2: '#7A9BAE', tint: '#FFF6F0', cloud: '#FFFFFF', sun: '#FFECCE', lamps: 0.15, night: 0 },
+  { at: 0.310, top: '#97C3DE', mid: '#D6E8F1', low: '#EEF3F0', r1: '#A9CBDC', r2: '#6895AE', tint: '#FFFFFF', cloud: '#FFFFFF', sun: '#FFF7E6', lamps: 0, night: 0 },
+  { at: 0.480, top: '#A6BCD5', mid: '#F2D7B6', low: '#F7B487', r1: '#D2B79B', r2: '#7C8AA0', tint: '#F6D9B8', cloud: '#F9D5BA', sun: '#FFC982', lamps: 0.3, night: 0 },
+  { at: SUNSET, top: '#4F557E', mid: '#DE8E83', low: '#F59A62', r1: '#C88A7C', r2: '#46506F', tint: '#E3A592', cloud: '#E69A8E', sun: '#FF9C5E', lamps: 1, night: 0.1 },
+  { at: 0.700, top: '#2B3358', mid: '#6B5F86', low: '#C9837E', r1: '#6E6788', r2: '#2F3858', tint: '#9C93AE', cloud: '#8E7F9C', sun: '#FF9C5E', lamps: 1, night: 0.55 },
+  { at: 0.800, top: '#121A33', mid: '#1F2B4A', low: '#3B4466', r1: '#2E3A5A', r2: '#141C33', tint: '#5F6A90', cloud: '#3E4766', sun: '#E8ECFF', lamps: 1, night: 1 },
+  { at: 0.930, top: '#1C2442', mid: '#3E4168', low: '#7A6A8A', r1: '#4A4F72', r2: '#20283F', tint: '#7C7C9E', cloud: '#5E5A7A', sun: '#E8ECFF', lamps: 1, night: 0.8 },
+];
+DAY.push({ ...DAY[0], at: 1 });
+const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+// The near layers take a softer share of the far bank's wash.
+DAY.forEach(d => { d.near = '#' + hex(d.tint).map(v => Math.round(v + (255 - v) * (0.45 - 0.25 * d.night)).toString(16).padStart(2, '0')).join(''); });
+const mix = (a, b, u) => { const A = hex(a), B = hex(b); return `rgb(${A.map((v, i) => Math.round(v + (B[i] - v) * u)).join(',')})`; };
+const NUM = new Set(['lamps', 'night']);
+function dayAt(t) {
+  const p = (t % CYCLE) / CYCLE;
+  let i = 0; while (i < DAY.length - 2 && p > DAY[i + 1].at) i++;
+  const a = DAY[i], b = DAY[i + 1], f = Math.max(0, Math.min(1, (p - a.at) / (b.at - a.at)));
+  const out = { p, sunU: p <= SUNSET + 0.02 ? Math.min(1, p / SUNSET) : null, moonU: p >= 0.66 && p <= 0.98 ? (p - 0.66) / 0.32 : null };
+  for (const key of Object.keys(a)) if (key !== 'at') out[key] = NUM.has(key) ? a[key] + (b[key] - a[key]) * f : mix(a[key], b[key], f);
+  return out;
+}
+const rgba = (rgb, al) => rgb.replace('rgb(', 'rgba(').replace(')', `,${al})`);
+let day = dayAt(0);
+const STARS = Array.from({ length: 70 }, (_, i) => ({ x: (i * 0.6180339) % 1, y: ((i * 0.37 + (i % 7) * 0.113) % 1), r: 0.5 + (i % 3) * 0.35, ph: i * 1.7 }));
+// Where the light sits across the sky: the sun by day, the moon by night.
+const skyX = u => W * (0.1 + 0.8 * u);
+const lightX = () => day.sunU != null ? skyX(day.sunU) : day.moonU != null ? skyX(day.moonU) : -999;
+
+function drawSky(cam) {
+  const { FAR } = L(), arc = u => FAR - 6 - Math.sin(u * Math.PI) * Math.max(60, FAR - 150) + cam * 0.1;
+  const g = cx.createLinearGradient(0, 0, 0, FAR + cam);
+  g.addColorStop(0, day.top); g.addColorStop(0.55, day.mid); g.addColorStop(1, day.low);
   cx.fillStyle = g; cx.fillRect(0, 0, W, H);
-  // clouds, drifting slowly
+  // stars come out as it gets dark, and twinkle
+  if (day.night > 0.05) for (const st of STARS) {
+    const y = st.y * (FAR - 60);
+    cx.fillStyle = `rgba(255,250,235,${(day.night * (0.45 + 0.55 * Math.abs(Math.sin(run.t * 1.3 + st.ph)))).toFixed(2)})`;
+    cx.beginPath(); cx.arc(st.x * W, y, st.r, 0, Math.PI * 2); cx.fill();
+  }
+  // the sun climbs from low in the east, crosses, and sets in the west
+  if (day.sunU != null) {
+    const sx = skyX(day.sunU), sy = arc(day.sunU);
+    const sg = cx.createRadialGradient(sx, sy, 2, sx, sy, 80);
+    sg.addColorStop(0, rgba(day.sun, 0.95)); sg.addColorStop(0.12, rgba(day.sun, 0.75)); sg.addColorStop(0.3, rgba(day.sun, 0.25)); sg.addColorStop(1, rgba(day.sun, 0));
+    cx.fillStyle = sg; cx.fillRect(sx - 80, sy - 80, 160, 160);
+  }
+  // then the moon, a crescent with a soft halo
+  if (day.moonU != null) {
+    const mx = skyX(day.moonU), my = arc(day.moonU) - 10, fade = Math.min(1, day.moonU * 6, (1 - day.moonU) * 6);
+    const mg = cx.createRadialGradient(mx, my, 3, mx, my, 40);
+    mg.addColorStop(0, `rgba(232,236,255,${(0.35 * fade).toFixed(2)})`); mg.addColorStop(1, 'rgba(232,236,255,0)');
+    cx.fillStyle = mg; cx.fillRect(mx - 40, my - 40, 80, 80);
+    // a crescent: the moon's disc less a slightly offset one, kept inside the disc
+    cx.save(); cx.beginPath(); cx.arc(mx, my, 8, 0, Math.PI * 2); cx.clip();
+    cx.fillStyle = `rgba(246,244,232,${(0.95 * fade).toFixed(2)})`;
+    cx.beginPath(); cx.arc(mx, my, 8, 0, Math.PI * 2); cx.arc(mx + 4, my - 2.5, 7, 0, Math.PI * 2); cx.fill('evenodd');
+    cx.restore();
+  }
   for (const c of clouds) {
-    const x = ((c.x - run.scroll * 0.05) % (W + 80) + W + 80) % (W + 80) - 40, y = c.y * (GROUND - 80) + 20;
-    cx.fillStyle = c.warm ? 'rgba(247,203,195,.55)' : 'rgba(255,255,255,.75)';
+    const x = ((c.x - run.scroll * 0.05) % (W + 80) + W + 80) % (W + 80) - 40, y = c.y * (FAR - 110) + 30 + cam * 0.05;
+    cx.fillStyle = rgba(day.cloud, c.warm ? 0.5 : 0.75);
     cx.beginPath(); cx.ellipse(x, y, c.r * 1.8, c.r * 0.7, 0, 0, Math.PI * 2); cx.ellipse(x + c.r * 0.8, y - c.r * 0.35, c.r, c.r * 0.6, 0, 0, Math.PI * 2); cx.fill();
   }
-  // far hills
-  cx.fillStyle = '#D4E3CF';
-  const hs = (run.scroll * 0.15) % 240;
-  for (let i = -1; i < Math.ceil(W / 240) + 2; i++) { cx.beginPath(); cx.ellipse(i * 240 - hs + 120, GROUND + 10, 150, 60, 0, Math.PI, 0); cx.fill(); }
-  // her campus, slow parallax
-  const total = SKY.reduce((n, b) => n + b.w + b.gap, 0);
-  let x0 = -((run.scroll * 0.35) % total);
-  for (let k = 0; k < 6; k++) for (const b of SKY) {
-    if (x0 > W) break;
-    cx.fillStyle = b.col; cx.globalAlpha = 0.3; cx.fillRect(x0, GROUND - b.h - 6, b.w, b.h + 6); cx.globalAlpha = 1;
-    x0 += b.w + b.gap;
+}
+
+function drawFarBank(cam) {
+  const { FAR } = L(), base = FAR + cam * PAR_SKY, k = landK(FAR);
+  // far haze: the rest of London, pale, barely moving
+  cx.fillStyle = 'rgba(196,190,206,.45)';
+  const hz = (run.scroll * 0.1) % 120;
+  for (let x = -hz - 120; x < W + 120; x += 30) { const h = 18 + ((x + hz + 1200) * 7 % 23); cx.fillRect(x, base - h * k - 6, 24, h * k + 6); }
+  // landmarks and the ordinary city between them
+  const o = along();
+  for (const m of run.marks) {
+    const x = (m.x - o) * k;
+    if (x + (m.w + GAP) * k < -10 || x > W + 10) continue;
+    drawFiller(cx, m.fill, x + m.w * k, base, k);
+    drawLandmark(cx, m.id, x, base, k, run.t);
   }
-  // ground: the path, then grass below it
-  cx.fillStyle = '#EFE6DD'; cx.fillRect(0, GROUND, W, 22);
-  cx.fillStyle = '#C9D3D0'; cx.fillRect(0, GROUND, W, 1.5);
-  cx.fillStyle = '#DCCFC3';
-  for (let x = -((run.scroll) % 40); x < W; x += 40) cx.fillRect(x, GROUND + 11, 16, 2);
-  const gg = cx.createLinearGradient(0, GROUND + 22, 0, H);
-  gg.addColorStop(0, '#B9CFA8'); gg.addColorStop(1, '#8FA876');
-  cx.fillStyle = gg; cx.fillRect(0, GROUND + 22, W, H - GROUND - 22);
+  // the far embankment wall and its trees' shadow line
+  cx.fillStyle = '#B9B1A4'; cx.fillRect(0, base, W, 3);
+  // the light of the hour on the buildings (multiply: white changes nothing)
+  const tg = cx.createLinearGradient(0, base - 190 * k, 0, base);
+  tg.addColorStop(0, 'rgb(255,255,255)'); tg.addColorStop(0.35, day.tint); tg.addColorStop(1, day.tint);
+  cx.save(); cx.globalCompositeOperation = 'multiply'; cx.fillStyle = tg; cx.fillRect(0, base - 190 * k, W, 190 * k + 3); cx.restore();
+  // after dark, windows light up across the river
+  if (day.night > 0.2) for (const m of run.marks) {
+    const x = (m.x - o) * k;
+    if (x + (m.w + GAP) * k < -10 || x > W + 10) continue;
+    drawFillerLights(cx, m.fill, x + m.w * k, base, k, Math.min(1, (day.night - 0.2) * 1.6));
+  }
+}
+
+function drawRiver(cam) {
+  const { FAR, WALLTOP } = L(), top = FAR + cam * PAR_SKY + 3, bottom = WALLTOP + cam + 30;
+  const g = cx.createLinearGradient(0, top, 0, bottom);
+  g.addColorStop(0, day.r1); g.addColorStop(1, day.r2);
+  cx.fillStyle = g; cx.fillRect(0, top, W, bottom - top);
+  // glints, the sun's path on the water nearest the sun
+  const depth = bottom - top;
+  for (let i = 0; i < 26; i++) {
+    const row = (i * 37) % 11 / 11, y = top + 3 + row * (depth - 6);
+    const x = ((i * 53 - run.scroll * PAR_RIVER * (0.6 + row * 0.6) - run.t * 6) % (W + 40) + W + 40) % (W + 40) - 20;
+    const tw = 0.4 + 0.6 * Math.abs(Math.sin(run.t * 2 + i));
+    const near = Math.abs(x - lightX()) < W * 0.3 ? 1 : 0.5;
+    cx.fillStyle = rgba(day.sun, (0.2 + 0.55 * tw * near).toFixed(2));
+    cx.fillRect(x, y, 6 + row * 8, 1);
+  }
+  // two boats going about their day
+  for (const bt of BOATS) {
+    const x = ((bt.x - run.scroll * PAR_RIVER + run.t * bt.v) % (W + 160) + W + 160) % (W + 160) - 80;
+    drawBoat(cx, bt.kind, x, FAR + bt.d + cam * PAR_RIVER, Math.sign(bt.v) || 1);
+  }
+}
+const BOATS = [{ kind: 'clipper', x: 140, v: 26, d: 22 }, { kind: 'tour', x: 20, v: -12, d: 30 }];
+
+function drawWall() {
+  // The river wall: a granite coping, balusters with the river between them,
+  // a plinth. Dolphin lamps on the wall with strings of lights between them.
+  const { WALLTOP, PATH } = L(), s = run.scroll;
+  cx.fillStyle = '#D4CBBE'; cx.fillRect(0, WALLTOP + 17, W, PATH - WALLTOP - 17);
+  cx.fillStyle = '#C3B9AA'; cx.fillRect(0, WALLTOP + 17, W, 1.5);
+  for (let x = -(s % 9); x < W; x += 9) {
+    cx.fillStyle = '#DDD5C9';
+    cx.beginPath(); cx.moveTo(x + 2, WALLTOP + 17); cx.quadraticCurveTo(x, WALLTOP + 11, x + 3, WALLTOP + 5); cx.lineTo(x + 6, WALLTOP + 5); cx.quadraticCurveTo(x + 9, WALLTOP + 11, x + 7, WALLTOP + 17); cx.fill();
+  }
+  cx.fillStyle = '#E3DBCF'; cx.fillRect(0, WALLTOP, W, 5); cx.fillStyle = '#C9BFB0'; cx.fillRect(0, WALLTOP + 4, W, 1);
+  // lamps every 120 units, lights strung between them
+  const gap = 120, off = -(s % gap) - 40;
+  cx.strokeStyle = 'rgba(80,90,92,.5)'; cx.lineWidth = 0.5;
+  for (let x = off; x < W + gap; x += gap) {
+    cx.beginPath(); cx.moveTo(x, WALLTOP - 44); cx.quadraticCurveTo(x + gap / 2, WALLTOP - 26, x + gap, WALLTOP - 44); cx.stroke();
+    for (let b = 1; b < 12; b++) {
+      const u = b / 12, bx = x + gap * u, by = (1 - u) * (1 - u) * (WALLTOP - 44) + 2 * (1 - u) * u * (WALLTOP - 26) + u * u * (WALLTOP - 44);
+      cx.fillStyle = `rgba(255,226,160,${(0.45 + 0.5 * day.lamps).toFixed(2)})`; cx.beginPath(); cx.arc(bx, by + 1.2, 1, 0, Math.PI * 2); cx.fill();
+    }
+  }
+  for (let x = off; x < W + gap; x += gap) {
+    cx.fillStyle = '#3F4A48';
+    cx.fillRect(x - 3, WALLTOP - 6, 6, 6);              // plinth with the dolphins
+    cx.beginPath(); cx.ellipse(x, WALLTOP - 8, 4, 3, 0, 0, Math.PI * 2); cx.fill();
+    cx.fillRect(x - 1, WALLTOP - 42, 2, 34);             // post
+    cx.fillRect(x - 3, WALLTOP - 42, 6, 1.5);
+    const gl = cx.createRadialGradient(x, WALLTOP - 47, 0.5, x, WALLTOP - 47, 6 + 10 * day.lamps);
+    gl.addColorStop(0, `rgba(255,232,170,${(0.25 + 0.7 * day.lamps).toFixed(2)})`); gl.addColorStop(1, 'rgba(255,232,170,0)');
+    cx.fillStyle = gl; cx.fillRect(x - 16, WALLTOP - 63, 32, 32);
+    cx.fillStyle = '#FBEBC4'; cx.beginPath(); cx.arc(x, WALLTOP - 47, 3.6, 0, Math.PI * 2); cx.fill();
+    cx.fillStyle = '#3F4A48'; cx.beginPath(); cx.moveTo(x - 2.4, WALLTOP - 50); cx.lineTo(x, WALLTOP - 54); cx.lineTo(x + 2.4, WALLTOP - 50); cx.fill();
+  }
+}
+
+function drawPaving() {
+  const { PATH } = L(), s = run.scroll;
+  // the riverside path she runs on
+  cx.fillStyle = '#EDE5DA'; cx.fillRect(0, PATH, W, GROUND + 6 - PATH);
+  cx.fillStyle = '#DCD1C4'; for (let x = -(s % 40); x < W; x += 40) cx.fillRect(x, GROUND - 3, 18, 1.4);
+  cx.fillStyle = '#CFC4B6'; cx.fillRect(0, GROUND + 6, W, 3);
+  // the wide promenade nearer to us: big slabs, drawn in perspective so it reads as depth
+  const top = GROUND + 9, bot = H + 80;
+  const g = cx.createLinearGradient(0, top, 0, H);
+  g.addColorStop(0, '#E2D8CB'); g.addColorStop(1, '#D3C8BA');
+  cx.fillStyle = g; cx.fillRect(0, top, W, bot - top);
+  const vx = W * 0.5, vy = top - 160, f = (bot - vy) / (top - vy);
+  cx.strokeStyle = 'rgba(160,148,132,.35)'; cx.lineWidth = 0.8;
+  for (let x = -(s % 34) - 340; x < W + 340; x += 34) { cx.beginPath(); cx.moveTo(x, top); cx.lineTo(vx + (x - vx) * f, bot); cx.stroke(); }
+  for (let r = 1; r < 6; r++) { const y = top + (r * r) * 6.5; if (y < bot) { cx.beginPath(); cx.moveTo(0, y); cx.lineTo(W, y); cx.stroke(); } }
+  // plane trees stand just out of sight in front: their shade drifts by a bit
+  // faster than the path, and a round iron grate now and then
+  const fs = s * 1.3, per = 260;
+  for (let k = Math.floor(fs / per) - 1; k <= Math.floor((fs + W) / per) + 1; k++) {
+    const x = k * per - fs + 60, y = top + 46;
+    cx.fillStyle = 'rgba(120,128,110,.08)';
+    for (let d = 0; d < 7; d++) { const a = (k * 7 + d) * 1.7; cx.beginPath(); cx.ellipse(x + Math.cos(a) * 34, y + Math.sin(a) * 12, 22 + (d % 3) * 6, 8 + (d % 2) * 3, 0, 0, Math.PI * 2); cx.fill(); }
+    cx.strokeStyle = 'rgba(70,80,78,.45)'; cx.lineWidth = 1;
+    cx.beginPath(); cx.ellipse(x + 10, y + 60, 26, 8, 0, 0, Math.PI * 2); cx.stroke();
+    cx.beginPath(); cx.ellipse(x + 10, y + 60, 17, 5, 0, 0, Math.PI * 2); cx.stroke();
+    for (let r = 0; r < 12; r++) { const a = r * Math.PI / 6; cx.beginPath(); cx.moveTo(x + 10 + Math.cos(a) * 17, y + 60 + Math.sin(a) * 5); cx.lineTo(x + 10 + Math.cos(a) * 26, y + 60 + Math.sin(a) * 8); cx.stroke(); }
+  }
+}
+
+function draw() {
+  if (!cx) return;
+  // The view rises as she jumps (the near layers more than the far), which is
+  // what opens the river up behind the wall.
+  const cam = run.y * LIFT;
+  day = dayAt(run.t);
+  placeMarks();
+  drawSky(cam);
+  drawFarBank(cam);
+  drawRiver(cam);
+  cx.save(); cx.translate(0, cam);
+  drawWall();
+  drawPaving();
   run.coins.forEach(drawCoin);
   run.obs.forEach(drawObstacle);
   drawOcha(OX, GROUND - run.y, run.y > 0.5, run.step);
-  // HUD, top right (the close button sits top left)
+  cx.restore();
+  // the same light, softer, on the wall, the path and Ocha
+  const wt = L().WALLTOP + cam, ng = cx.createLinearGradient(0, wt - 70, 0, wt);
+  ng.addColorStop(0, 'rgb(255,255,255)'); ng.addColorStop(1, day.near);
+  cx.save(); cx.globalCompositeOperation = 'multiply'; cx.fillStyle = ng;
+  cx.fillRect(0, wt - 70, W, H); cx.restore();
+  drawHud();
+  if (run.state === 'ready') banner('Tap anywhere to jump');
+  if (run.state === 'paused') banner('Paused · tap to go on');
+}
+
+// Name the landmark nearest the middle of the screen, fading in and out.
+function caption() {
+  const { FAR } = L(), k = landK(FAR), o = along();
+  let best = null, bd = Infinity;
+  for (const l of run.marks) {
+    const d = Math.abs((l.x + l.w / 2 - o) - (W * 0.55) / k);
+    if (d < bd) { bd = d; best = l; }
+  }
+  if (!best) return null;
+  const a = Math.max(0, Math.min(1, (190 - bd) / 80));
+  return a > 0 ? { l: best, a } : null;
+}
+
+function drawHud() {
+  // a soft card behind the numbers, so they read at dawn and sunset too
+  cx.fillStyle = 'rgba(246,244,239,.72)';
+  cx.beginPath(); cx.roundRect ? cx.roundRect(W - 92, 6, 84, 63, 12) : cx.rect(W - 92, 6, 84, 63); cx.fill();
   cx.textAlign = 'right';
   cx.fillStyle = '#34474A'; cx.font = '650 15px Inter, system-ui, sans-serif';
   cx.fillText(`${Math.floor(run.dist)} m`, W - 12, 24);
   cx.fillStyle = '#9A7424'; cx.fillText(`${gbp(run.got * coinValue())}`, W - 12, 44);
   cx.fillStyle = '#4C7F55'; cx.font = '600 13px Inter, system-ui, sans-serif'; cx.fillText(`+${jogFocus(run.t)} focus`, W - 12, 62);
-  if (run.state === 'ready') banner('Tap or press Jump to start');
-  if (run.state === 'paused') banner('Paused · tap to go on');
+  // the landmark going by
+  const c = caption();
+  if (c && run.state !== 'over') {
+    const y0 = 92;
+    cx.globalAlpha = c.a;
+    const sub = `${c.l.place} · ${c.l.note}`;
+    cx.font = '500 9.5px Inter, system-ui, sans-serif';
+    // wrap the note onto a second line when the screen is narrow
+    const maxW = W - 40, words = sub.split(' '), lines = [''];
+    for (const w of words) { const t = lines[lines.length - 1] ? lines[lines.length - 1] + ' ' + w : w; if (cx.measureText(t).width > maxW && lines[lines.length - 1]) lines.push(w); else lines[lines.length - 1] = t; }
+    const w2 = Math.max(...lines.map(t => cx.measureText(t).width));
+    cx.font = '650 13px Fraunces, Georgia, serif'; const w1 = cx.measureText(c.l.name).width;
+    const bw = Math.min(W - 24, Math.max(w1, w2) + 24), bx = (W - bw) / 2, bh = 24 + lines.length * 12;
+    cx.fillStyle = 'rgba(246,244,239,.88)';
+    cx.beginPath(); cx.roundRect ? cx.roundRect(bx, y0 - 15, bw, bh, 12) : cx.rect(bx, y0 - 15, bw, bh); cx.fill();
+    cx.textAlign = 'center';
+    cx.fillStyle = '#34474A'; cx.fillText(c.l.name, W / 2, y0 + 1);
+    cx.fillStyle = '#5E6E72'; cx.font = '500 9.5px Inter, system-ui, sans-serif';
+    lines.forEach((t, i) => cx.fillText(t, W / 2, y0 + 14 + i * 12));
+    cx.globalAlpha = 1;
+  }
 }
+// The hint sits on the promenade, left of the Jump button, near the thumb.
 function banner(text) {
-  const y = Math.max(80, GROUND * 0.42);
-  cx.fillStyle = 'rgba(52,71,74,.8)';
-  cx.beginPath(); cx.roundRect ? cx.roundRect(W / 2 - 110, y - 22, 220, 38, 19) : cx.rect(W / 2 - 110, y - 22, 220, 38); cx.fill();
-  cx.fillStyle = '#F8F4F1'; cx.font = '600 14px Inter, system-ui, sans-serif'; cx.textAlign = 'center'; cx.fillText(text, W / 2, y + 2);
+  const bw = Math.min(200, W - 24 - 104 / scale), bx = 12, y = GROUND + Math.min(56, (H - GROUND) * 0.42);
+  cx.fillStyle = 'rgba(52,71,74,.82)';
+  cx.beginPath(); cx.roundRect ? cx.roundRect(bx, y - 20, bw, 34, 17) : cx.rect(bx, y - 20, bw, 34); cx.fill();
+  cx.fillStyle = '#F8F4F1'; cx.font = '600 12.5px Inter, system-ui, sans-serif'; cx.textAlign = 'center'; cx.fillText(text, bx + bw / 2, y + 1.5);
 }
 
 /* ---------- the run ---------- */
@@ -195,7 +459,7 @@ function update(dt) {
   if (run.y === 0) run.vy = Math.max(0, run.vy);
   if (run.t >= run.nextObs) spawnObstacle();
   if (run.t >= run.nextCoin) spawnCoins();
-  run.obs.forEach(o => { o.x -= dx * (o.id === 'cat' ? 1.08 : 1); });
+  run.obs.forEach(o => { o.x -= dx * (o.id === 'pigeon' ? 1.06 : 1); });
   run.coins.forEach(c => { c.x -= dx; });
   run.obs = run.obs.filter(o => o.x + o.w > -10);
   const py = GROUND - run.y - 24;
@@ -222,12 +486,15 @@ function finish() {
   draw();
   const money = run.got * coinValue(), seconds = run.t, metres = run.dist;
   const best = metres > S.jogBest;
-  const gained = jogged({ coins: money, seconds, metres });
+  const gained = jogged({ coins: money, seconds, metres, bag: run.bag, last: run.lastId });
+  const seen = run.seen, list = seen.length > 1 ? `${seen.slice(0, -1).join(', ')} and ${seen.at(-1)}` : seen[0];
+  const where = seen.length ? `She ran past ${list}.` : 'Not past a landmark yet.';
   const band = focusBand(S.focus);
   const el = $('jogOver');
   el.innerHTML = `<div class="jogcard">
     <span class="eyebrow">Jog over · ${Math.floor(metres)} m${best ? ' · a new best' : ''}</span>
     <h2>${seconds < 8 ? 'A short one.' : seconds < 40 ? 'A good jog.' : 'What a run.'}</h2>
+    <p class="muted">${esc(where)}</p>
     <div class="perday">
       <div><b class="num">+${gained}</b>focus, now ${Math.round(S.focus)}</div>
       <div><b class="num">+${gbp(money)}</b>picked up</div>
@@ -242,21 +509,34 @@ function finish() {
   el.querySelector('#jogCounter').onclick = () => { close(); nav('counter'); };
 }
 
-function reset() { run = fresh(); SKY = skyline(); makeClouds(); draw(); renderPanel(); }
+function reset() { run = fresh(); makeClouds(); draw(); renderPanel(); }
 
 function size() {
   if (!cv || !open) return;
   const cw = cv.clientWidth, ch = cv.clientHeight;
   if (!cw || !ch) return;
-  // Ocha stays a readable size: at least 260 units wide, at least 240 tall.
-  scale = Math.min(cw / 260, ch / 240);
+  // Ocha stays a readable size: at least 260 units wide, at least 240 tall,
+  // and never blown up past 2.4x on a big screen (more London shows instead).
+  scale = Math.min(cw / 260, ch / 240, 2.4);
   W = cw / scale; H = ch / scale;
-  GROUND = H - Math.max(40, H * 0.2);
+  // Upright phones put the path at about two thirds down, leaving the river
+  // and the landmarks a tall sky and the thumb a wide promenade to tap on.
+  GROUND = H / W > 1.25 ? Math.round(H * 0.64) : Math.round(H - Math.max(48, H * 0.22));
+  placeJump(ch);
   dpr = window.devicePixelRatio || 1;
   cv.width = Math.round(cw * dpr); cv.height = Math.round(ch * dpr);
   cx.setTransform(scale * dpr, 0, 0, scale * dpr, 0, 0);
   if (run && run.state !== 'running') run.obs = run.obs.filter(o => o.x < W + 20);
   draw();
+}
+
+// The Jump button sits on the promenade just under the path, on the right,
+// where a thumb rests, rather than at the very bottom edge.
+function placeJump(ch) {
+  const btn = $('jogJump'); if (!btn) return;
+  const pathPx = (GROUND + 9) * scale, size = btn.offsetHeight || 96;
+  const want = pathPx + Math.max(24, (ch - pathPx - size) * 0.3);
+  btn.style.top = `${Math.round(Math.min(want, ch - size - 24))}px`;
 }
 
 /* ---------- full screen ---------- */
@@ -296,17 +576,17 @@ export function initJog(navigate) {
   $('scr-jog').innerHTML = `
     <section class="joglobby">
       <span class="eyebrow">Morning jog</span>
-      <h1>A run round her campus</h1>
-      <p class="muted">Jump over cones, puddles, benches and the campus cat. Pick up coins on the way.</p>
+      <h1>A run along the Thames</h1>
+      <p class="muted">London goes by across the river: Big Ben, the London Eye, the National Theatre, King’s College, St Paul’s, Tower Bridge and more, never the same one twice until she has seen them all. The day turns from dawn to sunset as she runs. Jump over cones, puddles, benches and the pigeons, and the river opens up behind the wall.</p>
       <button class="btn big" id="jogStart">Start jogging</button>
     </section>
     <div id="jogPanel"></div>`;
   const full = document.createElement('div');
   full.id = 'jogFull'; full.className = 'jogfull'; full.hidden = true;
   full.innerHTML = `
-    <canvas id="jogCv" aria-label="Jogging game. Tap or press Jump to jump over things on the path and collect coins."></canvas>
+    <canvas id="jogCv" aria-label="Jogging along the Thames. Tap anywhere or press Jump to jump over things on the path and collect coins."></canvas>
     <button class="jogx" id="jogExit" aria-label="End the jog">✕</button>
-    <div class="jogpad"><button class="jumpbtn" id="jogJump" aria-label="Jump"><span>▲</span>Jump</button></div>
+    <button class="jumpbtn" id="jogJump" aria-label="Jump"><span>▲</span>Jump</button>
     <div class="jogover" id="jogOver" hidden></div>`;
   document.body.appendChild(full);
   cv = $('jogCv'); cx = cv.getContext('2d');
@@ -320,7 +600,7 @@ export function initJog(navigate) {
     if (e.code === 'Escape') close();
   });
   window.addEventListener('resize', () => requestAnimationFrame(size));
-  on(what => { if (what === 'focus' || what === 'gain' || what === 'reset' || what === 'upgrade' || what === 'rank') renderPanel(); if (what === 'upgrade' || what === 'rank') SKY = skyline(); });
+  on(what => { if (what === 'focus' || what === 'gain' || what === 'reset' || what === 'upgrade' || what === 'rank') renderPanel(); });
   reset();
   // Opening the tab goes straight into the full-screen run; the close button
   // comes back to this page with her focus.

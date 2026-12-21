@@ -150,3 +150,16 @@ test('focus: jogging helps more the longer she runs, and bands change the counte
   assert.ok(hi.hintDelay && hi.refreshes > 0 && hi.moves > 0);
   assert.ok(lo.hintDelay === null && lo.refreshes === 0 && lo.moves < 0 && lo.crates > 0);
 });
+
+import { LANDMARKS, drawFromBag } from '../src/content/thames.js';
+test('thames: landmarks come shuffled and none repeats before all have been shown', () => {
+  const ids = LANDMARKS.map(l => l.id);
+  for (const id of ['parliament', 'eye', 'nt', 'kcl', 'towerbridge', 'canary']) assert.ok(ids.includes(id), id);
+  let bag = [], last = null;
+  for (let round = 0; round < 4; round++) {
+    const got = [];
+    for (let i = 0; i < ids.length; i++) { const d = drawFromBag(bag, last); bag = d.bag; if (i === 0) assert.notEqual(d.id, last, 'a new round never opens with the last one'); last = d.id; got.push(d.id); }
+    assert.deepEqual(got.slice().sort(), ids.slice().sort(), `round ${round} shows each landmark once`);
+  }
+  assert.ok(ids.includes(drawFromBag(['gone', 'old']).id), 'a stale saved bag is refilled');
+});
