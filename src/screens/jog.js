@@ -173,8 +173,6 @@ const DAY = [
 ];
 DAY.push({ ...DAY[0], at: 1 });
 const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
-// The near layers take a softer share of the far bank's wash.
-DAY.forEach(d => { d.near = '#' + hex(d.tint).map(v => Math.round(v + (255 - v) * (0.45 - 0.25 * d.night)).toString(16).padStart(2, '0')).join(''); });
 const mix = (a, b, u) => { const A = hex(a), B = hex(b); return `rgb(${A.map((v, i) => Math.round(v + (B[i] - v) * u)).join(',')})`; };
 const NUM = new Set(['lamps', 'night']);
 function dayAt(t) {
@@ -187,6 +185,24 @@ function dayAt(t) {
 }
 const rgba = (rgb, al) => rgb.replace('rgb(', 'rgba(').replace(')', `,${al})`);
 let day = dayAt(0);
+// How strongly the hour's colour washes over things: none for white light,
+// more as the light gets deeper (sunset, night).
+function washAlpha(rgb) { const [r, g, b] = rgb.match(/\d+/g).map(Number); return Math.max(0, Math.min(0.72, (1 - (r + g + b) / 765) * 1.6)); }
+
+/* ---------- speed: things that do not change are drawn once ---------- */
+// A layer is an offscreen canvas at screen resolution, drawn with the same
+// functions as the live scene. Layers are made again only when the screen
+// size changes.
+let cache = {};
+function layer(wu, hu, fn) {
+  const r = scale * dpr, c = document.createElement('canvas');
+  c.width = Math.max(1, Math.ceil(wu * r)); c.height = Math.max(1, Math.ceil(hu * r));
+  const g = c.getContext('2d'); g.setTransform(r, 0, 0, r, 0, 0);
+  const keep = cx; cx = g;
+  try { fn(); } finally { cx = keep; }
+  return { c, wu, hu };
+}
+const blit = (l, x, y) => cx.drawImage(l.c, x, y, l.wu, l.hu);
 const STARS = Array.from({ length: 70 }, (_, i) => ({ x: (i * 0.6180339) % 1, y: ((i * 0.37 + (i % 7) * 0.113) % 1), r: 0.5 + (i % 3) * 0.35, ph: i * 1.7 }));
 // Where the light sits across the sky: the sun by day, the moon by night.
 const skyX = u => W * (0.1 + 0.8 * u);
@@ -235,25 +251,42 @@ function drawFarBank(cam) {
   cx.fillStyle = 'rgba(196,190,206,.45)';
   const hz = (run.scroll * 0.1) % 120;
   for (let x = -hz - 120; x < W + 120; x += 30) { const h = 18 + ((x + hz + 1200) * 7 % 23); cx.fillRect(x, base - h * k - 6, 24, h * k + 6); }
-  // landmarks and the ordinary city between them
-  const o = along();
+  // landmarks and the ordinary city between them, each drawn once into its
+  // own layer (the Eye turns, so it is drawn live)
+  const o = along(), top = 200 * k + 2, key = `${scale}|${dpr}|${k}`;
+  const lights = day.night > 0.2 ? Math.min(1, (day.night - 0.2) * 1.6) : 0;
   for (const m of run.marks) {
     const x = (m.x - o) * k;
     if (x + (m.w + GAP) * k < -10 || x > W + 10) continue;
-    drawFiller(cx, m.fill, x + m.w * k, base, k);
-    drawLandmark(cx, m.id, x, base, k, run.t);
+    if (m.key !== key) {
+      m.key = key; m.lit = null;
+      m.img = layer((m.w + GAP) * k + 2, top + 2, () => {
+        drawFiller(cx, m.fill, m.w * k, top, k);
+        if (m.id !== 'eye') drawLandmark(cx, m.id, 0, top, k, 0);
+      });
+    }
+    blit(m.img, x, base - top);
+    if (m.id === 'eye') drawLandmark(cx, m.id, x, base, k, run.t);
   }
-  // the far embankment wall and its trees' shadow line
+  // the far embankment wall
   cx.fillStyle = '#B9B1A4'; cx.fillRect(0, base, W, 3);
-  // the light of the hour on the buildings (multiply: white changes nothing)
-  const tg = cx.createLinearGradient(0, base - 190 * k, 0, base);
-  tg.addColorStop(0, 'rgb(255,255,255)'); tg.addColorStop(0.35, day.tint); tg.addColorStop(1, day.tint);
-  cx.save(); cx.globalCompositeOperation = 'multiply'; cx.fillStyle = tg; cx.fillRect(0, base - 190 * k, W, 190 * k + 3); cx.restore();
+  // the light of the hour on the buildings
+  const wa = washAlpha(day.tint);
+  if (wa > 0.01) {
+    const tg = cx.createLinearGradient(0, base - 190 * k, 0, base);
+    tg.addColorStop(0, rgba(day.tint, 0)); tg.addColorStop(0.35, rgba(day.tint, wa)); tg.addColorStop(1, rgba(day.tint, wa));
+    cx.fillStyle = tg; cx.fillRect(0, base - 190 * k, W, 190 * k + 3);
+  }
   // after dark, windows light up across the river
-  if (day.night > 0.2) for (const m of run.marks) {
-    const x = (m.x - o) * k;
-    if (x + (m.w + GAP) * k < -10 || x > W + 10) continue;
-    drawFillerLights(cx, m.fill, x + m.w * k, base, k, Math.min(1, (day.night - 0.2) * 1.6));
+  if (lights) {
+    cx.globalAlpha = lights;
+    for (const m of run.marks) {
+      const x = (m.x - o) * k;
+      if (x + (m.w + GAP) * k < -10 || x > W + 10) continue;
+      if (!m.lit) m.lit = layer((m.w + GAP) * k + 2, top + 2, () => drawFillerLights(cx, m.fill, m.w * k, top, k, 1));
+      blit(m.lit, x, base - top);
+    }
+    cx.globalAlpha = 1;
   }
 }
 
@@ -284,13 +317,15 @@ function drawWall() {
   // The river wall: a granite coping, balusters with the river between them,
   // a plinth. Dolphin lamps on the wall with strings of lights between them.
   const { WALLTOP, PATH } = L(), s = run.scroll;
-  cx.fillStyle = '#D4CBBE'; cx.fillRect(0, WALLTOP + 17, W, PATH - WALLTOP - 17);
-  cx.fillStyle = '#C3B9AA'; cx.fillRect(0, WALLTOP + 17, W, 1.5);
-  for (let x = -(s % 9); x < W; x += 9) {
+  if (!cache.wall) cache.wall = layer(W + 18, PATH - WALLTOP, () => {
+    const T = 0, PH = PATH - WALLTOP, w = W + 18;
+    cx.fillStyle = '#D4CBBE'; cx.fillRect(0, T + 17, w, PH - 17);
+    cx.fillStyle = '#C3B9AA'; cx.fillRect(0, T + 17, w, 1.5);
     cx.fillStyle = '#DDD5C9';
-    cx.beginPath(); cx.moveTo(x + 2, WALLTOP + 17); cx.quadraticCurveTo(x, WALLTOP + 11, x + 3, WALLTOP + 5); cx.lineTo(x + 6, WALLTOP + 5); cx.quadraticCurveTo(x + 9, WALLTOP + 11, x + 7, WALLTOP + 17); cx.fill();
-  }
-  cx.fillStyle = '#E3DBCF'; cx.fillRect(0, WALLTOP, W, 5); cx.fillStyle = '#C9BFB0'; cx.fillRect(0, WALLTOP + 4, W, 1);
+    for (let x = 0; x < w; x += 9) { cx.beginPath(); cx.moveTo(x + 2, T + 17); cx.quadraticCurveTo(x, T + 11, x + 3, T + 5); cx.lineTo(x + 6, T + 5); cx.quadraticCurveTo(x + 9, T + 11, x + 7, T + 17); cx.fill(); }
+    cx.fillStyle = '#E3DBCF'; cx.fillRect(0, T, w, 5); cx.fillStyle = '#C9BFB0'; cx.fillRect(0, T + 4, w, 1);
+  });
+  blit(cache.wall, -(s % 9), WALLTOP);
   // lamps every 120 units, lights strung between them
   const gap = 120, off = -(s % gap) - 40;
   cx.strokeStyle = 'rgba(80,90,92,.5)'; cx.lineWidth = 0.5;
@@ -317,19 +352,23 @@ function drawWall() {
 
 function drawPaving() {
   const { PATH } = L(), s = run.scroll;
-  // the riverside path she runs on
-  cx.fillStyle = '#EDE5DA'; cx.fillRect(0, PATH, W, GROUND + 6 - PATH);
-  cx.fillStyle = '#DCD1C4'; for (let x = -(s % 40); x < W; x += 40) cx.fillRect(x, GROUND - 3, 18, 1.4);
-  cx.fillStyle = '#CFC4B6'; cx.fillRect(0, GROUND + 6, W, 3);
-  // the wide promenade nearer to us: big slabs, drawn in perspective so it reads as depth
   const top = GROUND + 9, bot = H + 80;
-  const g = cx.createLinearGradient(0, top, 0, H);
-  g.addColorStop(0, '#E2D8CB'); g.addColorStop(1, '#D3C8BA');
-  cx.fillStyle = g; cx.fillRect(0, top, W, bot - top);
-  const vx = W * 0.5, vy = top - 160, f = (bot - vy) / (top - vy);
-  cx.strokeStyle = 'rgba(160,148,132,.35)'; cx.lineWidth = 0.8;
-  for (let x = -(s % 34) - 340; x < W + 340; x += 34) { cx.beginPath(); cx.moveTo(x, top); cx.lineTo(vx + (x - vx) * f, bot); cx.stroke(); }
-  for (let r = 1; r < 6; r++) { const y = top + (r * r) * 6.5; if (y < bot) { cx.beginPath(); cx.moveTo(0, y); cx.lineTo(W, y); cx.stroke(); } }
+  // the riverside path, the kerb, and the wide promenade nearer to us in big
+  // slabs drawn in perspective; one layer, slid along by one slab at most
+  if (!cache.paving) cache.paving = layer(W + 34, bot - PATH, () => {
+    const w = W + 34, oy = PATH, t = top - oy, b = bot - oy;
+    cx.fillStyle = '#EDE5DA'; cx.fillRect(0, 0, w, GROUND + 6 - oy);
+    cx.fillStyle = '#DCD1C4'; for (let x = 0; x < w; x += 34) cx.fillRect(x, GROUND - 3 - oy, 16, 1.4);
+    cx.fillStyle = '#CFC4B6'; cx.fillRect(0, GROUND + 6 - oy, w, 3);
+    const g = cx.createLinearGradient(0, t, 0, H - oy);
+    g.addColorStop(0, '#E2D8CB'); g.addColorStop(1, '#D3C8BA');
+    cx.fillStyle = g; cx.fillRect(0, t, w, b - t);
+    const vx = W * 0.5, vy = t - 160, f = (b - vy) / (t - vy);
+    cx.strokeStyle = 'rgba(160,148,132,.35)'; cx.lineWidth = 0.8;
+    for (let x = -340; x < w + 340; x += 34) { cx.beginPath(); cx.moveTo(x, t); cx.lineTo(vx + (x - vx) * f, b); cx.stroke(); }
+    for (let r = 1; r < 6; r++) { const y = t + (r * r) * 6.5; if (y < b) { cx.beginPath(); cx.moveTo(0, y); cx.lineTo(w, y); cx.stroke(); } }
+  });
+  blit(cache.paving, -(s % 34), PATH);
   // plane trees stand just out of sight in front: their shade drifts by a bit
   // faster than the path, and a round iron grate now and then
   const fs = s * 1.3, per = 260;
@@ -362,10 +401,12 @@ function draw() {
   drawOcha(OX, GROUND - run.y, run.y > 0.5, run.step);
   cx.restore();
   // the same light, softer, on the wall, the path and Ocha
-  const wt = L().WALLTOP + cam, ng = cx.createLinearGradient(0, wt - 70, 0, wt);
-  ng.addColorStop(0, 'rgb(255,255,255)'); ng.addColorStop(1, day.near);
-  cx.save(); cx.globalCompositeOperation = 'multiply'; cx.fillStyle = ng;
-  cx.fillRect(0, wt - 70, W, H); cx.restore();
+  const na = washAlpha(day.tint) * 0.6;
+  if (na > 0.01) {
+    const wt = L().WALLTOP + cam, ng = cx.createLinearGradient(0, wt - 70, 0, wt);
+    ng.addColorStop(0, rgba(day.tint, 0)); ng.addColorStop(1, rgba(day.tint, na));
+    cx.fillStyle = ng; cx.fillRect(0, wt - 70, W, H);
+  }
   drawHud();
   if (run.state === 'ready') banner('Tap anywhere to jump');
   if (run.state === 'paused') banner('Paused · tap to go on');
@@ -384,6 +425,8 @@ function caption() {
   return a > 0 ? { l: best, a } : null;
 }
 
+let hudMoney = { got: -1, text: '' };
+const wrapped = new Map();   // caption lines per landmark and screen width
 function drawHud() {
   // a soft card behind the numbers, so they read at dawn and sunset too
   cx.fillStyle = 'rgba(246,244,239,.72)';
@@ -391,7 +434,8 @@ function drawHud() {
   cx.textAlign = 'right';
   cx.fillStyle = '#34474A'; cx.font = '650 15px Inter, system-ui, sans-serif';
   cx.fillText(`${Math.floor(run.dist)} m`, W - 12, 24);
-  cx.fillStyle = '#9A7424'; cx.fillText(`${gbp(run.got * coinValue())}`, W - 12, 44);
+  if (hudMoney.got !== run.got) hudMoney = { got: run.got, text: gbp(run.got * coinValue()) };   // formatting money is slow; only when it changes
+  cx.fillStyle = '#9A7424'; cx.fillText(hudMoney.text, W - 12, 44);
   cx.fillStyle = '#4C7F55'; cx.font = '600 13px Inter, system-ui, sans-serif'; cx.fillText(`+${jogFocus(run.t)} focus`, W - 12, 62);
   // the landmark going by
   const c = caption();
@@ -400,16 +444,21 @@ function drawHud() {
     cx.globalAlpha = c.a;
     const sub = `${c.l.place} · ${c.l.note}`;
     cx.font = '500 9.5px Inter, system-ui, sans-serif';
-    // wrap the note onto a second line when the screen is narrow
-    const maxW = W - 40, words = sub.split(' '), lines = [''];
-    for (const w of words) { const t = lines[lines.length - 1] ? lines[lines.length - 1] + ' ' + w : w; if (cx.measureText(t).width > maxW && lines[lines.length - 1]) lines.push(w); else lines[lines.length - 1] = t; }
-    const w2 = Math.max(...lines.map(t => cx.measureText(t).width));
-    cx.font = '650 13px Fraunces, Georgia, serif'; const w1 = cx.measureText(c.l.name).width;
-    const bw = Math.min(W - 24, Math.max(w1, w2) + 24), bx = (W - bw) / 2, bh = 24 + lines.length * 12;
+    // wrap the note onto a second line when the screen is narrow (worked out once)
+    const wk = `${c.l.id}|${W}`;
+    if (!wrapped.has(wk)) {
+      const maxW = W - 40, words = sub.split(' '), ls = [''];
+      for (const w of words) { const t = ls[ls.length - 1] ? ls[ls.length - 1] + ' ' + w : w; if (cx.measureText(t).width > maxW && ls[ls.length - 1]) ls.push(w); else ls[ls.length - 1] = t; }
+      const w2 = Math.max(...ls.map(t => cx.measureText(t).width));
+      cx.font = '650 13px Fraunces, Georgia, serif';
+      wrapped.set(wk, { ls, w: Math.max(cx.measureText(c.l.name).width, w2) });
+    }
+    const { ls: lines, w: tw } = wrapped.get(wk);
+    const bw = Math.min(W - 24, tw + 24), bx = (W - bw) / 2, bh = 24 + lines.length * 12;
     cx.fillStyle = 'rgba(246,244,239,.88)';
     cx.beginPath(); cx.roundRect ? cx.roundRect(bx, y0 - 15, bw, bh, 12) : cx.rect(bx, y0 - 15, bw, bh); cx.fill();
     cx.textAlign = 'center';
-    cx.fillStyle = '#34474A'; cx.fillText(c.l.name, W / 2, y0 + 1);
+    cx.fillStyle = '#34474A'; cx.font = '650 13px Fraunces, Georgia, serif'; cx.fillText(c.l.name, W / 2, y0 + 1);
     cx.fillStyle = '#5E6E72'; cx.font = '500 9.5px Inter, system-ui, sans-serif';
     lines.forEach((t, i) => cx.fillText(t, W / 2, y0 + 14 + i * 12));
     cx.globalAlpha = 1;
@@ -523,7 +572,9 @@ function size() {
   // and the landmarks a tall sky and the thumb a wide promenade to tap on.
   GROUND = H / W > 1.25 ? Math.round(H * 0.64) : Math.round(H - Math.max(48, H * 0.22));
   placeJump(ch);
-  dpr = window.devicePixelRatio || 1;
+  // Sharp enough at 2x; a 3x phone would paint more than twice the pixels for little gain.
+  dpr = Math.min(2, window.devicePixelRatio || 1);
+  cache = {};
   cv.width = Math.round(cw * dpr); cv.height = Math.round(ch * dpr);
   cx.setTransform(scale * dpr, 0, 0, scale * dpr, 0, 0);
   if (run && run.state !== 'running') run.obs = run.obs.filter(o => o.x < W + 20);
