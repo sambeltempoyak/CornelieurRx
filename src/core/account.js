@@ -118,6 +118,7 @@ async function onOpen() {
   if (!signedIn()) return;
   try {
     const me = await post('me', ACC.token);
+    if (!me || !me.name) return;
     ACC.user = me; keep(); emit('user');
     if (me.savedAt && me.savedAt !== ACC.syncedAt) {
       if (!ACC.dirty) {

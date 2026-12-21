@@ -37,17 +37,23 @@ export function chooseSave(c) {
   };
 }
 
+let gateDone = null; // set while the sign-in is the game's first screen
+const GUEST = 'crx-guest';
+function leaveGate() { const fn = gateDone; gateDone = null; if (fn) fn(); }
+
 function after(r) {
   closeSheet();
+  const wasGate = !!gateDone; leaveGate();
+  if (wasGate && !(r && r.choice)) { toast(r && r.done === 'downloaded' ? `Welcome back, ${ACC.user.name}. Your campus is here.` : `Welcome, ${ACC.user.name}. Your game saves to your account.`, 3800); return; }
   if (r && r.choice) chooseSave(r.choice);
   else toast(r && r.done === 'downloaded' ? `Welcome back, ${ACC.user.name}. Your campus is here.` : `Signed in as ${ACC.user.name}. Your game now saves to your account.`, 3800);
 }
 
 function signForm(mode) {
-  const up = mode === 'up';
+  const up = mode === 'up', gate = !!gateDone;
   const el = sheet(`
-    <span class="eyebrow">Account</span>
-    <h2>${up ? 'Make an account' : 'Sign in'}</h2>
+    <span class="eyebrow">${gate ? 'Cornelieur Rx' : 'Account'}</span>
+    <h2>${gate ? (up ? 'Make your account' : 'Welcome to her pharmacy') : up ? 'Make an account' : 'Sign in'}</h2>
     <div class="seg modes"><button id="mIn" class="${up ? '' : 'on'}">Sign in</button><button id="mUp" class="${up ? 'on' : ''}">New account</button></div>
     ${up ? `
       <label class="field"><span>Name <small>(shown to other players)</small></span><input id="fName" autocomplete="nickname" maxlength="40"></label>
@@ -56,7 +62,9 @@ function signForm(mode) {
     <label class="field"><span>Password <small>${up ? '(at least 6 characters)' : ''}</small></span><input id="fPw" type="password" autocomplete="${up ? 'new-password' : 'current-password'}"></label>
     <div class="servstat" id="fMsg" hidden></div>
     <button class="btn" id="fGo">${up ? 'Make my account' : 'Sign in'}</button>
-    <p class="muted">${up ? 'Your game so far comes with you. The game’s owner may approve your account if he knows you.' : 'Forgot your password? Ask the game’s owner to clear it, then make the account again with the same name.'}</p>`);
+    <p class="muted">${up ? 'Your game so far comes with you. The game’s owner may approve your account if he knows you.' : 'Forgot your password? Ask the game’s owner to clear it, then make the account again with the same name.'}</p>
+    ${gate ? '<button class="btn ghost" id="fGuest">Play as a guest</button><p class="muted" style="text-align:center">A guest’s game stays on this phone. You can make an account later in Ocha’s room.</p>' : ''}`, { closable: !gate });
+  if (gate) el.querySelector('#fGuest').onclick = () => { try { localStorage.setItem(GUEST, '1'); } catch (e) { /* fine */ } closeSheet(); leaveGate(); };
   const msg = t => { const m = el.querySelector('#fMsg'); m.hidden = !t; m.textContent = t || ''; };
   el.querySelector('#mIn').onclick = () => signForm('in');
   el.querySelector('#mUp').onclick = () => signForm('up');
@@ -89,5 +97,21 @@ export async function openAccount() {
     const m = el.querySelector('#aMsg'); m.textContent = 'Saving…';
     try { await push(true); m.textContent = 'Saved just now.'; } catch (e) { m.textContent = e.message; }
   };
-  el.querySelector('#aOut').onclick = async () => { closeSheet(); await logout(); toast('Signed out. This phone keeps playing as a guest.'); };
+  el.querySelector('#aOut').onclick = async () => {
+    closeSheet(); await logout();
+    try { localStorage.setItem(GUEST, '1'); } catch (e) { /* fine */ }
+    toast('Signed out. This phone keeps playing as a guest.');
+  };
+}
+
+// The first screen when the game opens: sign in, make an account, or play as a guest.
+// Skipped when already signed in, after choosing guest once, or with no server to reach.
+export async function gateOnOpen(done) {
+  let guest = false;
+  try { guest = localStorage.getItem(GUEST) === '1'; } catch (e) { /* fine */ }
+  if (signedIn() || guest) { done(); return; }
+  if (!CFG.api) await loadConfig();
+  if (!CFG.api || navigator.onLine === false) { done(); return; }
+  gateDone = done;
+  signForm('in');
 }

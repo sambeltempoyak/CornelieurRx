@@ -15,7 +15,7 @@ import { focusBand } from './sim/focus.js';
 import { loadConfig } from './core/config.js';
 import { bootContent, refreshContent } from './core/remote.js';
 import { initAccount, onAccount } from './core/account.js';
-import { chooseSave } from './screens/account.js';
+import { chooseSave, gateOnOpen } from './screens/account.js';
 
 const TABS = [['town', 'Campus'], ['counter', 'Counter'], ['jog', 'Jog'], ['committee', 'Committee'], ['ocha', HEROINE]];
 let current = 'town';
@@ -95,12 +95,15 @@ function start(hot) {
   };
   window.addEventListener('offline', offerJog);
 
-  if (!S.intro) intro();
-  else if (navigator.onLine === false) offerJog();
-  else if (away && away.coins >= 1) toast(`While you were away, the teaching pharmacy earned ${gbp(away.coins)}.`, 4500);
+  const accountOpen = initAccount(); // reads the saved sign-in before the gate looks at it
+  // First the sign-in (or guest), then the welcome for a new game.
+  gateOnOpen(() => {
+    if (!S.intro) intro();
+    else if (navigator.onLine === false) offerJog();
+    else if (away && away.coins >= 1) toast(`While you were away, the teaching pharmacy earned ${gbp(away.coins)}.`, 4500);
+  });
 
   // Then, quietly: find the server, check the account, ask for newer content for next time.
-  const accountOpen = initAccount();
   onAccount((what, data) => {
     if (what === 'choice') chooseSave(data);
     if (what === 'pulled') toast('Your newer game from another device is here.', 3600);
