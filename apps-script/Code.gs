@@ -378,7 +378,12 @@ function setupPlayers_(folderId) {
   // A real checkbox for approving people.
   var col = colOf_(sh, 'approved');
   sh.getRange(2, col, Math.max(1, sh.getMaxRows() - 1), 1).insertCheckboxes();
-  if (!prop_('ADMIN_EMAILS')) props_().setProperty('ADMIN_EMAILS', Session.getEffectiveUser().getEmail());
+  if (!prop_('ADMIN_EMAILS')) {
+    var me = '';
+    try { me = Session.getEffectiveUser().getEmail(); } catch (e) { /* scope missing: set ADMIN_EMAILS by hand */ }
+    if (me) props_().setProperty('ADMIN_EMAILS', me);
+    else Logger.log('Add a Script Property ADMIN_EMAILS with your email, so your account counts as the owner.');
+  }
 }
 
 function playersSheet_() {
