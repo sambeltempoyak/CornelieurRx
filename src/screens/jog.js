@@ -12,7 +12,7 @@ import { GAP, LEAD, landmark, drawFromBag } from '../content/thames.js';
 import { focusBand, bandText, jogFocus } from '../sim/focus.js';
 import { rankOf, stagesBuilt } from '../sim/campus.js';
 import { gbp, reachOf, scaleOf, JOG_COIN } from '../sim/economy.js';
-import { drawLandmark, makeFiller, drawFiller, drawBoat } from '../ui/thames-art.js';
+import { drawLandmark, makeFiller, drawFiller, drawFillerLights, drawBoat } from '../ui/thames-art.js';
 import { $, fmt, esc } from '../ui/dom.js';
 
 // The world is measured in logical units; the canvas scales it to the screen.
@@ -152,45 +152,76 @@ const L = () => {
 // Landmarks shrink on a short, wide screen so the Shard still fits under the HUD.
 const landK = far => Math.max(0.5, Math.min(1.25, (far - 100) / 170));
 
-/* ---------- the day: dawn to sunset over one run ---------- */
-// Every run starts at dawn; the light turns slowly to morning, noon, golden
-// hour and sunset, which it keeps after about two and a half minutes. The sky,
-// the sun, the river, the clouds and a wash over the far bank all follow it.
-const DAY_LEN = 150;
+/* ---------- the day: a full turn, dawn to night and round again ---------- */
+// Every run starts at dawn. The light turns slowly through morning, noon,
+// golden hour and sunset (about two and a half minutes), then dusk and night
+// with stars and a moon, and back to dawn: one turn takes four minutes. The
+// sky, sun, moon, river, clouds, lamps, windows and a wash over everything
+// follow the hour.
+const CYCLE = 240, SUNSET = 0.625;
 const DAY = [
-  // at: share of the day; top/mid/low: sky; r1/r2: river near the far bank and near us;
-  // tint: wash over the far bank (white = none); cloud: cloud colour; sun: glow; lamps: how lit
-  { at: 0.00, top: '#4A5578', mid: '#B79AB4', low: '#F5C2A2', r1: '#A79AB0', r2: '#56627F', tint: '#D9C3CE', cloud: '#E9B9B6', sun: '#FFD3A8', lamps: 1 },
-  { at: 0.22, top: '#BFD7E4', mid: '#EEEDEA', low: '#FBE0D2', r1: '#B8CCD6', r2: '#7A9BAE', tint: '#FFF6F0', cloud: '#FFFFFF', sun: '#FFECCE', lamps: 0.15 },
-  { at: 0.50, top: '#97C3DE', mid: '#D6E8F1', low: '#EEF3F0', r1: '#A9CBDC', r2: '#6895AE', tint: '#FFFFFF', cloud: '#FFFFFF', sun: '#FFF7E6', lamps: 0 },
-  { at: 0.76, top: '#A6BCD5', mid: '#F2D7B6', low: '#F7B487', r1: '#D2B79B', r2: '#7C8AA0', tint: '#F6D9B8', cloud: '#F9D5BA', sun: '#FFC982', lamps: 0.3 },
-  { at: 1.00, top: '#4F557E', mid: '#DE8E83', low: '#F59A62', r1: '#C88A7C', r2: '#46506F', tint: '#E3A592', cloud: '#E69A8E', sun: '#FF9C5E', lamps: 1 },
+  // at: share of the turn; top/mid/low: sky; r1/r2: river near the far bank and near us;
+  // tint: wash over the far bank (white = none); cloud; sun: glow colour; lamps: how lit; night: stars and windows
+  { at: 0.000, top: '#4A5578', mid: '#B79AB4', low: '#F5C2A2', r1: '#A79AB0', r2: '#56627F', tint: '#D9C3CE', cloud: '#E9B9B6', sun: '#FFD3A8', lamps: 1, night: 0.15 },
+  { at: 0.140, top: '#BFD7E4', mid: '#EEEDEA', low: '#FBE0D2', r1: '#B8CCD6', r2: '#7A9BAE', tint: '#FFF6F0', cloud: '#FFFFFF', sun: '#FFECCE', lamps: 0.15, night: 0 },
+  { at: 0.310, top: '#97C3DE', mid: '#D6E8F1', low: '#EEF3F0', r1: '#A9CBDC', r2: '#6895AE', tint: '#FFFFFF', cloud: '#FFFFFF', sun: '#FFF7E6', lamps: 0, night: 0 },
+  { at: 0.480, top: '#A6BCD5', mid: '#F2D7B6', low: '#F7B487', r1: '#D2B79B', r2: '#7C8AA0', tint: '#F6D9B8', cloud: '#F9D5BA', sun: '#FFC982', lamps: 0.3, night: 0 },
+  { at: SUNSET, top: '#4F557E', mid: '#DE8E83', low: '#F59A62', r1: '#C88A7C', r2: '#46506F', tint: '#E3A592', cloud: '#E69A8E', sun: '#FF9C5E', lamps: 1, night: 0.1 },
+  { at: 0.700, top: '#2B3358', mid: '#6B5F86', low: '#C9837E', r1: '#6E6788', r2: '#2F3858', tint: '#9C93AE', cloud: '#8E7F9C', sun: '#FF9C5E', lamps: 1, night: 0.55 },
+  { at: 0.800, top: '#121A33', mid: '#1F2B4A', low: '#3B4466', r1: '#2E3A5A', r2: '#141C33', tint: '#5F6A90', cloud: '#3E4766', sun: '#E8ECFF', lamps: 1, night: 1 },
+  { at: 0.930, top: '#1C2442', mid: '#3E4168', low: '#7A6A8A', r1: '#4A4F72', r2: '#20283F', tint: '#7C7C9E', cloud: '#5E5A7A', sun: '#E8ECFF', lamps: 1, night: 0.8 },
 ];
+DAY.push({ ...DAY[0], at: 1 });
 const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
 // The near layers take a softer share of the far bank's wash.
-DAY.forEach(d => { d.near = '#' + hex(d.tint).map(v => Math.round(v + (255 - v) * 0.45).toString(16).padStart(2, '0')).join(''); });
+DAY.forEach(d => { d.near = '#' + hex(d.tint).map(v => Math.round(v + (255 - v) * (0.45 - 0.25 * d.night)).toString(16).padStart(2, '0')).join(''); });
 const mix = (a, b, u) => { const A = hex(a), B = hex(b); return `rgb(${A.map((v, i) => Math.round(v + (B[i] - v) * u)).join(',')})`; };
+const NUM = new Set(['lamps', 'night']);
 function dayAt(t) {
-  const u = Math.min(1, t / DAY_LEN);
-  let i = 0; while (i < DAY.length - 2 && u > DAY[i + 1].at) i++;
-  const a = DAY[i], b = DAY[i + 1], f = Math.max(0, Math.min(1, (u - a.at) / (b.at - a.at)));
-  const out = { u };
-  for (const key of Object.keys(a)) if (key !== 'at') out[key] = key === 'lamps' ? a.lamps + (b.lamps - a.lamps) * f : mix(a[key], b[key], f);
+  const p = (t % CYCLE) / CYCLE;
+  let i = 0; while (i < DAY.length - 2 && p > DAY[i + 1].at) i++;
+  const a = DAY[i], b = DAY[i + 1], f = Math.max(0, Math.min(1, (p - a.at) / (b.at - a.at)));
+  const out = { p, sunU: p <= SUNSET + 0.02 ? Math.min(1, p / SUNSET) : null, moonU: p >= 0.66 && p <= 0.98 ? (p - 0.66) / 0.32 : null };
+  for (const key of Object.keys(a)) if (key !== 'at') out[key] = NUM.has(key) ? a[key] + (b[key] - a[key]) * f : mix(a[key], b[key], f);
   return out;
 }
 const rgba = (rgb, al) => rgb.replace('rgb(', 'rgba(').replace(')', `,${al})`);
 let day = dayAt(0);
+const STARS = Array.from({ length: 70 }, (_, i) => ({ x: (i * 0.6180339) % 1, y: ((i * 0.37 + (i % 7) * 0.113) % 1), r: 0.5 + (i % 3) * 0.35, ph: i * 1.7 }));
+// Where the light sits across the sky: the sun by day, the moon by night.
+const skyX = u => W * (0.1 + 0.8 * u);
+const lightX = () => day.sunU != null ? skyX(day.sunU) : day.moonU != null ? skyX(day.moonU) : -999;
 
 function drawSky(cam) {
-  const { FAR } = L();
+  const { FAR } = L(), arc = u => FAR - 6 - Math.sin(u * Math.PI) * Math.max(60, FAR - 150) + cam * 0.1;
   const g = cx.createLinearGradient(0, 0, 0, FAR + cam);
   g.addColorStop(0, day.top); g.addColorStop(0.55, day.mid); g.addColorStop(1, day.low);
   cx.fillStyle = g; cx.fillRect(0, 0, W, H);
+  // stars come out as it gets dark, and twinkle
+  if (day.night > 0.05) for (const st of STARS) {
+    const y = st.y * (FAR - 60);
+    cx.fillStyle = `rgba(255,250,235,${(day.night * (0.45 + 0.55 * Math.abs(Math.sin(run.t * 1.3 + st.ph)))).toFixed(2)})`;
+    cx.beginPath(); cx.arc(st.x * W, y, st.r, 0, Math.PI * 2); cx.fill();
+  }
   // the sun climbs from low in the east, crosses, and sets in the west
-  const sx = W * (0.1 + 0.8 * day.u), sy = FAR - 6 - Math.sin(day.u * Math.PI) * Math.max(60, FAR - 150) + cam * 0.1;
-  const sg = cx.createRadialGradient(sx, sy, 2, sx, sy, 80);
-  sg.addColorStop(0, rgba(day.sun, 0.95)); sg.addColorStop(0.12, rgba(day.sun, 0.75)); sg.addColorStop(0.3, rgba(day.sun, 0.25)); sg.addColorStop(1, rgba(day.sun, 0));
-  cx.fillStyle = sg; cx.fillRect(sx - 80, sy - 80, 160, 160);
+  if (day.sunU != null) {
+    const sx = skyX(day.sunU), sy = arc(day.sunU);
+    const sg = cx.createRadialGradient(sx, sy, 2, sx, sy, 80);
+    sg.addColorStop(0, rgba(day.sun, 0.95)); sg.addColorStop(0.12, rgba(day.sun, 0.75)); sg.addColorStop(0.3, rgba(day.sun, 0.25)); sg.addColorStop(1, rgba(day.sun, 0));
+    cx.fillStyle = sg; cx.fillRect(sx - 80, sy - 80, 160, 160);
+  }
+  // then the moon, a crescent with a soft halo
+  if (day.moonU != null) {
+    const mx = skyX(day.moonU), my = arc(day.moonU) - 10, fade = Math.min(1, day.moonU * 6, (1 - day.moonU) * 6);
+    const mg = cx.createRadialGradient(mx, my, 3, mx, my, 40);
+    mg.addColorStop(0, `rgba(232,236,255,${(0.35 * fade).toFixed(2)})`); mg.addColorStop(1, 'rgba(232,236,255,0)');
+    cx.fillStyle = mg; cx.fillRect(mx - 40, my - 40, 80, 80);
+    // a crescent: the moon's disc less a slightly offset one, kept inside the disc
+    cx.save(); cx.beginPath(); cx.arc(mx, my, 8, 0, Math.PI * 2); cx.clip();
+    cx.fillStyle = `rgba(246,244,232,${(0.95 * fade).toFixed(2)})`;
+    cx.beginPath(); cx.arc(mx, my, 8, 0, Math.PI * 2); cx.arc(mx + 4, my - 2.5, 7, 0, Math.PI * 2); cx.fill('evenodd');
+    cx.restore();
+  }
   for (const c of clouds) {
     const x = ((c.x - run.scroll * 0.05) % (W + 80) + W + 80) % (W + 80) - 40, y = c.y * (FAR - 110) + 30 + cam * 0.05;
     cx.fillStyle = rgba(day.cloud, c.warm ? 0.5 : 0.75);
@@ -218,6 +249,12 @@ function drawFarBank(cam) {
   const tg = cx.createLinearGradient(0, base - 190 * k, 0, base);
   tg.addColorStop(0, 'rgb(255,255,255)'); tg.addColorStop(0.35, day.tint); tg.addColorStop(1, day.tint);
   cx.save(); cx.globalCompositeOperation = 'multiply'; cx.fillStyle = tg; cx.fillRect(0, base - 190 * k, W, 190 * k + 3); cx.restore();
+  // after dark, windows light up across the river
+  if (day.night > 0.2) for (const m of run.marks) {
+    const x = (m.x - o) * k;
+    if (x + (m.w + GAP) * k < -10 || x > W + 10) continue;
+    drawFillerLights(cx, m.fill, x + m.w * k, base, k, Math.min(1, (day.night - 0.2) * 1.6));
+  }
 }
 
 function drawRiver(cam) {
@@ -231,7 +268,7 @@ function drawRiver(cam) {
     const row = (i * 37) % 11 / 11, y = top + 3 + row * (depth - 6);
     const x = ((i * 53 - run.scroll * PAR_RIVER * (0.6 + row * 0.6) - run.t * 6) % (W + 40) + W + 40) % (W + 40) - 20;
     const tw = 0.4 + 0.6 * Math.abs(Math.sin(run.t * 2 + i));
-    const near = Math.abs(x - W * (0.1 + 0.8 * day.u)) < W * 0.3 ? 1 : 0.5;
+    const near = Math.abs(x - lightX()) < W * 0.3 ? 1 : 0.5;
     cx.fillStyle = rgba(day.sun, (0.2 + 0.55 * tw * near).toFixed(2));
     cx.fillRect(x, y, 6 + row * 8, 1);
   }

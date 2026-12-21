@@ -197,6 +197,18 @@ export function drawFiller(cx, items, x0, base, k) {
   cx.restore();
 }
 
+// Lit windows for the night: a seeded share of each building's windows, warm.
+export function drawFillerLights(cx, items, x0, base, k, a) {
+  cx.save(); cx.translate(x0, base); cx.scale(k, k);
+  cx.fillStyle = `rgba(255,214,140,${(0.9 * a).toFixed(2)})`;
+  items.forEach((b, n) => {
+    if (b.kind !== 'b') return;
+    let i = 0;
+    for (let r = 5; r < b.h - 3; r += 7) for (let c = b.x + 2; c < b.x + b.w - 2; c += 5) if ((i++ * 7 + n * 3) % 5 < 2) cx.fillRect(c, -r - 2, 1.6, 2.4);
+  });
+  cx.restore();
+}
+
 // Boats on the river: a river bus and a sightseeing boat.
 export function drawBoat(cx, kind, x, y, dir) {
   cx.save(); cx.translate(x, y); cx.scale(dir, 1);
