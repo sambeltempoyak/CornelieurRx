@@ -662,8 +662,9 @@ export function initJog(navigate) {
     <div class="jogover" id="jogOver" hidden></div>`;
   document.body.appendChild(full);
   cv = $('jogCv');
-  // Opaque and unsynchronised: the browser need not blend the canvas with the page.
-  cx = cv.getContext('2d', { alpha: false, desynchronized: true }) || cv.getContext('2d');
+  // Opaque: the browser need not blend the canvas with the page. (Not
+  // 'desynchronized': on Android that skips the screen's own refresh and tears.)
+  cx = cv.getContext('2d', { alpha: false }) || cv.getContext('2d');
   cv.addEventListener('pointerdown', e => { e.preventDefault(); jump(); });
   $('jogJump').addEventListener('pointerdown', e => { e.preventDefault(); jump(); });
   $('jogExit').onclick = close;
