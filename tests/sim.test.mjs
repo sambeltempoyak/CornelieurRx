@@ -150,3 +150,15 @@ test('focus: jogging helps more the longer she runs, and bands change the counte
   assert.ok(hi.hintDelay && hi.refreshes > 0 && hi.moves > 0);
   assert.ok(lo.hintDelay === null && lo.refreshes === 0 && lo.moves < 0 && lo.crates > 0);
 });
+
+import { LANDMARKS, route, passedAt } from '../src/content/thames.js';
+test('thames: landmarks run west to east, Big Ben first, Canary Wharf last, and each lap carries on', () => {
+  const ids = LANDMARKS.map(l => l.id);
+  assert.equal(ids[0], 'parliament'); assert.equal(ids.at(-1), 'canary');
+  for (const id of ['eye', 'nt', 'kcl', 'towerbridge']) assert.ok(ids.includes(id), id);
+  assert.ok(ids.indexOf('eye') < ids.indexOf('stpauls') && ids.indexOf('tower') < ids.indexOf('towerbridge'));
+  const { at, length } = route();
+  assert.equal(passedAt(0), -1);
+  assert.equal(passedAt(at[2].x + at[2].w), 2);
+  assert.equal(passedAt(length + at[2].x + at[2].w), 2, 'wraps round to a new lap');
+});

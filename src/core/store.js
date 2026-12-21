@@ -15,6 +15,7 @@ function fresh() {
     health: 0,              // healthy years gained in total (her impact score)
     focus: FOCUS_START,     // Ocha's own health, 0-100; jogging raises it
     jogBest: 0, jogs: 0,
+    thames: 0,              // how far along the Thames route the next jog starts
     levels: Object.fromEntries(PILLARS.map(p => [p.id, 0])),
     mode: 0,                // how prescriptions read at the counter
     order: null,            // the current big-batch order: { cls, need, got, pay, buyer }
@@ -96,12 +97,13 @@ export function tire(n = FOCUS_PER_SHIFT) {
 }
 
 // A finished jog: coins picked up, and focus from the time she ran.
-export function jogged({ coins, seconds, metres }) {
+export function jogged({ coins, seconds, metres, thames }) {
   const before = S.focus;
   S.focus = clampFocus(S.focus + jogFocus(seconds));
   S.coins += coins;
   S.jogs++;
   S.jogBest = Math.max(S.jogBest, Math.floor(metres));
+  if (Number.isFinite(thames)) S.thames = thames;
   save(); emit('gain');
   return S.focus - before;
 }
