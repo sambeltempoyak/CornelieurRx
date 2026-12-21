@@ -30,7 +30,6 @@ let clouds = [];
 
 const OBSTACLES = [
   { id: 'cone', w: 14, h: 24, from: 0 },
-  { id: 'puddle', w: 34, h: 7, from: 0 },
   { id: 'bench', w: 38, h: 20, from: 6 },
   { id: 'pigeon', w: 18, h: 14, from: 12 },
   { id: 'board', w: 22, h: 26, from: 20 },
@@ -41,7 +40,7 @@ const OBSTACLES = [
 const coinValue = () => JOG_COIN * scaleOf(reachOf(rankOf(stagesBuilt(S.levels)).ix));
 
 function fresh() {
-  return { state: 'ready', t: 0, speed: 210, dist: 0, y: 0, vy: 0, obs: [], coins: [], got: 0, nextObs: 1.4, nextCoin: 0.8, step: 0, scroll: 0,
+  return { state: 'ready', t: 0, speed: 160, dist: 0, y: 0, vy: 0, obs: [], coins: [], got: 0, nextObs: 1.4, nextCoin: 0.8, step: 0, scroll: 0,
     marks: [], nextX: LEAD, bag: Array.isArray(S.jogBag) ? S.jogBag.slice() : [], lastId: S.jogLast || null, seen: [] };
 }
 // How far the far bank has slid by, in skyline units.
@@ -99,9 +98,6 @@ function drawObstacle(o) {
     case 'cone':
       cx.fillStyle = '#E08A3C'; cx.beginPath(); cx.moveTo(x, b); cx.lineTo(x + o.w / 2, b - o.h); cx.lineTo(x + o.w, b); cx.closePath(); cx.fill();
       cx.fillStyle = '#F8F4F1'; cx.fillRect(x + 4, b - 12, o.w - 8, 3); break;
-    case 'puddle':
-      cx.fillStyle = '#9FC3CF'; cx.beginPath(); cx.ellipse(x + o.w / 2, b - 2, o.w / 2, 4, 0, 0, Math.PI * 2); cx.fill();
-      cx.fillStyle = 'rgba(255,255,255,.6)'; cx.fillRect(x + 8, b - 3, 8, 1); break;
     case 'bench': // an Embankment bench, cast-iron ends painted dark green
       cx.fillStyle = '#B7794B'; cx.fillRect(x, b - o.h + 6, o.w, 3); cx.fillRect(x, b - o.h, o.w, 3); cx.fillRect(x + 2, b - 9, o.w - 4, 3);
       cx.fillStyle = '#3F5A4E';
@@ -194,10 +190,12 @@ function washAlpha(rgb) { const [r, g, b] = rgb.match(/\d+/g).map(Number); retur
 // functions as the live scene. Layers are made again only when the screen
 // size changes.
 let cache = {};
-function layer(wu, hu, fn) {
-  const r = scale * dpr, c = document.createElement('canvas');
-  c.width = Math.max(1, Math.ceil(wu * r)); c.height = Math.max(1, Math.ceil(hu * r));
-  const g = c.getContext('2d'); g.setTransform(r, 0, 0, r, 0, 0);
+function layer(wu, hu, fn, reuse) {
+  const r = scale * dpr, pw = Math.max(1, Math.ceil(wu * r)), ph = Math.max(1, Math.ceil(hu * r));
+  // repaint an old layer of the same size rather than make a new canvas
+  const c = reuse && reuse.c.width === pw && reuse.c.height === ph ? reuse.c : document.createElement('canvas');
+  if (c !== (reuse && reuse.c)) { c.width = pw; c.height = ph; }
+  const g = c.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, pw, ph); g.setTransform(r, 0, 0, r, 0, 0);
   const keep = cx; cx = g;
   try { fn(); } finally { cx = keep; }
   return { c, wu, hu };
@@ -208,9 +206,11 @@ const STARS = Array.from({ length: 70 }, (_, i) => ({ x: (i * 0.6180339) % 1, y:
 const skyX = u => W * (0.1 + 0.8 * u);
 const lightX = () => day.sunU != null ? skyX(day.sunU) : day.moonU != null ? skyX(day.moonU) : -999;
 
-function drawSky(cam) {
-  const { FAR } = L(), arc = u => FAR - 6 - Math.sin(u * Math.PI) * Math.max(60, FAR - 150) + cam * 0.1;
-  const g = cx.createLinearGradient(0, 0, 0, FAR + cam);
+// The sky (gradient, stars, sun, moon) changes slowly, so it is painted into a
+// layer four times a second; the clouds drift over it live.
+function paintSky() {
+  const { FAR } = L(), cam = 0, arc = u => FAR - 6 - Math.sin(u * Math.PI) * Math.max(60, FAR - 150);
+  const g = cx.createLinearGradient(0, 0, 0, FAR);
   g.addColorStop(0, day.top); g.addColorStop(0.55, day.mid); g.addColorStop(1, day.low);
   cx.fillStyle = g; cx.fillRect(0, 0, W, H);
   // stars come out as it gets dark, and twinkle
@@ -238,6 +238,11 @@ function drawSky(cam) {
     cx.beginPath(); cx.arc(mx, my, 8, 0, Math.PI * 2); cx.arc(mx + 4, my - 2.5, 7, 0, Math.PI * 2); cx.fill('evenodd');
     cx.restore();
   }
+}
+function drawSky(cam) {
+  const { FAR } = L();
+  if (!cache.sky || run.t - cache.skyT > 0.25 || run.t < cache.skyT) { cache.sky = layer(W, H, paintSky, cache.sky); cache.skyT = run.t; }
+  blit(cache.sky, 0, 0);
   for (const c of clouds) {
     const x = ((c.x - run.scroll * 0.05) % (W + 80) + W + 80) % (W + 80) - 40, y = c.y * (FAR - 110) + 30 + cam * 0.05;
     cx.fillStyle = rgba(day.cloud, c.warm ? 0.5 : 0.75);
@@ -326,27 +331,36 @@ function drawWall() {
     cx.fillStyle = '#E3DBCF'; cx.fillRect(0, T, w, 5); cx.fillStyle = '#C9BFB0'; cx.fillRect(0, T + 4, w, 1);
   });
   blit(cache.wall, -(s % 9), WALLTOP);
-  // lamps every 120 units, lights strung between them
-  const gap = 120, off = -(s % gap) - 40;
+  // lamps every 120 units, lights strung between them: one layer, painted
+  // again only when the lamps brighten or dim
+  const gap = 120, lq = Math.round(day.lamps * 10) / 10;
+  if (!cache.lamps || cache.lampsQ !== lq) {
+    cache.lampsQ = lq;
+    cache.lamps = layer(W + 2 * gap + 80, 66, () => paintLamps(W + 2 * gap + 80, gap, lq), cache.lamps);
+  }
+  blit(cache.lamps, -(s % gap) - 80, WALLTOP - 64);
+}
+function paintLamps(w, gap, lamps) {
+  const B = 64;   // the wall top, in the layer
   cx.strokeStyle = 'rgba(80,90,92,.5)'; cx.lineWidth = 0.5;
-  for (let x = off; x < W + gap; x += gap) {
-    cx.beginPath(); cx.moveTo(x, WALLTOP - 44); cx.quadraticCurveTo(x + gap / 2, WALLTOP - 26, x + gap, WALLTOP - 44); cx.stroke();
+  for (let x = 40; x < w; x += gap) {
+    cx.beginPath(); cx.moveTo(x, B - 44); cx.quadraticCurveTo(x + gap / 2, B - 26, x + gap, B - 44); cx.stroke();
     for (let b = 1; b < 12; b++) {
-      const u = b / 12, bx = x + gap * u, by = (1 - u) * (1 - u) * (WALLTOP - 44) + 2 * (1 - u) * u * (WALLTOP - 26) + u * u * (WALLTOP - 44);
-      cx.fillStyle = `rgba(255,226,160,${(0.45 + 0.5 * day.lamps).toFixed(2)})`; cx.beginPath(); cx.arc(bx, by + 1.2, 1, 0, Math.PI * 2); cx.fill();
+      const u = b / 12, bx = x + gap * u, by = (1 - u) * (1 - u) * (B - 44) + 2 * (1 - u) * u * (B - 26) + u * u * (B - 44);
+      cx.fillStyle = `rgba(255,226,160,${(0.45 + 0.5 * lamps).toFixed(2)})`; cx.beginPath(); cx.arc(bx, by + 1.2, 1, 0, Math.PI * 2); cx.fill();
     }
   }
-  for (let x = off; x < W + gap; x += gap) {
+  for (let x = 40; x < w; x += gap) {
     cx.fillStyle = '#3F4A48';
-    cx.fillRect(x - 3, WALLTOP - 6, 6, 6);              // plinth with the dolphins
-    cx.beginPath(); cx.ellipse(x, WALLTOP - 8, 4, 3, 0, 0, Math.PI * 2); cx.fill();
-    cx.fillRect(x - 1, WALLTOP - 42, 2, 34);             // post
-    cx.fillRect(x - 3, WALLTOP - 42, 6, 1.5);
-    const gl = cx.createRadialGradient(x, WALLTOP - 47, 0.5, x, WALLTOP - 47, 6 + 10 * day.lamps);
-    gl.addColorStop(0, `rgba(255,232,170,${(0.25 + 0.7 * day.lamps).toFixed(2)})`); gl.addColorStop(1, 'rgba(255,232,170,0)');
-    cx.fillStyle = gl; cx.fillRect(x - 16, WALLTOP - 63, 32, 32);
-    cx.fillStyle = '#FBEBC4'; cx.beginPath(); cx.arc(x, WALLTOP - 47, 3.6, 0, Math.PI * 2); cx.fill();
-    cx.fillStyle = '#3F4A48'; cx.beginPath(); cx.moveTo(x - 2.4, WALLTOP - 50); cx.lineTo(x, WALLTOP - 54); cx.lineTo(x + 2.4, WALLTOP - 50); cx.fill();
+    cx.fillRect(x - 3, B - 6, 6, 6);              // plinth with the dolphins
+    cx.beginPath(); cx.ellipse(x, B - 8, 4, 3, 0, 0, Math.PI * 2); cx.fill();
+    cx.fillRect(x - 1, B - 42, 2, 34);             // post
+    cx.fillRect(x - 3, B - 42, 6, 1.5);
+    const gl = cx.createRadialGradient(x, B - 47, 0.5, x, B - 47, 6 + 10 * lamps);
+    gl.addColorStop(0, `rgba(255,232,170,${(0.25 + 0.7 * lamps).toFixed(2)})`); gl.addColorStop(1, 'rgba(255,232,170,0)');
+    cx.fillStyle = gl; cx.fillRect(x - 16, B - 63, 32, 32);
+    cx.fillStyle = '#FBEBC4'; cx.beginPath(); cx.arc(x, B - 47, 3.6, 0, Math.PI * 2); cx.fill();
+    cx.fillStyle = '#3F4A48'; cx.beginPath(); cx.moveTo(x - 2.4, B - 50); cx.lineTo(x, B - 54); cx.lineTo(x + 2.4, B - 50); cx.fill();
   }
 }
 
@@ -370,17 +384,20 @@ function drawPaving() {
   });
   blit(cache.paving, -(s % 34), PATH);
   // plane trees stand just out of sight in front: their shade drifts by a bit
-  // faster than the path, and a round iron grate now and then
+  // faster than the path, and a round iron grate now and then (one layer)
   const fs = s * 1.3, per = 260;
-  for (let k = Math.floor(fs / per) - 1; k <= Math.floor((fs + W) / per) + 1; k++) {
-    const x = k * per - fs + 60, y = top + 46;
-    cx.fillStyle = 'rgba(120,128,110,.08)';
-    for (let d = 0; d < 7; d++) { const a = (k * 7 + d) * 1.7; cx.beginPath(); cx.ellipse(x + Math.cos(a) * 34, y + Math.sin(a) * 12, 22 + (d % 3) * 6, 8 + (d % 2) * 3, 0, 0, Math.PI * 2); cx.fill(); }
-    cx.strokeStyle = 'rgba(70,80,78,.45)'; cx.lineWidth = 1;
-    cx.beginPath(); cx.ellipse(x + 10, y + 60, 26, 8, 0, 0, Math.PI * 2); cx.stroke();
-    cx.beginPath(); cx.ellipse(x + 10, y + 60, 17, 5, 0, 0, Math.PI * 2); cx.stroke();
-    for (let r = 0; r < 12; r++) { const a = r * Math.PI / 6; cx.beginPath(); cx.moveTo(x + 10 + Math.cos(a) * 17, y + 60 + Math.sin(a) * 5); cx.lineTo(x + 10 + Math.cos(a) * 26, y + 60 + Math.sin(a) * 8); cx.stroke(); }
-  }
+  if (!cache.shade) cache.shade = layer(W + 2 * per + 100, 110, () => {
+    for (let j = 0; j * per < W + 2 * per; j++) {
+      const x = j * per + 60, y = 26;
+      cx.fillStyle = 'rgba(120,128,110,.08)';
+      for (let d = 0; d < 7; d++) { const a = (j * 7 + d) * 1.7; cx.beginPath(); cx.ellipse(x + Math.cos(a) * 34, y + Math.sin(a) * 12, 22 + (d % 3) * 6, 8 + (d % 2) * 3, 0, 0, Math.PI * 2); cx.fill(); }
+      cx.strokeStyle = 'rgba(70,80,78,.45)'; cx.lineWidth = 1;
+      cx.beginPath(); cx.ellipse(x + 10, y + 60, 26, 8, 0, 0, Math.PI * 2); cx.stroke();
+      cx.beginPath(); cx.ellipse(x + 10, y + 60, 17, 5, 0, 0, Math.PI * 2); cx.stroke();
+      for (let r = 0; r < 12; r++) { const a = r * Math.PI / 6; cx.beginPath(); cx.moveTo(x + 10 + Math.cos(a) * 17, y + 60 + Math.sin(a) * 5); cx.lineTo(x + 10 + Math.cos(a) * 26, y + 60 + Math.sin(a) * 8); cx.stroke(); }
+    }
+  });
+  blit(cache.shade, -(fs % per) - per, top + 20);
 }
 
 function draw() {
@@ -464,12 +481,12 @@ function drawHud() {
     cx.globalAlpha = 1;
   }
 }
-// The hint sits on the promenade, left of the Jump button, near the thumb.
+// The hint sits just above the Jump button, in the middle.
 function banner(text) {
-  const bw = Math.min(200, W - 24 - 104 / scale), bx = 12, y = GROUND + Math.min(56, (H - GROUND) * 0.42);
+  const bw = 180, bx = (W - bw) / 2, y = Math.max(GROUND + 24, jumpTopU - 18);
   cx.fillStyle = 'rgba(52,71,74,.82)';
-  cx.beginPath(); cx.roundRect ? cx.roundRect(bx, y - 20, bw, 34, 17) : cx.rect(bx, y - 20, bw, 34); cx.fill();
-  cx.fillStyle = '#F8F4F1'; cx.font = '600 12.5px Inter, system-ui, sans-serif'; cx.textAlign = 'center'; cx.fillText(text, bx + bw / 2, y + 1.5);
+  cx.beginPath(); cx.roundRect ? cx.roundRect(bx, y - 17, bw, 28, 14) : cx.rect(bx, y - 17, bw, 28); cx.fill();
+  cx.fillStyle = '#F8F4F1'; cx.font = '600 12px Inter, system-ui, sans-serif'; cx.textAlign = 'center'; cx.fillText(text, W / 2, y + 1.5);
 }
 
 /* ---------- the run ---------- */
@@ -501,7 +518,8 @@ function hit(o) {
 }
 function update(dt) {
   run.t += dt;
-  run.speed = Math.min(520, 210 + run.t * 6);
+  // An easy jog: starts gently and only creeps faster.
+  run.speed = Math.min(300, 160 + run.t * 1.5);
   const dx = run.speed * dt;
   run.scroll += dx; run.dist += dx / 40; run.step += dt * run.speed / 40;
   run.vy -= 1700 * dt; run.y = Math.max(0, run.y + run.vy * dt);
@@ -572,8 +590,8 @@ function size() {
   // and the landmarks a tall sky and the thumb a wide promenade to tap on.
   GROUND = H / W > 1.25 ? Math.round(H * 0.64) : Math.round(H - Math.max(48, H * 0.22));
   placeJump(ch);
-  // Sharp enough at 2x; a 3x phone would paint more than twice the pixels for little gain.
-  dpr = Math.min(2, window.devicePixelRatio || 1);
+  // 1.5x is sharp enough for drawings; a 3x phone would paint four times the pixels.
+  dpr = Math.min(1.5, window.devicePixelRatio || 1);
   cache = {};
   cv.width = Math.round(cw * dpr); cv.height = Math.round(ch * dpr);
   cx.setTransform(scale * dpr, 0, 0, scale * dpr, 0, 0);
@@ -581,13 +599,16 @@ function size() {
   draw();
 }
 
-// The Jump button sits on the promenade just under the path, on the right,
-// where a thumb rests, rather than at the very bottom edge.
+// The Jump button sits in the middle of the promenade just under the path,
+// where either thumb reaches it, rather than at the very bottom edge.
+let jumpTopU = 0;
 function placeJump(ch) {
   const btn = $('jogJump'); if (!btn) return;
   const pathPx = (GROUND + 9) * scale, size = btn.offsetHeight || 96;
   const want = pathPx + Math.max(24, (ch - pathPx - size) * 0.3);
-  btn.style.top = `${Math.round(Math.min(want, ch - size - 24))}px`;
+  const topPx = Math.round(Math.min(want, ch - size - 24));
+  btn.style.top = `${topPx}px`;
+  jumpTopU = topPx / scale;
 }
 
 /* ---------- full screen ---------- */
@@ -628,7 +649,7 @@ export function initJog(navigate) {
     <section class="joglobby">
       <span class="eyebrow">Morning jog</span>
       <h1>A run along the Thames</h1>
-      <p class="muted">London goes by across the river: Big Ben, the London Eye, the National Theatre, King’s College, St Paul’s, Tower Bridge and more, never the same one twice until she has seen them all. The day turns from dawn to sunset as she runs. Jump over cones, puddles, benches and the pigeons, and the river opens up behind the wall.</p>
+      <p class="muted">London goes by across the river: Big Ben, the London Eye, the National Theatre, King’s College, St Paul’s, Tower Bridge and more, never the same one twice until she has seen them all. The day turns from dawn to sunset as she runs. Jump over cones, benches and the pigeons, and the river opens up behind the wall.</p>
       <button class="btn big" id="jogStart">Start jogging</button>
     </section>
     <div id="jogPanel"></div>`;
@@ -640,7 +661,9 @@ export function initJog(navigate) {
     <button class="jumpbtn" id="jogJump" aria-label="Jump"><span>▲</span>Jump</button>
     <div class="jogover" id="jogOver" hidden></div>`;
   document.body.appendChild(full);
-  cv = $('jogCv'); cx = cv.getContext('2d');
+  cv = $('jogCv');
+  // Opaque and unsynchronised: the browser need not blend the canvas with the page.
+  cx = cv.getContext('2d', { alpha: false, desynchronized: true }) || cv.getContext('2d');
   cv.addEventListener('pointerdown', e => { e.preventDefault(); jump(); });
   $('jogJump').addEventListener('pointerdown', e => { e.preventDefault(); jump(); });
   $('jogExit').onclick = close;
