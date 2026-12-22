@@ -36,7 +36,7 @@ export function shiftPlan(n, D = DIAL) {
     })(),
   };
 }
-// 0 name and class shown, 1 name only (she says the class), 2 illness only (she picks the medicine).
+// 0 name and class shown, 1 name only (she says the class), 2 condition only (she says the class, then learns the medicine).
 export function slipKind(plan, r = Math.random()) {
   return r < plan.ask[0] ? 0 : r < plan.ask[0] + plan.ask[1] ? 1 : 2;
 }

@@ -1,3 +1,4 @@
+import { SHEET } from './sheet-data.js';
 // The shelf is coded by formulary class, not by single medicine.
 //
 // Classes follow the first level of the WHO's ATC code (Anatomical
@@ -140,6 +141,8 @@ export const MEDS = [
   m('imat', 'L', 'Imatinib', 5, 'chronic myeloid leukaemia', 'Switches off the one faulty enzyme that drives this leukaemia.'),
   m('trast', 'L', 'Trastuzumab', 5, 'HER2-positive breast cancer', 'An antibody that finds the HER2 marker on tumour cells. Kept cold.'),
 ];
+// The sheet's own rows, when they are bundled, replace the list above (same ids, more medicines).
+if (SHEET.medicines && SHEET.medicines.length) MEDS.splice(0, MEDS.length, ...SHEET.medicines.filter(x => CLASS[x.cls]).map(x => ({ reviewed: false, ...x, tier: +x.tier || 0 })));
 export const MED = Object.fromEntries(MEDS.map(x => [x.id, x]));
 
 export const NAMES = ['Bu Sari', 'Mr Okafor', 'Dewi', 'Mrs Patel', 'Pak Joko', 'Lena', 'Tom', 'Ayu', 'Grace', 'Mas Bayu', 'Nadia', 'Arif', 'Ibu Ratna', 'Kofi', 'Mei', 'Pak Umbu', 'Rambu', 'Hana'];

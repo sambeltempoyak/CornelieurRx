@@ -160,3 +160,10 @@ main.full #scr-counter.on { height: 100%; padding: 0 8px max(10px, env(safe-area
 .choices.pills button { flex: 1; justify-content: center; padding: 2px 0; min-height: 36px; }
 .choices.pills button svg { width: 28px; height: 28px; }
 .desk.three .choices.pills button svg { display: block; }
+
+.slip .cls { font-size: 11px; line-height: 1.15; color: var(--ink2); overflow-wrap: break-word; }
+/* the story sign never runs off the screen: a long name wraps, six pills sit closer */
+.story { max-width: 100%; }
+.stamp { flex: 0 1 auto; min-width: 0; height: auto; min-height: 40px; }
+.stamp b { white-space: normal; line-height: 1.1; text-align: left; }
+.formulary button { width: auto; flex: 0 1 38px; min-width: 30px; }

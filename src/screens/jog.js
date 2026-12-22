@@ -11,7 +11,7 @@ import { OUTFITS } from '../content/outfits.js';
 import { GAP, LEAD, landmark, drawFromBag } from '../content/thames.js';
 import { focusBand, bandText, jogFocus } from '../sim/focus.js';
 import { rankOf, stagesBuilt } from '../sim/campus.js';
-import { gbp, reachOf, scaleOf, JOG_COIN } from '../sim/economy.js';
+import { gbp, jogCoinValue } from '../sim/economy.js';
 import { drawLandmark, makeFiller, drawFiller, drawFillerLights, drawBoat } from '../ui/thames-art.js';
 import { $, fmt, esc } from '../ui/dom.js';
 import { showOcha, hideOcha, ochaIs3d, ochaPlay } from '../ui/ocha.js';
@@ -38,7 +38,7 @@ const OBSTACLES = [
 ];
 
 // One coin is worth more as her campus grows, so a jog always helps a little.
-const coinValue = () => JOG_COIN * scaleOf(reachOf(rankOf(stagesBuilt(S.levels)).ix));
+const coinValue = () => jogCoinValue(stagesBuilt(S.levels));
 
 function fresh() {
   return { state: 'ready', t: 0, speed: 160, dist: 0, y: 0, vy: 0, obs: [], coins: [], got: 0, nextObs: 1.4, nextCoin: 0.8, step: 0, scroll: 0,

@@ -7,7 +7,7 @@ import { CASES } from '../src/content/cases.js';
 import { CLASSES, MEDS, CLASS } from '../src/content/formulary.js';
 import { SOURCES } from '../src/content/sources.js';
 import { levelCost, rankOf, stagesBuilt, titleOf, titlesEarned, nextTitle, titleGaps, backdropStage, mansionStage, measureOf } from '../src/sim/campus.js';
-import { gbp, REACH, START_MONEY, reachOf, PAY, shiftIncome, typicalPrice, clientOrder, tierForPacks } from '../src/sim/economy.js';
+import { gbp, REACH, START_MONEY, reachOf, PAY, shiftIncome, typicalPrice, clientOrder, usualTier } from '../src/sim/economy.js';
 import { createBoard, findRuns, findMove, step, swap, canSwap, CRATE } from '../src/sim/match3.js';
 
 const zero = () => Object.fromEntries(PILLARS.map(p => [p.id, 0]));
@@ -26,7 +26,7 @@ test('eight pillars, fifteen levels each, every level complete', () => {
       assert.ok(l.building && l.stage && l.example && l.history && l.learn && l.look && l.price > 0, `${p.id} ${l.n}`);
       if (i) assert.ok(l.price > p.levels[i - 1].price, `${p.id} ${l.n} is not dearer than the level before`);
     });
-    assert.equal(levelCost(p.id, 0), p.levels[0].price);
+    p.levels.forEach((l, i) => assert.equal(levelCost(p.id, i), l.price, `${p.id} ${l.n}: the price list and the research disagree`));
     assert.equal(levelCost(p.id, MAX_LEVEL), Infinity);
   }
   assert.ok(PILLARS.reduce((n, p) => n + p.levels[0].price, 0) / 8 < START_MONEY, 'she can afford a first plot');
@@ -74,8 +74,8 @@ test('money is pounds, and the buyers cascade so each stage can be paid for', ()
     const perShift = 4 * sum / n;
     assert.ok(perShift > 0.6 * shiftIncome(L) && perShift < 1.4 * shiftIncome(L), `L${L}: ${perShift} vs ${shiftIncome(L)}`);
   }
-  // Who orders is read from the order's size, and grows with her levels.
-  assert.equal(tierForPacks(1), 0); assert.equal(tierForPacks(500), 1); assert.equal(tierForPacks(5e6), 4);
+  // Who orders grows with her levels.
+  assert.equal(usualTier(0), 0); assert.equal(usualTier(10), 1); assert.equal(usualTier(119), 4);
   assert.ok(clientOrder(119, MEDS[0], 5, 0.5).tier >= 3);
   assert.equal(reachOf(5), 4);
 });
@@ -220,4 +220,33 @@ test('shifts start plain and grow: more clients, then questions, then only the i
   assert.ok(b.clients > a.clients && b.kinds > a.kinds && b.tierCap === 5);
   assert.ok(b.ask[1] > 0 && b.ask[2] > 0 && Math.abs(b.ask[0] + b.ask[1] + b.ask[2] - 1) < 1e-9);
   assert.equal(shiftPlan(DIAL.illnessFrom - 1).ask[2], 0);
+});
+
+import { LADDER, PATH, investPrice, journey, jogCoinValue } from '../src/sim/economy.js';
+import { STORIES, CONDITIONS, CLIENTS, useText } from '../src/content/text.js';
+import { SHEET } from '../src/content/sheet-data.js';
+import { MED } from '../src/content/formulary.js';
+test('the ladder: 8 x 15 real prices, each level dearer, and a shift always pays a set share of the next one', () => {
+  assert.equal(Object.keys(LADDER).length, 8);
+  for (const [id, prices] of Object.entries(LADDER)) {
+    assert.equal(prices.length, 15, id);
+    prices.forEach((p, i) => { if (i) assert.ok(p > prices[i - 1], `${id} level ${i + 1}`); });
+    assert.equal(investPrice(id, 0), prices[0]); assert.equal(investPrice(id, 15), Infinity);
+  }
+  assert.equal(PATH.length, 120);
+  assert.equal(journey().shifts, 120 * PAY.shiftsPerLevel);
+  assert.ok(jogCoinValue(0) >= 1 && jogCoinValue(119) > jogCoinValue(0));
+});
+test('text sheets: seeds are playable, and rows in the sheet shape replace them', () => {
+  for (const s of STORIES) { assert.ok(s.classes.length >= 5 && s.classes.length <= 6, s.id); s.classes.forEach(c => assert.ok(CLASS[c], `${s.id} ${c}`)); }
+  for (let scale = 1; scale <= 5; scale++) assert.ok(CLIENTS.some(c => c.scale === scale), `clients at scale ${scale}`);
+  const ids = new Set(MEDS.map(m => m.id));
+  for (const s of STORIES) s.meds.forEach(id => assert.ok(ids.has(id), `${s.id} names ${id}`));
+  for (const c of CONDITIONS) { assert.ok(CLASS[c.cls], c.id); c.meds.forEach(id => assert.equal(MED[id] && MED[id].cls, c.cls, `${c.id} ${id}`)); }
+  for (const c of CLASSES) for (let t = 0; t <= 5; t++) assert.ok(MEDS.some(m => m.cls === c.id && m.tier <= t), `${c.id} tier ${t}`);
+  useText({ storylines: [{ id: 'x', name: 'Test', classes: 'A, C, J, N, R', why: 'w', meds: 'amox, para', stamp: 'rain', tier_from: 1 }, { id: 'y', name: 'Cut', classes: 'A,C,J,N,R', status: 'cut' }],
+    conditions: [{ id: 'k1', name: 'Hay fever', cls: 'R', meds: 'cetir,lorat', tier: 0 }], clients: [{ id: 'c1', scale: '3', name: 'A hospital', classes: 'J,N', real: 'TRUE' }] });
+  assert.equal(STORIES.length, 1); assert.deepEqual(STORIES[0].meds, ['amox', 'para']); assert.equal(STORIES[0].tierFrom, 1);
+  assert.deepEqual(CONDITIONS[0].meds, ['cetir', 'lorat']); assert.equal(CLIENTS[0].scale, 3); assert.equal(CLIENTS[0].real, true);
+  useText(SHEET);
 });

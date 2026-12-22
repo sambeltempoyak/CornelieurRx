@@ -4,6 +4,7 @@ import { S, on, load, save, tick, patch } from './core/store.js';
 import { DAY_SECONDS } from './sim/campus.js';
 import { $, toast, sheet, closeSheet, initSheet } from './ui/dom.js';
 import { initHome } from './screens/home.js';
+import { showOcha, ochaIs3d } from './ui/ocha.js';
 import { initCounter, setHall, setSkin } from './screens/counter.js';
 import { initCommittee } from './screens/committee.js';
 import { initMansion } from './screens/mansion.js';
@@ -34,6 +35,8 @@ function go(name, arg) {
     if (name === 'counter' && !PREVIEW && document.documentElement.requestFullscreen && !document.fullscreenElement) document.documentElement.requestFullscreen({ navigationUI: 'hide' }).catch(() => {});
     else if (name !== 'counter' && name !== 'jog' && document.fullscreenElement) document.exitFullscreen().catch(() => {});
   } catch (e) { /* not offered here */ }
+  // at the counter her real figure takes the picture's place, where it is available
+  if (name === 'counter' && ochaIs3d() && $('deskWho')) { $('deskWho').dataset.live = '1'; $('deskWho').innerHTML = ''; showOcha($('deskWho'), { scene: 'counter' }); }
   screens[name].show(arg !== undefined ? arg : name === 'home' ? ({ counter: 'after_match', jog: 'after_jog' })[from] : undefined);
 }
 

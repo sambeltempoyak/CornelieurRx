@@ -5,6 +5,7 @@
 // five levels in all can bring a title, if the right pillars carry it.
 import { PILLARS, PILLAR, RANKS, MAX_LEVEL, TOTAL_LEVELS } from '../content/pillars.js';
 import { TITLES } from '../content/titles.js';
+import { investPrice } from './economy.js';
 
 export const DAY_SECONDS = 60;
 export const OFFLINE_CAP_DAYS = 240;
@@ -13,7 +14,7 @@ export const OFFLINE_CAP_DAYS = 240;
 export function levelCost(id, lv) {
   const p = PILLAR[id];
   if (!p || lv >= MAX_LEVEL) return Infinity;
-  return p.levels[lv].price;
+  return investPrice(id, lv);   // one price list, the one the counter's pay is built on
 }
 export const stageCost = levelCost; // older name
 

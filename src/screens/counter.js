@@ -13,7 +13,8 @@ import { REACH, packs, gbp, PAY, levelsOwned, shiftIncome, clientOrder, orderHea
 import { $, esc, toast, sheet, closeSheet, reducedMotion } from '../ui/dom.js';
 import { avatar } from '../ui/avatar.js';
 import { macaron, giftBox, cellArt, letterStyle, seal, SKINS, flower, leaf, butterfly, bow, asUrl, SHELL } from '../ui/sugar.js';
-import { eventFor } from '../content/events.js';
+import { stampArt } from '../content/events.js';
+import { STORIES, CONDITIONS, CLIENTS } from '../content/text.js';
 import { hallUrl } from '../ui/hall-art.js';
 
 const ROWS = 7, COLS = 7;
@@ -34,28 +35,37 @@ const chip = c => macaron(c.id, c.shape, null, true, look());
 // pay by how far her investments have come (sim/economy.js), and the day's
 // story chooses which classes are on the shelf.
 function newShift() {
-  const plan = shiftPlan(S.shifts), L = levelsOwned(S.levels), ev = eventFor(S.shifts);
+  const plan = shiftPlan(S.shifts), L = levelsOwned(S.levels);
+  // The storyline runs for three shifts, then the next one her medicines allow.
+  const open = STORIES.filter(st => st.tierFrom <= plan.tierCap), story = (open.length ? open : STORIES)[Math.floor(S.shifts / 3) % (open.length || STORIES.length)];
   const all = Object.keys(CLASS);
-  let kinds = shuffled((ev.classes || []).filter(c => CLASS[c]));
+  let kinds = shuffled(story.classes.filter(c => CLASS[c]));
   kinds = kinds.concat(shuffled(all.filter(c => !kinds.includes(c)))).slice(0, plan.kinds);
   // Medicines up to today's tier; a class with nothing that general offers its most general ones.
   const pool = kinds.flatMap(k => {
     const mine = MEDS.filter(m => m.cls === k), low = Math.min(...mine.map(m => m.tier));
     return mine.filter(m => m.tier <= Math.max(plan.tierCap, low));
   });
+  const told = pool.filter(m => story.meds.includes(m.id)); // medicines the story names are asked for first
   const queue = [];
+  let last = null;
   for (let i = 0; i < plan.clients; i++) {
-    const med = pick(pool), mode = slipKind(plan, rng());
+    let from = (told.length && rng() < 0.7 ? told : pool).filter(m => m.cls !== last); // never the same class twice in a row
+    if (!from.length) from = pool.filter(m => m.cls !== last);
+    const med = pick(from.length ? from : pool), mode = slipKind(plan, rng());
+    last = med.cls;
     let choices = [];
-    if (mode === 1) choices = shuffled([med.cls, ...shuffled(kinds.filter(k => k !== med.cls)).slice(0, 2)]);
-    if (mode === 2) choices = shuffled([med.id, ...shuffled(pool.filter(m => m.cls !== med.cls && m.use !== med.use)).slice(0, 2).map(m => m.id)]);
+    if (mode) choices = shuffled([med.cls, ...shuffled(kinds.filter(k => k !== med.cls)).slice(0, 2)]);
     const o = clientOrder(L, med, plan.clients, rng());
-    const name = o.tier ? pick(REACH[o.tier].buyers) : pick(NAMES);
-    queue.push({ name, tier: o.tier, packs: o.packs, pay: o.pay, need: plan.doses, med: med.id, cls: med.cls, mode, got: 0, known: mode === 0, firstTry: true, choices, wrong: [], done: false });
+    // Clients come from the Clients sheet by their scale (1 a person .. 5 a world body), those who order this class first.
+    const size = CLIENTS.filter(c => c.scale === o.tier + 1 && c.tierFrom <= plan.tierCap), fits = size.filter(c => c.classes.includes(med.cls));
+    const name = (fits.length && rng() < 0.7 ? pick(fits) : size.length ? pick(size) : { name: o.tier ? pick(REACH[o.tier].buyers) : pick(NAMES) }).name;
+    const cond = CONDITIONS.filter(c => c.cls === med.cls && c.meds.includes(med.id));
+    queue.push({ name, condition: cond.length ? pick(cond).name : med.use[0].toUpperCase() + med.use.slice(1), tier: o.tier, packs: o.packs, pay: o.pay, need: plan.doses, med: med.id, cls: med.cls, mode, got: 0, known: mode === 0, firstTry: true, choices, wrong: [], done: false });
   }
   const band = focusBand(S.focus);
   const moves = Math.max(8, plan.moves + band.moves);
-  shift = { plan, band, L, moves, kinds, queue, slots: Array(plan.slots).fill(null), served: 0, movesLeft: moves, coins: 0, health: 0, tidy: 0, dry: 0, over: false };
+  shift = { plan, band, L, story, moves, kinds, queue, slots: Array(plan.slots).fill(null), served: 0, movesLeft: moves, coins: 0, health: 0, tidy: 0, dry: 0, over: false };
   fillSlots();
   grid = createBoard(ROWS, COLS, kinds.length, rng, plan.parcels + band.crates);
   busy = false; sel = null; ghosts = []; mood = 'idle';
@@ -84,7 +94,8 @@ function giveDoses(counts) {
   }
   return hit;
 }
-const payOf = p => Math.round(p.pay * (1 + (p.mode ? PAY.askBonus : 0)));
+// A slip she had to answer pays more, if her first answer was right.
+const payOf = p => Math.round(p.pay * (1 + (p.mode && p.firstTry ? PAY.askBonus * p.mode : 0)));
 function settle(p) {
   const med = MED[p.med];
   p.done = true; shift.served++;
@@ -97,14 +108,12 @@ function choose(slot, val) {
   const p = shift.slots[slot];
   if (!p || p.known) return;
   const med = MED[p.med];
-  const right = p.mode === 1 ? val === p.cls : val === p.med;
-  if (right) {
+  if (val === p.cls) {
     p.known = true;
-    toast(p.mode === 1 ? `${med.name} sits in ${p.cls}, ${CLASS[p.cls].name}. ${med.why}` : `${med.name}, for ${med.use}. ${med.why}`, 3600);
+    toast(`${med.name} · ${p.cls}, ${CLASS[p.cls].name}. ${med.why}`, 3800);
   } else {
     p.firstTry = false; p.wrong.push(val);
-    if (p.mode === 1) toast(`Not ${val}, ${CLASS[val].name}. Think about what ${med.name} is for.`, 3200);
-    else toast(`${MED[val].name} is for ${MED[val].use}.`, 3200);
+    toast(`Not ${val}, ${CLASS[val].name}.`, 2400);
   }
   renderDesk();
 }
@@ -131,23 +140,25 @@ function endShift() {
     <div class="boardfx">${lesson}</div>
     <div class="row" style="flex-wrap:wrap">
       <button class="btn" id="again" style="flex:1">Next shift</button>
-      <button class="btn ghost" id="toTown" style="flex:1">Back to town</button>
+      <button class="btn ghost" id="toTown" style="flex:1">Home</button>
     </div>`, { closable: false });
   el.querySelector('#again').onclick = () => { closeSheet(); newShift(); };
-  el.querySelector('#toTown').onclick = () => { closeSheet(); newShift(); nav('town'); };
+  el.querySelector('#toTown').onclick = () => { closeSheet(); newShift(); goHome(); };
 }
 
-/* ---------- desk (patients) ---------- */
+const goHome = () => nav(document.getElementById('scr-home') ? 'home' : 'town');
+
+/* ---------- desk (clients) ---------- */
 // A buyer's name on a narrow slip: drop the leading article, start with a capital.
 const slipName = n => { const t = n.replace(/^(the|a|an) /, ''); return t[0].toUpperCase() + t.slice(1); };
 // Three kinds of slip (p.mode): 0 shows the medicine and its class; 1 shows the
-// medicine and she says the class; 2 gives only the illness and she picks the medicine.
+// medicine and she says the class; 2 gives only the condition and she says the class,
+// then learns the medicine. The words come from the Conditions sheet.
 function slipHtml(p, slot) {
   if (!p) return `<div class="slip empty">${shift.queue.length ? 'Next, please' : 'No one waiting'}</div>`;
   const med = MED[p.med], c = CLASS[p.cls], hide = p.mode === 2 && !p.known;
-  const line = p.tier
-    ? (hide ? `${packs(p.packs)} packs of something for ${med.use}.` : `${packs(p.packs)} packs of ${med.name}.`)
-    : (hide ? `“It’s for ${med.use}.”` : `“${med.name}, please.”`);
+  const what = hide ? p.condition : med.name;
+  const line = p.tier ? `${packs(p.packs)} packs · ${what}` : what;
   const pay = `<span class="num pay">${gbp(payOf(p))}</span>`;
   let body;
   if (p.known) {
@@ -155,16 +166,19 @@ function slipHtml(p, slot) {
   } else if (p.mode === 1) {
     body = `<div class="ask">Which class?</div><div class="choices pills">${p.choices.map(id => `<button data-slot="${slot}" data-val="${id}" aria-label="${esc(CLASS[id].name)}" ${p.wrong.includes(id) ? 'disabled' : ''}>${chip(CLASS[id])}</button>`).join('')}</div>`;
   } else {
-    body = `<div class="choices">${p.choices.map(id => `<button data-slot="${slot}" data-val="${id}" ${p.wrong.includes(id) ? 'disabled' : ''}>${esc(MED[id].name)}</button>`).join('')}</div>`;
+    body = `<div class="ask">What does it need?</div><div class="choices pills">${p.choices.map(id => `<button data-slot="${slot}" data-val="${id}" aria-label="${esc(CLASS[id].name)}" ${p.wrong.includes(id) ? 'disabled' : ''}>${chip(CLASS[id])}</button>`).join('')}</div>`;
   }
-  return `<div class="slip ${p.done ? 'done' : ''} t${p.tier}"><div class="nm"><span title="${esc(p.name)}">${esc(slipName(p.name))}</span>${seal(p.tier) || '<span class="rx">Rx</span>'}</div><div class="say">${esc(line)}</div>${p.known ? '' : `<div class="lot">${pay}</div>`}${body}</div>`;
+  // Once the class is known the slip names it (and a condition slip now shows its medicine): that is the lesson.
+  const learnt = p.known ? `<div class="cls">${esc(c.name)}</div>` : '';
+  return `<div class="slip ${p.done ? 'done' : ''} t${p.tier}"><div class="nm"><span>${esc(slipName(p.name))}</span>${seal(p.tier) || '<span class="rx">Rx</span>'}</div><div class="say">${esc(line)}</div>${learnt}${p.known ? '' : `<div class="lot">${pay}</div>`}${body}</div>`;
 }
 // Her picture at the counter comes from outside the public repo (CRX_ART);
 // without it the drawn placeholder stands in.
 function renderWho() {
   const art = globalThis.CRX_ART && globalThis.CRX_ART.counter, el = $('deskWho');
+  if (el.dataset.live) return; // the shell has mounted her 3D figure here
   if (!art) el.innerHTML = avatar(S.wear, 118, mood, true);
-  else if (!el.querySelector('img')) el.innerHTML = `<img src="${art}" alt="Ocha at the counter">`;
+  else if (!el.querySelector('img')) el.innerHTML = `<img src="${art}" alt="At the counter">`;
   el.classList.toggle('happy', mood === 'happy');
 }
 // The classes on today's shelf, as a row of pills. One lights up while a
@@ -174,9 +188,9 @@ function renderLegend() {
   $('legend').innerHTML = shift.kinds.map(k => `<button data-cls="${k}" class="${want.has(k) ? 'want' : ''}" aria-label="${esc(CLASS[k].name)}${want.has(k) ? ', asked for now' : ''}">${chip(CLASS[k])}</button>`).join('');
 }
 function renderEvent() {
-  const ev = eventFor(S.shifts);
-  $('eventStamp').innerHTML = `<svg viewBox="0 0 40 40" aria-hidden="true">${ev.art}</svg><b>${esc(ev.name)}</b>`;
-  $('eventStamp').setAttribute('aria-label', `${ev.name}. Tap for the story.`);
+  const st = shift.story;
+  $('eventStamp').innerHTML = `<svg viewBox="0 0 40 40" aria-hidden="true">${stampArt(st.stamp)}</svg><b>${esc(st.name)}</b>`;
+  $('eventStamp').setAttribute('aria-label', `${st.name}. Tap for the story.`);
 }
 function renderDesk() {
   $('slips').style.gridTemplateColumns = `repeat(${shift.slots.length}, minmax(0, 1fr))`;
@@ -407,12 +421,12 @@ export function setSkin(id) {
 // One way out: back to the campus. A shift already begun is given up.
 function leave() {
   if (busy) return;
-  if (!shift || shift.over || shift.movesLeft === shift.moves) { nav('town'); return; }
+  if (!shift || shift.over || shift.movesLeft === shift.moves) { goHome(); return; }
   const el = sheet(`<span class="eyebrow">Leave the counter</span><h2>Close this shift early?</h2>
     <p class="muted">What this shift has earned so far is not kept. A fresh shift waits when you come back.</p>
     <div class="row"><button class="btn ghost" id="stay" style="flex:1">Stay</button><button class="btn" id="leaveNow" style="flex:1">Leave</button></div>`);
   el.querySelector('#stay').onclick = closeSheet;
-  el.querySelector('#leaveNow').onclick = () => { closeSheet(); newShift(); nav('town'); };
+  el.querySelector('#leaveNow').onclick = () => { closeSheet(); newShift(); goHome(); };
 }
 
 export function initCounter(navigate) {
@@ -452,10 +466,11 @@ export function initCounter(navigate) {
     toast(`${c.id} · ${c.full} (${c.plain})${n.length ? `: ${n.join(', ')}` : ''}`, 4200);
   });
   $('eventStamp').onclick = () => {
-    const ev = eventFor(S.shifts);
-    const el = sheet(`<span class="eyebrow">Outside today</span><h2>${esc(ev.name)}</h2>
-      <div class="eventart"><svg viewBox="0 0 40 40" aria-hidden="true">${ev.art}</svg></div>
-      <p>${esc(ev.line)}</p><button class="btn" id="evOk">Back to the counter</button>`);
+    const st = shift.story;
+    const el = sheet(`<span class="eyebrow">This week</span><h2>${esc(st.name)}</h2>
+      <div class="eventart"><svg viewBox="0 0 40 40" aria-hidden="true">${stampArt(st.stamp)}</svg></div>
+      <p>${esc(st.why)}</p><div class="legend shelf">${shift.kinds.map(k => `<span>${chip(CLASS[k])}${esc(CLASS[k].name)}</span>`).join('')}</div>
+      <button class="btn" id="evOk">Back to the counter</button>`);
     el.querySelector('#evOk').onclick = closeSheet;
   };
   $('slips').addEventListener('click', e => {

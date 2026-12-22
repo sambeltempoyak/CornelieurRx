@@ -4,16 +4,17 @@ import { S, on, gain, patch } from '../core/store.js';
 import { CASES } from '../content/cases.js';
 import { SOURCES } from '../content/sources.js';
 import { rankOf, stagesBuilt } from '../sim/campus.js';
-import { gbp, scaleOf, reachOf } from '../sim/economy.js';
+import { gbp, shiftIncome } from '../sim/economy.js';
 import { $, fmt, esc } from '../ui/dom.js';
 import { ICON } from '../ui/icons.js';
 
 let picked = null, nav = null;
 
+// A card pays a fee on the same scale as a shift, so it always matters a little.
 function reward(c, ix) {
-  const rank = rankOf(stagesBuilt(S.levels)).ix, scale = rank + 1, fee = scaleOf(reachOf(rank));
-  if (c.best === null) return { health: 18 * scale, coins: 300 * fee };
-  return ix === c.best ? { health: 25 * scale, coins: 400 * fee } : { health: 8 * scale, coins: 150 * fee };
+  const L = stagesBuilt(S.levels), fee = shiftIncome(L), scale = rankOf(L).ix + 1;
+  if (c.best === null) return { health: 18 * scale, coins: Math.round(fee * 0.3) };
+  return ix === c.best ? { health: 25 * scale, coins: Math.round(fee * 0.4) } : { health: 8 * scale, coins: Math.round(fee * 0.15) };
 }
 
 function minutes() {
