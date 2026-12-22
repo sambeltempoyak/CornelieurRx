@@ -11,7 +11,6 @@ import { createBoard, step, swap, canSwap, findMove, hasMatch, igniteFor, luckFo
 import { shiftPlan, slipKind } from '../sim/balance.js';
 import { REACH, packs, gbp, PAY, levelsOwned, shiftIncome, clientOrder, orderHealth } from '../sim/economy.js';
 import { $, esc, toast, sheet, closeSheet, reducedMotion } from '../ui/dom.js';
-import { avatar } from '../ui/avatar.js';
 import { macaron, giftBox, cellArt, letterStyle, seal, SKINS, flower, leaf, butterfly, bow, asUrl, SHELL } from '../ui/sugar.js';
 import { stampArt } from '../content/events.js';
 import { STORIES, CONDITIONS, CLIENTS } from '../content/text.js';
@@ -174,11 +173,11 @@ function slipHtml(p, slot) {
   return `<div class="slip ${p.done ? 'done' : ''} t${p.tier}"><div class="nm"><span>${esc(slipName(p.name))}</span>${seal(p.tier) || '<span class="rx">Rx</span>'}</div><div class="say">${esc(line)}</div>${learnt}${p.known ? '' : `<div class="lot">${pay}</div>`}${body}</div>`;
 }
 // Her picture at the counter comes from outside the public repo (CRX_ART);
-// without it the drawn placeholder stands in.
+// without it the place stays empty until her figure is mounted there.
 function renderWho() {
   const art = globalThis.CRX_ART && globalThis.CRX_ART.counter, el = $('deskWho');
   if (el.dataset.live) return; // the shell has mounted her 3D figure here
-  if (!art) el.innerHTML = avatar(S.wear, 118, mood, true);
+  if (!art) el.innerHTML = '';
   else if (!el.querySelector('img')) el.innerHTML = `<img src="${art}" alt="At the counter">`;
   el.classList.toggle('happy', mood === 'happy');
 }
