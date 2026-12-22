@@ -104,8 +104,10 @@ export const clinical = [
   () => [bl(0.8, 3, 10.4, 4, 6, M.brick, { fl: 4, per: 8 }), K(G(bl(4, 2.2, 4, 5.8, 14, M.brick, { fl: 9, per: 3 }), bl(4.3, 2.5, 3.4, 5.2, 2, M.conc, { z: 14 }), band(4.3, 2.5, 15.3, 3.4, 5.2, M.gold, 0.4), flag(6, 4, 16, M.blue, 2.6)), 12), G(box(4.4, 8, 0, 3.2, 1.6, 1.8, M.conc), strip(5.3, 9.6, 0, 1.4, 1.4, M.dark, 0.8)), tree(1.6, 9, 1), tree(10.4, 9, 1)],
   // 12 Quintiles headquarters, Durham NC: a glass corporate office
   () => [bl(1, 2.6, 4.4, 6, 7, M.glass, { glassy: true }), bl(5.4, 3.6, 1.2, 4, 5, M.white, { fl: 3, per: 1, door: 0.5 }), G(bl(6.6, 1.6, 4.4, 6, 9.5, M.glassD, { glassy: true }), box(7.4, 2.4, 9.5, 2.6, 2.4, 0.7, M.steel)), pine(1.2, 10.2, 1.2), pine(3.4, 10.6, 1), pine(10.6, 9.4, 1.3), cyl(7.4, 10, 0, 1.3, 0.06, M.water, { top: M.water })],
-  // 13 John Radcliffe Hospital, Oxford: a large teaching hospital on a hill
-  () => [box(0.8, 0.8, 0, 10.4, 10.4, 1.2, M.grass), box(1.8, 1.6, 1.2, 8.6, 7.4, 1, '#C7D9BB'), bl(5, 2.4, 2.6, 2.2, 3.4, M.white, { z: 5.4, fl: 2, ws: 'rib', wc: '#BCD9DE' }), bl(2.4, 3, 7.4, 3, 3.4, M.white, { z: 2.2, fl: 3, ws: 'rib', wc: '#BCD9DE' }), bl(3.4, 6, 6.2, 2.4, 2.4, M.white, { z: 2.2, fl: 2, ws: 'rib', wc: '#BCD9DE' }), pad(9.6, 9.8, 1.2, 1), tree(1.6, 9.8, 1, M.leaf, 1.2), tree(4.4, 10.2, 0.9, M.leaf, 1.2), tree(10.6, 5.4, 0.8, M.leaf, 1.2)],
+  // 13 John Radcliffe Hospital, Oxford: long white blocks stepping down Headington hill
+  () => [box(0.6, 0.6, 0, 10.8, 8.2, 1.6, M.grass), box(0.6, 8.8, 0, 10.8, 2.6, 0.5, '#C7D9BB'), G(bl(1.4, 1.4, 9.2, 2.6, 7, M.white, { z: 1.6, fl: 6, ws: 'rib', wc: '#A9CFE0' }), box(2.4, 2, 8.6, 2.2, 1.4, 0.9, M.grey), box(7, 2, 8.6, 1.6, 1.4, 0.7, M.grey)),
+    bl(2.6, 4.2, 7.4, 2.2, 4.4, M.white, { z: 1.6, fl: 4, ws: 'rib', wc: '#A9CFE0' }), G(bl(1.2, 6.6, 6, 2, 2.2, '#EEF1F0', { z: 1.6, fl: 2, ws: 'rib', wc: '#A9CFE0' }), pad(3.2, 7.6, 3.8, 0.8)), G(bl(7.6, 6.6, 3.2, 2, 2.6, '#EEF1F0', { z: 1.6, fl: 1, ws: 'big', per: 2, wc: M.glass }), box(7.4, 6.4, 4.2, 3.6, 2.4, 0.25, M.rose)),
+    stack(10.4, 1.6, 1.6, 0.6, 9, M.conc), G(van(2, 9.4), strip(2, 10.5, 0.75, 2.2, 0.25, M.rose)), tree(6, 10, 0.9, M.leaf, 0.5), tree(8, 10.4, 0.8, M.leafD, 0.5), tree(10.6, 9.6, 1, M.leaf, 0.5)],
   // 14 Science 37, Los Angeles: a hub with vans, nurses and phone screens instead of wards
   () => [G(bl(4, 3, 4.4, 3.2, 2.8, M.white, { fl: 1, ws: 'big', per: 2, band: M.rose })), phone(1.2, 6.4, 0.8), phone(9.6, 7.6, 0.8, 1.4, 2.6, M.blush), van(1, 9.4), van(5, 10.2, M.blush), van(8.6, 4.6, M.mint), person(4.4, 8.4, '#FBF7F0'), person(7.4, 8.6, M.mint), palm(1.6, 2.6, 1), palm(10.6, 2.4, 1.1), palm(11, 10.6, 0.8)],
   // 15 Insilico Medicine, Suzhou: a robot-run laboratory with no people on the floor
@@ -194,9 +196,10 @@ export const regulatory = [
     flag(6.1, 9.2, 0, M.rose, 4.6, '#FBF7F0'), fence(0.6, 0.6, 10.8, 10.8, M.dark), palm(1.8, 9.8, 0.9), palm(10.2, 9.8, 0.9)],
   // 10 ICH, Geneva: a meeting house with round tables and flags
   () => [G(bl(1.6, 1.4, 8.8, 4, 3, M.white, { fl: 1, ws: 'big', per: 6, wc: M.glass }), box(1.2, 1, 3, 9.6, 4.8, 0.35, M.stone)), flat(1, 6, 10, 5.2, M.path), table(3.2, 8), table(6.6, 9.4), table(9.4, 7.4, 0.7), flags(1.2, 10.9, 6, 1.8, 0)],
-  // 11 WHO headquarters, Geneva: a long modern slab on a hill above the lake
-  () => [water(0.5, 10, 11, 1.6), box(0.6, 0.6, 0, 10.8, 9, 0.8, M.grass), cols(1.6, 6.6, 0.8, 9, 1.6, 7, M.conc, 0.4), G(bl(1, 2.6, 10.2, 4, 7.4, '#E9EDEE', { z: 2.4, fl: 6, ws: 'rib', wc: M.glassD }), box(0.8, 2.4, 9.8, 10.6, 4.4, 0.35, M.white), flag(6, 4.4, 10.15, M.sky, 2.6)),
-    G(cyl(3, 8.4, 0.8, 1.3, 1.4, M.white, { ring: 1, rc: M.glassD, rw: 2 }), cone(3, 8.4, 2.2, 1.4, 0.5, M.steel)), tree(9, 8.6, 0.9, M.leaf, 0.8), tree(10.6, 7.8, 0.8, M.leaf, 0.8)],
+  // 11 WHO headquarters, Geneva: a long modern slab raised on columns, above the lake
+  () => [water(0.4, 10, 11.2, 1.6), box(0.6, 0.6, 0, 10.8, 9.2, 0.6, M.grass), flat(1, 6.8, 10, 1.4, M.path, 0.62), K(cols(1.4, 2.6, 0.6, 9.4, 2, 6, M.conc, 0.45), 12.1), K(box(4.6, 3, 0.6, 3, 2.6, 2, M.glass), 12.2),
+    K(G(bl(1, 2.2, 10.2, 3.8, 6.6, '#DDE6EA', { z: 2.6, fl: 7, per: 14, perR: 5, wc: '#8FB3CC' }), cols(1.4, 5.5, 0.6, 9.4, 2, 6, M.conc, 0.45), box(0.8, 2, 9.2, 10.6, 4.2, 0.4, M.white), box(4, 2.8, 9.6, 3.4, 2, 0.8, M.white), flag(2, 4, 9.6, M.sky, 2.6)), 12.5),
+    G(cyl(9.2, 8, 0.6, 1.4, 1.5, M.white, { ring: 1, rc: '#8FB3CC', rw: 2.4 }), cone(9.2, 8, 2.1, 1.55, 0.5, M.steel)), [0, 1, 2, 3].map(i => flag(1.4 + i * 1.3, 8.6, 0.6, [M.sky, '#FBF7F0', M.rose, M.amber][i], 2.8)), tree(6.6, 8.8, 0.8, M.leaf, 0.6)],
   // 12 MHRA, 10 South Colonnade, Canary Wharf: an office tower in the docklands
   () => [water(0.5, 9, 11, 2.6), bl(1, 2, 3, 3.6, 8, M.glassD, { glassy: true }), G(bl(4.4, 1.6, 4, 4.6, 15, M.glass, { glassy: true, band: M.steel }), hip(4.4, 1.6, 16.6, 4, 4.6, 2, M.steel, 0)), bl(8.8, 2.4, 2.4, 3.6, 10.5, '#C9D5DA', { fl: 9, ws: 'rib', wc: M.glassD }), box(0.8, 6.4, 0, 10.6, 2.4, 0.6, M.conc), tree(2, 7.6, 0.7, M.leaf, 0.6), tree(9.6, 7.6, 0.7, M.leaf, 0.6), ship(3, 9.8, 3.4, 'boat')],
   // 13 European Medicines Agency, Zuidas, Amsterdam: glass tower with a green atrium
