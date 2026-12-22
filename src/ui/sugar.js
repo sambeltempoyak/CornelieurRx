@@ -62,62 +62,99 @@ const FORM = {
 };
 const form = (shape, attrs) => FORM[shape][0].replace('KK', attrs);
 
-function trim(kind, x, y) {
-  switch (kind) {
-    case 'sprig': return leaf(x, y + 5, .95, -62) + leaf(x, y + 5, .8, -8, '#7FA96B') + flower(x - 1, y + 4, 7, '#FFF4F0');
-    case 'rose': return leaf(x + 2, y + 4, .8, 10) + flower(x, y, 9, '#FFE3E3', '#F0A15E');
-    case 'daisy': return flower(x, y, 9.5, '#FFFFFF') + flower(x - 9, y + 7, 5, '#FBD3DA');
-    case 'wing': return butterfly(x, y, .72, 18, '#FBD0DC', '#FFF0C9');
-    case 'wingB': return butterfly(x, y, .72, 18, '#FFFFFF', '#FAD0D6');
-    default: return leaf(x + 1, y + 4, .8, 0) + flower(x, y, 9.5, '#FFD9D2', '#D9705C');
-  }
+/* ---------- board skins ----------
+   One rule for the eye: the board's ground and its pills sit at opposite ends
+   of the value scale, so the pills read by lightness first and hue second.
+   Nothing on a pill is pure white, and only the letter is fully dark (or
+   fully light), so 49 of them do not glare. */
+export const SKINS = {
+  macaron: { name: 'Macaron box', look: 'macaron', sel: '#FFFFFF', hint: '#FFD779' },
+  drawer: { name: 'Apothecary drawer', look: 'glaze', sel: '#FFFFFF', hint: '#FFD779' },
+  blister: { name: 'Blister pack', look: 'gel', sel: '#B03A66', hint: '#C4861A' },
+};
+// The deeper pill colours of the gel look, which sits on a pale foil ground.
+const DEEP = { A: '#5E9A6E', C: '#CC5F66', J: '#4E7FB8', N: '#8767B5', R: '#3C9C9A', M: '#D07F3F', D: '#C98572', P: '#8C9A36', B: '#A2405A', H: '#C99A2E' };
+
+// Where and how the class letter is written on a pill (in the 100 box).
+export function letterStyle(cls, shape, special, look) {
+  const dy = FORM[shape][1], c = SHELL[cls];
+  const base = { x: 50, y: (special ? 55 : 58) + dy, size: special ? 32 : 42 };
+  if (look === 'glaze') return { ...base, y: base.y - 1, size: special ? 30 : 33, fill: '#4A3A34', halo: null };
+  if (look === 'gel') return { ...base, fill: '#FFFDF8', halo: shade(DEEP[cls], -.5), haloW: 5 };
+  return { ...base, fill: c.dark, halo: shade(c.shell, .45), haloW: 3 };
 }
+
 // special: null | 'h' | 'v' (clears a line) | 'jar' (clears a class)
-let uid = 0;
 // text: false leaves the letter out, for the canvas, which writes it itself in
 // the game's own font (an SVG loaded as an image cannot use web fonts).
-export const letterDy = shape => FORM[shape][1];
-export function macaron(cls, shape, special = null, text = true) {
-  const c = SHELL[cls], id = 'm' + (uid++), dy = FORM[shape][1];
+let uid = 0;
+export function macaron(cls, shape, special = null, text = true, look = 'macaron') {
+  const c = SHELL[cls], id = 'm' + (uid++), L = letterStyle(cls, shape, special, look), dy = FORM[shape][1];
   const flat = col => `fill="${col}" stroke="${col}" ${R16}`;
   const up = `fill="url(#${id}g)" stroke="url(#${id}g)" ${R16}`;
+  const layer = (y, k, body) => `<g transform="translate(${50 - 50 * k} ${43 - 43 * k + y}) scale(${k})">${body}</g>`;
+  const edge = (col, w, dash = '', op = 1, cap = 'round') => form(shape, `fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="${cap}" stroke-linejoin="round"${dash && ` stroke-dasharray="${dash}"`} opacity="${op}"`);
   let top = '';
-  if (special === 'jar') top = butterfly(50, 44, 1.9, 0, '#FFFFFF', '#FFE6A8');
+  if (special === 'jar') top = butterfly(50, 44, 1.9, 0, '#FFF9EC', '#FFE6A8');
   else if (special) { // two icing arrows show which line it clears
     const arrow = '<path d="M21 34l-9 9 9 9M31 36l-7 7 7 7M79 34l9 9-9 9M69 36l7 7-7 7" stroke-linejoin="round" stroke-linecap="round" fill="none"';
-    top = `<g${special === 'v' ? ' transform="rotate(90 50 43)"' : ''}>${arrow} stroke="${c.dark}" stroke-width="8" opacity=".35"/>${arrow} stroke="#fff" stroke-width="5"/></g>`;
-  } else top = trim(c.trim, 73, 22);
-  const txt = text && special !== 'jar' ? `<text x="${special ? 50 : 47}" y="${58 + dy}" font-family="Fraunces,Georgia,serif" font-size="${special ? 34 : 43}" font-weight="700" text-anchor="middle" fill="${c.dark}" stroke="#fff" stroke-opacity=".7" stroke-width="4.500" paint-order="stroke" stroke-linejoin="round">${cls}</text>` : '';
-  const layer = (y, k, body) => `<g transform="translate(${50 - 50 * k} ${43 - 43 * k + y}) scale(${k})">${body}</g>`;
-  const edge = (col, w, dash = '', op = 1) => form(shape, `fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"${dash && ` stroke-dasharray="${dash}"`} opacity="${op}"`);
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" aria-hidden="true"><defs>
-    <radialGradient id="${id}g" gradientUnits="userSpaceOnUse" cx="42" cy="24" r="62"><stop offset="0" stop-color="${shade(c.shell, .38)}"/><stop offset=".55" stop-color="${shade(c.shell, .06)}"/><stop offset="1" stop-color="${shade(c.shell, -.1)}"/></radialGradient></defs>
-    <ellipse cx="50" cy="90" rx="34" ry="7" fill="#6b4a55" opacity=".22"/>
-    ${layer(18, .93, form(shape, flat(shade(c.shell, -.17))))}
-    ${layer(15.5, .94, edge(shade(c.shell, .3), 18.5) + edge(shade(c.shell, -.14), 18.5, '1.600 2.600', .55).replace('linecap="round"', 'linecap="butt"'))}
-    ${layer(11.5, .95, form(shape, flat(c.fill)))}
-    ${layer(5, .97, edge(shade(c.shell, .3), 18.5) + edge(shade(c.shell, -.14), 18.5, '1.600 2.600', .55).replace('linecap="round"', 'linecap="butt"'))}
-    ${layer(0, .95, form(shape, up))}
-    ${special === 'jar' ? layer(0, .84, form(shape, 'fill="none" stroke="#E2B765" stroke-width="3"')) : ''}
-    ${txt}${top}</svg>`;
-}
-// The quarantined batch: a gift box, still tied. A match beside it opens it.
-export function giftBox() {
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" aria-hidden="true">
-    <ellipse cx="50" cy="90" rx="38" ry="7" fill="#6b4a55" opacity=".22"/>
-    <rect x="14" y="36" width="72" height="54" rx="7" fill="#E9D6C8"/><rect x="14" y="36" width="72" height="12" fill="#CDB3A6" opacity=".5"/>
-    <rect x="9" y="24" width="82" height="20" rx="6" fill="#FBEFE4"/><rect x="9" y="24" width="82" height="20" rx="6" fill="none" stroke="#DDBE8A" stroke-width="1.500"/>
-    <rect x="43" y="24" width="14" height="66" fill="#EFA9AE"/><rect x="43" y="24" width="4" height="66" fill="#F8CDCB"/>
-    ${bow(50, 21, 1.02, '#EFA9AE')}</svg>`;
-}
-// The pleated paper cup a macaron sits in.
-export function paperCup() {
-  let p = '';
-  for (let i = 0; i < 40; i++) {
-    const a = i * Math.PI / 20, c = Math.cos(a), s = Math.sin(a);
-    p += `M${(50 + c * 34).toFixed(1)} ${(50 + s * 34).toFixed(1)}L${(50 + c * 47).toFixed(1)} ${(50 + s * 47).toFixed(1)}`;
+    top = `<g${special === 'v' ? ' transform="rotate(90 50 43)"' : ''}>${arrow} stroke="#2E2740" stroke-width="8" opacity=".4"/>${arrow} stroke="#FFF9EC" stroke-width="5"/></g>`;
   }
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><radialGradient id="c"><stop offset=".55" stop-color="#D9C6C4"/><stop offset=".78" stop-color="#F1E4DF"/><stop offset="1" stop-color="#FFFAF6"/></radialGradient></defs>
-    <circle cx="50" cy="51.500" r="48" fill="#5b7396" opacity=".22"/><circle cx="50" cy="50" r="47" fill="url(#c)"/><path d="${p}" stroke="#CDB6B2" stroke-width="1.300" opacity=".75"/><circle cx="50" cy="50" r="46.500" fill="none" stroke="#fff" stroke-width="1.500" stroke-dasharray="4 3.300"/></svg>`;
+  const txt = text && special !== 'jar' ? `<text x="${L.x}" y="${L.y}" font-family="Fraunces,Georgia,serif" font-size="${L.size}" font-weight="700" text-anchor="middle" fill="${L.fill}"${L.halo ? ` stroke="${L.halo}" stroke-width="${L.haloW}" paint-order="stroke" stroke-linejoin="round"` : ''}>${cls}</text>` : '';
+  const ring = special === 'jar' ? layer(0, .84, form(shape, 'fill="none" stroke="#E2B765" stroke-width="3"')) : '';
+  let defs, body;
+  if (look === 'gel') { // a glossy pressed pill
+    const d = DEEP[cls];
+    defs = `<linearGradient id="${id}g" x2="0" y2="1"><stop offset="0" stop-color="${shade(d, .2)}"/><stop offset=".5" stop-color="${d}"/><stop offset="1" stop-color="${shade(d, -.16)}"/></linearGradient>`;
+    body = `<ellipse cx="50" cy="86" rx="30" ry="6" fill="#3d4466" opacity=".3"/>
+    ${layer(6, .97, form(shape, flat(shade(d, -.32))))}${layer(0, .97, form(shape, up))}
+    ${layer(-2, .8, edge('#FFFFFF', 3, '26 400', .5))}`;
+  } else if (look === 'glaze') { // a glazed lid with a paper label
+    defs = `<linearGradient id="${id}g" x2="0" y2="1"><stop offset="0" stop-color="${shade(c.shell, .16)}"/><stop offset="1" stop-color="${shade(c.shell, -.1)}"/></linearGradient>`;
+    body = `<ellipse cx="50" cy="89" rx="33" ry="6" fill="#1f2b26" opacity=".35"/>
+    ${layer(10, .97, form(shape, flat(shade(c.shell, -.34))))}${layer(0, .97, form(shape, up))}
+    ${layer(0, .86, edge(shade(c.shell, .4), 1.6, '', .7))}
+    ${special === 'jar' ? '' : `<rect x="32" y="${29 + dy}" width="36" height="${special ? 30 : 34}" rx="8" fill="#FBF1DF" stroke="${shade(c.shell, -.34)}" stroke-width="1.500"/>`}`;
+  } else { // a macaron: two biscuits with ruffled feet and cream between
+    defs = `<radialGradient id="${id}g" gradientUnits="userSpaceOnUse" cx="42" cy="26" r="64"><stop offset="0" stop-color="${shade(c.shell, .2)}"/><stop offset=".6" stop-color="${c.shell}"/><stop offset="1" stop-color="${shade(c.shell, -.12)}"/></radialGradient>`;
+    const foot = edge(shade(c.shell, .16), 18.5) + edge(shade(c.shell, -.2), 18.5, '1.600 2.600', .5, 'butt');
+    body = `<ellipse cx="50" cy="90" rx="34" ry="6" fill="#1d2140" opacity=".38"/>
+    ${layer(18, .93, form(shape, flat(shade(c.shell, -.26))))}${layer(15.5, .94, foot)}
+    ${layer(11.5, .95, form(shape, flat(shade(c.fill, -.08))))}${layer(5, .97, foot)}${layer(0, .95, form(shape, up))}`;
+  }
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" aria-hidden="true"><defs>${defs}</defs>${body}${ring}${txt}${top}</svg>`;
+}
+// The quarantined batch: a sealed parcel. A match beside it opens it.
+export function giftBox(look = 'macaron') {
+  const k = look === 'glaze' ? { box: '#D6B48E', lid: '#E7CBA9', line: '#B08A63', tie: '#8E6F92' }
+    : look === 'gel' ? { box: '#C9CEDF', lid: '#E3E6F0', line: '#9AA1BC', tie: '#5FB39B' }
+    : { box: '#E3CFC2', lid: '#F3E4D8', line: '#D2B182', tie: '#E79BA3' };
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" aria-hidden="true">
+    <ellipse cx="50" cy="90" rx="38" ry="6" fill="#1d2140" opacity=".32"/>
+    <rect x="14" y="36" width="72" height="54" rx="7" fill="${k.box}"/><rect x="14" y="36" width="72" height="12" fill="${shade(k.box, -.16)}"/>
+    <rect x="9" y="24" width="82" height="20" rx="6" fill="${k.lid}" stroke="${k.line}" stroke-width="1.500"/>
+    <rect x="43" y="24" width="14" height="66" fill="${k.tie}"/><rect x="43" y="24" width="4" height="66" fill="${shade(k.tie, .3)}"/>
+    ${bow(50, 21, 1.02, k.tie)}</svg>`;
+}
+// What a pill sits in: a dimple in velvet, a felt-lined compartment, a clear bubble on foil.
+export function cellArt(look = 'macaron') {
+  const svg = b => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">${b}</svg>`;
+  if (look === 'glaze') return svg(`<rect width="100" height="100" fill="#D9B892"/><path d="M0 0H100V4H0zM0 0V100H4V0z" fill="#EFD8BC"/><path d="M96 0H100V100H96zM0 96H100V100H0z" fill="#B48F6A"/>
+    <rect x="5" y="5" width="90" height="90" rx="5" fill="#4E6A5E"/><rect x="5" y="5" width="90" height="16" rx="5" fill="#2F463C" opacity=".55"/><rect x="5" y="80" width="90" height="15" rx="5" fill="#6C8A7C" opacity=".35"/>`);
+  if (look === 'gel') return svg(`<circle cx="50" cy="52" r="44" fill="#8D93AE" opacity=".35"/><circle cx="50" cy="50" r="43.500" fill="#F4F5FA" stroke="#FFFFFF" stroke-width="2"/><path d="M14 44A37 37 0 0 1 44 13" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/><circle cx="50" cy="50" r="43.500" fill="none" stroke="#A9AEC6" stroke-width="1" opacity=".7"/>`);
+  return svg(`<circle cx="50" cy="50" r="45" fill="#1F2447" opacity=".3"/><path d="M8 62A44 44 0 0 0 92 62" fill="none" stroke="#B9C4EA" stroke-width="2" opacity=".3" stroke-linecap="round"/>`);
+}
+// Who sent the order, as one mark in the slip's corner: a wax seal for a
+// clinic, an inked stamp for a city, a rosette for a nation, a globe for a country.
+export function seal(tier) {
+  const scallop = (r, n, col) => { let d = ''; for (let i = 0; i < n; i++) { const a = i * 2 * Math.PI / n; d += `<circle cx="${(16 + Math.cos(a) * r).toFixed(1)}" cy="${(16 + Math.sin(a) * r).toFixed(1)}" r="3.600" fill="${col}"/>`; } return d; };
+  const art = [
+    '',
+    `${scallop(10.5, 10, '#C55F76')}<circle cx="16" cy="16" r="11" fill="#C55F76"/><circle cx="16" cy="16" r="8" fill="none" stroke="#F3B6BF" stroke-width="1"/><path d="M16 10.500v11M10.500 16h11" stroke="#FFF3F1" stroke-width="3" stroke-linecap="round"/>`,
+    `<g transform="rotate(-10 16 16)"><circle cx="16" cy="16" r="13" fill="#EEF3FA" stroke="#3F6FA8" stroke-width="2"/><circle cx="16" cy="16" r="9.500" fill="none" stroke="#3F6FA8" stroke-width="1" stroke-dasharray="1.500 1.500"/><path d="M10 21.500V14l6-4 6 4v7.500zM14.500 21.500v-4h3v4" fill="none" stroke="#3F6FA8" stroke-width="1.700" stroke-linejoin="round"/></g>`,
+    `<path d="M11 22l-3 9 5-2 3 3 3-3 5 2-3-9z" fill="#C99A2E"/>${scallop(10.5, 12, '#E3B84E')}<circle cx="16" cy="15" r="10.500" fill="#E3B84E"/><path d="M16 8.500l2 4.300 4.700.5-3.500 3.200 1 4.600-4.200-2.400-4.200 2.400 1-4.600-3.500-3.200 4.700-.5z" fill="#FFF8E1"/>`,
+    `<circle cx="16" cy="16" r="13" fill="#5A5FA8"/><circle cx="16" cy="16" r="9" fill="none" stroke="#E9E6FB" stroke-width="1.400"/><ellipse cx="16" cy="16" rx="4" ry="9" fill="none" stroke="#E9E6FB" stroke-width="1.400"/><path d="M7 16h18M8.500 11.500h15M8.500 20.500h15" stroke="#E9E6FB" stroke-width="1.200"/>`,
+  ][tier] || '';
+  return art && `<svg class="seal" viewBox="0 0 32 32" aria-hidden="true">${art}</svg>`;
 }
 export const asUrl = svg => 'data:image/svg+xml,' + encodeURIComponent(svg);

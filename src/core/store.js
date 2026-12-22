@@ -18,6 +18,7 @@ function fresh() {
     jogBag: [], jogLast: null, // landmarks still to come on the Thames jog, and the last one seen
     levels: Object.fromEntries(PILLARS.map(p => [p.id, 0])),
     mode: 0,                // how prescriptions read at the counter
+    skin: 'macaron',        // the board's skin at the counter
     order: null,            // the current big-batch order: { cls, need, got, pay, buyer }
     fresh: null,            // the building just upgraded, for the campus animation
     shifts: 0,

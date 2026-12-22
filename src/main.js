@@ -7,7 +7,7 @@ import { gbp } from './sim/economy.js';
 import { $, fmt, toast, sheet, closeSheet, initSheet } from './ui/dom.js';
 import { ICON } from './ui/icons.js';
 import { initCampus } from './screens/campus.js';
-import { initCounter, setHall } from './screens/counter.js';
+import { initCounter, setHall, setSkin } from './screens/counter.js';
 import { initCommittee } from './screens/committee.js';
 import { initOcha } from './screens/ocha.js';
 import { initJog } from './screens/jog.js';
@@ -36,6 +36,11 @@ function go(name) {
   $('main').scrollTop = 0;
   $('app').classList.toggle('at-counter', name === 'counter');
   $('main').classList.toggle('full', name === 'counter'); // the counter fills the screen, no scrolling
+  // Like the jog, the counter takes the whole screen where the browser allows it.
+  try {
+    if (name === 'counter' && !PREVIEW && document.documentElement.requestFullscreen && !document.fullscreenElement) document.documentElement.requestFullscreen({ navigationUI: 'hide' }).catch(() => {});
+    else if (name !== 'counter' && name !== 'jog' && document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  } catch (e) { /* not offered here */ }
   screens[name].show();
 }
 
@@ -83,7 +88,7 @@ function start(hot) {
   });
   header();
   go(PREVIEW ? PREVIEW.screen : 'town');
-  if (PREVIEW) { window.addEventListener('crx-hall', e => setHall(e.detail)); return; }
+  if (PREVIEW) { window.addEventListener('crx-hall', e => setHall(e.detail)); window.addEventListener('crx-skin', e => setSkin(e.detail)); return; }
 
   // The town clock: one town day a minute, while the app is open.
   setInterval(() => tick(1 / DAY_SECONDS), 1000);

@@ -13,7 +13,8 @@ import { REACH, packs, reachOf, slipTier, slipDoses, slipPay, scaleOf, SPARE_MOV
 import { $, fmt, esc, toast, sheet, closeSheet, reducedMotion } from '../ui/dom.js';
 import { ICON } from '../ui/icons.js';
 import { avatar } from '../ui/avatar.js';
-import { macaron, giftBox, paperCup, letterDy, flower, leaf, butterfly, bow, asUrl, SHELL } from '../ui/sugar.js';
+import { macaron, giftBox, cellArt, letterStyle, seal, SKINS, flower, leaf, butterfly, bow, asUrl, SHELL } from '../ui/sugar.js';
+import { eventFor } from '../content/events.js';
 import { hallUrl } from '../ui/hall-art.js';
 
 const ROWS = 7, COLS = 7, KINDS = 5;
@@ -25,7 +26,9 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 let cv, cx, CELL = 46, grid = null, shift = null, busy = false, sel = null, ghosts = [], hint = null, hintTimer = 0, mood = 'idle', nav = null;
 
 // A class as a small macaron, for slips and the contract.
-const chip = c => macaron(c.id, c.shape);
+let skin = 'macaron';
+const look = () => SKINS[skin].look;
+const chip = c => macaron(c.id, c.shape, null, true, look());
 
 /* ---------- orders ---------- */
 function ensureOrder(fx) {
@@ -175,7 +178,7 @@ function slipHtml(p, slot) {
   } else {
     body = `<div class="choices">${p.choices.map(id => `<button data-slot="${slot}" data-val="${id}" ${p.wrong.includes(id) ? 'disabled' : ''}>${esc(MED[id].name)}</button>`).join('')}</div>`;
   }
-  return `<div class="slip ${p.done ? 'done' : ''} t${p.tier}"><div class="nm"><span title="${esc(p.name)}">${esc(slipName(p.name))}</span><span class="rx">Rx</span></div>${lot}<div class="say">${esc(line)}</div>${body}</div>`;
+  return `<div class="slip ${p.done ? 'done' : ''} t${p.tier}"><div class="nm"><span title="${esc(p.name)}">${esc(slipName(p.name))}</span>${seal(p.tier) || '<span class="rx">Rx</span>'}</div>${lot}<div class="say">${esc(line)}</div>${body}</div>`;
 }
 function renderOrder() {
   const o = S.order, el = $('order');
@@ -197,6 +200,18 @@ function renderPurse() {
   if ($('purseHealth').textContent !== h) $('purseHealth').textContent = h;
   if ($('purseCoins').textContent !== c) $('purseCoins').textContent = c;
 }
+// The classes on today's shelf, as a row of pills. One lights up while a
+// patient or the contract is waiting for it. A tap names it.
+function renderLegend() {
+  const want = new Set(active().filter(p => p.known && p.got < p.need).map(p => p.cls));
+  if (S.order && S.order.got < S.order.need) want.add(S.order.cls);
+  $('legend').innerHTML = shift.kinds.map(k => `<button data-cls="${k}" class="${want.has(k) ? 'want' : ''}" aria-label="${esc(CLASS[k].name)}${want.has(k) ? ', asked for now' : ''}">${chip(CLASS[k])}</button>`).join('');
+}
+function renderEvent() {
+  const ev = eventFor(S.shifts);
+  $('eventStamp').innerHTML = `<svg viewBox="0 0 40 40" aria-hidden="true">${ev.art}</svg>`;
+  $('eventStamp').setAttribute('aria-label', `${ev.name}. Tap for the story.`);
+}
 function renderDesk() {
   $('slips').style.gridTemplateColumns = `repeat(${shift.slots.length}, minmax(0, 1fr))`;
   $('slips').parentElement.classList.toggle('three', shift.slots.length > 2);
@@ -204,7 +219,7 @@ function renderDesk() {
   renderWho();
   $('waiting').textContent = shift.queue.length ? `${shift.queue.length} more waiting` : 'Last patients today';
   requestAnimationFrame(size); // the desk may have changed height
-  renderOrder();
+  renderOrder(); renderLegend();
 }
 function renderBar() {
   $('movesLeft').textContent = shift.movesLeft;
@@ -253,15 +268,15 @@ function hopTargets(counts) {
 }
 function hop(cleared, to) {
   if (reducedMotion()) return;
-  const b = cv.getBoundingClientRect(), app = $('app').getBoundingClientRect(), sent = {};
+  const b = cv.getBoundingClientRect(), app = $('app').getBoundingClientRect(), sent = {}, k = b.width / (CELL * COLS) || 1;
   cleared.forEach(g => {
     if (!to[g.k] || (sent[g.k] = (sent[g.k] || 0) + 1) > 5) return;
     const end = to[g.k](), pic = tileSprite({ k: g.k }); if (!end || !pic) return;
     const e = end.getBoundingClientRect(), m = document.createElement('canvas');
     m.width = pic.width; m.height = pic.height; m.getContext('2d').drawImage(pic, 0, 0);
     m.className = 'hopper'; m.style.width = m.style.height = CELL + 'px';
-    const x0 = b.left - app.left + g.c * CELL, y0 = b.top - app.top + g.r * CELL;
-    const x1 = e.left - app.left + e.width / 2 - CELL / 2, y1 = e.top - app.top + e.height / 2 - CELL / 2;
+    const x0 = (b.left - app.left) / k + g.c * CELL, y0 = (b.top - app.top) / k + g.r * CELL;
+    const x1 = (e.left - app.left + e.width / 2) / k - CELL / 2, y1 = (e.top - app.top + e.height / 2) / k - CELL / 2;
     $('app').append(m);
     m.animate([
       { transform: `translate(${x0}px,${y0}px) scale(1)` },
@@ -270,7 +285,7 @@ function hop(cleared, to) {
     ], { duration: 520, delay: (sent[g.k] - 1) * 55, easing: 'ease-in-out', fill: 'backwards' }).finished.catch(() => {}).then(() => m.remove());
   });
 }
-function renderAll() { renderBar(); renderDesk(); renderFocus(); }
+function renderAll() { renderBar(); renderDesk(); renderFocus(); renderEvent(); }
 
 /* ---------- drawing ---------- */
 function size() {
@@ -308,14 +323,15 @@ function sprite(key, make, after) {
   return null;
 }
 function tileSprite(t) {
-  if (t.k === CRATE) return sprite('crate', giftBox);
+  const lk = look();
+  if (t.k === CRATE) return sprite('crate', () => giftBox(lk));
   const m = CLASS[shift.kinds[t.k]];
-  return sprite(m.id + (t.s || ''), () => macaron(m.id, m.shape, t.s || null, false), g => {
+  return sprite(m.id + (t.s || ''), () => macaron(m.id, m.shape, t.s || null, false, lk), g => {
     if (t.s === 'jar') return;
-    g.font = `650 ${t.s ? 34 : 45}px Fraunces, Georgia, serif`; g.textAlign = 'center'; g.lineJoin = 'round';
-    const x = t.s ? 50 : 47, y = (t.s ? 55 : 58) + letterDy(m.shape);
-    g.strokeStyle = 'rgba(255,255,255,.72)'; g.lineWidth = 5; g.strokeText(m.id, x, y);
-    g.fillStyle = SHELL[m.id].dark; g.fillText(m.id, x, y);
+    const L = letterStyle(m.id, m.shape, t.s || null, lk);
+    g.font = `650 ${L.size}px Fraunces, Georgia, serif`; g.textAlign = 'center'; g.lineJoin = 'round';
+    if (L.halo) { g.strokeStyle = L.halo; g.lineWidth = L.haloW; g.strokeText(m.id, L.x, L.y); }
+    g.fillStyle = L.fill; g.fillText(m.id, L.x, L.y);
   });
 }
 function drawTile(t, x, y, sc = 1, alpha = 1) {
@@ -327,11 +343,11 @@ function draw() {
   if (!cx || !grid) return;
   cx.clearRect(0, 0, CELL * COLS, CELL * ROWS);
   for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
-    const cup = sprite('cup', paperCup); if (cup) cx.drawImage(cup, c * CELL, r * CELL, CELL, CELL);
+    const cup = sprite('cup', () => cellArt(look())); if (cup) cx.drawImage(cup, c * CELL, r * CELL, CELL, CELL);
   }
   const ring = (cell, col, grow = 0) => { cx.strokeStyle = col; cx.lineWidth = 3.5; cx.beginPath(); cx.arc((cell.c + .5) * CELL, (cell.r + .5) * CELL, CELL * .46 + grow, 0, Math.PI * 2); cx.stroke(); };
-  if (sel) ring(sel, '#D9577A');
-  if (hint) { const g = Math.sin(performance.now() / 260) * 1.5; hint.forEach(h => ring(h, '#E0A93C', g)); }
+  if (sel) ring(sel, SKINS[skin].sel);
+  if (hint) { const g = Math.sin(performance.now() / 260) * 1.5; hint.forEach(h => ring(h, SKINS[skin].hint, g)); }
   for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
     const t = grid[r][c]; if (!t) continue;
     drawTile(t, (c + (t.ox || 0)) * CELL + CELL / 2, (r + (t.oy || 0)) * CELL + CELL / 2);
@@ -396,7 +412,8 @@ async function tryMove(a, b) {
 /* ---------- input ---------- */
 let down = null;
 function cellAt(e) {
-  const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+  // k: how much the page is scaled on screen (1 in the game itself)
+  const r = cv.getBoundingClientRect(), k = r.width / (CELL * COLS) || 1, x = (e.clientX - r.left) / k, y = (e.clientY - r.top) / k;
   return { c: Math.floor(x / CELL), r: Math.floor(y / CELL), x, y };
 }
 const inside = p => p.r >= 0 && p.r < ROWS && p.c >= 0 && p.c < COLS;
@@ -433,23 +450,43 @@ export function setHall(what) {
   $('scr-counter').dataset.hall = drawn ? what : 'photo';
 }
 
+// The board's skin: 'macaron', 'drawer' or 'blister' (SKINS in ui/sugar.js).
+export function setSkin(id) {
+  if (!SKINS[id]) return;
+  skin = id; $('scr-counter').dataset.skin = id; S.skin = id;
+  sprites.clear(); renderDesk(); draw();
+}
+// One way out: back to the campus. A shift already begun is given up.
+function leave() {
+  if (busy) return;
+  if (!shift || shift.over || shift.movesLeft === shift.moves) { nav('town'); return; }
+  const el = sheet(`<span class="eyebrow">Leave the counter</span><h2>Close this shift early?</h2>
+    <p class="muted">What this shift has earned so far is not kept. A fresh shift waits when you come back.</p>
+    <div class="row"><button class="btn ghost" id="stay" style="flex:1">Stay</button><button class="btn" id="leaveNow" style="flex:1">Leave</button></div>`);
+  el.querySelector('#stay').onclick = closeSheet;
+  el.querySelector('#leaveNow').onclick = () => { closeSheet(); newShift(); nav('town'); };
+}
+
 export function initCounter(navigate) {
   nav = navigate;
   $('scr-counter').innerHTML = `
     <div class="hall" aria-hidden="true"><img id="hall" alt="">${[[12, 8], [88, 6], [28, 15], [71, 12], [6, 27], [94, 24], [50, 3], [40, 21], [62, 25], [10, 60], [92, 57]].map(([x, y], i) => `<i style="left:${x}%;top:${y}%;animation-delay:${-i * .73}s"></i>`).join('')}</div>
+    <button class="leave" id="leave" aria-label="Leave the shift"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.500 5.500L8 12l6.500 6.500" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     <div class="lid"><svg class="sugar l" viewBox="0 0 70 50" aria-hidden="true">${leaf(26, 30, 1.2, -20)}${leaf(18, 20, 1, -80)}${leaf(12, 36, 1, 60)}${flower(16, 27, 11, '#F7B9C2')}${flower(34, 36, 7, '#FFF6EE')}${flower(30, 17, 6, '#C9B6EA')}</svg>
       <h1>Cornelieur <i>Rx</i></h1><small id="lidRank"></small>
       <svg class="sugar r" viewBox="0 0 70 50" aria-hidden="true">${leaf(46, 34, 1.1, 190)}${flower(56, 34, 9, '#FBD9A6')}${butterfly(42, 20, .95, 16, '#F7BCCB', '#FFF0CE')}</svg></div>
     <div class="tray">
-      <div class="plate st"><h2 id="shiftTitle">Shift</h2><small id="waiting"></small></div>
+      <div class="plate st"><button class="stamp" id="eventStamp"></button><div><h2 id="shiftTitle">Shift</h2><small id="waiting"></small></div></div>
       <div class="plate purse"><span title="Healthy years gained">${ICON.health}<b class="num" id="purseHealth">0</b></span><span title="Money">${ICON.coin}<b class="num" id="purseCoins">0</b></span></div>
       <div class="watch" aria-label="Moves left"><b class="num" id="movesLeft">0</b><small>moves</small></div>
     </div>
+    <div class="formulary" id="legend" role="group" aria-label="On the shelf today"></div>
     <div class="order" id="order" hidden></div>
-    <div class="boardwrap" id="boardWrap"><div class="mbox"><canvas id="board" aria-label="Medicine shelf, coloured by formulary class. Swipe a tile into its neighbour to line up three."></canvas><svg class="bow" viewBox="-30 -16 60 50" aria-hidden="true">${bow(0, 0, 1, '#F4BFC0')}</svg></div></div>
+    <div class="boardwrap" id="boardWrap"><div class="mbox"><canvas id="board" aria-label="Medicine shelf, coloured by formulary class. Swipe a tile into its neighbour to line up three."></canvas><svg class="charm bow" viewBox="-30 -16 60 50" aria-hidden="true">${bow(0, 0, 1, '#F4BFC0')}</svg><svg class="charm pull" viewBox="0 0 96 30" aria-hidden="true"><rect x="8" y="3" width="80" height="12" rx="3" fill="#E9CE96" stroke="#B48F4E" stroke-width="1"/><path d="M18 9C18 30 78 30 78 9" fill="none" stroke="#A8823F" stroke-width="6" stroke-linecap="round"/><path d="M18 8C18 28 78 28 78 8" fill="none" stroke="#E6C785" stroke-width="4.500" stroke-linecap="round"/><circle cx="18" cy="9" r="2.200" fill="#A8823F"/><circle cx="78" cy="9" r="2.200" fill="#A8823F"/></svg></div></div>
     <div class="desk"><div class="booth"><div class="who" id="deskWho"></div><div class="top-slab"></div><div class="front"><span>Pharmacist</span></div></div><div class="slips" id="slips"></div></div>
     <div class="focusrow" id="focusRow"></div>`;
-  setHall(new Date().getHours() >= 7 && new Date().getHours() < 17 ? 'day' : 'night');
+  setHall('day'); // always the pale morning hall: the board is where the colour is
+  skin = SKINS[S.skin] ? S.skin : 'macaron'; $('scr-counter').dataset.skin = skin;
   // The letters are written in Fraunces; bake them again once it has arrived.
   if (document.fonts) document.fonts.load('650 40px Fraunces').then(() => { sprites.clear(); draw(); }).catch(() => { /* Georgia will do */ });
   cv = $('board'); cx = cv.getContext('2d');
@@ -475,6 +512,19 @@ export function initCounter(navigate) {
       };
     }
   });
+  $('leave').onclick = leave;
+  $('legend').addEventListener('click', e => {
+    const b = e.target.closest('[data-cls]'); if (!b) return;
+    const c = CLASS[b.dataset.cls], n = MEDS.filter(m => m.cls === c.id && shift.fx.meds.includes(m.id)).slice(0, 3).map(m => m.name);
+    toast(`${c.id} · ${c.name}${n.length ? `: ${n.join(', ')}` : ''}`, 3200);
+  });
+  $('eventStamp').onclick = () => {
+    const ev = eventFor(S.shifts);
+    const el = sheet(`<span class="eyebrow">Outside today</span><h2>${esc(ev.name)}</h2>
+      <div class="eventart"><svg viewBox="0 0 40 40" aria-hidden="true">${ev.art}</svg></div>
+      <p>${esc(ev.line)}</p><button class="btn" id="evOk">Back to the counter</button>`);
+    el.querySelector('#evOk').onclick = closeSheet;
+  };
   $('slips').addEventListener('click', e => {
     const ch = e.target.closest('[data-val]');
     if (ch) choose(+ch.dataset.slot, ch.dataset.val);

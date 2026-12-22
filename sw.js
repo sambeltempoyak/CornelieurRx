@@ -5,7 +5,7 @@ const SHELL = [
   'assets/icon.svg', 'assets/icon-192.png', 'assets/icon-512.png',
   'src/main.js', 'src/core/store.js', 'src/core/config.js', 'src/core/remote.js', 'src/core/account.js',
   'src/sim/campus.js', 'src/sim/match3.js', 'src/sim/focus.js', 'src/sim/economy.js',
-  'src/content/pillars.js', 'src/content/formulary.js', 'src/content/cases.js', 'src/content/outfits.js', 'src/content/sources.js', 'src/content/thames.js',
+  'src/content/pillars.js', 'src/content/formulary.js', 'src/content/cases.js', 'src/content/outfits.js', 'src/content/sources.js', 'src/content/thames.js', 'src/content/events.js',
   'src/screens/campus.js', 'src/screens/counter.js', 'src/screens/committee.js', 'src/screens/ocha.js', 'src/screens/jog.js', 'src/screens/server.js', 'src/screens/account.js',
   'src/ui/dom.js', 'src/ui/icons.js', 'src/ui/avatar.js', 'src/ui/campus-art.js', 'src/ui/thames-art.js', 'src/ui/sugar.js', 'src/ui/hall-art.js',
 ];
