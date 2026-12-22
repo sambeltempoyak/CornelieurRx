@@ -24,10 +24,12 @@ function draw(key, fn, cap = 1) {
   if (cache.has(key)) return cache.get(key);
   noShadows();
   const parts = fn().flat(3).filter(Boolean);
+  // Everything, ground and yards included, must stay on the plot's grass pad
+  // (0.6 .. 11.4 of the 12 units), so a drawing that reaches further is made smaller.
   let half = 3;
-  for (const p of parts) if (p.b) half = Math.max(half, 6 - p.b[0], 6 - p.b[1], p.b[2] - 6, p.b[3] - 6);
-  const k = Math.round(Math.max(1, Math.min(cap, 5.5 / half)) * 100) / 100;
-  const tf = k > 1 ? ` transform="translate(100 170) scale(${k}) translate(-100 -170)"` : '';
+  for (const p of parts) { const b = p.b || p.e; if (b) half = Math.max(half, 6 - b[0], 6 - b[1], b[2] - 6, b[3] - 6); }
+  const k = Math.round(Math.min(cap, 5.3 / half) * 100) / 100;
+  const tf = k !== 1 ? ` transform="translate(100 170) scale(${k}) translate(-100 -170)"` : '';
   cache.set(key, `<g class="bld-art"${tf}>${order(parts)}</g>`);
   return cache.get(key);
 }

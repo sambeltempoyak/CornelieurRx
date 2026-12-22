@@ -55,6 +55,8 @@ function cast(x, y, w, d, h) {
 }
 
 const mk = (k, s, b) => ({ k, s, b });
+// Ground has no depth box, but it records how far it reaches (e), so a drawing can be fitted to its plot.
+const gnd = (x, y, w, d, p) => { p.e = [x, y, x + w, y + d]; return p; };
 const pt = (x, y, z, s, r = 0) => mk(x + y + z, s, [x - r, y - r, x + r, y + r]);
 const rcb = (x, y, w, d, z, s) => mk(x + y + (w + d) / 2 + z, s, [x, y, x + w, y + d]);
 // Several parts drawn together, in the order given, at the depth of the first.
@@ -228,16 +230,16 @@ function _ball(x, y, z, r, col) {
 }
 
 /* ---------- ground ---------- */
-export const flat = (x, y, w, d, col, z = 0.02, k = -5) => mk(k, poly([[x, y, z], [x + w, y, z], [x + w, y + d, z], [x, y + d, z]], w * d >= 16 ? grad(col, 'h') : col));
+export const flat = (x, y, w, d, col, z = 0.02, k = -5) => gnd(x, y, w, d, mk(k, poly([[x, y, z], [x + w, y, z], [x + w, y + d, z], [x, y + d, z]], w * d >= 16 ? grad(col, 'h') : col)));
 export function water(x, y, w, d, k = -4) {
   let s = poly([[x, y, 0.02], [x + w, y, 0.02], [x + w, y + d, 0.02], [x, y + d, 0.02]], w * d >= 16 ? grad(M.water, 'h') : M.water);
   for (let i = 0; i < 3; i++) { const a = x + w * (0.15 + i * 0.3), b = y + d * (0.3 + (i % 2) * 0.35); s += line(w > d ? [[a, b, 0.03], [a + w * 0.14, b, 0.03]] : [[b - y + x, a - x + y, 0.03], [b - y + x, a - x + y + d * 0.14, 0.03]], '#fff', 1, ' opacity=".7"'); }
-  return mk(k, s);
+  return gnd(x, y, w, d, mk(k, s));
 }
 export function road(x, y, w, d, k = -4) {
   const along = w > d; let s = poly([[x, y, 0.02], [x + w, y, 0.02], [x + w, y + d, 0.02], [x, y + d, 0.02]], '#B5B4B6');
   s += along ? line([[x + 0.3, y + d / 2, 0.03], [x + w - 0.3, y + d / 2, 0.03]], '#fff', 0.8, ' stroke-dasharray="3 3"') : line([[x + w / 2, y + 0.3, 0.03], [x + w / 2, y + d - 0.3, 0.03]], '#fff', 0.8, ' stroke-dasharray="3 3"');
-  return mk(k, s);
+  return gnd(x, y, w, d, mk(k, s));
 }
 export function beds(x, y, w, d, rows, col = M.leaf) {
   let s = box(x, y, 0, w, d, 0.3, M.soil).s;
@@ -256,12 +258,12 @@ export function yard(x, y, w, d, h, col, o = {}) {
   let front = box(x + w - t, y, 0, t, d, h, col).s;
   if (g === undefined) front += box(x, y + d - t, 0, w, t, h, col).s;
   else { const a = w * g - 0.8, b = w * g + 0.8; front += box(x, y + d - t, 0, a, t, h, col).s + box(x + b, y + d - t, 0, w - b, t, h, col).s; }
-  return [mk(-3, back), mk(99, front)];
+  return [gnd(x, y, w, d, mk(-3, back)), mk(99, front)];
 }
 export function fence(x, y, w, d, col = '#8A9598') {
   const rail = z => [[x, y + d, z], [x + w, y + d, z], [x + w, y, z]];
   const backR = z => [[x, y + d, z], [x, y, z], [x + w, y, z]];
-  return [mk(-3, line(backR(0.8), col, 0.7) + line(backR(0.4), col, 0.5)), mk(99, line(rail(0.8), col, 0.8) + line(rail(0.4), col, 0.5))];
+  return [gnd(x, y, w, d, mk(-3, line(backR(0.8), col, 0.7) + line(backR(0.4), col, 0.5))), mk(99, line(rail(0.8), col, 0.8) + line(rail(0.4), col, 0.5))];
 }
 export function hill(x, y, r, h, col = M.grass) {
   const [cx, cy] = P(x, y, 0), rx = r * A * 1.4142, ry = r * B * 1.4142;
