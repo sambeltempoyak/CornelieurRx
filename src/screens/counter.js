@@ -4,20 +4,19 @@
 // Tiles are formulary classes (ATC main groups), each with a colour and a
 // shape. Patients ask for real medicines; the player matches the class the
 // medicine belongs to.
-import { S, on, gain, patch, tire } from '../core/store.js';
-import { focusBand, bandText } from '../sim/focus.js';
-import { CLASS, MED, MEDS, NAMES, MODES, medHealth } from '../content/formulary.js';
-import { effects, rankOf, stagesBuilt } from '../sim/campus.js';
-import { createBoard, step, swap, canSwap, findMove, findRuns, reshuffle, CRATE } from '../sim/match3.js';
-import { REACH, packs, reachOf, slipTier, slipDoses, slipPay, scaleOf, SPARE_MOVE, gbp } from '../sim/economy.js';
-import { $, fmt, esc, toast, sheet, closeSheet, reducedMotion } from '../ui/dom.js';
-import { ICON } from '../ui/icons.js';
+import { S, on, gain, tire } from '../core/store.js';
+import { focusBand } from '../sim/focus.js';
+import { CLASS, MED, MEDS, NAMES } from '../content/formulary.js';
+import { createBoard, step, swap, canSwap, findMove, hasMatch, igniteFor, luckFor, reshuffle, CRATE } from '../sim/match3.js';
+import { shiftPlan, slipKind } from '../sim/balance.js';
+import { REACH, packs, gbp, PAY, levelsOwned, shiftIncome, clientOrder, orderHealth } from '../sim/economy.js';
+import { $, esc, toast, sheet, closeSheet, reducedMotion } from '../ui/dom.js';
 import { avatar } from '../ui/avatar.js';
 import { macaron, giftBox, cellArt, letterStyle, seal, SKINS, flower, leaf, butterfly, bow, asUrl, SHELL } from '../ui/sugar.js';
 import { eventFor } from '../content/events.js';
 import { hallUrl } from '../ui/hall-art.js';
 
-const ROWS = 7, COLS = 7, KINDS = 5;
+const ROWS = 7, COLS = 7;
 const rng = Math.random;
 const pick = arr => arr[Math.floor(rng() * arr.length)];
 const shuffled = arr => arr.map(v => [rng(), v]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
@@ -30,49 +29,35 @@ let skin = 'macaron';
 const look = () => SKINS[skin].look;
 const chip = c => macaron(c.id, c.shape, null, true, look());
 
-/* ---------- orders ---------- */
-function ensureOrder(fx) {
-  if (!fx.order) return null;
-  if (S.order && S.order.got === 0 && S.order.buyer !== fx.order.buyer) S.order = null; // a bigger plant takes bigger orders
-  if (!S.order) {
-    const cls = pick(fx.classes);
-    S.order = { cls, need: fx.order.need, got: 0, pay: fx.order.pay, buyer: fx.order.buyer };
-  }
-  return S.order;
-}
-
-/* ---------- shift and patients ---------- */
-function currentMode() {
-  const rank = rankOf(stagesBuilt(S.levels)).ix;
-  return Math.min(S.mode, MODES.filter(m => rank >= m.rank).length - 1);
-}
+/* ---------- shift and clients ---------- */
+// A shift is shaped by how long she has worked (sim/balance.js), its clients
+// pay by how far her investments have come (sim/economy.js), and the day's
+// story chooses which classes are on the shelf.
 function newShift() {
-  const fx = effects(S.levels);
-  const mode = currentMode();
-  const order = ensureOrder(fx);
-  let kinds = order ? [order.cls] : [];
-  kinds = kinds.concat(shuffled(fx.classes.filter(c => !kinds.includes(c)))).slice(0, KINDS);
-  const pool = MEDS.filter(m => fx.meds.includes(m.id) && kinds.includes(m.cls));
-  const reach = reachOf(rankOf(stagesBuilt(S.levels)).ix);
+  const plan = shiftPlan(S.shifts), L = levelsOwned(S.levels), ev = eventFor(S.shifts);
+  const all = Object.keys(CLASS);
+  let kinds = shuffled((ev.classes || []).filter(c => CLASS[c]));
+  kinds = kinds.concat(shuffled(all.filter(c => !kinds.includes(c)))).slice(0, plan.kinds);
+  // Medicines up to today's tier; a class with nothing that general offers its most general ones.
+  const pool = kinds.flatMap(k => {
+    const mine = MEDS.filter(m => m.cls === k), low = Math.min(...mine.map(m => m.tier));
+    return mine.filter(m => m.tier <= Math.max(plan.tierCap, low));
+  });
   const queue = [];
-  for (let i = 0; i < fx.patients; i++) {
-    // Newer medicines turn up a little more often, so the formulary feels alive.
-    const med = rng() < 0.4 ? pick(pool.filter(m => m.tier === Math.max(...pool.map(x => x.tier)))) : pick(pool);
+  for (let i = 0; i < plan.clients; i++) {
+    const med = pick(pool), mode = slipKind(plan, rng());
     let choices = [];
     if (mode === 1) choices = shuffled([med.cls, ...shuffled(kinds.filter(k => k !== med.cls)).slice(0, 2)]);
-    if (mode === 2) {
-      const others = shuffled(pool.filter(m => m.cls !== med.cls && m.use !== med.use)).slice(0, 2).map(m => m.id);
-      choices = shuffled([med.id, ...others]);
-    }
-    const tier = slipTier(reach);
-    const name = tier ? pick(REACH[tier].buyers) : pick(NAMES);
-    queue.push({ name, tier, need: slipDoses(fx.doses, tier), pay: slipPay(med, tier), med: med.id, cls: med.cls, got: 0, known: mode === 0, firstTry: true, choices, wrong: [], done: false });
+    if (mode === 2) choices = shuffled([med.id, ...shuffled(pool.filter(m => m.cls !== med.cls && m.use !== med.use)).slice(0, 2).map(m => m.id)]);
+    const o = clientOrder(L, med, plan.clients, rng());
+    const name = o.tier ? pick(REACH[o.tier].buyers) : pick(NAMES);
+    queue.push({ name, tier: o.tier, packs: o.packs, pay: o.pay, need: plan.doses, med: med.id, cls: med.cls, mode, got: 0, known: mode === 0, firstTry: true, choices, wrong: [], done: false });
   }
   const band = focusBand(S.focus);
-  const moves = Math.max(8, fx.moves + band.moves);
-  shift = { fx, band, reach, moves, refreshes: band.refreshes, mode, kinds, queue, slots: Array(fx.slots).fill(null), served: 0, movesLeft: moves, coins: 0, health: 0, tidy: 0, toOrder: 0, over: false };
+  const moves = Math.max(8, plan.moves + band.moves);
+  shift = { plan, band, L, moves, kinds, queue, slots: Array(plan.slots).fill(null), served: 0, movesLeft: moves, coins: 0, health: 0, tidy: 0, dry: 0, over: false };
   fillSlots();
-  grid = createBoard(ROWS, COLS, kinds.length, rng, fx.crates + band.crates);
+  grid = createBoard(ROWS, COLS, kinds.length, rng, plan.parcels + band.crates);
   busy = false; sel = null; ghosts = []; mood = 'idle';
   $('scr-counter').classList.remove('closed');
   renderAll(); size(); armHint();
@@ -82,27 +67,29 @@ function fillSlots() {
 }
 const active = () => shift.slots.filter(p => p && !p.done);
 
+// Kinds (shelf indexes) somebody at the desk is still waiting for.
+const wantKinds = () => [...new Set(active().filter(p => p.known && p.got < p.need).map(p => shift.kinds.indexOf(p.cls)))];
+// Hands cleared tiles to the slips that asked for them. True when any landed.
 function giveDoses(counts) {
+  let hit = false;
   for (const [k, n] of Object.entries(counts)) {
     let left = n;
     const cls = shift.kinds[k];
     for (const p of active()) {
       if (!p.known || p.cls !== cls || left <= 0) continue;
       const take = Math.min(left, p.need - p.got);
-      p.got += take; left -= take;
-    }
-    if (left > 0 && S.order && S.order.cls === cls && S.order.got < S.order.need) {
-      const take = Math.min(left, S.order.need - S.order.got);
-      S.order.got += take; shift.toOrder += take; left -= take;
+      p.got += take; left -= take; if (take) hit = true;
     }
     shift.tidy += left;
   }
+  return hit;
 }
+const payOf = p => Math.round(p.pay * (1 + (p.mode ? PAY.askBonus : 0)));
 function settle(p) {
-  const med = MED[p.med], fx = shift.fx, bonus = 1 + 0.25 * shift.mode;
+  const med = MED[p.med];
   p.done = true; shift.served++;
-  shift.coins += Math.round(p.pay * fx.coinMult * fx.evidenceMult * bonus);
-  shift.health += medHealth(med) * (1 + 2 * p.tier) * fx.healthMult * bonus * (shift.mode > 0 && p.firstTry ? 1.25 : 1);
+  shift.coins += payOf(p);
+  shift.health += orderHealth(med, p.tier) * (p.mode && p.firstTry ? 1.25 : 1);
   S.seenMeds[p.med] = 1;
   mood = 'happy';
 }
@@ -110,13 +97,13 @@ function choose(slot, val) {
   const p = shift.slots[slot];
   if (!p || p.known) return;
   const med = MED[p.med];
-  const right = shift.mode === 1 ? val === p.cls : val === p.med;
+  const right = p.mode === 1 ? val === p.cls : val === p.med;
   if (right) {
     p.known = true;
-    toast(shift.mode === 1 ? `${med.name} sits in ${CLASS[p.cls].name}. ${med.why}` : `${med.name}, for ${med.use}. ${med.why}`, 3600);
+    toast(p.mode === 1 ? `${med.name} sits in ${p.cls}, ${CLASS[p.cls].name}. ${med.why}` : `${med.name}, for ${med.use}. ${med.why}`, 3600);
   } else {
     p.firstTry = false; p.wrong.push(val);
-    if (shift.mode === 1) toast(`Not ${CLASS[val].name}. Think about what ${med.name} is for.`, 3200);
+    if (p.mode === 1) toast(`Not ${val}, ${CLASS[val].name}. Think about what ${med.name} is for.`, 3200);
     else toast(`${MED[val].name} is for ${MED[val].use}.`, 3200);
   }
   renderDesk();
@@ -126,66 +113,51 @@ function endShift() {
   shift.over = true;
   $('scr-counter').classList.add('closed'); // the box steps aside: the hall and its tree are seen
   const waiting = active().length + shift.queue.length;
-  const spare = Math.round((shift.movesLeft + shift.tidy / 6) * SPARE_MOVE * scaleOf(shift.reach));
-  let coins = shift.coins + spare, orderLine = '';
-  if (S.order && S.order.got >= S.order.need) {
-    coins += S.order.pay;
-    orderLine = `<div class="boardfx"><b>Order shipped.</b> ${S.order.need} pallets of ${esc(CLASS[S.order.cls].name)} for ${esc(S.order.buyer)}: +${gbp(S.order.pay)}.</div>`;
-    S.order = null;
-  } else if (S.order && shift.toOrder) {
-    orderLine = `<div class="boardfx">${shift.toOrder} spare tiles went to the order for ${esc(S.order.buyer)} (${S.order.got} of ${S.order.need}).</div>`;
-  }
+  const spare = waiting ? 0 : Math.round(shift.movesLeft * PAY.spareMove * shiftIncome(shift.L));
+  const coins = shift.coins + spare;
   S.shifts++;
   tire();
-  if (shift.fx.committee) S.caseReady = true;
   gain({ coins, health: shift.health });
   const lesson = waiting > 0
-    ? `${waiting} ${waiting === 1 ? 'patient was' : 'patients were'} still waiting at closing time. The <b>logistics hub</b> brings more moves, and the <b>school</b> lets you serve more at once.`
-    : `Everyone was served, with ${shift.movesLeft} moves to spare. The <b>teaching pharmacy</b> brings more patients to your counter.`;
+    ? `${waiting} ${waiting === 1 ? 'client was' : 'clients were'} still waiting at closing time. They will be back.`
+    : `Everyone was served, with ${shift.movesLeft} ${shift.movesLeft === 1 ? 'move' : 'moves'} to spare.`;
   const el = sheet(`
     <span class="eyebrow">Shift ${S.shifts} closed</span>
-    <h2>${shift.served} ${shift.served === 1 ? 'patient' : 'patients'} served</h2>
+    <h2>${shift.served} ${shift.served === 1 ? 'client' : 'clients'} served</h2>
     <div class="perday">
       <div><b class="num">+${shift.health.toFixed(1)}</b>healthy years</div>
-      <div><b class="num">+${gbp(coins)}</b>earned${spare ? `, ${gbp(spare)} of it from a tidy shelf` : ''}</div>
+      <div><b class="num">+${gbp(coins)}</b>earned${spare ? `, ${gbp(spare)} of it for spare moves` : ''}</div>
     </div>
-    ${orderLine}
     <div class="boardfx">${lesson}</div>
-    ${shift.fx.committee ? '<p class="muted">The committee has a question for you.</p>' : ''}
     <div class="row" style="flex-wrap:wrap">
       <button class="btn" id="again" style="flex:1">Next shift</button>
-      <button class="btn ghost" id="toTown" style="flex:1">${shift.fx.committee ? 'Committee' : 'Build on campus'}</button>
+      <button class="btn ghost" id="toTown" style="flex:1">Back to town</button>
     </div>`, { closable: false });
   el.querySelector('#again').onclick = () => { closeSheet(); newShift(); };
-  el.querySelector('#toTown').onclick = () => { closeSheet(); newShift(); nav(shift.fx.committee ? 'committee' : 'town'); };
+  el.querySelector('#toTown').onclick = () => { closeSheet(); newShift(); nav('town'); };
 }
 
 /* ---------- desk (patients) ---------- */
 // A buyer's name on a narrow slip: drop the leading article, start with a capital.
 const slipName = n => { const t = n.replace(/^(the|a|an) /, ''); return t[0].toUpperCase() + t.slice(1); };
+// Three kinds of slip (p.mode): 0 shows the medicine and its class; 1 shows the
+// medicine and she says the class; 2 gives only the illness and she picks the medicine.
 function slipHtml(p, slot) {
   if (!p) return `<div class="slip empty">${shift.queue.length ? 'Next, please' : 'No one waiting'}</div>`;
-  const med = MED[p.med], c = CLASS[p.cls];
+  const med = MED[p.med], c = CLASS[p.cls], hide = p.mode === 2 && !p.known;
   const line = p.tier
-    ? (shift.mode === 2 ? `${packs(REACH[p.tier].packs)} packs of a medicine for ${med.use}.` : `${packs(REACH[p.tier].packs)} packs of ${med.name}.`)
-    : (shift.mode === 2 ? `“It’s for ${med.use}.”` : `“${med.name}, please.”`);
-  const pay = `<span class="num pay">${gbp(p.pay * shift.fx.coinMult * shift.fx.evidenceMult * (1 + 0.25 * shift.mode))}</span>`;
+    ? (hide ? `${packs(p.packs)} packs of something for ${med.use}.` : `${packs(p.packs)} packs of ${med.name}.`)
+    : (hide ? `“It’s for ${med.use}.”` : `“${med.name}, please.”`);
+  const pay = `<span class="num pay">${gbp(payOf(p))}</span>`;
   let body;
   if (p.known) {
-    body = `<div class="need">${chip(c)}${shift.mode === 2 ? `<span>${esc(med.name)}</span>` : ''}${pay}</div><div class="pips" style="--pc:${SHELL[c.id].shell};--pd:${SHELL[c.id].dark}">${Array.from({ length: p.need }, (_, i) => `<i class="${i < p.got ? 'on' : ''}"></i>`).join('')}</div>`;
-  } else if (shift.mode === 1) {
-    body = `<div class="choices">${p.choices.map(id => `<button data-slot="${slot}" data-val="${id}" ${p.wrong.includes(id) ? 'disabled' : ''}>${chip(CLASS[id])}${esc(CLASS[id].name)}</button>`).join('')}</div>`;
+    body = `<div class="need">${chip(c)}${pay}</div><div class="pips" style="--pc:${SHELL[c.id].shell};--pd:${SHELL[c.id].dark}"><i style="width:${100 * p.got / p.need}%"></i></div>`;
+  } else if (p.mode === 1) {
+    body = `<div class="ask">Which class?</div><div class="choices pills">${p.choices.map(id => `<button data-slot="${slot}" data-val="${id}" aria-label="${esc(CLASS[id].name)}" ${p.wrong.includes(id) ? 'disabled' : ''}>${chip(CLASS[id])}</button>`).join('')}</div>`;
   } else {
     body = `<div class="choices">${p.choices.map(id => `<button data-slot="${slot}" data-val="${id}" ${p.wrong.includes(id) ? 'disabled' : ''}>${esc(MED[id].name)}</button>`).join('')}</div>`;
   }
   return `<div class="slip ${p.done ? 'done' : ''} t${p.tier}"><div class="nm"><span title="${esc(p.name)}">${esc(slipName(p.name))}</span>${seal(p.tier) || '<span class="rx">Rx</span>'}</div><div class="say">${esc(line)}</div>${p.known ? '' : `<div class="lot">${pay}</div>`}${body}</div>`;
-}
-function renderOrder() {
-  const o = S.order, el = $('order');
-  if (!o) { el.hidden = true; return; }
-  const c = CLASS[o.cls];
-  el.hidden = false;
-  el.innerHTML = `<span class="ic">${chip(c)}</span><span class="txt"><b>Plant contract</b> ${o.need} pallets of ${esc(c.name)}<span class="bar"><i style="width:${Math.min(100, 100 * o.got / o.need)}%;background:${SHELL[c.id].shell}"></i></span></span><span class="num pay">${o.got}/${o.need}<br><small>${gbp(o.pay)}</small></span>`;
 }
 // Her picture at the counter comes from outside the public repo (CRX_ART);
 // without it the drawn placeholder stands in.
@@ -199,7 +171,6 @@ function renderWho() {
 // patient or the contract is waiting for it. A tap names it.
 function renderLegend() {
   const want = new Set(active().filter(p => p.known && p.got < p.need).map(p => p.cls));
-  if (S.order && S.order.got < S.order.need) want.add(S.order.cls);
   $('legend').innerHTML = shift.kinds.map(k => `<button data-cls="${k}" class="${want.has(k) ? 'want' : ''}" aria-label="${esc(CLASS[k].name)}${want.has(k) ? ', asked for now' : ''}">${chip(CLASS[k])}</button>`).join('');
 }
 function renderEvent() {
@@ -213,7 +184,7 @@ function renderDesk() {
   $('slips').innerHTML = shift.slots.map(slipHtml).join('');
   renderWho();
   requestAnimationFrame(size); // the desk may have changed height
-  renderOrder(); renderLegend();
+  renderLegend();
 }
 function renderBar() {
   // Moves are a line of light along the lid of the box, not a number.
@@ -221,15 +192,7 @@ function renderBar() {
   el.firstElementChild.style.width = `${100 * left / shift.moves}%`;
   el.classList.toggle('low', left <= 3);
   el.setAttribute('aria-label', `${left} moves left`);
-  $('lidRank').textContent = `${document.querySelector('.ver')?.textContent || ''} · ${rankOf(stagesBuilt(S.levels)).name}`;
-}
-// Practice levels live in the help sheet, so the counter stays clear.
-function modesHtml() {
-  const rank = rankOf(stagesBuilt(S.levels)).ix;
-  return MODES.map(m => {
-    const locked = rank < m.rank;
-    return `<button data-mode="${m.id}" class="${shift.mode === m.id ? 'on' : ''}" ${locked ? 'disabled' : ''} title="${esc(m.hint)}">${locked ? ICON.lock : ''}${m.name}</button>`;
-  }).join('');
+  $('lidRank').textContent = `Shift ${S.shifts + 1}`;
 }
 function rattle() {
   if (!reducedMotion()) document.querySelector('.mbox').animate([0, -5, 5, -3, 3, 0].map(x => ({ transform: `translateX(${x}px)` })), { duration: 340 });
@@ -242,7 +205,6 @@ function hopTargets(counts) {
   for (const k of Object.keys(counts)) {
     const cls = shift.kinds[k], i = shift.slots.findIndex(p => p && !p.done && p.known && p.cls === cls && p.got < p.need);
     if (i >= 0) to[k] = () => $('slips').children[i]?.querySelector('.need svg');
-    else if (S.order && S.order.cls === cls && S.order.got < S.order.need) to[k] = () => $('order').querySelector('.ic');
   }
   return to;
 }
@@ -365,21 +327,26 @@ async function tryMove(a, b) {
   if (busy || !shift || shift.over || !canSwap(grid, a, b)) { sel = null; draw(); return; }
   busy = true; sel = null; hint = null; clearTimeout(hintTimer);
   swap(grid, a, b); await slide(a, b);
-  if (!findRuns(grid).length) { swap(grid, a, b); await slide(a, b); busy = false; draw(); armHint(); return; }
+  // A special goes off when it is swapped, match or not.
+  let ignite = igniteFor(grid, a, b);
+  if (!ignite.length && !hasMatch(grid)) { swap(grid, a, b); await slide(a, b); busy = false; draw(); armHint(); return; }
   shift.movesLeft--; renderBar();
-  let moved = [a, b], res;
-  while ((res = step(grid, shift.kinds.length, rng, moved))) {
-    moved = [];
+  let moved = [a, b], res, hit = false;
+  while ((res = step(grid, shift.kinds.length, rng, moved, { ignite, want: wantKinds(), luck: luckFor(shift.dry) }))) {
+    moved = []; ignite = [];
     ghosts = res.cleared.map(g => ({ ...g, a: 1, sc: 1 }));
     grid.flat().forEach(t => { t.oy = -t.fall; });
     const to = hopTargets(res.counts);
-    giveDoses(res.counts); renderDesk(); hop(res.cleared, to);
-    await tween(170, k => ghosts.forEach(g => { g.a = 1 - k; g.sc = 1 - .5 * k; }));
+    if (giveDoses(res.counts)) hit = true;
+    renderDesk(); hop(res.cleared, to);
+    if (res.cleared.some(g => g.s)) rattle();
+    await tween(170, k => ghosts.forEach(g => { g.a = 1 - k; g.sc = g.s ? 1 + .5 * k : 1 - .5 * k; }));
     ghosts = [];
     await tween(230, k => grid.flat().forEach(t => { t.oy = -t.fall * (1 - ease(k)); }));
     grid.flat().forEach(t => { t.oy = 0; t.fall = 0; });
   }
-  const finished = active().filter(p => p.got >= shift.fx.doses);
+  shift.dry = hit ? 0 : shift.dry + 1; // a dry spell brings a little luck (sim/match3.js TUNE)
+  const finished = active().filter(p => p.got >= p.need);
   if (finished.length) {
     finished.forEach(settle); renderDesk();
     await sleep(reducedMotion() ? 200 : 800);
@@ -458,7 +425,6 @@ export function initCounter(navigate) {
       <h1>Cornelieur <i>Rx</i></h1><small id="lidRank"></small>
       <svg class="sugar r" viewBox="0 0 70 50" aria-hidden="true">${leaf(46, 34, 1.1, 190)}${flower(56, 34, 9, '#FBD9A6')}${butterfly(42, 20, .95, 16, '#F7BCCB', '#FFF0CE')}</svg></div>
     <div class="story"><button class="stamp" id="eventStamp"></button><div class="formulary" id="legend" role="group" aria-label="On the shelf today"></div></div>
-    <div class="order" id="order" hidden></div>
     <div class="boardwrap" id="boardWrap"><div class="mbox"><span class="light" id="light" role="img"><i></i></span><canvas id="board" aria-label="Medicine shelf, coloured by formulary class. Swipe a tile into its neighbour to line up three."></canvas><svg class="charm bow" viewBox="-30 -16 60 50" aria-hidden="true">${bow(0, 0, 1, '#F4BFC0')}</svg><svg class="charm pull" viewBox="0 0 96 30" aria-hidden="true"><rect x="8" y="3" width="80" height="12" rx="3" fill="#E9CE96" stroke="#B48F4E" stroke-width="1"/><path d="M18 9C18 30 78 30 78 9" fill="none" stroke="#A8823F" stroke-width="6" stroke-linecap="round"/><path d="M18 8C18 28 78 28 78 8" fill="none" stroke="#E6C785" stroke-width="4.500" stroke-linecap="round"/><circle cx="18" cy="9" r="2.200" fill="#A8823F"/><circle cx="78" cy="9" r="2.200" fill="#A8823F"/></svg></div></div>
     <div class="desk"><div class="booth"><div class="who" id="deskWho"></div><div class="top-slab"></div><div class="front"><span>Pharmacist</span></div></div><div class="slips" id="slips"></div></div>`;
   setHall('night'); // always the lilac dawn hall
@@ -470,24 +436,19 @@ export function initCounter(navigate) {
   $('tips').onclick = () => {
     const el = sheet(`<span class="eyebrow">The shelf</span><h2>Line up three of a class</h2>
       <div class="steps">
-        <div><i>3</i><span>Three in a row fill doses for every patient waiting on that class.</span></div>
-        <div><i>4</i><span>Four in a row leave a macaron with <b>icing arrows</b> that clears its whole line.</span></div>
-        <div><i>5</i><span>Five leave a <b>butterfly macaron</b> that clears every tile of one class.</span></div>
-        <div><i>+</i><span>Spare tiles of a class go to the plant contract, if there is one. Tied gift boxes open when a match lands beside them.</span></div>
+        <div><i>3</i><span>Three in a line, or four in a square, fill the slips waiting on that class.</span></div>
+        <div><i>4</i><span>Four in a line leave a <b>rocket</b> that clears its whole row or column. A square leaves a <b>butterfly</b> that flies to a pill somebody needs.</span></div>
+        <div><i>5</i><span>An L or a T leaves a <b>bomb</b>. Five in a line leave a <b>star</b> that clears every pill of one class.</span></div>
+        <div><i>+</i><span>Swap a special with any neighbour to set it off. Tied parcels open when something clears beside them.</span></div>
       </div>
-      <span class="eyebrow">Practice level</span><div class="modes seg" id="modes">${modesHtml()}</div>
-      <span class="eyebrow">On today’s shelf</span><div class="legend shelf">${shift.kinds.map(k => `<span>${chip(CLASS[k])}${esc(CLASS[k].name)}</span>`).join('')}</div>
+      <span class="eyebrow">On today’s shelf</span><div class="legend shelf">${shift.kinds.map(k => `<span>${chip(CLASS[k])}${k} · ${esc(CLASS[k].name)}</span>`).join('')}</div>
       <button class="btn" id="tipsOk">Back to the counter</button>`);
     el.querySelector('#tipsOk').onclick = closeSheet;
-    el.querySelector('#modes').onclick = ev => {
-      const b = ev.target.closest('[data-mode]'); if (!b || busy) return;
-      patch({ mode: +b.dataset.mode }); closeSheet(); newShift(); toast(MODES[S.mode].hint);
-    };
   };
   $('leave').onclick = leave;
   $('legend').addEventListener('click', e => {
     const b = e.target.closest('[data-cls]'); if (!b) return;
-    const c = CLASS[b.dataset.cls], n = MEDS.filter(m => m.cls === c.id && shift.fx.meds.includes(m.id)).slice(0, 3).map(m => m.name);
+    const c = CLASS[b.dataset.cls], n = MEDS.filter(m => m.cls === c.id).sort((x, y) => x.tier - y.tier).slice(0, 3).map(m => m.name);
     toast(`${c.id} · ${c.full} (${c.plain})${n.length ? `: ${n.join(', ')}` : ''}`, 4200);
   });
   $('eventStamp').onclick = () => {

@@ -5,7 +5,7 @@ import { CASES } from '../src/content/cases.js';
 import { CLASSES, MEDS, CLASS } from '../src/content/formulary.js';
 import { SOURCES } from '../src/content/sources.js';
 import { effects, stageCost, counterChange, rankOf, stagesBuilt, advance } from '../src/sim/campus.js';
-import { gbp, REACH, slipPay, slipTier, START_MONEY, reachOf } from '../src/sim/economy.js';
+import { gbp, REACH, START_MONEY, reachOf, PAY, shiftIncome, typicalPrice, clientOrder, tierForPacks } from '../src/sim/economy.js';
 import { createBoard, findRuns, findMove, step, swap, canSwap, CRATE } from '../src/sim/match3.js';
 
 const zero = () => Object.fromEntries(PILLARS.map(p => [p.id, 0]));
@@ -52,18 +52,17 @@ test('money is pounds, and the buyers cascade so each stage can be paid for', ()
   // The starting money builds the first stages that open clinic orders (rank 1).
   const firsts = PILLARS.map(p => stageCost(p.id, 0)).sort((a, b) => a - b);
   assert.ok(firsts.slice(0, RANKS[1].at).reduce((a, b) => a + b, 0) <= START_MONEY);
-  // Each reach tier opens with a rank, and a typical order from it pays for the
-  // next stage in a handful of orders: never one, never a slog.
-  const avg = t => MEDS.reduce((n, m) => n + slipPay(m, t), 0) / MEDS.length;
-  for (let t = 1; t < REACH.length; t++) {
-    assert.equal(REACH[t].rank, t);
-    assert.ok(avg(t) > avg(t - 1) * 8, `tier ${t} grows`);
-    const stage = PILLARS.reduce((n, p) => n + stageCost(p.id, t), 0) / PILLARS.length;
-    const orders = stage / avg(t);
-    assert.ok(orders > 2 && orders < 15, `tier ${t}: ${orders.toFixed(1)} orders a stage`);
+  // Client pay follows the investment prices: a good shift is a fixed share of the next level.
+  for (const L of [0, 16, 40, 80, 119]) {
+    assert.ok(Math.abs(shiftIncome(L) * PAY.shiftsPerLevel / typicalPrice(L) - 1) < 1e-9);
+    let sum = 0; const n = 4000;
+    for (let i = 0; i < n; i++) sum += clientOrder(L, MEDS[i % MEDS.length], 4, (i * 0.6180339) % 1).pay;
+    const perShift = 4 * sum / n;
+    assert.ok(perShift > 0.6 * shiftIncome(L) && perShift < 1.4 * shiftIncome(L), `L${L}: ${perShift} vs ${shiftIncome(L)}`);
   }
-  assert.equal(slipTier(0, 0.1), 0); assert.equal(slipTier(3, 0.1), 3); assert.equal(slipTier(3, 0.6), 2);
-  for (let r = 0; r < 1; r += 0.01) assert.ok(slipTier(4, r) >= 0 && slipTier(4, r) <= 4);
+  // Who orders is read from the order's size, and grows with her levels.
+  assert.equal(tierForPacks(1), 0); assert.equal(tierForPacks(500), 1); assert.equal(tierForPacks(5e6), 4);
+  assert.ok(clientOrder(119, MEDS[0], 5, 0.5).tier >= 3);
   assert.equal(reachOf(5), 4);
 });
 
@@ -162,4 +161,63 @@ test('thames: landmarks come shuffled and none repeats before all have been show
     assert.deepEqual(got.slice().sort(), ids.slice().sort(), `round ${round} shows each landmark once`);
   }
   assert.ok(ids.includes(drawFromBag(['gone', 'old']).id), 'a stale saved bag is refilled');
+});
+
+// ---- the fuller match-3: squares, bombs, butterflies, swapping a special ----
+import { findSquares, hasMatch, igniteFor, step as step3, createBoard as cb3, findMove as fm3 } from '../src/sim/match3.js';
+const gridOf = rowsTxt => rowsTxt.map(row => [...row].map((ch, i) => ({ id: i, k: ch === '#' ? -1 : +ch, s: null, fall: 0 })));
+const seq = () => { let i = 0; return () => ((i += 0.37) % 1); };
+
+test('a 2x2 square breaks and leaves a butterfly', () => {
+  const g = gridOf(['0123', '1003', '2003', '3121']);
+  assert.equal(findSquares(g).length, 1);
+  const res = step3(g, 9, () => 0.99, [{ r: 1, c: 1 }]);
+  assert.deepEqual(res.made, [{ r: 1, c: 1, s: 'fly' }]);
+  assert.equal(res.counts[0], 4);
+});
+
+test('an L makes a bomb, and a bomb clears two steps around', () => {
+  const g = gridOf(['01234', '10234', '00034', '30412', '04123'].map(r => r));
+  g[0][0].k = 0; g[1][0].k = 0; // column 0 rows 0-2 and row 2 cols 0-2 are kind 0
+  const res = step3(g, 9, () => 0.99, []);
+  assert.ok(res.made.some(m => m.s === 'bomb' && m.r === 2 && m.c === 0), JSON.stringify(res.made));
+  const b = gridOf(['12341', '23412', '34123', '41234', '12341']);
+  b[2][2].s = 'bomb';
+  const out = step3(b, 9, () => 0.99, [], { ignite: [{ r: 2, c: 2 }] });
+  assert.equal(out.cleared.length, 13);
+});
+
+test('swapping a star with a tile clears that tile\'s kind; a butterfly flies to what is wanted', () => {
+  const g = gridOf(['1234', '2341', '3412', '4123']);
+  g[0][0].s = 'jar';
+  const ig = igniteFor(g, { r: 0, c: 0 }, { r: 0, c: 1 });
+  const res = step3(g, 9, () => 0.99, [], { ignite: ig });
+  assert.equal(res.counts[2], 4); // every 2, the kind it was swapped with
+  const f = gridOf(['1234', '2341', '3412', '4123']);
+  f[3][3].s = 'fly'; f[0][0].k = 7;
+  const out = step3(f, 9, () => 0, [], { ignite: [{ r: 3, c: 3 }], want: [7] });
+  assert.deepEqual(out.flights[0].to, [0, 0]);
+});
+
+test('luck leans the refill toward wanted kinds, and fresh boards start quiet', () => {
+  let wanted = 0, n = 0;
+  const rng = seq();
+  for (let i = 0; i < 40; i++) {
+    const g = cb3(7, 7, 5, Math.random, 2);
+    assert.ok(!hasMatch(g) && fm3(g));
+    const [a, b] = fm3(g); const t = g[a.r][a.c]; g[a.r][a.c] = g[b.r][b.c]; g[b.r][b.c] = t;
+    const before = new Set(g.flat().map(x => x.id));
+    step3(g, 5, Math.random, [a, b], { want: [4], luck: 1 });
+    for (const x of g.flat()) if (!before.has(x.id)) { n++; if (x.k === 4) wanted++; }
+  }
+  assert.equal(wanted, n);
+});
+
+import { shiftPlan, slipKind, DIAL } from '../src/sim/balance.js';
+test('shifts start plain and grow: more clients, then questions, then only the illness', () => {
+  const a = shiftPlan(0), b = shiftPlan(60);
+  assert.deepEqual(a.ask, [1, 0, 0]); assert.equal(slipKind(a, 0.99), 0);
+  assert.ok(b.clients > a.clients && b.kinds > a.kinds && b.tierCap === 5);
+  assert.ok(b.ask[1] > 0 && b.ask[2] > 0 && Math.abs(b.ask[0] + b.ask[1] + b.ask[2] - 1) < 1e-9);
+  assert.equal(shiftPlan(DIAL.illnessFrom - 1).ask[2], 0);
 });

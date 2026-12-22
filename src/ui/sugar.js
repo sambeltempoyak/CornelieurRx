@@ -94,7 +94,7 @@ export function letterStyle(cls, shape, special, look) {
   return { ...base, size: special ? 28 : 34, y: base.y - 2, fill: shade(c.shell, -.2), lite: shade(c.shell, .6) };
 }
 
-// special: null | 'h' | 'v' (clears a line) | 'jar' (clears a class)
+// special: null | 'h' | 'v' (rocket: clears a line) | 'fly' (butterfly) | 'bomb' | 'jar' (star: clears a class)
 // text: false leaves the letter out, for the canvas, which writes it itself in
 // the game's own font (an SVG loaded as an image cannot use web fonts).
 let uid = 0;
@@ -105,7 +105,9 @@ export function macaron(cls, shape, special = null, text = true, look = 'macaron
   const layer = (y, k, body) => `<g transform="translate(${50 - 50 * k} ${43 - 43 * k + y}) scale(${k})">${body}</g>`;
   const edge = (col, w, dash = '', op = 1, cap = 'round') => form(shape, `fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="${cap}" stroke-linejoin="round"${dash && ` stroke-dasharray="${dash}"`} opacity="${op}"`);
   let top = '';
-  if (special === 'jar') top = butterfly(50, 44, 1.9, 0, '#FFF9EC', '#FFE6A8');
+  if (special === 'jar') top = '<path d="M50 19Q53 40 74 43Q53 46 50 67Q47 46 26 43Q47 40 50 19z" fill="#2E2740" opacity=".3" transform="translate(0 2)"/><path d="M50 19Q53 40 74 43Q53 46 50 67Q47 46 26 43Q47 40 50 19z" fill="#FFF9EC" stroke="#E2B765" stroke-width="2" stroke-linejoin="round"/><circle cx="68" cy="26" r="3" fill="#FFF9EC"/><circle cx="31" cy="60" r="2.400" fill="#FFF9EC"/>';
+  else if (special === 'fly') top = `<g transform="translate(22 -17) scale(.62)">${butterfly(50, 44, 1.5, 14, '#FFF9EC', '#FFE6A8')}</g>`;
+  else if (special === 'bomb') top = '<circle cx="50" cy="43" r="25" fill="none" stroke="#2E2740" stroke-width="7" opacity=".35" stroke-dasharray="3 9.100" stroke-linecap="round"/><circle cx="50" cy="43" r="25" fill="none" stroke="#FFF9EC" stroke-width="4.500" stroke-dasharray="3 9.100" stroke-linecap="round"/><circle cx="50" cy="43" r="17" fill="none" stroke="#FFF9EC" stroke-width="2.500" opacity=".85"/>';
   else if (special) { // two icing arrows show which line it clears
     const arrow = '<path d="M21 34l-9 9 9 9M31 36l-7 7 7 7M79 34l9 9-9 9M69 36l7 7-7 7" stroke-linejoin="round" stroke-linecap="round" fill="none"';
     top = `<g${special === 'v' ? ' transform="rotate(90 50 43)"' : ''}>${arrow} stroke="#2E2740" stroke-width="8" opacity=".4"/>${arrow} stroke="#FFF9EC" stroke-width="5"/></g>`;

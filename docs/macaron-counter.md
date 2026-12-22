@@ -12,3 +12,13 @@
 - **Top of the screen.** A row of today's classes as pills (one lights up while someone waits for it; a tap names it), and an event stamp beside the shift number (`src/content/events.js`; scene only, no rules yet). Slips carry one mark for the buyer (`seal()`).
 - **Full screen.** No tabs or header at the counter; one round button leaves, giving up a shift already begun. Size rules are container queries on `main.full`, so the screen can be shown inside a scaled phone frame.
 - **Fewer words.** The top holds only the day's story (picture and name) and the formulary pills. Moves are a line of light on the lid of the box (`#light`); money and healthy years show at closing time only. No focus or refresh row; help and practice levels sit behind the round `?`. Slips show the buyer's full name, the request, one class pill and the price. Pill letters are the WHO ATC group letters, drawn in a deeper tone of the pill's own colour.
+
+## The real match-3 (22 Dec)
+
+- **Rules** (`src/sim/match3.js`): three in a line or four in a square clear. Four in a line leave a rocket (`h`/`v`), a square a butterfly (`fly`, flies to a pill somebody waits for), an L or T a bomb (`bomb`), five in a line a star (`jar`, clears a class). Specials go off when cleared or when swapped with a neighbour.
+- **Fairness** (`TUNE` in the same file): `luck` leans new pills toward what is waited for, `mercy` adds luck after each move that filled nothing, `cap` limits it.
+- **Difficulty** (`DIAL` in `src/sim/balance.js`): `shiftPlan(n)` gives moves, clients, pills per client, parcels, classes on the shelf, medicine tier and the mix of slip kinds for shift n. Investments do not change the shelf.
+- **Slips**: kind 0 shows medicine and class, kind 1 asks the class, kind 2 gives only the illness. A right answer pays `PAY.askBonus` more.
+- **Money** (`PAY` in `src/sim/economy.js`): a well-played shift earns `typicalPrice(levelsOwned) / PAY.shiftsPerLevel`. `clientOrder()` splits that among the clients and reads the buyer (patient, clinic, city, nation, country) from the order's size. One number, `shiftsPerLevel`, makes the whole game faster or slower.
+- **Tuning with numbers**: `node tools/balance.mjs 300` plays shifts with a simple bot and prints how often everyone is served at several points of the game, and what a shift earns against the next investment price.
+- **Stories**: an event in `src/content/events.js` names the classes on the shelf that day (`classes`).
