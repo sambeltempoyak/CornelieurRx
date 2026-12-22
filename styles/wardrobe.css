@@ -75,3 +75,14 @@
 .rm-rail.shop .hang.on::after { display: none; }
 .rm-rail .empty { padding: 18px 4px; margin: 0; }
 @media (prefers-reduced-motion: reduce) { .tag2, .hang svg, .rm-veil.go, .rm-set.step .rm-ocha { animation: none !important; } .cur i { transition: none; } }
+
+/* While the dressing room is open, the mansion's header takes the room's own walnut and warm light,
+   so the pale page does not sit above a darker room. Other rooms of the mansion keep their header. */
+#scr-mansion:has(.mbody.room) { background: linear-gradient(90deg, #4A3429, #6E4F3C 60%, #7F5E49); }
+#scr-mansion:has(.mbody.room) .mhead h1 { color: #F6E7D3; }
+#scr-mansion:has(.mbody.room) .back { background: #F6E7D3; box-shadow: 0 2px 8px rgba(30,20,15,.3); }
+#scr-mansion:has(.mbody.room) .mtabs button { background: rgba(246,231,211,.16); color: #E8D5C0; }
+#scr-mansion:has(.mbody.room) .mtabs button.on { background: #F6E7D3; color: #3A2A22; }
+#scr-mansion:has(.mbody.room) .rm-stage { box-shadow: inset 0 10px 14px -8px rgba(30,20,15,.45); }
+.btq-head .back { background: #F6E7D3; }
+.btq-head h1 { color: #F6E7D3; }
