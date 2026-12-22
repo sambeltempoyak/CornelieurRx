@@ -6,6 +6,7 @@
 //   sfx('coin')            play an effect (names: the keys of FX below)
 //   sfx('match', { n: 3 }) the third match of a cascade sounds a step higher
 //   music('home')          'home' | 'mansion' | 'counter' | 'jog' | null
+//   setTracks([urls])      the recorded pieces that take turns on the calm screens
 //   soundButton()          a round on/off button for any screen
 //   soundToggles()         two labelled switches (Sounds, Music) for settings
 //   soundPrefs(), setSound({ sfx, music })
@@ -19,12 +20,13 @@ try { Object.assign(prefs, JSON.parse(localStorage.getItem(KEY) || '{}')); } cat
 const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(prefs)); } catch (e) { /* fine */ } };
 
 let ac = null, master = null, sfxBus = null, musicBus = null, bandBus = null, tuneBus = null, band = null, mood = null, pump = 0;
-// A recorded piece for the calm screens (author and licence: docs/sound.md). It
-// is fetched only after her first touch; until it arrives, when it cannot be
-// had (offline before it was ever heard), and on the jog, the band plays.
-let TRACK = 'assets/music/florist.mp3';
-const CALM = { home: 1, mansion: 1, counter: 1 };
-let tune = null; // { url, state: 'loading' | 'ready' | 'failed', buf, src }
+// Recorded pieces for the calm screens (authors and licences: docs/sound.md).
+// Nothing is fetched before her first touch, and then only one piece at a time:
+// each plays twice through, the next is fetched near the end and the two cross
+// over. Until the first arrives, when none can be had, and on the jog, the band plays.
+let TRACKS = ['florist', 'cat-caffe', 'a-cup-of-tea', 'chill-lofi-inspired'].map(n => `assets/music/${n}.mp3`);
+const CALM = { home: 1, mansion: 1, counter: 1 }, PLAYS = 2;
+let cur = null, nxt = null, skip = false; // a piece: { i, url, state: 'loading' | 'ready' | 'failed', buf, src, g, t0, played }
 const listeners = new Set();
 const lastAt = {};
 
@@ -213,40 +215,67 @@ function ensure() {
   sfxBus = ac.createGain(); sfxBus.gain.value = 0.7; sfxBus.connect(master);
   musicBus = ac.createGain(); musicBus.gain.value = 0; musicBus.connect(master);
   bandBus = ac.createGain(); bandBus.gain.value = 0; bandBus.connect(musicBus);
-  tuneBus = ac.createGain(); tuneBus.gain.value = 0; tuneBus.connect(musicBus);
+  tuneBus = ac.createGain(); tuneBus.gain.value = 1.5; tuneBus.connect(musicBus);
+  setInterval(turn, 1000);
   return ac;
 }
 function musicLevel() { return prefs.music && mood && MOODS[mood] ? 0.75 * MOODS[mood].level : 0; }
-function loadTune() {
-  const t = tune = { url: TRACK, state: 'loading' };
+function loadTrack(i) {
+  const t = { i, url: TRACKS[i], state: 'loading', played: 0 };
   fetch(t.url).then(r => (r.ok ? r.arrayBuffer() : Promise.reject(r.status)))
-    // decoded at the file's own rate and in mono, so two minutes stay near 14 MB of memory
+    // decoded at the file's own rate and in mono, so a piece stays near 15 to 20 MB of memory
     .then(a => new (globalThis.OfflineAudioContext || globalThis.webkitOfflineAudioContext)(1, 2, 32000).decodeAudioData(a))
     .then(buf => { t.buf = buf; t.state = 'ready'; })
     .catch(() => { t.state = 'failed'; })
-    .then(() => { if (tune === t) syncMusic(); });
+    .then(() => { if (cur === t) syncMusic(); });
+  return t;
+}
+function startTrack(t, when, fade) {
+  t.g = ac.createGain(); t.g.gain.value = 0; t.g.gain.setValueAtTime(0, when); t.g.gain.setTargetAtTime(1, when, fade / 3); t.g.connect(tuneBus);
+  t.src = ac.createBufferSource(); t.src.buffer = t.buf; t.src.loop = true; t.src.connect(t.g);
+  t.src.start(when, t.played % t.buf.duration); t.t0 = when - t.played;
+}
+function stopTrack(t, fade) {
+  if (!t.src) return;
+  const now = ac.currentTime, s = t.src, g = t.g;
+  t.played = now - t.t0; t.src = null; // it picks up where it left off
+  g.gain.cancelScheduledValues(now); g.gain.setTargetAtTime(0, now, fade / 3);
+  setTimeout(() => { try { s.stop(); g.disconnect(); } catch (e) { /* gone */ } }, fade * 1000 + 400);
+}
+// Once a second while a piece plays: fetch the next near the end, then cross over.
+function turn() {
+  if (!ac || ac.state !== 'running' || !cur || !cur.src || TRACKS.length < 2) return;
+  const played = ac.currentTime - cur.t0, total = cur.buf.duration * PLAYS;
+  if (!nxt && (skip || played > total - 45)) nxt = loadTrack((cur.i + 1) % TRACKS.length);
+  if (nxt && nxt.state === 'failed') { nxt = null; skip = false; cur.t0 += cur.buf.duration; return; } // no signal: once more round, then ask again
+  if (nxt && nxt.state === 'ready' && (skip || played >= total - 3.5)) {
+    // the old piece is in its own closing fade; the new one rises under it
+    const old = cur; stopTrack(old, 4); old.buf = null;
+    cur = nxt; nxt = null; skip = false; startTrack(cur, ac.currentTime + 0.05, 3);
+  }
 }
 function syncMusic() {
   if (!ac || ac.state !== 'running') return;
-  const on = prefs.music && mood && MOODS[mood], t = ac.currentTime;
-  if (on && TRACK && CALM[mood] && (!tune || tune.url !== TRACK)) loadTune();
-  const useTune = on && CALM[mood] && tune && tune.url === TRACK && tune.state === 'ready';
-  const wait = on && CALM[mood] && tune && tune.state === 'loading' && !band; // a moment of quiet beats two pieces in a row
+  const on = prefs.music && mood && MOODS[mood], t = ac.currentTime, calm = on && CALM[mood] && TRACKS.length;
+  if (calm && !cur) cur = loadTrack(0);
+  const useTune = calm && cur.state === 'ready';
+  const wait = calm && cur.state === 'loading' && !band; // a moment of quiet beats two pieces in a row
   const useBand = on && !useTune && !wait;
   musicBus.gain.cancelScheduledValues(t); musicBus.gain.setTargetAtTime(musicLevel(), t, on ? 0.25 : 0.12);
   bandBus.gain.cancelScheduledValues(t); bandBus.gain.setTargetAtTime(useBand ? 0.6 : 0, t, useBand ? 0.5 : 0.15);
-  tuneBus.gain.cancelScheduledValues(t); tuneBus.gain.setTargetAtTime(useTune ? 1.5 : 0, t, useTune ? 0.6 : 0.15);
   if (useBand && !band) { band = new Lofi(ac, bandBus, t + 0.15); pump = setInterval(() => { if (band && ac.state === 'running') band.fill(ac.currentTime + 0.6); }, 150); }
   if (useBand) { band.setMood(mood); band.fill(t + 0.6); }
   if (!useBand && band) { const old = band; band = null; clearInterval(pump); setTimeout(() => old.stop(), 800); }
-  if (useTune && !tune.src) { const src = ac.createBufferSource(); src.buffer = tune.buf; src.loop = true; src.connect(tuneBus); src.start(t + 0.05, tune.at || 0); tune.src = src; tune.t0 = t - (tune.at || 0); }
-  if (!useTune && tune && tune.src) { const old = tune.src; tune.at = (t - tune.t0) % tune.buf.duration; tune.src = null; setTimeout(() => { try { old.stop(); } catch (e) { /* gone */ } }, 800); } // it picks up where it left off
+  if (useTune && !cur.src) startTrack(cur, t + 0.05, 1.5);
+  if (!useTune && cur && cur.src) stopTrack(cur, 0.5);
 }
-// Another recorded piece (or none: the band plays everywhere).
-export function setTrack(url) {
-  if (tune && tune.src) { try { tune.src.stop(); } catch (e) { /* gone */ } }
-  TRACK = url || ''; tune = null; syncMusic();
+// Other recorded pieces, in the order they take turns (or none: the band plays everywhere).
+export function setTracks(urls) {
+  if (cur && cur.src) stopTrack(cur, 0.4);
+  TRACKS = (urls || []).filter(Boolean); cur = nxt = null; skip = false; syncMusic();
 }
+// Move on to the next piece now, with the usual cross-over (the listening page uses it).
+export function nextTrack() { skip = true; }
 function wake() {
   if (!prefs.sfx && !prefs.music) return;
   if (!ensure()) return;
