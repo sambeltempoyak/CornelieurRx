@@ -6,6 +6,7 @@
 import * as T from '../../vendor/three/three.module.min.js';
 import { GLTFLoader } from '../../vendor/three/GLTFLoader.js';
 import { MeshoptDecoder } from '../../vendor/three/meshopt_decoder.module.js';
+import { softLight, addNormals, lightOn } from './ocha-light.js';
 
 // camera [x, y, z, look-at height], field of view 28; +x is her left, the side the light falls on.
 // loop = the stance she holds; rest = small things she does now and then, each with the face that goes with it;
@@ -61,9 +62,11 @@ const FACE16 = {
 export async function openKit(base) {
   const sheet = await fetch(base + 'kit.json').then(r => { if (!r.ok) throw new Error('no kit at ' + base); return r.json(); });
   const L = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), TL = new T.TextureLoader();
-  const get = f => L.loadAsync(base + encodeURIComponent(f));
+  const plain = globalThis.CRX_LIGHT === 'none';   // for checks: build her without the soft light at all
+  const get = f => L.loadAsync(base + encodeURIComponent(f)).then(g => { if (!plain) g.scene.traverse(o => { if (o.isMesh) addNormals(o.geometry); }); return g; });
   const tex = async (f, srgb) => { const t = await TL.loadAsync(base + encodeURIComponent(f)); t.flipY = false; if (srgb) t.colorSpace = T.SRGBColorSpace; return t; };
-  const unlit = m => new T.MeshBasicMaterial({ name: m.name, map: m.emissiveMap || m.map, side: T.DoubleSide }); // the light is already in every picture
+  // the light is already in every picture; ocha-light.js lays a soft coloured key and bounce over it
+  const unlit = m => { const b = new T.MeshBasicMaterial({ name: m.name, map: m.emissiveMap || m.map, side: T.DoubleSide }); return plain ? b : softLight(b); };
 
   const cv = document.createElement('canvas'); cv.className = 'ocha3d';
   const R = new T.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, powerPreference: 'low-power' });
@@ -90,7 +93,9 @@ export async function openKit(base) {
     if (!o.isMesh) return; o.frustumCulled = false; if (o.morphTargetDictionary) morphs.push(o);
     const m = o.material = unlit(o.material), u = U[m.name]; if (!u) return;
     const shut = { value: m.name === 'F4_M_Face' ? shutFace : shutHead };
+    const soft = m.onBeforeCompile; m.customProgramCacheKey = () => 'ocha-head:' + m.name + (plain ? '' : ':light');
     m.onBeforeCompile = p => {
+      if (!plain) soft(p);
       Object.assign(p.uniforms, { shutMap: shut, bl: U.bl, br: U.br, hairSh: u.sh, hairMk: u.mk, headInv: U.headInv });
       // her left and right are told apart in the head's own space: packed positions are not in metres
       p.vertexShader = p.vertexShader.replace('#include <common>', '#include <common>\nuniform mat4 headInv; varying float vSideX;').replace('#include <project_vertex>', 'vSideX = (headInv * modelMatrix * vec4(transformed, 1.0)).x;\n#include <project_vertex>');
@@ -216,6 +221,7 @@ export async function openKit(base) {
     const dt = Math.min(0.06, (now - last) / 1000); last = now;
     tick(dt);
     R.render(scene, cam);
+    if (globalThis.CRX_LIGHT_METER) globalThis.CRX_LIGHT_METER(now);   // the test switch times her pictures
   }
   function fit() {
     if (!host) return; const w = host.clientWidth, h = host.clientHeight; if (!w || !h) return;
@@ -265,5 +271,7 @@ export async function openKit(base) {
     // for checks: move her own clock on by dt seconds and draw (the page's clock is not used)
     step(dt) { tick(dt); fit(); R.render(scene, cam); },
     cam, canvas: cv, clips: () => game.clips.map(a => a.name),
+    // the soft light: light() tells, light(true|false) switches and remembers
+    light: lightOn, gl: R,
   };
 }
