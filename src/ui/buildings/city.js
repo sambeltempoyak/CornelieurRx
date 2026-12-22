@@ -160,7 +160,7 @@ export function cityBase(stage = 0, o = {}) {
   // the woods along the top: every gap behind the first row of blocks is forest floor
   let wood = '';
   for (const gx of GAPS) wood += `M${gx - 262} ${HZ}H${gx + 262}V244L${gx + 34} 336Q${gx} 352 ${gx - 34} 336L${gx - 262} 244z`;
-  for (const e of ENDS) wood += 'M' + e.map(p => p.join(' ')).join('L') + 'z';
+  for (const e of ENDS) s += `<path d="M${e.map(p => p.join(' ')).join('L')}z" fill="url(#cqgF)"/>`;   // their own paths: overlapping the gaps in one path would cut holes
   s += `<path d="${wood}" fill="url(#cqgF)"/><rect y="${HZ}" width="${WI}" height="10" fill="#7FA36E"/>`;
   let pads = '';
   for (const b of BLOCKS) {
@@ -203,8 +203,8 @@ const WOODS = [wtree('#6E9E62', 15), wtree('#5E8C54', 18), wtree('#7FA86A', 13),
 // Both ends of the town close in woodland: the ground beyond the last blocks, a street's width away from them.
 const LX0 = XO - 272, LX1 = XO + 250 - 272, RX0 = XO + (2 * COLS - 2) * 250 + 272, RX1 = XO + (2 * COLS - 1) * 250 + 272, EB = EMB - 8;
 const ENDS = [
-  [[0, HZ], [LX1 + 2 * (350 - HZ), HZ], [LX1, 350], [LX0, 475], [LX1, 600], [LX0, 725], [LX0 + 2 * (EB - 725), EB], [0, EB]],
-  [[WI, HZ], [RX1 - 2 * (350 - HZ), HZ], [RX1, 350], [RX0, 475], [RX1, 600], [RX0, 725], [RX0 - 2 * (EB - 725), EB], [WI, EB]],
+  [[0, HZ], [LX1 + 2 * (350 - HZ) + 170, HZ], [LX1 + 2 * (350 - 290) + 170, 290], [LX1, 350], [LX0, 475], [LX1, 600], [LX0, 725], [LX0 + 2 * (EB - 725), EB], [0, EB]],
+  [[WI, HZ], [RX1 - 2 * (350 - HZ) - 170, HZ], [RX1 - 2 * (350 - 290) - 170, 290], [RX1, 350], [RX0, 475], [RX1, 600], [RX0, 725], [RX0 - 2 * (EB - 725), EB], [WI, EB]],
 ];
 const inside = (pts, x, y) => { let c = false; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) { const [xi, yi] = pts[i], [xj, yj] = pts[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; };
 const GAPS = Array.from({ length: COLS + 1 }, (_, k) => XO + 2 * k * 250);
