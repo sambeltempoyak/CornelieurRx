@@ -17,7 +17,7 @@ import { chooseSave } from './screens/account.js';
 import { door } from './screens/door.js';
 import { wireSound, screenSound } from './ui/sound-wire.js';
 
-const VERSION = 'v0.3.2';
+const VERSION = 'v0.4.0';
 document.documentElement.dataset.ver = VERSION;
 let current = 'home', shiftsSeen = 0;
 const screens = {};
