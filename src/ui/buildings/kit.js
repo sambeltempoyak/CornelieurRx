@@ -21,10 +21,23 @@ const pstr = a => a.map(([x, y, z]) => { const p = P(x, y, z); return q(p[0]) + 
 export const poly = (a, fill, ex = '') => `<polygon points="${pstr(a)}" fill="${fill}"${ex}/>`;
 export const line = (a, col, w = 1, ex = '') => `<polyline points="${pstr(a)}" fill="none" stroke="${col}" stroke-width="${q(w * 1.5)}" stroke-linecap="round" stroke-linejoin="round"${ex}/>`;
 
+// Light comes from the right of the screen, warm; shade is a lifted warm
+// umber, never grey or black (the rule shared with her rooms).
+export const UMBER = '#3A2A22', LIGHT = '#FFE9C9';
+const rgb = h => { const n = parseInt(h.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; };
+export function mix(a, b, t) { const A2 = rgb(a), B2 = rgb(b); return '#' + A2.map((c, i) => Math.max(0, Math.min(255, Math.round(c + (B2[i] - c) * t))).toString(16).padStart(2, '0')).join(''); }
 export function shade(hex, k) {
-  const n = parseInt(hex.slice(1), 16);
-  const f = c => Math.max(0, Math.min(255, Math.round(c * k)));
-  return '#' + [n >> 16, (n >> 8) & 255, n & 255].map(f).map(v => v.toString(16).padStart(2, '0')).join('');
+  return k < 1 ? mix(hex, UMBER, Math.min(0.85, (1 - k) * 1.85)) : mix(hex, LIGHT, Math.min(0.8, (k - 1) * 2.6));
+}
+
+// Cast shadows: every solid that stands on the ground leaves one, falling to
+// the left. They are gathered here and laid down by order(), over the ground
+// and under everything that stands.
+let SH = [];
+export const noShadows = () => { SH = []; };
+function cast(x, y, w, d, h) {
+  const s = Math.min(h, 8) * 0.3;
+  SH.push(pstr([[x, y + d, 0.03], [x, y, 0.03], [x + s, y - s, 0.03], [x + w + s, y - s, 0.03], [x + w + s, y + d - s, 0.03], [x + w, y + d, 0.03]]));
 }
 
 const mk = (k, s, b) => ({ k, s, b });
@@ -37,14 +50,15 @@ export const K = (p, k) => mk(k, p.s, p.b);
 
 /* ---------- materials (the macaron palette, a little dusty) ---------- */
 export const M = {
-  white: '#F6F1EA', cream: '#F1E6D4', stone: '#E3DACB', sand: '#E2C9A0', conc: '#CFCBC4', grey: '#B9BEC0',
-  brick: '#D29A84', brickD: '#B9806E', ochre: '#E0B27A', pink: '#F2C4BE', blush: '#F2A2A2',
-  wood: '#B98A62', woodD: '#8E6A4C', thatch: '#D3B683',
-  tile: '#C9776A', slate: '#77848C', copper: '#8DBFAE', navy: '#4D6278', gold: '#DDB85C', bronze: '#8B7A66',
-  glass: '#BFDDE2', glassD: '#93B5C8', steel: '#C3CCD0', dark: '#34474A',
-  grass: '#CFE0C3', leaf: '#8FB58A', leafD: '#6E9C7E', water: '#A9CFE0', path: '#EDE6DA', soil: '#A98A6B',
-  sage: '#8FA876', sky: '#93B5C8', mint: '#C5E3DE', teal: '#4FA3A5', amber: '#D6A84E', violet: '#9B86B8', rose: '#D98A8A', blue: '#6C8FC0',
+  white: '#ECE3D5', cream: '#E4D0B2', stone: '#CDB9A6', sand: '#D0AE7E', conc: '#B9B2A8', grey: '#9EA5A8',
+  brick: '#BC7A64', brickD: '#9C5F4E', ochre: '#C99C5E', pink: '#E2A79E', blush: '#DF8E8E',
+  wood: '#9C7250', woodD: '#6E4F3C', thatch: '#BF9E66',
+  tile: '#B26352', slate: '#687783', copper: '#6FA796', navy: '#3D5068', gold: '#C9983B', bronze: '#75654F',
+  glass: '#9CC3CC', glassD: '#6F97AD', steel: '#A9B4BA', dark: '#2B3A3D',
+  grass: '#A3BF8A', leaf: '#6E9E62', leafD: '#4C7C5A', water: '#7FB0C6', path: '#D8CBB6', soil: '#8A6A4E',
+  sage: '#7D9763', sky: '#7DA3BA', mint: '#A9D2CA', teal: '#3F8F91', amber: '#C8973E', violet: '#8670A6', rose: '#C87474', blue: '#5679AE',
 };
+export const WIN = '#3F5363';   // a window in daylight: dark glass, a little sky in it
 
 /* ---------- drawing on a face ---------- */
 // Inside these groups one unit is one world unit, u runs along the face and v
@@ -76,8 +90,8 @@ function winPath(w, h, fl, per, ws = 'rect') {
   }
   return d;
 }
-export const winsL = (x, y, z, w, d, h, fl, per, ws, col = '#FBF7F0', op = 0.9) => onL(x, y + d, z, `<path d="${winPath(w, h, fl, per, ws)}" fill="${col}" opacity="${op}"/>`);
-export const winsR = (x, y, z, w, d, h, fl, per, ws, col = '#FBF7F0', op = 0.7) => onR(x + w, y, z, `<path d="${winPath(d, h, fl, per, ws)}" fill="${col}" opacity="${op}"/>`);
+export const winsL = (x, y, z, w, d, h, fl, per, ws, col = WIN, op = 0.82) => onL(x, y + d, z, `<path d="${winPath(w, h, fl, per, ws)}" fill="${col}" opacity="${op}"/>`);
+export const winsR = (x, y, z, w, d, h, fl, per, ws, col = WIN, op = 0.7) => onR(x + w, y, z, `<path d="${winPath(d, h, fl, per, ws)}" fill="${col}" opacity="${op}"/>`);
 // A row of open arches (an arcade, a market, a loggia).
 export function archesL(x, yf, z, w, n, h, col = '#5B5560', op = 0.75) {
   let d = ''; const cell = w / n, ww = cell * 0.7;
@@ -101,6 +115,7 @@ export function box(x, y, z, w, d, h, col, o = {}) {
   let s = poly([[x + w, y, z], [x + w, y + d, z], [x + w, y + d, z + h], [x + w, y, z + h]], R)
     + poly([[x, y + d, z], [x + w, y + d, z], [x + w, y + d, z + h], [x, y + d, z + h]], L);
   if (!o.noTop) s += poly([[x, y, z + h], [x + w, y, z + h], [x + w, y + d, z + h], [x, y + d, z + h]], top);
+  if (z < 0.06 && h >= 0.7 && !o.noSh) cast(x, y, w, d, h);
   return rcb(x, y, w, d, z, s);
 }
 export function roofX(x, y, z, w, d, r, col, wall, ov = 0.3) {   // ridge along x, gable to the lower right
@@ -177,24 +192,25 @@ export function bl(x, y, w, d, h, col, o = {}) {
 function _cyl(x, y, z, r, h, col, o = {}) {
   const [cx, cy] = P(x, y, z), ty = cy - h * Z, rx = r * A * 1.4142, ry = r * B * 1.4142;
   let s = `<path d="M${q(cx - rx)} ${q(ty)}V${q(cy)}A${q(rx)} ${q(ry)} 0 0 0 ${q(cx + rx)} ${q(cy)}V${q(ty)}z" fill="${col}"/>`
-    + `<path d="M${q(cx)} ${q(ty + ry)}V${q(cy + ry)}A${q(rx)} ${q(ry)} 0 0 0 ${q(cx + rx)} ${q(cy)}V${q(ty)}z" fill="${shade(col, 0.86)}"/>`;
+    + `<path d="M${q(cx - rx)} ${q(ty)}V${q(cy)}A${q(rx)} ${q(ry)} 0 0 0 ${q(cx)} ${q(cy + ry)}V${q(ty + ry)}z" fill="${shade(col, 0.86)}"/>`;
+  if (z < 0.06 && h >= 0.7 && r >= 0.3) cast(x - r * 0.8, y - r * 0.8, r * 1.6, r * 1.6, h);
   if (o.ring) for (let i = 1; i <= o.ring; i++) { const yy = cy - (h * Z * i) / (o.ring + 1); s += `<path d="M${q(cx - rx)} ${q(yy)}A${q(rx)} ${q(ry)} 0 0 0 ${q(cx + rx)} ${q(yy)}" fill="none" stroke="${o.rc || '#fff'}" stroke-width="${o.rw || 1.4}" opacity=".7"/>`; }
   if (!o.noTop) s += `<ellipse cx="${q(cx)}" cy="${q(ty)}" rx="${q(rx)}" ry="${q(ry)}" fill="${o.top || shade(col, 1.08)}"/>`;
   return pt(x, y, z, s);
 }
 function _cone(x, y, z, r, h, col) {
   const [cx, cy] = P(x, y, z), rx = r * A * 1.4142, ry = r * B * 1.4142;
-  return pt(x, y, z, `<path d="M${q(cx - rx)} ${q(cy)}A${q(rx)} ${q(ry)} 0 0 0 ${q(cx + rx)} ${q(cy)}L${q(cx)} ${q(cy - h * Z)}z" fill="${col}"/><path d="M${q(cx)} ${q(cy + ry)}A${q(rx)} ${q(ry)} 0 0 0 ${q(cx + rx)} ${q(cy)}L${q(cx)} ${q(cy - h * Z)}z" fill="${shade(col, 0.84)}"/>`);
+  return pt(x, y, z, `<path d="M${q(cx - rx)} ${q(cy)}A${q(rx)} ${q(ry)} 0 0 0 ${q(cx + rx)} ${q(cy)}L${q(cx)} ${q(cy - h * Z)}z" fill="${col}"/><path d="M${q(cx - rx)} ${q(cy)}A${q(rx)} ${q(ry)} 0 0 0 ${q(cx)} ${q(cy + ry)}L${q(cx)} ${q(cy - h * Z)}z" fill="${shade(col, 0.84)}"/>`);
 }
 function _dome(x, y, z, r, col, hh = 1) {
   const [cx, cy] = P(x, y, z), rx = r * A * 1.4142, ry = r * B * 1.4142;
   return pt(x, y, z, `<path d="M${q(cx - rx)} ${q(cy)}A${q(rx)} ${q(r * Z * 1.25 * hh)} 0 0 1 ${q(cx + rx)} ${q(cy)}A${q(rx)} ${q(ry)} 0 0 1 ${q(cx - rx)} ${q(cy)}z" fill="${col}"/>`
-    + `<path d="M${q(cx)} ${q(cy - r * Z * 1.25 * hh)}A${q(rx)} ${q(r * Z * 1.25 * hh)} 0 0 1 ${q(cx + rx)} ${q(cy)}A${q(rx)} ${q(ry)} 0 0 1 ${q(cx)} ${q(cy + ry)}z" fill="${shade(col, 0.86)}"/>`
-    + `<path d="M${q(cx - rx * 0.55)} ${q(cy - r * Z * 0.5 * hh)}q${q(rx * 0.12)} ${q(-r * Z * 0.4 * hh)} ${q(rx * 0.4)} ${q(-r * Z * 0.5 * hh)}" stroke="#fff" stroke-width="1" fill="none" opacity=".5" stroke-linecap="round"/>`);
+    + `<path d="M${q(cx)} ${q(cy - r * Z * 1.25 * hh)}A${q(rx)} ${q(r * Z * 1.25 * hh)} 0 0 0 ${q(cx - rx)} ${q(cy)}A${q(rx)} ${q(ry)} 0 0 0 ${q(cx)} ${q(cy + ry)}z" fill="${shade(col, 0.86)}"/>`
+    + `<path d="M${q(cx + rx * 0.55)} ${q(cy - r * Z * 0.5 * hh)}q${q(-rx * 0.12)} ${q(-r * Z * 0.4 * hh)} ${q(-rx * 0.4)} ${q(-r * Z * 0.5 * hh)}" stroke="#fff" stroke-width="1" fill="none" opacity=".5" stroke-linecap="round"/>`);
 }
 function _ball(x, y, z, r, col) {
   const [cx, cy] = P(x, y, z);
-  return pt(x, y, z, `<circle cx="${q(cx)}" cy="${q(cy)}" r="${q(r * U)}" fill="${col}"/><circle cx="${q(cx - r * U * 0.3)}" cy="${q(cy - r * U * 0.3)}" r="${q(r * U * 0.35)}" fill="#fff" opacity=".35"/>`);
+  return pt(x, y, z, `<circle cx="${q(cx)}" cy="${q(cy)}" r="${q(r * U)}" fill="${col}"/><circle cx="${q(cx + r * U * 0.3)}" cy="${q(cy - r * U * 0.3)}" r="${q(r * U * 0.35)}" fill="#fff" opacity=".35"/>`);
 }
 
 /* ---------- ground ---------- */
@@ -239,17 +255,19 @@ export function hill(x, y, r, h, col = M.grass) {
 }
 
 /* ---------- plants ---------- */
+const gsh = (bx, by, r) => `<ellipse cx="${q(bx - r * 0.7)}" cy="${q(by)}" rx="${q(r)}" ry="${q(r * 0.42)}" fill="${UMBER}" opacity=".2"/>`;
 export function tree(x, y, s = 1.2, col = M.leaf, z = 0) {
-  const [bx, by] = P(x, y, z), ty = by - s * 2 * U;
-  return pt(x, y, z, `<line x1="${q(bx)}" y1="${q(by)}" x2="${q(bx)}" y2="${q(ty)}" stroke="#8E6A4C" stroke-width="2.2"/>`
-    + `<circle cx="${q(bx)}" cy="${q(ty - s * U * 0.3)}" r="${q(s * U * 0.95)}" fill="${col}"/>`
-    + `<circle cx="${q(bx - s * U * 0.3)}" cy="${q(ty - s * U * 0.6)}" r="${q(s * U * 0.45)}" fill="${shade(col, 1.14)}"/>`);
+  const [bx, by] = P(x, y, z), ty = by - s * 2 * U, r = s * U * 0.95;
+  return pt(x, y, z, (z ? '' : gsh(bx, by, r * 0.9)) + `<line x1="${q(bx)}" y1="${q(by)}" x2="${q(bx)}" y2="${q(ty)}" stroke="#6E4F3C" stroke-width="2.2"/>`
+    + `<circle cx="${q(bx)}" cy="${q(ty - s * U * 0.3)}" r="${q(r)}" fill="${shade(col, 0.84)}"/>`
+    + `<circle cx="${q(bx + r * 0.14)}" cy="${q(ty - s * U * 0.3 - r * 0.14)}" r="${q(r * 0.84)}" fill="${col}"/>`
+    + `<circle cx="${q(bx + s * U * 0.34)}" cy="${q(ty - s * U * 0.66)}" r="${q(s * U * 0.4)}" fill="${shade(col, 1.14)}"/>`);
 }
 export function pine(x, y, s = 1.2, col = M.leafD, z = 0) {
   const [bx, by] = P(x, y, z), w = s * U * 0.8;
   let o = `<line x1="${q(bx)}" y1="${q(by)}" x2="${q(bx)}" y2="${q(by - s * U)}" stroke="#8E6A4C" stroke-width="2"/>`;
   for (let i = 0; i < 3; i++) { const yy = by - s * U * (0.6 + i * 0.75), ww = w * (1 - i * 0.25); o += `<path d="M${q(bx - ww)} ${q(yy)}L${q(bx)} ${q(yy - s * U * 1.2)}L${q(bx + ww)} ${q(yy)}z" fill="${shade(col, 1 + i * 0.07)}"/>`; }
-  return pt(x, y, z, o);
+  return pt(x, y, z, (z ? '' : gsh(bx, by, w)) + o);
 }
 export function palm(x, y, s = 1.2, col = M.leafD, z = 0) {
   const [bx, by] = P(x, y, z), ty = by - s * 3.2 * U;
@@ -264,7 +282,7 @@ export function brolly(x, y, s = 1.3, col = M.leafD, z = 0) {
 }
 export function bush(x, y, s = 0.6, col = M.leaf, z = 0) {
   const [bx, by] = P(x, y, z + s * 0.6);
-  return pt(x, y, z, `<circle cx="${q(bx)}" cy="${q(by)}" r="${q(s * U)}" fill="${col}"/><circle cx="${q(bx - s * 1.5)}" cy="${q(by - s * 1.5)}" r="${q(s * U * 0.45)}" fill="${shade(col, 1.14)}"/>`);
+  return pt(x, y, z, `<circle cx="${q(bx)}" cy="${q(by)}" r="${q(s * U)}" fill="${shade(col, 0.86)}"/><circle cx="${q(bx + s)}" cy="${q(by - s)}" r="${q(s * U * 0.82)}" fill="${col}"/><circle cx="${q(bx + s * 2.2)}" cy="${q(by - s * 2.2)}" r="${q(s * U * 0.4)}" fill="${shade(col, 1.14)}"/>`);
 }
 
 /* ---------- small things ---------- */
@@ -421,5 +439,7 @@ export function order(parts) {
     if (i < 0) i = 0;
     out.push(rest[i]); rest.splice(i, 1);
   }
-  return [...g.filter(p => p.k < 50), ...out, ...g.filter(p => p.k >= 50)].map(p => p.s).join('');
+  const sh = SH.length ? `<g fill="${UMBER}" opacity=".2">${SH.map(p => `<polygon points="${p}"/>`).join('')}</g>` : '';
+  SH = [];
+  return g.filter(p => p.k < 50).map(p => p.s).join('') + sh + [...out, ...g.filter(p => p.k >= 50)].map(p => p.s).join('');
 }

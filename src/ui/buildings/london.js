@@ -1,0 +1,289 @@
+// London's fixed blocks for the Quarter: fifteen landmarks, ten royal parks
+// and ten Victorian streets. Each is drawn on a whole block, 24 x 24 units
+// (2 x 2 plots), with the same kit as the buildings and the same light.
+import { M, P, G, bl, box, cyl, cone, dome, ball, flat, beds, tree, pine, bush, fence, portico, steps, stack, flag, clock, archesL, archesR, strip, stripR, person, ship, line, poly, onL, onR, rect, hip, shade, awning, cols } from './kit.js';
+
+const PORT = '#E6DCCB', GOTH = '#CDAA72', RED = '#B4604A', STOCK = '#BFA070', LEAD = '#7E949C', GLASS = '#9CC3CC', CREAMY = '#EADBC2';
+const part = (x, y, r, s, k) => ({ k: k === undefined ? x + y : k, s, b: [x - r, y - r, x + r, y + r] });
+const px = (x, y, z = 0) => P(x, y, z).map(n => Math.round(n * 10) / 10);
+const trees = (list, col) => list.map(([x, y, s = 1.5, c]) => tree(x, y, s, c || col || (((x * 7 + y * 3) | 0) % 2 ? M.leaf : M.leafD)));
+const lamp = (x, y) => G(cyl(x, y, 0, 0.1, 2.6, M.dark), cyl(x, y, 2.6, 0.28, 0.45, '#F0D08A'));
+const bench = (x, y) => G(box(x, y, 0.3, 1.4, 0.5, 0.12, M.woodD), box(x, y, 0.42, 1.4, 0.12, 0.5, M.woodD));
+const pond = (x, y, r) => cyl(x, y, 0, r, 0.05, M.water, { top: M.water });
+const path = (x, y, w, d) => flat(x, y, w, d, M.path, 0.03, -4);
+const lawn = (x, y, w, d, c = M.grass) => flat(x, y, w, d, c, 0.02, -5);
+const clockR = (xf, y, z, r = 0.6) => onR(xf, y, z, `<circle r="${r}" fill="#FBF7F0"/><circle r="${r}" fill="none" stroke="${M.dark}" stroke-width=".1"/><path d="M0 0V${r * 0.7}M0 0H${r * 0.5}" stroke="${M.dark}" stroke-width=".1"/>`);
+const phone = (x, y) => G(box(x, y, 0, 0.6, 0.6, 1.7, '#C4453C', { noSh: true }), strip(x + 0.1, y + 0.6, 0.4, 0.4, 1.1, '#F6E7D0', 0.8));
+const pillarbox = (x, y) => G(cyl(x, y, 0, 0.3, 0.6, '#C4453C'), cyl(x, y, 0.6, 0.36, 0.15, '#A8362F'));
+const deer = (x, y, c = '#A9774F') => { const [a, b] = px(x, y); return part(x, y, 0.3, `<path d="M${a - 5} ${b - 7}h9l2 -4l1 4v3h-2v5h-1.6v-5h-5v5h-1.6v-5z" fill="${c}"/><path d="M${a + 5} ${b - 11}l-2 -4M${a + 6} ${b - 11}l2 -4" stroke="${c}" stroke-width="1" fill="none"/>`); };
+const swan = (x, y) => { const [a, b] = px(x, y, 0.1); return part(x, y, 0.2, `<ellipse cx="${a}" cy="${b}" rx="3.4" ry="1.8" fill="#FBF7F0"/><path d="M${a + 2.6} ${b}q2 -4 0 -5.4" stroke="#FBF7F0" stroke-width="1.5" fill="none" stroke-linecap="round"/>`); };
+const chair = (x, y, c) => G(box(x, y, 0, 0.5, 0.9, 0.5, c, { noSh: true }), box(x, y, 0.5, 0.5, 0.14, 0.6, '#FBF7F0'));
+// A mound in turf steps: reads as a hill without lying flat.
+const mound = (x, y, r, n, c = M.grass) => Array.from({ length: n }, (_, i) => cyl(x, y, i * 0.55, r * (1 - i / (n + 0.6)), 0.55, shade(c, 1 + i * 0.012), { top: shade(c, 1.03 + i * 0.015) }));
+
+/* ----------------------------- landmarks ----------------------------- */
+function parliament() {
+  const spikes = []; for (let i = 0; i < 9; i++) spikes.push(cone(5.4 + i * 1.75, 15.4, 5.6, 0.22, 1.5, GOTH).s);
+  return [lawn(4, 16.4, 16, 5.6), path(4, 15.4, 16, 1),
+    G(bl(4, 9, 16, 6.4, 5.6, GOTH, { fl: 3, per: 16, perR: 6, ws: 'tall', base: shade(GOTH, 0.9), band: shade(GOTH, 1.08) }), box(4.4, 9.4, 5.6, 15.2, 5.6, 0.9, '#6B7A82'), ...spikes),
+    G(bl(1.2, 10.4, 2.8, 2.8, 14.5, GOTH, { fl: 7, per: 2, perR: 2, ws: 'tall', door: false }), box(1, 10.2, 14.5, 3.2, 3.2, 3.2, shade(GOTH, 1.05)), clock(2.6, 13.4, 16.1, 1.2), clockR(4.2, 11.8, 16.1, 1.2),
+      hip(1, 10.2, 17.7, 3.2, 3.2, 2.6, '#55636B', 0.1), box(2.1, 11.3, 19.7, 1, 1, 0.9, '#D8B45C'), cone(2.6, 11.8, 20.6, 0.5, 2.6, '#55636B'), ball(2.6, 11.8, 23.3, 0.16, '#F0D08A')),
+    G(bl(19.6, 9.6, 3.6, 3.6, 10, GOTH, { fl: 5, per: 2, perR: 2, ws: 'tall', door: 0.5 }), ...[[19.6, 9.6], [23.2, 9.6], [19.6, 13.2], [23.2, 13.2]].map(([x, y]) => cone(x, y, 10, 0.3, 2.2, GOTH)), flag(21.4, 11.4, 10, '#C4453C', 3.4)),
+    ...trees([[6, 19.6, 1.3], [10, 20.4, 1.3], [14, 19.6, 1.3], [18, 20.4, 1.3]]), lamp(8, 17.6), lamp(16, 17.6)];
+}
+function towerBridge() {
+  const tw = y => G(bl(9.6, y, 4.8, 3.4, 10.5, '#C9B594', { fl: 5, per: 2, perR: 2, ws: 'tall', door: false, base: '#9FA7A8' }), hip(9.4, y - 0.2, 10.5, 5.2, 3.8, 2.6, '#55636B', 0.1),
+    ...[[9.6, y], [14.4, y], [9.6, y + 3.4], [14.4, y + 3.4]].map(([a, b]) => G(cyl(a, b, 8, 0.42, 3.2, '#C9B594'), cone(a, b, 11.2, 0.5, 1.7, '#55636B'))), ball(12, y + 1.7, 13.2, 0.16, '#F0D08A'));
+  const BLUE = '#6FA3C4';
+  return [flat(1, 8.4, 22, 7.2, M.water, 0.02, -5), flat(10.2, 1, 3.6, 22, '#A9A29B', 0.04, -3),
+    line([[10.2, 1, 1.2], [10.2, 5, 8.5]], BLUE, 1.2), line([[13.8, 1, 1.2], [13.8, 5, 8.5]], BLUE, 1.2),
+    tw(5), G(box(10.2, 8.4, 1.1, 3.6, 7.2, 0.5, BLUE), box(10.7, 8.4, 8.2, 2.6, 7.2, 0.9, BLUE), strip(10.7, 8.4, 8.2, 0.01, 0.01, BLUE)), tw(15.6),
+    { k: 60, s: line([[10.2, 19, 8.5], [10.2, 23, 1.2]], BLUE, 1.2) + line([[13.8, 19, 8.5], [13.8, 23, 1.2]], BLUE, 1.2) },
+    ship(3, 10.6, 4.6, 'boat', M.wood), ...trees([[3, 3, 1.4], [20, 4, 1.4], [4, 20, 1.4], [20.6, 20, 1.4]]), lamp(7, 6), lamp(17, 18)];
+}
+function stPauls() {
+  const ring = []; for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; ring.push(cyl(12 + 3.5 * Math.cos(a), 11 + 3.5 * Math.sin(a), 6.4, 0.2, 2.6, '#FFFFFF')); }
+  ring.sort((a, b) => a.k - b.k);
+  const tower = x => G(bl(x, 15.4, 2.8, 2.8, 8.6, PORT, { fl: 3, per: 1, perR: 1, ws: 'arch', door: false }), cyl(x + 1.4, 16.8, 8.6, 0.9, 1.8, PORT), dome(x + 1.4, 16.8, 10.4, 0.9, LEAD, 1.3), ball(x + 1.4, 16.8, 11.9, 0.18, '#F0D08A'));
+  return [flat(3, 3, 18, 19, '#D9CBB5', 0.02, -5),
+    G(bl(5, 5, 14, 12, 6.4, PORT, { fl: 2, per: 8, perR: 7, ws: 'arch', band: shade(PORT, 1.06), base: shade(PORT, 0.92), door: false }),
+      cyl(12, 11, 6.4, 3.2, 3, PORT), ...ring.map(r => r.s), cyl(12, 11, 9, 3.7, 0.5, shade(PORT, 1.05)), dome(12, 11, 9.5, 3.5, LEAD, 1.2), cyl(12, 11, 14.4, 0.6, 1.5, PORT), dome(12, 11, 15.9, 0.6, '#F0D08A', 1), ball(12, 11, 17, 0.2, '#F0D08A')),
+    tower(5.2), tower(16), portico(8.4, 17, 0.5, 7.2, 4.6, 6, '#FFFFFF', 1.5), steps(8.4, 18.5, 7.2, 3, '#D6CAB8'),
+    ...trees([[3.6, 21, 1.3], [20.6, 21, 1.3], [21, 4, 1.3]]), lamp(6, 20.6), lamp(18, 20.6)];
+}
+function eye() {
+  const [cx, cy] = px(11, 11, 14.2), R = 92; let w = `<circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="#F3EEE6" stroke-width="3.2"/><circle cx="${cx}" cy="${cy}" r="${R - 9}" fill="none" stroke="#F3EEE6" stroke-width="1.2" opacity=".8"/>`, sp = '';
+  for (let i = 0; i < 16; i++) { const a = i * Math.PI / 8, c = Math.cos(a), s = Math.sin(a); sp += `M${cx} ${cy}L${(cx + R * c).toFixed(1)} ${(cy + R * s).toFixed(1)}`; w += `<ellipse cx="${(cx + (R + 5) * c).toFixed(1)}" cy="${(cy + (R + 5) * s).toFixed(1)}" rx="5.4" ry="4" fill="#DDEEF2" stroke="#6F97AD" stroke-width="1"/>`; }
+  w = `<g class="cq-spin" style="transform-origin:${cx}px ${cy}px"><path d="${sp}" stroke="#F3EEE6" stroke-width=".9" opacity=".85"/>${w}</g>`;
+  const [ax, ay] = px(14.5, 7.5), [bx, by] = px(7.5, 14.5);
+  const legs = `<path d="M${cx} ${cy}L${ax} ${ay}M${cx} ${cy}L${bx} ${by}" stroke="#E6E1D8" stroke-width="5" stroke-linecap="round"/><circle cx="${cx}" cy="${cy}" r="7" fill="#C4453C"/>`;
+  return [lawn(2, 2, 20, 20), path(2, 16, 20, 2.4), box(8.6, 8.6, 0, 4.8, 4.8, 0.7, '#C9C2B6'), part(11, 11, 2.4, legs + w),
+    bl(15.4, 18.8, 5, 2.4, 2.2, '#DCE8E6', { glassy: true, band: M.steel }), ...trees([[3.6, 4, 1.5], [7, 3.4, 1.3], [19.6, 5, 1.5], [4, 12, 1.4], [20, 12.6, 1.4], [4.4, 21, 1.2]]),
+    person(9, 17.2, '#C87474'), person(12.6, 17, '#3D5068'), person(14, 17.6, '#F0D08A'), lamp(6, 18.8), lamp(18, 15.4)];
+}
+function waterloo() {
+  const shed = y => bl(3, y, 18, 4.6, 4.2, CREAMY, { roof: 'x', r: 2.6, rc: '#9FBFC6', door: false });
+  return [flat(2, 2, 20, 20, '#D2C4B2', 0.02, -5), shed(3), shed(7.6), shed(12.2), archesR(21, 3.4, 0.2, 13, 6, 3.4, '#3A3F48', 0.85),
+    G(box(21, 5, 0.2, 2.2, 1.3, 1.5, '#C4453C', { noSh: true }), stripR(23.2, 5.2, 1, 0.9, 0.45, '#F6E7D0')), G(box(21, 14, 0.2, 1.6, 1.3, 1.5, '#3F8F91', { noSh: true })),
+    G(bl(6, 16.8, 12, 3.4, 6.2, PORT, { fl: 3, per: 8, perR: 2, ws: 'tall', door: false, band: shade(PORT, 1.06) }), bl(9.6, 20.2, 4.8, 1.2, 7.4, PORT, { door: false }), archesL(9.6, 21.4, 0, 4.8, 1, 5.6, '#3A3F48', 0.9), clock(12, 21.4, 6.4, 0.7), box(9.4, 20, 7.4, 5.2, 1.6, 0.5, shade(PORT, 1.06))),
+    steps(9.6, 21.4, 4.8, 2, '#D6CAB8'), phone(4.4, 21), pillarbox(18.6, 21.6), lamp(7, 21.6), lamp(17, 21.6), person(14.6, 22.2, '#3D5068'), person(8.4, 22.4, '#C87474')];
+}
+function museum() {
+  return [lawn(3, 17, 5.4, 5), lawn(15.6, 17, 5.4, 5), path(8.4, 17, 7.2, 5.6),
+    G(bl(3, 5, 18, 9.6, 5.4, PORT, { fl: 2, per: 12, perR: 6, ws: 'tall', band: shade(PORT, 1.06), door: false }), cyl(12, 9.8, 5.4, 3.4, 0.5, PORT), dome(12, 9.8, 5.9, 3.3, '#A9CFD6', 0.6)),
+    G(bl(3, 14.6, 3.6, 3, 5.4, PORT, { door: false }), cols(3, 17.6, 0, 3.6, 5.4, 4, '#FFFFFF')), G(bl(17.4, 14.6, 3.6, 3, 5.4, PORT, { door: false }), cols(17.4, 17.6, 0, 3.6, 5.4, 4, '#FFFFFF')),
+    portico(7.4, 14.6, 0.5, 9.2, 5, 8, '#FFFFFF', 1.8), steps(7.4, 16.4, 9.2, 3, '#D6CAB8'),
+    ...trees([[4.4, 20.6, 1.3], [19.6, 20.6, 1.3]]), flag(12, 15.4, 7.6, '#3D5068', 2.4), person(10.6, 19.4, '#C8973E'), person(13.4, 20.2, '#7DA3BA'), lamp(8, 21.6), lamp(16, 21.6)];
+}
+function albertHall() {
+  const B = '#B66A52';
+  return [flat(2, 2, 20, 20, '#D2C4B2', 0.02, -5),
+    G(cyl(12, 11.4, 0, 7.2, 6.2, B, { ring: 3, rc: '#EBD9B9', rw: 2.4 }), cyl(12, 11.4, 6.2, 7.3, 1, '#EBD9B9', { ring: 1, rc: '#C8973E', rw: 1.6 }), cyl(12, 11.4, 7.2, 6.8, 0.5, B), dome(12, 11.4, 7.7, 6.6, '#8FB3BC', 0.5), cyl(12, 11.4, 11.2, 0.5, 0.8, '#EBD9B9')),
+    G(bl(10.2, 18.2, 3.6, 1.8, 3.6, B, { door: 0.5, dc: '#3A2A22' }), archesL(10.2, 20, 0, 3.6, 3, 2.6, '#3A2A22', 0.8)), G(bl(18.4, 9.8, 1.8, 3.6, 3.6, B, { door: false }), archesR(20.2, 9.8, 0, 3.6, 3, 2.6, '#3A2A22', 0.7)),
+    steps(10.2, 20, 3.6, 2, '#D6CAB8'), ...trees([[3.4, 20, 1.3], [20.6, 20.6, 1.3], [20.4, 3.6, 1.3]]), lamp(7, 20.6), lamp(17, 20.4), phone(5, 21.4)];
+}
+function buckingham() {
+  const GR = '#D8B49C';
+  return [flat(2.4, 12, 19.2, 7.4, GR, 0.02, -5), ...fence(2.4, 12, 19.2, 7.4, '#2B3034'),
+    G(bl(2.6, 4.4, 18.8, 7, 6.2, PORT, { fl: 3, per: 17, perR: 5, ws: 'tall', band: shade(PORT, 1.06), base: shade(PORT, 0.92), door: false }), flag(12, 8, 6.2, '#C4453C', 3.6)),
+    G(bl(2.6, 11.4, 3.2, 1, 7, PORT, { fl: 3, per: 2, ws: 'tall', noR: true, door: false }), box(2.4, 11.2, 7, 3.6, 1.4, 0.4, shade(PORT, 1.06))), G(bl(18.2, 11.4, 3.2, 1, 7, PORT, { fl: 3, per: 2, ws: 'tall', noR: true, door: false }), box(18, 11.2, 7, 3.6, 1.4, 0.4, shade(PORT, 1.06))),
+    portico(9, 11.4, 2, 6, 4, 6, '#FFFFFF', 1.2), box(9, 11.4, 0, 6, 1.2, 2, PORT), archesL(9, 12.6, 0, 6, 3, 1.7, '#3A3F48', 0.8),
+    person(8, 12.8, '#C4453C', 1.5), person(16, 12.8, '#C4453C', 1.5),
+    G(cyl(12, 21.2, 0, 2, 0.5, '#EDE6DA'), cyl(12, 21.2, 0.5, 1.1, 1.4, '#FFFFFF'), cyl(12, 21.2, 1.9, 0.4, 2.6, '#FFFFFF'), ball(12, 21.2, 4.9, 0.36, '#F0D08A')),
+    beds(4, 20.4, 5, 1.8, 1, '#C4453C'), beds(15, 20.4, 5, 1.8, 1, '#C4453C')];
+}
+function shard() {
+  const g = '#A9D0DA', a = [6.5, 6.5, 17.5, 17.5], top = [12, 12, 36];
+  let s = poly([[a[2], a[1], 1.2], [a[2], a[3], 1.2], top], shade(g, 0.84)) + poly([[a[0], a[3], 1.2], [a[2], a[3], 1.2], top], g)
+    + poly([[a[2], a[3], 1.2], [a[2] - 2.2, a[3], 1.2], [12.3, 12.3, 33]], '#D9EEF2', ' opacity=".55"') + poly([[a[0], a[3], 1.2], [a[0] + 3, a[3], 1.2], [11.6, 12.4, 37.5]], '#C3E2EA');
+  let l = '';
+  for (let z = 4; z < 34; z += 2.6) { const t = (z - 1.2) / 34.8, m = v => v + (12 - v) * t; l += line([[m(a[0]), m(a[3]), z], [m(a[2]), m(a[3]), z], [m(a[2]), m(a[1]), z]], '#FFFFFF', 0.35, ' opacity=".5"'); }
+  return [flat(2, 2, 20, 20, '#D2C4B2', 0.02, -5), G(box(5.6, 5.6, 0, 12.8, 12.8, 1.2, '#B9C6CC'), s, l), bl(15, 18.6, 6, 3, 3, RED, { fl: 2, per: 4, ws: 'arch', door: 0.5 }),
+    ...trees([[3.6, 20.6, 1.3], [8, 21, 1.2], [20.6, 4, 1.3], [20.8, 14, 1.2]]), lamp(11, 20.6), person(12.6, 20, '#3D5068'), person(6, 19.6, '#C87474')];
+}
+function gherkin() {
+  const [cx, cy] = px(12, 12, 0.8), W = 62, H = 232, g = '#7FB3C2';
+  const body = `M${cx - W * 0.7} ${cy}C${cx - W * 1.25} ${cy - H * 0.42} ${cx - W * 0.8} ${cy - H * 0.93} ${cx} ${cy - H}C${cx + W * 0.8} ${cy - H * 0.93} ${cx + W * 1.25} ${cy - H * 0.42} ${cx + W * 0.7} ${cy}A${W * 0.7} ${W * 0.35} 0 0 1 ${cx - W * 0.7} ${cy}z`;
+  let s = `<clipPath id="cq-gk"><path d="${body}"/></clipPath><path d="${body}" fill="${g}"/><g clip-path="url(#cq-gk)"><rect x="${cx - W * 1.3}" y="${cy - H}" width="${W * 1.3}" height="${H + 30}" fill="${shade(g, 0.84)}"/>`;
+  for (let i = -3; i < 6; i++) { const y0 = cy - i * 46; s += `<path d="M${cx - W} ${y0}Q${cx} ${y0 - 70} ${cx + W} ${y0 - 150}" stroke="#34566A" stroke-width="9" fill="none" opacity=".55"/><path d="M${cx + W} ${y0}Q${cx} ${y0 - 70} ${cx - W} ${y0 - 150}" stroke="#E6F3F5" stroke-width="1.4" fill="none" opacity=".7"/>`; }
+  s += `<path d="M${cx + W * 0.28} ${cy - H * 0.2}Q${cx + W * 0.7} ${cy - H * 0.55} ${cx + W * 0.2} ${cy - H * 0.9}" stroke="#fff" stroke-width="5" fill="none" opacity=".28" stroke-linecap="round"/></g>`;
+  return [flat(2, 2, 20, 20, '#D2C4B2', 0.02, -5), G(cyl(12, 12, 0, 4.6, 0.8, '#9FB3BA'), s), bl(3, 15.6, 5, 5.4, 6.4, PORT, { fl: 3, per: 4, perR: 4, ws: 'arch', band: shade(PORT, 1.06), door: 0.5 }),
+    bl(16, 3, 5, 5, 9, '#93B5C8', { glassy: true, band: M.steel }), ...trees([[19.6, 19.6, 1.3], [15, 21, 1.2], [3.6, 4, 1.3]]), lamp(11, 20.4), person(10, 19.6, '#3D5068')];
+}
+function battersea() {
+  const B = '#B4715A', CH = '#F0E5D2';
+  const corner = (x, y) => G(box(x, y, 0, 3.2, 3.2, 9, B), box(x + 0.5, y + 0.5, 9, 2.2, 2.2, 1.2, shade(B, 0.92)), cyl(x + 1.6, y + 1.6, 10.2, 0.85, 8, CH, { ring: 3, rc: '#D9CBB5', rw: 0.8 }), strip(x + 1.3, y + 3.2, 1.5, 0.6, 6.5, '#3A2A22', 0.5));
+  return [flat(2, 2, 20, 20, '#D2C4B2', 0.02, -5), lawn(3, 18.6, 18, 3.6), corner(4, 4), corner(16.8, 4),
+    G(bl(6, 5, 12, 12, 7.4, B, { fl: 1, per: 6, perR: 6, ws: 'tall', door: false, band: shade(B, 0.9) }), box(8, 7, 7.4, 8, 8, 1.6, shade(B, 0.94)), box(9, 8, 9, 6, 6, 0.5, '#9CC3CC')),
+    corner(4, 14), corner(16.8, 14), ...trees([[5, 20.4, 1.3], [9.6, 20.8, 1.2], [14.4, 20.8, 1.2], [19, 20.4, 1.3]]), lamp(12, 19.4)];
+}
+function stPancras() {
+  const R = '#B2573F', S = '#55636B';
+  return [flat(2, 2, 20, 20, '#D2C4B2', 0.02, -5), G(bl(4.4, 3, 15.6, 9.6, 4.6, CREAMY, { roof: 'x', r: 4.6, rc: '#9FBFC6', door: false }), archesR(20, 3.4, 0.2, 8.8, 1, 6, '#3A3F48', 0.6)),
+    G(bl(3, 13.2, 18, 4.4, 7.4, R, { fl: 4, per: 13, perR: 3, ws: 'arch', roof: 'x', r: 2.6, rc: S, base: CREAMY, door: false }), ...[5.4, 9, 15, 18.6].map(x => G(box(x, 16.6, 7.4, 1.2, 1, 1.4, R), cone(x + 0.6, 17.1, 8.8, 0.7, 1.6, S)))),
+    G(bl(1.6, 14.4, 3.6, 3.6, 13, R, { fl: 5, per: 2, perR: 2, ws: 'arch', door: false }), clock(3.4, 18, 11.4, 0.9), clockR(5.2, 16.2, 11.4, 0.9), hip(1.4, 14.2, 13, 4, 4, 4.2, S, 0.1), ...[[1.6, 14.4], [5.2, 14.4], [1.6, 18], [5.2, 18]].map(([x, y]) => cone(x, y, 13, 0.3, 2, R)), ball(3.4, 16.2, 17.4, 0.16, '#F0D08A')),
+    G(bl(18.6, 14.8, 3, 3, 9.6, R, { fl: 4, per: 1, perR: 1, ws: 'arch', door: false }), cone(20.1, 16.3, 9.6, 2, 4, S)),
+    archesL(9.6, 17.6, 0, 4.8, 3, 2.6, '#3A2A22', 0.75), phone(7, 19.6), lamp(12, 20.6), lamp(17, 20.6), person(13.6, 19.6, '#C87474'), person(10, 20.6, '#3D5068'), ...trees([[4, 21.4, 1.2], [21, 21, 1.2]])];
+}
+function tate() {
+  const B = '#A8775D';
+  return [lawn(2.4, 17.4, 19.2, 5), path(10.6, 17.4, 2.8, 5),
+    G(bl(3, 5, 18, 11, 6.6, B, { fl: 1, per: 9, perR: 6, ws: 'tall', door: false, band: shade(B, 0.9) }), box(3.4, 5.4, 6.6, 17.2, 10.2, 1.5, '#BFDDE2'), strip(3.4, 15.6, 6.6, 17.2, 1.5, '#F3F8F8', 0.45)),
+    G(bl(10.4, 15.4, 3.2, 2.6, 17, B, { door: false }), strip(11.6, 18, 0.6, 0.8, 15.6, '#3A2A22', 0.5), box(10.6, 15.6, 17, 2.8, 2.2, 1.3, '#DDEEF0')),
+    ...[4, 6.4, 8.8, 15.2, 17.6, 20].map((x, i) => tree(x, 19.4 + (i % 2) * 1.6, 1.2, '#9DBB78')), person(12, 21, '#C87474'), person(8.6, 22, '#C8973E'), lamp(15, 21.6), bench(5, 21.6)];
+}
+function globe() {
+  const W = '#EFE4D0', T = '#BF9E66';
+  let tim = ''; const [cx, cy] = px(12, 12, 0);
+  for (let i = 0; i < 9; i++) { const u = -1 + i * 0.25, x = cx + u * 6.2 * 8.33 * 1.414, k = Math.sqrt(Math.max(0, 1 - u * u)) * 6.2 * 4.17 * 1.414; tim += `M${x.toFixed(1)} ${(cy + k).toFixed(1)}v-41`; }
+  return [flat(2, 2, 20, 20, '#D2C4B2', 0.02, -5),
+    G(cyl(12, 12, 0, 6.2, 5.6, W, { ring: 2, rc: '#6E4F3C', rw: 1.6 }), `<path d="${tim}" stroke="#6E4F3C" stroke-width="1.6" opacity=".7"/>`, cyl(12, 12, 5.6, 6.7, 1.5, T, { top: '#5B4636' }), cyl(12, 12, 6.4, 3.9, 0.1, '#D9C8A8', { top: '#D9C8A8' }), box(9.6, 8.6, 5.8, 4.8, 2.2, 2.6, W, { noSh: true }), hip(9.4, 8.4, 8.4, 5.2, 2.6, 1.6, T, 0.2), flag(12, 9.6, 10, '#C4453C', 2.4)),
+    bl(10.6, 18, 2.8, 1.6, 3.4, W, { roof: 'y', r: 1.4, rc: T, door: 0.5, dc: '#6E4F3C' }), bl(17.4, 16.4, 4, 4.6, 3.4, W, { fl: 2, per: 2, perR: 3, roof: 'x', r: 1.6, rc: M.tile, door: 0.5 }),
+    ...trees([[3.6, 20.4, 1.3], [20.6, 4.4, 1.3], [4, 4, 1.2]]), person(9, 20.4, '#C87474'), person(14.6, 20.8, '#7DA3BA'), lamp(7, 21), lamp(15.6, 21.8)];
+}
+function trafalgar() {
+  const ft = (x, y) => G(cyl(x, y, 0, 2, 0.4, '#D6CAB8', { top: M.water }), cyl(x, y, 0.4, 0.2, 1.2, '#D6CAB8'), cyl(x, y, 1.6, 0.8, 0.15, '#D6CAB8', { top: M.water }));
+  const lion = (x, y) => G(box(x, y, 0, 1.6, 0.9, 0.5, '#C9C2B6', { noSh: true }), box(x + 0.15, y + 0.15, 0.5, 1.2, 0.6, 0.55, '#4A4038'), box(x + 1.1, y + 0.2, 1, 0.45, 0.5, 0.4, '#4A4038'));
+  return [flat(2, 2, 20, 20, '#DCCFBA', 0.02, -5),
+    G(bl(3, 2.6, 18, 5, 5, PORT, { fl: 2, per: 13, perR: 3, ws: 'tall', band: shade(PORT, 1.06), door: false }), cyl(12, 5, 5, 1.5, 1.2, PORT), dome(12, 5, 6.2, 1.5, LEAD, 1.1)), portico(8.6, 7.6, 0.5, 6.8, 4, 6, '#FFFFFF', 1.4), steps(6, 9, 12, 2, '#D6CAB8'),
+    ft(6.6, 13), ft(17.4, 13),
+    G(box(11, 15.6, 0, 2, 2, 1.8, '#C9C2B6'), cyl(12, 16.6, 1.8, 0.42, 12.4, '#D6CAB8'), box(11.4, 16, 14.2, 1.2, 1.2, 0.4, '#D6CAB8'), person(12, 16.6, '#75654F', 1.3, 14.6)),
+    lion(9.4, 14.6), lion(13, 14.6), lion(9.4, 18.2), lion(13, 18.2), phone(4, 20.6), pillarbox(20, 20.6), lamp(5, 17), lamp(19, 17),
+    person(7.6, 19.6, '#C87474'), person(15.6, 20.4, '#3D5068'), person(17.4, 18.2, '#C8973E'), person(5.6, 16.4, '#7DA3BA')];
+}
+export const LANDMARKS = {
+  albert: ['Royal Albert Hall', albertHall], buckingham: ['Buckingham Palace', buckingham], museum: ['British Museum', museum], stpauls: ["St Paul's Cathedral", stPauls], gherkin: ['The Gherkin', gherkin], shard: ['The Shard', shard],
+  trafalgar: ['Trafalgar Square', trafalgar], stpancras: ['St Pancras Station', stPancras],
+  battersea: ['Battersea Power Station', battersea], parliament: ['Big Ben and Parliament', parliament], eye: ['The London Eye', eye], waterloo: ['Waterloo Station', waterloo], tate: ['Tate Modern', tate], globe: ["Shakespeare's Globe", globe], towerbridge: ['Tower Bridge', towerBridge],
+};
+
+/* ---------------------------- royal parks ---------------------------- */
+const ring = (n, x, y, r, f) => Array.from({ length: n }, (_, i) => f(x + r * Math.cos(i * 2 * Math.PI / n), y + r * Math.sin(i * 2 * Math.PI / n), i));
+function hyde() {
+  return [pond(9, 12, 5), pond(14, 9.6, 4.2), pond(17.6, 7.4, 2.6), path(1, 19, 22, 1.6), ship(8, 11.6, 2, 'boat', M.wood), ship(13.6, 8.6, 2, 'boat', '#C87474'), swan(16.8, 7.2), swan(10.6, 13.6),
+    ...trees([[3, 3, 1.8], [6.4, 4.4, 1.6], [10, 2.6, 1.7], [21, 13, 1.8], [19.6, 16.6, 1.6], [3.4, 9, 1.7], [3, 15.6, 1.8], [7, 17, 1.5], [12, 17.4, 1.6], [16.4, 21.6, 1.5], [5, 22, 1.6], [21.4, 21, 1.6], [21.6, 3, 1.6]]),
+    chair(14.6, 15.4, '#3F8F91'), chair(15.8, 15.8, '#C87474'), chair(17, 15.2, '#3F8F91'), bench(9, 20.8), lamp(4, 19.4), lamp(13, 19.4), lamp(20, 19.4), person(11, 19.6, '#C87474'), person(17, 19.4, '#3D5068')];
+}
+function kensington() {
+  const R = '#B4604A';
+  return [pond(15, 15, 4), swan(14, 15.6), swan(16.4, 14), path(11, 1, 1.6, 22), G(bl(2.6, 3, 7, 4.6, 4.4, R, { fl: 2, per: 6, perR: 3, ws: 'tall', roof: 'hip', r: 1.6, rc: M.slate, base: PORT, door: 0.5 }), stack(4, 5.2, 5, 0.5, 1.6, R), stack(8.2, 5.2, 5, 0.5, 1.6, R)),
+    beds(2.8, 8.6, 6.6, 2, 2, '#C87474'), G(box(18.4, 3.4, 0, 2.4, 2.4, 1, '#D6CAB8'), box(18.8, 3.8, 1, 1.6, 1.6, 3.2, '#CDAA72', { noSh: true }), cone(19.6, 4.6, 4.2, 1.2, 4.6, '#CDAA72'), ball(19.6, 4.6, 8.9, 0.2, '#F0D08A')),
+    ...trees([[14, 3, 1.7], [22, 9, 1.6], [3, 13, 1.8], [6.4, 16, 1.6], [3.4, 20, 1.7], [8.4, 21.4, 1.5], [21, 20.6, 1.7], [14.6, 21.6, 1.5], [9, 12.6, 1.5], [16.4, 8, 1.4], [21.6, 14.6, 1.5]]),
+    bench(13.4, 10), lamp(10.4, 7), lamp(10.4, 17), person(12, 13, '#C8973E'), person(11.6, 19.6, '#7DA3BA')];
+}
+function green() {
+  const av = []; for (let i = 0; i < 6; i++) { av.push(tree(2.6 + i * 3.8, 9.4, 1.9, i % 2 ? M.leaf : '#7FA86A'), tree(2.6 + i * 3.8, 14.6, 1.9, i % 2 ? '#7FA86A' : M.leaf)); }
+  return [path(1, 11.2, 22, 1.6), ...av, ...[[5, 18.6, '#3F8F91'], [6.4, 19.6, '#F0E5D2'], [8, 18.4, '#3F8F91'], [15, 5, '#C87474'], [16.6, 4.4, '#F0E5D2'], [18, 5.6, '#C87474']].map(([x, y, c]) => chair(x, y, c)),
+    ...trees([[3.6, 4, 1.6], [9, 3.4, 1.5], [20.6, 20, 1.6], [13.4, 20.6, 1.5], [3, 21.4, 1.5]]), lamp(6.4, 11.4), lamp(12, 11.4), lamp(17.6, 11.4), bench(9, 13), person(14, 12, '#C87474'), person(4.4, 12, '#3D5068')];
+}
+function stJames() {
+  return [pond(8, 14, 4.6), pond(13, 10.6, 4.4), pond(17, 7.4, 3.4), G(box(11.4, 9, 0.5, 1.2, 7, 0.25, '#7DA3BA', { noSh: true }), line([[11.4, 9, 1.3], [11.4, 16, 1.3]], '#EDE6DA', 0.6), line([[12.6, 9, 1.3], [12.6, 16, 1.3]], '#EDE6DA', 0.6)),
+    path(1, 20, 22, 1.4), path(11.4, 3, 1.2, 6), path(11.4, 16, 1.2, 4), swan(7, 14.6), swan(15.6, 7.6), swan(9.4, 12.6), swan(17.6, 8.6),
+    beds(15, 16.6, 5, 2, 2, '#C87474'), beds(3, 4.6, 5, 2, 2, '#C8973E'),
+    ...trees([[3, 9.6, 1.7], [4, 19, 1.5], [9, 20.6, 1.3], [20.6, 13, 1.8], [21, 3.4, 1.6], [16.6, 3, 1.5], [9.6, 4.6, 1.6], [21, 21.4, 1.5], [14.6, 21.6, 1.4], [2.8, 14.6, 1.5]]),
+    bush(13.6, 14.4, 0.8, '#8FBF7A'), bench(6, 21.6), lamp(12, 20.4), lamp(18.6, 20.4), person(12, 12.4, '#C87474'), person(16.6, 20.2, '#3D5068')];
+}
+function regents() {
+  const roses = [...ring(10, 12, 12, 5.4, (x, y, i) => bush(x, y, 0.62, i % 2 ? '#D98A8A' : '#E6B7B0')), ...ring(6, 12, 12, 2.9, (x, y, i) => bush(x, y, 0.55, i % 2 ? '#C87474' : '#F0D0C4'))];
+  return [cyl(12, 12, 0, 7, 0.05, M.path, { top: M.path }), cyl(12, 12, 0.05, 6.2, 0.05, M.grass, { top: '#B3CC98' }), cyl(12, 12, 0.1, 3.6, 0.05, M.path, { top: M.path }), cyl(12, 12, 0.15, 2.2, 0.05, M.grass, { top: '#B3CC98' }), ...roses,
+    G(cyl(12, 12, 0.15, 0.9, 0.4, '#D6CAB8', { top: M.water }), cyl(12, 12, 0.5, 0.16, 1.1, '#D6CAB8')),
+    G(cyl(20, 20, 0, 1.7, 0.5, '#D6CAB8'), ...ring(6, 20, 20, 1.4, (x, y) => cyl(x, y, 0.5, 0.1, 1.9, '#FBF7F0')).sort((a, b) => a.k - b.k), cone(20, 20, 2.4, 2, 1.2, '#6FA796')),
+    path(11.3, 1, 1.4, 4), path(11.3, 19, 1.4, 4), path(1, 11.3, 4, 1.4), path(19, 11.3, 4, 1.4),
+    ...trees([[3, 3, 1.7], [7, 3.6, 1.5], [3.4, 7.6, 1.5], [20.6, 3.4, 1.7], [17, 3, 1.5], [21, 7.6, 1.5], [3, 20.6, 1.7], [3.6, 16.6, 1.5], [7.4, 21, 1.5], [16.4, 21.6, 1.4], [21.4, 16, 1.4]]),
+    bench(14.4, 19.6), lamp(9.6, 19.4), lamp(19.4, 9.6), person(12.4, 17, '#C87474'), person(5, 12, '#7DA3BA')];
+}
+function primrose() {
+  return [...mound(12, 11, 9.6, 6), part(12, 11, 1, bench(11.4, 10.8).s + person(12.6, 11.6, '#C87474', 1.4, 3.3).s + person(11, 11.8, '#3D5068', 1.4, 3.3).s + line([[12.6, 11.6, 4.6], [15, 9, 9]], '#FBF7F0', 0.3) + poly([[15, 9, 9], [15.5, 8.9, 9.9], [15, 8.6, 10.6], [14.6, 8.9, 9.8]], '#C4453C'), 24),
+    path(1, 21, 22, 1.4), ...trees([[2.6, 3, 1.5], [21.6, 3.4, 1.5], [2.6, 19, 1.6], [6, 22.6, 1.4], [21.4, 19.4, 1.6], [17, 22.8, 1.4], [22, 12, 1.4]]), lamp(8, 21.2), lamp(16, 21.2), person(11, 21.4, '#C8973E')];
+}
+function greenwich() {
+  const R = '#B4604A';
+  return [...mound(11, 10, 8.6, 5), part(11, 10, 2.4, G(bl(8.6, 8.4, 4.4, 3, 2.6, R, { z: 2.75, fl: 1, per: 3, perR: 2, ws: 'tall', roof: 'hip', r: 1, rc: M.slate, door: 0.5 }), cyl(13.6, 9.6, 2.75, 1.1, 2.2, R), dome(13.6, 9.6, 4.95, 1.1, '#F3EEE6', 1.1), line([[9.4, 9, 6.4], [9.4, 9, 9]], M.dark, 0.5), ball(9.4, 9, 8.6, 0.32, '#C4453C')).s, 24),
+    { k: -2, s: line([[11, 1.6, 0.04], [11, 22.4, 0.04]], '#F0D08A', 0.9) }, path(1, 20.6, 22, 1.4),
+    G(bl(15, 16.4, 6.4, 2.6, 3.4, PORT, { fl: 2, per: 5, perR: 2, ws: 'tall', door: false, band: shade(PORT, 1.06) }), cols(15, 19, 0, 6.4, 3.4, 6, '#FFFFFF')),
+    ...trees([[2.6, 3, 1.6], [21.4, 3.4, 1.6], [2.8, 18, 1.6], [21.6, 10, 1.5], [6, 22.4, 1.3], [21.6, 22, 1.4], [2.6, 11, 1.4]]), lamp(9, 20.8), deer(4.6, 14.6), person(12.4, 21, '#7DA3BA')];
+}
+function richmond() {
+  const oak = '#5E8C54';
+  return [lawn(1, 1, 22, 22, '#B3C48A'), pond(16, 8, 3), pond(19.4, 5.6, 2), ...trees([[4, 4, 2.2, oak], [9.6, 3.4, 2, oak], [3.4, 11, 2.1, oak], [8, 9, 1.8], [20.6, 14, 2.2, oak], [15, 19.6, 2.1, oak], [4.6, 19.6, 2, oak], [10, 21.4, 1.7], [21, 21, 1.8, oak], [13.6, 3, 1.6]]),
+    bush(12, 14, 0.9, '#C8A85E'), bush(13.4, 15, 0.7, '#B89A5A'), bush(7, 15.4, 0.8, '#C8A85E'), bush(18, 11.6, 0.7, '#B89A5A'), bush(11, 8, 0.6, '#C8A85E'),
+    deer(10.6, 12.4), deer(12.6, 11.4, '#8F6240'), deer(15, 14.6), deer(8.4, 17.6, '#8F6240'), deer(17.6, 17), deer(6.4, 7.4), swan(16, 8.4)];
+}
+function bushy() {
+  const av = []; for (let i = 0; i < 6; i++) av.push(tree(8.6, 2.4 + i * 3.8, 2, i % 2 ? '#6E9E62' : '#7FA86A'), tree(15.4, 2.4 + i * 3.8, 2, i % 2 ? '#7FA86A' : '#6E9E62'));
+  return [path(11, 1, 2, 22), cyl(12, 12, 0, 3.6, 0.3, '#D6CAB8', { top: M.water }), ...av.filter(t => Math.abs(t.b[1] + t.b[3] - 24) > 6),
+    G(cyl(12, 12, 0.3, 0.7, 1, '#D6CAB8'), cyl(12, 12, 1.3, 0.3, 2.4, '#D6CAB8'), person(12, 12, '#F0D08A', 1.3, 3.7)),
+    ...trees([[3, 4, 1.7], [3.6, 12, 1.8], [3, 20, 1.6], [21, 4.4, 1.7], [20.6, 12.4, 1.8], [21, 20.4, 1.6]]), deer(5.4, 16.6), deer(18.6, 8, '#8F6240'), bench(9.4, 17), lamp(10.4, 6), lamp(13.6, 18), person(12, 19.6, '#C87474')];
+}
+function victoriaTower() {
+  return [path(1, 18, 22, 1.8), G(box(10.8, 9.8, 0, 2.4, 2.4, 0.8, '#D6CAB8'), ...[[11, 10], [13, 10], [11, 12], [13, 12]].map(([x, y]) => cyl(x, y, 0.8, 0.14, 1.8, '#C87474')), cone(12, 11, 2.6, 1.6, 3.4, '#6FA796'), ball(12, 11, 6.1, 0.16, '#F0D08A')),
+    ...[3, 7, 11, 15, 19].flatMap((x, i) => [tree(x + 1, 21.4, 1.7, i % 2 ? M.leaf : '#7FA86A')]), ...trees([[3, 4, 1.7], [8, 3, 1.5], [17, 3.4, 1.6], [21, 6, 1.5], [3.4, 12, 1.6], [20.6, 13, 1.7]]),
+    beds(5, 13.6, 4.4, 2, 2, '#C87474'), beds(14.6, 13.6, 4.4, 2, 2, '#C8973E'), bench(6, 16.6), bench(15.6, 16.6), lamp(4, 18.4), lamp(12, 18.4), lamp(20, 18.4), chair(8.6, 7, '#3F8F91'), chair(9.8, 7.6, '#F0E5D2'), person(10, 18.6, '#3D5068'), person(17, 18.4, '#C87474')];
+}
+export const PARKS = {
+  kensington: ['Kensington Gardens', kensington], green: ['The Green Park', green], primrose: ['Primrose Hill', primrose], greenwich: ['Greenwich Park', greenwich],
+  hyde: ['Hyde Park', hyde], regents: ["The Regent's Park", regents], richmond: ['Richmond Park', richmond],
+  victoriatower: ['Victoria Tower Gardens', victoriaTower], stjames: ["St James's Park", stJames], bushy: ['Bushy Park', bushy],
+};
+
+/* -------------------------- Victorian streets -------------------------- */
+const DOORS = ['#3D5068', '#B4453C', '#3F7F6A', '#2B3034', '#C8973E', '#6E5A8A'];
+// A terrace: a run of joined houses with chimney stacks and painted doors.
+function terr(x, y, len, along, h, col, rc = M.slate, o = {}) {
+  const dp = o.dp || 4.2, n = Math.max(2, Math.round(len / 2.1)), r = o.r || 1.5, fl = o.fl || 2;
+  const b = along === 'x' ? bl(x, y, len, dp, h, col, { fl, per: n, perR: 2, ws: 'tall', roof: 'x', r, rc, base: o.base, band: o.band, door: false })
+    : bl(x, y, dp, len, h, col, { fl, per: 2, perR: n, ws: 'tall', roof: 'y', r, rc, base: o.base, band: o.band, door: false });
+  const st = []; for (let i = 0; i < n; i += 2) st.push(along === 'x' ? stack((x + (i + 1) * len / n), y + dp / 2, h + r * 0.5, 0.55, 1.5, shade(col, 0.92)) : stack(x + dp / 2, y + (i + 1) * len / n, h + r * 0.5, 0.55, 1.5, shade(col, 0.92)));
+  let ex = '';
+  if (along === 'x') for (let i = 0; i < n; i++) ex += onL(x, y + dp, 0, rect(i * len / n + 0.12, 0, 0.5, 1.25, o.doors ? o.doors[i % o.doors.length] : DOORS[i % 6], ' rx=".08"'));
+  else for (let i = 0; i < n; i++) ex += onR(x + dp, y, 0, rect(i * len / n + 0.12, 0, 0.5, 1.25, shade(DOORS[i % 6], 0.9), ' rx=".08"'));
+  return G(b, ...st, ex);
+}
+const sq = (x, y, w, d) => [lawn(x, y, w, d), ...fence(x, y, w, d, '#2B3034')];
+const shops = (x, yf, w, cs) => cs.map((c, i) => awning(x + i * w / cs.length + 0.15, yf, 2.3, w / cs.length - 0.3, c, 0.9)).join('');
+const church = (x, y, c = '#C9BCA6') => [bl(x, y, 7, 3.6, 4, c, { fl: 1, per: 4, ws: 'arch', roof: 'x', r: 2.6, rc: M.slate, door: false }), G(bl(x + 7, y + 0.4, 2.8, 2.8, 8, c, { fl: 3, per: 1, perR: 1, ws: 'arch', door: 0.5 }), cone(x + 8.4, y + 1.8, 8, 1.9, 5.4, '#55636B'), ball(x + 8.4, y + 1.8, 13.5, 0.14, '#F0D08A'))];
+const PASTEL = ['#E2A79E', '#A9D2CA', '#EAD9A6', '#B9C7E0', '#E9C4B0', '#C5DDB6'];
+const VIC = [
+  // 0 a garden square in London stock brick
+  () => [terr(1.4, 1.4, 21.2, 'x', 5, STOCK, M.slate, { base: PORT }), terr(1.4, 6.4, 16, 'y', 5, STOCK, M.slate, { base: PORT }), ...sq(7.4, 7.6, 9.4, 8.6), ...trees([[9.4, 9.4, 1.7], [14.4, 10, 1.6], [10, 14, 1.6], [14.6, 14.2, 1.7]]), bench(11.6, 11.8),
+    terr(7.4, 18.2, 15.2, 'x', 4.6, STOCK, M.slate, { base: PORT }), terr(18.4, 7, 10, 'y', 4.6, STOCK, M.slate, { base: PORT }), pillarbox(6.2, 21.6), lamp(6.2, 17)],
+  // 1 white stucco terraces with porches (Kensington)
+  () => [G(terr(1.6, 2, 20.8, 'x', 6.2, '#EFE8DA', '#6B7780', { fl: 3, band: '#FFFFFF', doors: ['#2B3034'] }), cols(2.2, 6.4, 0, 19.6, 1.7, 10, '#FFFFFF', 0.3)), path(1.6, 7.4, 20.8, 1.2), ...trees([[4, 10, 1.5], [9.4, 10.4, 1.5], [14.6, 10, 1.5], [20, 10.4, 1.5]]), ...sq(2, 9, 20, 3),
+    G(terr(1.6, 14, 20.8, 'x', 6.2, '#EFE8DA', '#6B7780', { fl: 3, band: '#FFFFFF', doors: ['#2B3034'] }), cols(2.2, 18.4, 0, 19.6, 1.7, 10, '#FFFFFF', 0.3)), ...trees([[4, 21.4, 1.2], [20, 21.4, 1.2]]), lamp(12, 21), phone(8, 21)],
+  // 2 red mansion flats and a corner pub
+  () => [bl(1.6, 1.6, 20.8, 6, 9, RED, { fl: 5, per: 12, perR: 4, ws: 'tall', band: CREAMY, base: CREAMY, roof: 'hip', r: 1.6, rc: M.slate, door: 0.5 }), bl(1.6, 8.6, 6, 13.6, 8, RED, { fl: 4, per: 3, perR: 8, ws: 'tall', band: CREAMY, base: CREAMY, roof: 'hip', r: 1.6, rc: M.slate, door: false }),
+    ...sq(9, 9.4, 7, 6.4), ...trees([[10.6, 11, 1.5], [14, 13.6, 1.5]]), G(bl(16.4, 16.6, 6, 5.6, 4.6, '#3F6B5A', { fl: 2, per: 4, perR: 3, ws: 'big', wc: '#F0D08A', band: '#C8973E', door: 0.5, dc: '#2B3034' }), box(16.2, 16.4, 4.6, 6.4, 6, 0.4, '#2F4A45'), stack(17.4, 18, 5, 0.6, 1.4, RED)),
+    beds(16.6, 22.3, 5.6, 0.6, 1, '#C87474'), terr(9, 17.4, 6.6, 'x', 4.6, STOCK, M.slate), lamp(12, 22), pillarbox(15.6, 22.6)],
+  // 3 a parish church among terraces
+  () => [terr(1.4, 1.4, 21.2, 'x', 4.8, STOCK), ...church(3, 9), lawn(2, 13, 11, 4.4), ...trees([[3.6, 15, 1.5], [8, 15.6, 1.4], [15.6, 9, 1.6], [20.4, 9.6, 1.5]]), terr(14.6, 12.2, 10.4, 'y', 4.8, RED, M.slate, { base: CREAMY }),
+    terr(1.6, 18.4, 12, 'x', 4.6, STOCK), lamp(14, 19), bench(5, 14.4), phone(13.8, 21.6)],
+  // 4 a high street of shops under awnings
+  () => [terr(1.4, 1.6, 21.2, 'x', 5, RED, M.slate, { base: CREAMY }), G(terr(1.4, 9, 21.2, 'x', 5.6, STOCK, M.slate, { fl: 2 }), strip(1.4, 13.2, 0, 21.2, 2.2, '#F3E3D0', 0.9), shops(1.4, 13.2, 21.2, ['#C87474', '#3F8F91', '#C8973E', '#3D5068', '#7D9763', '#B4453C'])),
+    path(1.4, 14.2, 21.2, 2), ...[3, 8, 13, 18].map((x, i) => tree(x + 1, 15.4, 1.3, i % 2 ? M.leaf : '#7FA86A')), terr(1.4, 17.8, 21.2, 'x', 4.6, '#D9C7A6', '#6B7780', { base: PORT }),
+    person(6, 14.8, '#C87474'), person(11, 15, '#3D5068'), person(16.6, 14.6, '#C8973E'), lamp(10, 16.2), lamp(20, 16.2), pillarbox(21.6, 15)],
+  // 5 a board school with its playground
+  () => [terr(1.4, 1.4, 21.2, 'x', 4.8, STOCK), G(bl(3, 8.4, 11, 6, 7.4, RED, { fl: 3, per: 7, perR: 4, ws: 'tall', band: CREAMY, base: CREAMY, roof: 'x', r: 2.4, rc: M.slate, door: 0.5 }), box(7.4, 13.4, 7.4, 2.2, 1.2, 2, RED), cone(8.5, 11.4, 9.8, 0.5, 2.2, '#6FA796')),
+    flat(3, 15.4, 11, 6.4, '#C9BCA6', 0.02, -5), ...fence(3, 15.4, 11, 6.4, '#2B3034'), person(6, 18, '#C87474', 1.1), person(8, 19.4, '#7DA3BA', 1.1), person(10.6, 17.6, '#C8973E', 1.1), person(11.6, 19.8, '#7D9763', 1.1),
+    terr(16, 8.4, 13.6, 'y', 4.8, '#D9C7A6', M.slate, { base: PORT }), tree(21.6, 11, 1.4), tree(21.6, 18, 1.4), lamp(15, 22)],
+  // 6 a mews in painted colours
+  () => [...[0, 1, 2, 3, 4, 5].map(i => G(bl(1.6 + i * 3.5, 2, 3.5, 4, 4.4, PASTEL[i], { fl: 2, per: 2, perR: 2, ws: 'tall', roof: 'x', r: 1.3, rc: M.slate, door: 0.3, dc: DOORS[i] }), stack(2.4 + i * 3.5, 4, 5, 0.5, 1.3, shade(PASTEL[i], 0.9)))), flat(1.6, 6, 21, 3.4, '#BDB3A6', 0.02, -5),
+    ...[0, 1, 2, 3, 4, 5].map(i => G(bl(1.6 + i * 3.5, 9.4, 3.5, 3.6, 3.2, PASTEL[(i + 3) % 6], { fl: 1, per: 1, perR: 2, ws: 'big', wc: shade(DOORS[(i + 2) % 6], 1.1), roof: 'x', r: 1.2, rc: M.slate, door: false }), bush(2.2 + i * 3.5, 13.3, 0.4, '#C87474'))),
+    ...sq(2, 15.4, 20, 3), ...trees([[4.4, 16.8, 1.4], [10, 16.6, 1.5], [15.6, 16.8, 1.4], [20.4, 16.6, 1.4]]), terr(1.6, 19, 21, 'x', 4, STOCK, M.slate, { dp: 3.4 }), lamp(12, 14)],
+  // 7 a crescent green ringed by cream terraces
+  () => [terr(1.4, 1.4, 21.2, 'x', 5.4, '#E9DFCC', '#6B7780', { fl: 3, band: '#FFFFFF' }), terr(1.4, 6.4, 16.2, 'y', 5.4, '#E9DFCC', '#6B7780', { fl: 3, band: '#FFFFFF' }),
+    cyl(14.6, 14.6, 0, 6.4, 0.04, M.grass, { top: '#B3CC98' }), ...trees([[12, 11.6, 1.9], [17, 12.6, 1.8], [12.6, 17, 1.8], [17.4, 17.6, 1.9], [14.8, 14.6, 1.6]]), bench(14, 19.6), bench(19.4, 14.2), lamp(9.6, 20), lamp(20.4, 9.4), pillarbox(8, 22), phone(21.6, 21.4)],
+  // 8 railway arches and workshops
+  () => [G(box(1.4, 3, 0, 21.2, 4, 4.2, STOCK), archesL(1.4, 7, 0, 21.2, 7, 3.4, '#3A2A22', 0.75), box(1.4, 3, 4.2, 21.2, 0.3, 0.6, shade(STOCK, 0.9), { noSh: true }), G(box(5, 4.2, 4.3, 6.4, 1.4, 1.6, '#C4453C', { noSh: true }), strip(5.2, 5.6, 5, 6, 0.5, '#F6E7D0', 0.85)), box(11.6, 4.2, 4.3, 5.4, 1.4, 1.6, '#3F8F91', { noSh: true })),
+    terr(1.4, 10, 13, 'y', 4.6, RED, M.slate, { base: CREAMY }), bl(8, 10.6, 7, 4.6, 3.6, '#C9BCA6', { fl: 1, per: 3, ws: 'big', roof: 'saw', n: 3, r: 1.4, rc: M.slate, door: 0.8 }), terr(8, 18.4, 14.6, 'x', 4.6, STOCK), ...trees([[18, 11, 1.6], [21, 14.6, 1.5], [17, 15.6, 1.4]]), lamp(7, 17), pillarbox(16, 22.8)],
+  // 9 almshouses round a green, with a pump
+  () => [terr(2, 2, 20, 'x', 3.4, RED, M.tile, { fl: 1, dp: 3.6, r: 1.9, base: CREAMY }), terr(2, 6.4, 14, 'y', 3.4, RED, M.tile, { fl: 1, dp: 3.6, r: 1.9, base: CREAMY }), terr(18.4, 6.4, 14, 'y', 3.4, RED, M.tile, { fl: 1, dp: 3.6, r: 1.9, base: CREAMY }),
+    lawn(6.6, 7, 11, 13), G(cyl(12, 13, 0, 0.9, 0.5, '#D6CAB8'), cyl(12, 13, 0.5, 0.18, 1.6, M.dark)), beds(7.4, 8, 3.6, 1.8, 2, '#C87474'), beds(13, 8, 3.6, 1.8, 2, '#C8973E'), ...trees([[8, 17.6, 1.6], [16, 17.6, 1.6]]), bench(11.4, 16),
+    ...fence(6.4, 20.4, 11.4, 2, '#2B3034'), lamp(5.6, 21.6), lamp(18.2, 21.6)],
+];
+export const VICTORIAN = VIC.map((fn, i) => [['Bedford Square', 'Pelham Crescent', 'Albert Mansions', 'St Mary’s Row', 'Lamb’s Conduit Street', 'Board School Lane', 'Colville Mews', 'Royal Crescent', 'Arches Yard', 'Trinity Almshouses'][i], fn]);
+
+// What a fixed block looks like before its time comes: a green lot.
+export function meadow(v) {
+  const t = [[4, 5], [9.6, 3.4], [18, 5.6], [20.4, 12], [15, 16], [6, 13.6], [4, 20], [11.6, 20.6], [19.6, 20]].filter((_, i) => (i * 5 + v) % 3 !== 0).map(([x, y], i) => (i + v) % 4 === 0 ? pine(x, y, 1.5) : tree(x, y, 1.4 + ((i + v) % 3) * 0.2, (i + v) % 2 ? M.leaf : M.leafD));
+  return [...t, bush(12 + (v % 3), 10, 0.8, '#8FBF7A'), bush(8, 17 - (v % 4), 0.6, v % 2 ? '#C87474' : '#C8A85E'), bush(16.6, 8 + (v % 3), 0.6, '#E6D38A')];
+}
