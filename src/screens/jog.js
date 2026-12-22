@@ -290,6 +290,12 @@ function drawFarBank(cam) {
       m.img = layer((m.w + GAP) * k + 2, top + 2, () => {
         drawFiller(cx, m.fill, m.w * k, top, k);
         if (m.id !== 'eye') drawLandmark(cx, m.id, 0, top, k, 0);
+        // light from the right and above, a violet shade towards the water: nothing stays one flat colour
+        cx.globalCompositeOperation = 'source-atop';
+        const sh = cx.createLinearGradient((m.w + GAP) * k, 0, (m.w + GAP) * k - 60, top);
+        sh.addColorStop(0, 'rgba(255,233,201,.22)'); sh.addColorStop(0.55, 'rgba(255,233,201,0)'); sh.addColorStop(1, 'rgba(96,74,128,.26)');
+        cx.fillStyle = sh; cx.fillRect(0, 0, (m.w + GAP) * k + 2, top + 2);
+        cx.globalCompositeOperation = 'source-over';
       });
     }
     blit(m.img, x, base - top);
@@ -346,7 +352,8 @@ function drawWall() {
   const { WALLTOP, PATH } = L(), s = run.scroll;
   if (!cache.wall) cache.wall = layer(W + 18, PATH - WALLTOP, () => {
     const T = 0, PH = PATH - WALLTOP, w = W + 18;
-    cx.fillStyle = '#D4CBBE'; cx.fillRect(0, T + 17, w, PH - 17);
+    const wg = cx.createLinearGradient(0, T, 0, PH); wg.addColorStop(0, '#E6DDD0'); wg.addColorStop(0.6, '#D0C5B6'); wg.addColorStop(1, '#B9A9A6');
+    cx.fillStyle = wg; cx.fillRect(0, T + 17, w, PH - 17);
     cx.fillStyle = '#C3B9AA'; cx.fillRect(0, T + 17, w, 1.5);
     cx.fillStyle = '#DDD5C9';
     for (let x = 0; x < w; x += 9) { cx.beginPath(); cx.moveTo(x + 2, T + 17); cx.quadraticCurveTo(x, T + 11, x + 3, T + 5); cx.lineTo(x + 6, T + 5); cx.quadraticCurveTo(x + 9, T + 11, x + 7, T + 17); cx.fill(); }
@@ -368,7 +375,10 @@ const DECO = 480, DB = 96;
 function tree(x, base, h, r) {
   cx.fillStyle = '#7A6652'; cx.beginPath(); cx.moveTo(x - 2.2, base); cx.lineTo(x - 1.4, base - h); cx.lineTo(x + 1.4, base - h); cx.lineTo(x + 2.2, base); cx.fill();
   cx.strokeStyle = '#7A6652'; cx.lineWidth = 1.2; cx.beginPath(); cx.moveTo(x, base - h + 6); cx.lineTo(x - 7, base - h - 5); cx.moveTo(x, base - h + 3); cx.lineTo(x + 6, base - h - 7); cx.stroke();
-  for (const [dx, dy, rr, c] of [[-9, -2, 0.8, '#7FA98A'], [8, -4, 0.85, '#7FA98A'], [0, -12, 1, '#93B99A'], [-5, -9, 0.7, '#A6C8A8'], [6, -13, 0.6, '#A6C8A8']]) { cx.fillStyle = c; cx.beginPath(); cx.arc(x + dx, base - h - 6 + dy, r * rr, 0, Math.PI * 2); cx.fill(); }
+  for (const [dx, dy, rr, c, d] of [[-9, -2, 0.8, '#7FA98A', '#55806F'], [8, -4, 0.85, '#8DB592', '#5F8A74'], [0, -12, 1, '#A3C79F', '#6C9A80'], [-5, -9, 0.7, '#A6C8A8', '#7AA68A'], [6, -13, 0.6, '#C4DDB6', '#8DB592']]) {
+    const cxm = x + dx, cym = base - h - 6 + dy, g = cx.createRadialGradient(cxm + r * rr * 0.4, cym - r * rr * 0.45, 1, cxm, cym, r * rr);
+    g.addColorStop(0, c); g.addColorStop(1, d); cx.fillStyle = g; cx.beginPath(); cx.arc(cxm, cym, r * rr, 0, Math.PI * 2); cx.fill();
+  }
 }
 function flowerBox(x, base, w, seed) {
   cx.fillStyle = '#6F8F7A'; for (let i = 0; i < w; i += 3) { cx.beginPath(); cx.ellipse(x + i + 1.5, base - 5.5 - ((i + seed) % 4) * 0.5, 2.6, 3, 0, 0, Math.PI * 2); cx.fill(); }
@@ -395,6 +405,7 @@ function drawDeco() {
   const { WALLTOP, PATH } = L(), s = run.scroll;
   if (!cache.deco) cache.deco = layer(W + 2 * DECO, DB + (PATH - WALLTOP) + 2, () => {
     for (let x0 = 0; x0 < W + 2 * DECO; x0 += DECO) {
+      for (const tx of [60, 300]) { const by = DB + (PATH - WALLTOP); cx.fillStyle = shadow(x0 + tx, by, 26); cx.beginPath(); cx.ellipse(x0 + tx - 10, by - 0.5, 16, 2, 0, 0, Math.PI * 2); cx.fill(); }
       tree(x0 + 60, DB + (PATH - WALLTOP), 78, 13); tree(x0 + 300, DB + (PATH - WALLTOP), 70, 11.500);
       flowerBox(x0 + 150, DB, 26, 1); flowerBox(x0 + 392, DB, 20, 3); flowerBox(x0 + 16, DB, 16, 2);
     }
@@ -430,6 +441,12 @@ function paintLamps(w, gap, lamps) {
   }
 }
 
+// A cast shadow: violet and strong at the foot of the thing, warming and fading as it falls to the left.
+function shadow(x, y, len) {
+  const g = cx.createLinearGradient(x, y, x - len, y);
+  g.addColorStop(0, 'rgba(84,62,120,.34)'); g.addColorStop(0.6, 'rgba(150,96,110,.14)'); g.addColorStop(1, 'rgba(226,150,110,0)');
+  return g;
+}
 function drawPaving() {
   const { PATH } = L(), s = run.scroll;
   const top = GROUND + 9, bot = H + 80;
@@ -437,11 +454,12 @@ function drawPaving() {
   // slabs drawn in perspective; one layer, slid along by one slab at most
   if (!cache.paving) cache.paving = layer(W + 34, bot - PATH, () => {
     const w = W + 34, oy = PATH, t = top - oy, b = bot - oy;
-    cx.fillStyle = '#EDE5DA'; cx.fillRect(0, 0, w, GROUND + 6 - oy);
+    const pg = cx.createLinearGradient(0, 0, 0, GROUND + 6 - oy); pg.addColorStop(0, '#C9B8B4'); pg.addColorStop(0.35, '#E6DBCD'); pg.addColorStop(1, '#F3EADC');
+    cx.fillStyle = pg; cx.fillRect(0, 0, w, GROUND + 6 - oy);
     cx.fillStyle = '#DCD1C4'; for (let x = 0; x < w; x += 34) cx.fillRect(x, GROUND - 3 - oy, 16, 1.4);
     cx.fillStyle = '#CFC4B6'; cx.fillRect(0, GROUND + 6 - oy, w, 3);
     const g = cx.createLinearGradient(0, t, 0, H - oy);
-    g.addColorStop(0, '#E2D8CB'); g.addColorStop(1, '#D3C8BA');
+    g.addColorStop(0, '#EADFCF'); g.addColorStop(0.5, '#D9CAB8'); g.addColorStop(1, '#BFA9A6');
     cx.fillStyle = g; cx.fillRect(0, t, w, b - t);
     const vx = W * 0.5, vy = t - 160, f = (b - vy) / (t - vy);
     cx.strokeStyle = 'rgba(160,148,132,.35)'; cx.lineWidth = 0.8;
@@ -463,14 +481,14 @@ function drawPaving() {
       for (let r = 0; r < 12; r++) { const a = r * Math.PI / 6; cx.beginPath(); cx.moveTo(x + 10 + Math.cos(a) * 17, y + 60 + Math.sin(a) * 5); cx.lineTo(x + 10 + Math.cos(a) * 26, y + 60 + Math.sin(a) * 8); cx.stroke(); }
       // nearer to us: a big flower tub, and a bench with someone's forgotten scarf
       const tx = x + 120, ty = y + 44;
-      cx.fillStyle = 'rgba(90,80,70,.14)'; cx.beginPath(); cx.ellipse(tx - 6, ty + 1, 24, 5, 0, 0, Math.PI * 2); cx.fill();
+      cx.fillStyle = shadow(tx, ty + 1, 30); cx.beginPath(); cx.ellipse(tx - 8, ty + 1, 28, 5.5, 0, 0, Math.PI * 2); cx.fill();
       cx.fillStyle = '#B9A994'; cx.beginPath(); cx.moveTo(tx - 16, ty - 16); cx.lineTo(tx + 16, ty - 16); cx.lineTo(tx + 12, ty); cx.lineTo(tx - 12, ty); cx.closePath(); cx.fill();
       cx.fillStyle = '#CDBFAB'; cx.fillRect(tx - 17, ty - 18, 34, 3.5);
       cx.fillStyle = '#6F8F7A'; for (let i = -14; i <= 14; i += 4) { cx.beginPath(); cx.ellipse(tx + i, ty - 22 - Math.abs(i % 3), 5, 6, 0, 0, Math.PI * 2); cx.fill(); }
       const fc = ['#F2A2A2', '#FFFFFF', '#F3D58A', '#F7CBC3', '#C9A6D8'];
       for (let i = 0; i < 14; i++) { cx.fillStyle = fc[(i + j) % 5]; cx.beginPath(); cx.arc(tx - 14 + i * 2.1 + (i % 2), ty - 23 - ((i * 5 + j) % 7), 2, 0, Math.PI * 2); cx.fill(); }
       const bx = x + 196, by = y + 78;
-      cx.fillStyle = 'rgba(90,80,70,.14)'; cx.beginPath(); cx.ellipse(bx + 22, by + 2, 34, 5, 0, 0, Math.PI * 2); cx.fill();
+      cx.fillStyle = shadow(bx + 24, by + 2, 40); cx.beginPath(); cx.ellipse(bx + 18, by + 2, 38, 5.5, 0, 0, Math.PI * 2); cx.fill();
       cx.fillStyle = '#3F5A4E'; cx.fillRect(bx + 2, by - 12, 3, 12); cx.fillRect(bx + 43, by - 12, 3, 12); cx.fillRect(bx + 1, by - 26, 2.5, 14); cx.fillRect(bx + 44.500, by - 26, 2.500, 14);
       cx.fillStyle = '#B7794B'; cx.fillRect(bx, by - 14, 48, 3.5); cx.fillRect(bx, by - 21, 48, 3); cx.fillRect(bx, by - 27, 48, 3);
       cx.fillStyle = '#F2A2A2'; cx.beginPath(); cx.moveTo(bx + 30, by - 28); cx.lineTo(bx + 37, by - 28); cx.lineTo(bx + 36, by - 13); cx.lineTo(bx + 31, by - 15); cx.closePath(); cx.fill();
