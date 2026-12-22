@@ -13,9 +13,9 @@ export const DIAL = {
   parcels: [0, 4],      // tied parcels on a fresh shelf, first and at most
   parcelEvery: 5,       // one more parcel every this many shifts
   tierEvery: 8,         // a newer tier of medicines every this many shifts
-  askClassFrom: 4,      // shift when "which class is it?" slips begin
-  illnessFrom: 14,      // shift when "only the illness" slips begin
-  askShare: 0.6,        // at most this share of slips ask something
+  askClassFrom: 8,      // shift when "which class is it?" slips begin
+  illnessFrom: 22,      // shift when "only the illness" slips begin
+  askShare: 0.5,        // at most this share of slips ask something
 };
 
 // What shift number n (0 = her first) looks like.
@@ -30,7 +30,7 @@ export function shiftPlan(n, D = DIAL) {
     tierCap: Math.min(5, Math.floor(n / D.tierEvery)),
     // Chance that a slip is plain (0), asks the class (1), or gives only the illness (2).
     ask: n < D.askClassFrom ? [1, 0, 0] : (() => {
-      const share = Math.min(D.askShare, 0.2 + 0.04 * (n - D.askClassFrom));
+      const share = Math.min(D.askShare, 0.15 + 0.03 * (n - D.askClassFrom));
       const ill = n < D.illnessFrom ? 0 : Math.min(share * 0.6, 0.1 + 0.03 * (n - D.illnessFrom));
       return [1 - share, share - ill, ill];
     })(),

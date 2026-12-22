@@ -41,3 +41,7 @@
 .formulary button, .eventStamp, #eventStamp { min-width: 40px; min-height: 40px; }
 .homesay { padding-right: 32px; }
 .homesay .sayx { width: 32px; height: 32px; right: 0; top: 0; color: #7A5A8C; }
+
+/* a class question is a bonus, never a gate: it can be skipped */
+.slip .ask { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
+.slip .ask .skipq { border: 0; background: rgba(255,255,255,.8); box-shadow: inset 0 0 0 1px rgba(122,87,184,.3); color: #6A4AA8; font: 650 11px var(--body); border-radius: 999px; padding: 0 10px; min-height: 28px; flex: none; }
