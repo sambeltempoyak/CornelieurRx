@@ -1,18 +1,40 @@
 // Wardrobe. ids follow the asset rows of the 3D pipeline (C = outfit, B = hair).
-// col and trim drive the placeholder doll where her model is not available.
-import { outfitPrice } from '../sim/economy.js';
+// top, bot, trim and cut draw the garment on its hanger and the placeholder
+// doll (col = top) where her model is not available.
+import { outfitTierPrice } from '../sim/economy.js';
 export const HEROINE = 'Ocha';
-// No fixed prices: a piece costs a few good shifts at the later of its own
-// place on the money path and where she stands now, so it is always worth
-// saving for. Ask outfitCost / hairCost with her levels each time it is shown.
+// Every piece is valued by what it is, not by when it was made. The tier
+// sets the price (dials: OUTFIT_TIERS in sim/economy.js); inside a tier the
+// order here is cheapest first.
+export const TIERS = [
+  { id: 0, name: 'Her own', note: 'The dress she arrived in.' },
+  { id: 1, name: 'Active', note: 'Gym sets and things to run in.' },
+  { id: 2, name: 'Casual', note: 'Weekends, lectures, the match.' },
+  { id: 3, name: 'Smart', note: 'For the counter and the committee.' },
+  { id: 4, name: 'Designer', note: 'Tailoring, leather, good wool.' },
+  { id: 5, name: 'Evening', note: 'For the nights the town remembers.' },
+];
+// cut: dress | coat | set (top and slim legs) | shorts | skirt | wide (wide trousers)
+const fit = (id, name, tier, cut, top, bot, trim, sleeve = 'long') => ({ id, name, tier, cut, top, bot, trim, sleeve, col: top });
 export const OUTFITS = [
-  { id: 'C001', name: 'Pearl white dress', col: '#EFE9DF', trim: '#C8BBA8' },
-  { id: 'C002', name: 'England jersey', col: '#FFFFFF', trim: '#C0605A' },
-  { id: 'C007', name: 'Brown gym set', col: '#8B6A55', trim: '#5E4637' },
-  { id: 'C003', name: 'Wool trench coat', col: '#B79A74', trim: '#7D6447' },
-  { id: 'C009', name: 'Leather chic', col: '#3A3536', trim: '#6E6566' },
-  { id: 'C004', name: 'Fur coat', col: '#D9C8B4', trim: '#A89078' },
-  { id: 'C010', name: 'Glam black', col: '#22262A', trim: '#B2ABB4' },
+  fit('C001', 'Pearl white dress', 0, 'dress', '#F1ECE3', null, '#C8BBA8', 'short'),
+  fit('C014', 'White tank and shorts', 1, 'shorts', '#F7F5F0', '#2B2B2E', '#C9C4BA', 'none'),
+  fit('C007', 'Brown gym set', 1, 'set', '#7A6557', '#6B574B', '#4E3E34'),
+  fit('C008', 'Grey gym set', 1, 'set', '#DDDEE2', '#8E8C9B', '#A9A8B3'),
+  fit('C006', 'Crop hoodie and leggings', 1, 'set', '#F4F2EE', '#232326', '#BDB8AE'),
+  fit('C025', 'College hoodie', 2, 'set', '#4B27A6', '#1F1F24', '#2F1670'),
+  fit('C002', 'England jersey', 2, 'shorts', '#FFFFFF', '#FFFFFF', '#C0605A', 'short'),
+  fit('C020', 'Blue striped shirt', 2, 'shorts', '#A9C1E6', '#F6F3EC', '#6F8EC2'),
+  fit('C011', 'Casual autumn', 2, 'set', '#DDB9BF', '#5E6442', '#B58D95'),
+  fit('C027', 'Blouse and taupe trousers', 3, 'wide', '#FBF8F2', '#A8957F', '#7D6C59'),
+  fit('C015', 'Pink blouse, cream skirt', 3, 'skirt', '#F4C3C8', '#F3EBDD', '#D99AA2'),
+  fit('C013', 'All black chic', 3, 'set', '#222326', '#1C1D20', '#55565C'),
+  fit('C019', 'Parisian chic', 4, 'wide', '#1F2023', '#F6F2EA', '#C9983B'),
+  fit('C003', 'Wool trench coat', 4, 'coat', '#7B5335', '#2A2422', '#EADFCB'),
+  fit('C009', 'Leather chic', 4, 'coat', '#26262A', '#1B1B1E', '#E9DFCF'),
+  fit('C005', 'Cream cape dress', 5, 'dress', '#F3EDE1', null, '#D8CDB8'),
+  fit('C010', 'Glam black', 5, 'dress', '#1E1F22', null, '#B2ABB4'),
+  fit('C004', 'Fur coat', 5, 'coat', '#7E1F2B', '#E9D3BE', '#571019'),
 ];
 export const HAIR = [
   { id: 'B001', name: 'Long', col: '#2E2A2A' },
@@ -20,5 +42,12 @@ export const HAIR = [
   { id: 'B005', name: 'Ponytail', col: '#2E2A2A' },
   { id: 'B003', name: 'Pixie', col: '#2E2A2A' },
 ];
-export const outfitCost = (id, L) => outfitPrice(OUTFITS.findIndex(o => o.id === id), OUTFITS.length, L);
-export const hairCost = (id, L) => outfitPrice(HAIR.findIndex(h => h.id === id), HAIR.length, L);
+export const tierOf = id => TIERS[(OUTFITS.find(o => o.id === id) || OUTFITS[0]).tier];
+// No fixed prices: ask with her levels each time a price is shown.
+export function outfitCost(id, L) {
+  const o = OUTFITS.find(x => x.id === id);
+  if (!o) return 0;
+  return outfitTierPrice(o.tier, OUTFITS.filter(x => x.tier === o.tier).indexOf(o), L);
+}
+// A new cut costs what casual clothes cost; the one she arrives with is free.
+export const hairCost = (id, L) => { const i = HAIR.findIndex(h => h.id === id); return i <= 0 ? 0 : outfitTierPrice(2, i - 1, L); };

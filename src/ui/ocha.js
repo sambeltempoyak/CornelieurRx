@@ -14,7 +14,7 @@ export const kitUrl = () => (globalThis.CRX_KIT || CFG.kit || '').replace(/\/?$/
 
 function doll(el, opts) {
   const h = opts.scene === 'jog' ? 0 : Math.max(120, el.clientHeight || 260);
-  if (h) el.innerHTML = `<div class="doll">${avatar(S.wear, h, DOLL_MOOD[opts.mood] || 'idle')}</div>`;
+  if (h) el.innerHTML = `<div class="doll">${avatar(opts.outfit || S.wear, h, DOLL_MOOD[opts.mood] || 'idle')}</div>`;
 }
 
 // Load the 3D side once, and only if a kit is set. Resolves to the module or null.
@@ -32,6 +32,14 @@ export function showOcha(el, opts = {}) {
 }
 // What she wears changed.
 export function dressOcha() { if (three && host) three.dress(S.wear, S.hair); else if (host) doll(host, hostOpts || {}); }
+// Try something on without owning it (the boutique). Resolves when she wears it.
+export function ochaTry(outfit = S.wear, hair = S.hair) {
+  if (three && host) return three.dress(outfit, hair);
+  if (host) doll(host, { ...(hostOpts || {}), outfit });
+  return Promise.resolve();
+}
+// Can this piece be shown here? The doll can wear anything; the kit only what it carries.
+export const ochaHas = id => !three || three.has(id);
 // A passing expression or gesture.
 export function ochaSay(mood) { if (three) three.mood(mood); else if (host && hostOpts && hostOpts.scene !== 'jog') doll(host, { ...hostOpts, mood }); }
 // A named clip (E code), for screens that direct her themselves.

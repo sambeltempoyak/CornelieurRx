@@ -1,0 +1,76 @@
+/* Her dressing room and the boutique (src/screens/wardrobe.js) */
+.mbody.room { padding: 0; overflow: hidden; gap: 0; }
+.wr { flex: 1; min-height: 0; display: flex; flex-direction: column; position: relative; }
+.rm-stage { flex: 1; min-height: 0; position: relative; overflow: hidden; background: #F8EEE8; }
+.rm-set { position: absolute; bottom: 0; left: 50%; height: 100%; aspect-ratio: 600 / 520; transform: translateX(-50%); }
+.rm-art, .rm-art svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.rm-ocha { position: absolute; left: 20%; width: 60%; top: 6.7%; height: 90.4%; display: flex; align-items: flex-end; justify-content: center; }
+.rm-ocha .doll { height: 100%; display: flex; align-items: flex-end; }
+.rm-ocha .doll svg { height: 80%; margin-bottom: 7%; width: auto; filter: drop-shadow(0 6px 8px rgba(52,71,74,.18)); }
+.rm-veil { position: absolute; inset: 0; pointer-events: none; opacity: 0; background: radial-gradient(closest-side at 50% 55%, rgba(255,250,240,.95), rgba(255,250,240,0)); }
+.rm-veil.go { animation: rmVeil .7s ease-out; }
+@keyframes rmVeil { 0% { opacity: 0; } 25% { opacity: 1; } 100% { opacity: 0; } }
+.rm-plate { position: absolute; left: 12px; top: 10px; display: flex; flex-direction: column; gap: 1px; background: rgba(255,255,255,.82); backdrop-filter: blur(6px); border-radius: 14px; padding: 8px 12px; box-shadow: var(--shadow); max-width: 56%; pointer-events: none; }
+.rm-plate b { font-family: var(--display); font-size: 17px; line-height: 1.15; }
+.rm-plate small { font-size: 12px; color: var(--soft); }
+.rm-purse { display: inline-flex; align-items: center; gap: 5px; background: rgba(255,255,255,.9); border-radius: 999px; padding: 6px 12px 6px 7px; box-shadow: var(--shadow); font-size: 14px; }
+.rm-purse svg { width: 20px; height: 20px; }
+.rm-stage > .rm-purse { position: absolute; right: 12px; top: 10px; }
+
+.rm-tray { flex: none; background: #FBF7F3; box-shadow: 0 -6px 18px rgba(94,127,105,.10); padding: 8px 0 max(10px, env(safe-area-inset-bottom)); position: relative; z-index: 1; }
+.rm-drawers { display: flex; gap: 6px; padding: 0 14px 2px; }
+.rm-drawers button { border: 0; background: none; font-weight: 650; font-size: 13.5px; color: var(--soft); padding: 6px 10px; min-height: 36px; border-radius: 999px; }
+.rm-drawers button.on { background: var(--vapor); color: var(--forest); }
+.rm-drawers i { font-style: normal; font-weight: 500; opacity: .7; margin-left: 2px; }
+.rm-rail { display: flex; gap: 4px; overflow-x: auto; padding: 14px 14px 4px; position: relative; scroll-snap-type: x proximity; scrollbar-width: none; align-items: flex-start; }
+.rm-rail::-webkit-scrollbar { display: none; }
+.rm-bar { position: absolute; left: 0; top: 19px; height: 4px; width: 400%; background: linear-gradient(#DDB45C, #A87C2C); border-radius: 2px; pointer-events: none; }
+.hang { flex: none; width: 84px; border: 0; background: none; padding: 0 2px 4px; display: flex; flex-direction: column; align-items: center; gap: 2px; color: var(--forest); position: relative; scroll-snap-align: start; border-radius: 12px; transform-origin: 50% 6px; }
+.hang svg { display: block; filter: drop-shadow(0 3px 4px rgba(52,71,74,.16)); }
+.hang b { font-size: 11.5px; font-weight: 600; line-height: 1.15; text-align: center; min-height: 27px; display: flex; flex-direction: column; justify-content: flex-start; }
+.hang b small { font-weight: 500; color: var(--soft); font-size: 11px; }
+.hang.on b { color: #A8545C; }
+.hang.on::after { content: ""; position: absolute; bottom: 0; left: 50%; width: 22px; height: 3px; margin-left: -11px; border-radius: 2px; background: var(--blush); }
+.hang:active svg, .hang.on svg.garment { animation: hangSway 1.1s ease-in-out; }
+@keyframes hangSway { 0%, 100% { transform: rotate(0); } 30% { transform: rotate(5deg); } 65% { transform: rotate(-3deg); } }
+.hang svg { transform-origin: 50% 4px; }
+.hang.door .doorart svg { filter: none; }
+
+/* the boutique lies over the mansion while she shops */
+.btq { position: absolute; inset: 0; z-index: 5; display: flex; flex-direction: column; background: #3C5552; opacity: 0; transition: opacity .25s; }
+#scr-mansion { position: relative; }
+#scr-mansion .btq { position: fixed; inset: 0; max-width: 460px; margin: 0 auto; }
+.btq.on { opacity: 1; }
+.btq[hidden] { display: none; }
+.btq-head { display: flex; align-items: center; gap: 8px; padding: max(8px, env(safe-area-inset-top)) 12px 8px; }
+.btq-head h1 { font-size: 21px; color: #fff; flex: 1; }
+.btq .rm-stage { background: #3C5552; }
+.cur { position: absolute; left: 32.4%; width: 35.2%; top: 7.6%; height: 84.8%; border-radius: 50% 50% 0 0 / 24% 24% 0 0; overflow: hidden; pointer-events: none; }
+.cur i { position: absolute; top: 0; bottom: 0; width: 12%; transition: width .5s cubic-bezier(.6,.05,.3,1); box-shadow: 0 0 14px rgba(52,71,74,.25);
+  background: repeating-linear-gradient(90deg, #E9A3A5 0 7px, #D98C92 7px 11px, #F3B9B8 11px 18px, #CF8088 18px 22px); }
+.cur .l { left: 0; } .cur .r { right: 0; }
+.cur.shut i { width: 50.5%; }
+.rm-set.step .rm-ocha { animation: stepOut .6s cubic-bezier(.2,.8,.3,1); transform-origin: 50% 100%; }
+@keyframes stepOut { from { transform: scale(.93); filter: brightness(.9); } to { transform: none; filter: none; } }
+.tagwrap { position: absolute; left: 63%; top: 24%; width: 0; height: 0; pointer-events: none; opacity: 0; }
+.tagwrap.in { opacity: 1; animation: tagDrop .5s cubic-bezier(.3,1.4,.5,1); }
+.tagwrap::before { content: ""; position: absolute; left: 0; top: -34px; width: 1.5px; height: 40px; background: #8B6A55; transform: rotate(14deg); transform-origin: 0 0; }
+.tag2 { position: absolute; left: -6px; top: 4px; width: 118px; background: #FBF3E6; border-radius: 4px 12px 12px 12px; padding: 12px 10px 9px; display: flex; flex-direction: column; gap: 1px; box-shadow: 0 6px 16px rgba(30,45,45,.28); transform-origin: 8px 0; animation: tagSwing 3.2s ease-in-out infinite; }
+.tag2::before { content: ""; position: absolute; left: 6px; top: 5px; width: 6px; height: 6px; border-radius: 50%; background: #3C5552; opacity: .55; }
+.tag2 .eyebrow { font-size: 10px; } .tag2 b { font-family: var(--display); font-size: 14px; line-height: 1.12; } .tag2 em { font-style: normal; font-weight: 700; font-size: 17px; color: #8A6417; margin-top: 3px; }
+@keyframes tagSwing { 0%, 100% { transform: rotate(4deg); } 50% { transform: rotate(-3deg); } }
+@keyframes tagDrop { from { transform: translateY(-26px); opacity: 0; } to { transform: none; opacity: 1; } }
+.tagwrap.snip { animation: tagFall .7s ease-in forwards; }
+@keyframes tagFall { to { transform: translateY(160px) rotate(40deg); opacity: 0; } }
+.btq-counter { flex: none; background: #FBF7F3; padding: 10px 14px 6px; border-radius: 18px 18px 0 0; min-height: 62px; display: flex; flex-direction: column; justify-content: center; gap: 6px; margin-top: -14px; position: relative; z-index: 1; }
+.btq-counter .say { margin: 0; font-size: 13.5px; color: var(--soft); text-align: center; }
+.btq-counter .row { display: flex; gap: 8px; } .btq-counter .btn { flex: 1; } .btq-counter .btn:not(.ghost) { flex: 1.5; }
+.rm-rail.shop { flex: none; background: #FBF7F3; padding-bottom: max(12px, env(safe-area-inset-bottom)); gap: 2px; }
+.rm-rail.shop .grp { display: flex; gap: 2px; position: relative; padding: 0 6px 16px 0; margin-right: 6px; border-right: 1px dashed var(--rain); }
+.rm-rail.shop .grp:last-child { border-right: 0; }
+.rm-rail.shop .lab { position: absolute; left: 4px; bottom: 0; font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; font-weight: 700; color: var(--soft); white-space: nowrap; }
+.ptag { font-style: normal; font-size: 11.5px; font-weight: 700; background: #FBF3E6; color: #8A6417; border-radius: 3px 8px 8px 8px; padding: 2px 7px; box-shadow: 0 1px 3px rgba(52,71,74,.18); margin-top: -8px; position: relative; white-space: nowrap; }
+.rm-rail.shop .hang.on { background: var(--dew); }
+.rm-rail.shop .hang.on::after { display: none; }
+.rm-rail .empty { padding: 18px 4px; margin: 0; }
+@media (prefers-reduced-motion: reduce) { .tag2, .hang svg, .rm-veil.go, .rm-set.step .rm-ocha { animation: none !important; } .cur i { transition: none; } }
