@@ -21,8 +21,8 @@ const SCENES = {
 };
 // what she does when a screen asks for a mood: always the face, and now and then a small gesture with it
 const MOODS = {
-  smile: { face: 'smile', clips: ['E082', 'E012'] }, wink: { face: 'wink', clips: ['E082'] }, think: { face: 'hmm', clips: ['E086'] },
-  proud: { face: 'beam', clips: ['E087', 'E083'] }, soft: { face: 'shy', clips: ['E084'] }, cheer: { face: 'beam', clips: ['E087', 'E012'] }, back: { face: 'beam', clips: ['E088'] },
+  smile: { face: 'smile', clips: ['E082', 'E089'] }, wink: { face: 'wink', clips: ['E082', 'E088'] }, think: { face: 'hmm', clips: ['E086', 'E085'] },
+  proud: { face: 'beam', clips: ['E092', 'E087'] }, soft: { face: 'shy', clips: ['E084'] }, cheer: { face: 'beam', clips: ['E090', 'E091', 'E087'] }, back: { face: 'beam', clips: ['E088'] },
 };
 // Faces with her lips together. Keys are the light head's sixteen; `lids` lowers both eyelids, `wink` closes her left eye.
 const LOOKS = {
@@ -34,7 +34,8 @@ const LOOKS = {
 const PARTS = ['jawOpen', 'viseme_aa', 'viseme_E', 'viseme_I', 'viseme_O'], OPEN = { E015: 0.5, E046: 0.5, E055: 0.5, E045: 0.6, E047: 0.6 };
 // Screens still ask for the first, livelier gestures by name. Each is answered with a calm one and the face that carries the feeling.
 const CALM = { E059: ['E083', 'shy'], E054: ['E087', 'smile'], E052: ['E084', 'smile'], E053: ['E087', 'beam'], E038: ['E087', 'beam'], E058: ['E082', 'shy'], E056: ['E085', 'sulk'],
-  E055: ['E087', 'beam'], E071: ['E082', 'kiss'], E014: ['E087', 'beam'], E051: ['E084', 'smile'], E057: ['E083', 'smile'] };
+  E055: ['E090', 'beam'], E071: ['E082', 'kiss'], E014: ['E090', 'beam'], E015: ['E090', 'beam'], E013: ['E091', 'beam'], E037: ['E092', 'smile'], E012: ['E089', 'smile'], E020: ['E088', 'smile'], E004: ['E088', 'beam'],
+  E051: ['E084', 'smile'], E057: ['E083', 'smile'] };
 // The older gestures were keyed brisk; played a little slower they read as smooth instead of busy.
 const PACE = { E040: 1, E041: 1, E042: 1, E043: 1, E045: 0.8, E047: 1, E010: 0.8, E001: 0.8, E050: 0.8 }, paceOf = code => PACE[code] || (code >= 'E080' ? 1 : 0.72);
 // The jog is the one quick scene: the leap must last exactly as long as she is in the air (0.66 s in jog.js), and cut in and out at once.
