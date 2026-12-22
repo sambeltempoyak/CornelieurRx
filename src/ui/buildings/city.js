@@ -3,37 +3,40 @@
 // Its bones are Barcelona's: equal blocks of 2 x 2 plots with cut corners, so
 // any building fits any plot. Everything else is London: fifteen landmarks,
 // ten royal parks and ten Victorian streets on fixed blocks (london.js), the
-// Thames along the bottom, cabs, red buses, a tram. Every block starts as a
+// Thames along the bottom with five bridges, cabs, red buses, a tram. Her own
+// blocks hold one to four plots; the rest of each is a small park. Every block starts as a
 // green lot. A fixed block is built when her total of unlocked levels reaches
 // its `at`; her own plots are built by her.
 //
 //   CITY                  { w, h: 640, tile: 120, mansion: {x, y, scale}, plots: [{x, y, id} x 120], focusX,
-//                           fixed: [{ id, kind: 'landmark' | 'park' | 'street', name, note, at, x, y } x 35] }
+//                           fixed: [{ id, kind: 'landmark' | 'park' | 'street', name, note, at, x, y, bridge? } x 40],
+//                           ship: { pillar, level, name, x, y } }   the one building that lies in the river
 //                         x, y = the centre of a plot's ground diamond (of the block, for fixed); plots run outward from her house
 //   cityBase(stage, o)    everything drawn under the buildings; o.built = levels unlocked (0..120), o.far === false leaves the sky out
 //   cityFar(stage)        sky, hills and far skyline alone, for parallax
-//   cityItems(stage, n)   [{ y, svg, x?, r? }] to sort in depth with the buildings; n = levels unlocked (0..120).
+//   cityItems(stage, n, o) [{ y, svg, x?, r? }] to sort in depth with the buildings; n = levels unlocked (0..120);
+//                         o.ship = true once she owns CITY.ship's level, and the ship is moored in the river.
 //                         x is the middle of the item and r how far it reaches to each side (for hiding what is off screen);
 //                         y -1 = street life, drawn under every building; y 99999 = the embankment, over everything
 //   stage is 0..12 (levels / 10) and only moves the far skyline; when n is left out it is taken as stage x 10.
 //
 // Moving things are g.moving with CSS animations; the keyframes live in a
 // style element inside cityBase and stop under prefers-reduced-motion.
-import { DUSK, M, G, order, noShadows, bl, box, cyl, cone, flat, beds, tree, pine, bush, fence, shade, poly, strip, stripR, P, UMBER, stack, onL, rect } from './kit.js';
+import { DUSK, M, G, order, noShadows, bl, box, cyl, cone, dome, flat, beds, tree, pine, bush, fence, shade, poly, strip, stripR, P, UMBER, stack, onL, rect } from './kit.js';
 import { rng, tree2, house2, block2 } from './town.js';
-import { LANDMARKS, PARKS, VICTORIAN, meadow } from './london.js';
+import { LANDMARKS, PARKS, VICTORIAN, BRIDGES, riverShip, meadow } from './london.js';
 
 const S = 0.6;                       // city units per drawing pixel (a plot box is 200 px, a tile 120 units)
 const XO = 520, YO = 375;            // top corner of block row 0, column 0 (drawing pixels)
-const COLS = 22, HI = 1067, EMB = 852, RIV = 912, HZ = 246;
+const COLS = 26, HI = 1067, EMB = 852, RIV = 912, HZ = 246;
 const WI = XO + (2 * COLS - 1) * 250 + 200 + 520;
 const f1 = n => Math.round(n * 10) / 10;
 
 /* ------------------------------ layout ------------------------------ */
 // P her plots, L landmark, K royal park, V Victorian street, M her house.
-const MAP = ['KPLPVPLKPLPVPLPKPLVPLK', 'VPKPPLPVPPMPPKPLPPVPKP', 'LPVPLKPLVPKLPLVPLPKLVP'];
+const MAP = ['KPLPVPLPKPLPVPPLKPLPVPLPPK', 'VPKPPLPVPPPKMPPPVPLPPKPVPP', 'LPVPLPKPLPPLKPVPLPPKPLPVPL'];
 const NAMES = {
-  L: [['albert', 'buckingham', 'museum', 'stpauls', 'gherkin', 'shard'], ['trafalgar', 'stpancras'], ['battersea', 'parliament', 'eye', 'waterloo', 'tate', 'globe', 'towerbridge']],
+  L: [['albert', 'buckingham', 'museum', 'stpauls', 'gherkin', 'shard'], ['trafalgar', 'stpancras'], ['battersea', 'parliament', 'eye', 'waterloo', 'tate', 'globe', 'tower']],
   K: [['kensington', 'green', 'primrose', 'greenwich'], ['hyde', 'regents', 'richmond'], ['victoriatower', 'stjames', 'bushy']],
 };
 const BLOCKS = [], FIX = [];
@@ -52,12 +55,20 @@ for (const r of [-1, 0, 1, 2]) {
 const tilesOf = b => [[0, 0], [1, 0], [0, 1], [1, 1]].map(([i, j], n) => ({ n, x: b.x + (i - j) * 100, y: b.y + (i + j) * 50 })); // top corner of each diamond
 const MB = BLOCKS.find(b => b.type === 'mansion');
 const far = b => Math.hypot(b.x - MB.x, (b.y - MB.y) * 1.6);
+// Not every block is full: 12 hold four plots, 14 three, 14 two and 2 one (120 in all); the rest of each block is a small park.
 const PLOTS = [];
-for (const b of BLOCKS) if (b.type === 'plots') for (const t of tilesOf(b)) PLOTS.push({ x: t.x, y: t.y + 50 });
+{
+  const pb = BLOCKS.filter(b => b.type === 'plots'), counts = [...Array(12).fill(4), ...Array(14).fill(3), ...Array(14).fill(2), 1, 1], r = rng(1894);
+  for (let i = counts.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [counts[i], counts[j]] = [counts[j], counts[i]]; }
+  const PICK = { 4: [[0, 1, 2, 3]], 3: [[0, 1, 2], [0, 1, 3], [0, 2, 3], [1, 2, 3]], 2: [[0, 3], [1, 2], [0, 1], [2, 3], [0, 2], [1, 3]], 1: [[3], [0], [1], [2]] };
+  pb.forEach((b, i) => { const c = counts[i % counts.length], set = PICK[c][Math.floor(r() * PICK[c].length)]; b.lots = new Set(set); });
+  for (const b of pb) for (const t of tilesOf(b)) if (b.lots.has(t.n)) PLOTS.push({ x: t.x, y: t.y + 50 });
+}
 PLOTS.sort((a, b) => Math.hypot(a.x - MB.x, (a.y - MB.y - 100) * 1.6) - Math.hypot(b.x - MB.x, (b.y - MB.y - 100) * 1.6));
 // When each fixed block is built: the town grows outward from her house. A
 // street comes first (after 2), Waterloo station is the first landmark (10),
 // the Shard the last.
+const BLAND = 2 * (EMB + 64);        // a bridge leaves the embankment where its street meets the river wall
 const ATS = [2, 4, 6, 8, 10, 13, 16, 19, 22, 25, 28, 31, 34, 37, 40, 43, 46, 49, 52, 56, 60, 64, 68, 72, 76, 80, 84, 88, 92, 96, 100, 104, 108, 111, 114];
 {
   const near = FIX.slice().sort((a, b) => far(a.b) - far(b.b)), take = f => near.splice(near.findIndex(f), 1)[0];
@@ -65,13 +76,22 @@ const ATS = [2, 4, 6, 8, 10, 13, 16, 19, 22, 25, 28, 31, 34, 37, 40, 43, 46, 49,
   const last = take(f => f.id === 'shard');
   [...seq, ...near, last].forEach((f, i) => { f.at = ATS[i]; });
 }
+// The bridges carry five of the streets on across the river, each built with the landmark beside it.
+const SPANS = BRIDGES.map(([id, name, fn, note, nearId]) => {
+  const nb = FIX.find(f => f.id === nearId), lines = [...new Set(BLOCKS.map(b => b.x + 2 * b.y - 50))];
+  const want = nb.b.x + (id === 'towerbridge' ? -250 : 250) + BLAND, v = lines.reduce((a, c) => Math.abs(c - want) < Math.abs(a - want) ? c : a);
+  return { id, kind: 'landmark', bridge: true, name, fn, note, at: nb.at, v, b: { x: v - BLAND - 150, y: RIV - 20 } };
+});
+const SHIP = { x: MB.x + 560, y: RIV + 58 };
 
 export const CITY = {
   w: Math.round(WI * S), h: Math.round(HI * S), tile: 200 * S,
   mansion: { x: f1(MB.x * S), y: f1((MB.y + 100) * S), scale: 1.7 },
   plots: PLOTS.map((p, i) => ({ id: 'p' + String(i + 1).padStart(3, '0'), x: f1(p.x * S), y: f1(p.y * S) })),
   focusX: f1(MB.x * S),
-  fixed: FIX.slice().sort((a, b) => a.at - b.at).map(f => ({ id: f.id, kind: f.kind, name: f.name, note: f.note, at: f.at, x: f1(f.b.x * S), y: f1((f.b.y + 100) * S) })),
+  fixed: [...FIX, ...SPANS].sort((a, b) => a.at - b.at).map(f => ({ id: f.id, kind: f.kind, name: f.name, note: f.note, at: f.at, x: f1(f.b.x * S), y: f1((f.b.y + 100) * S), ...(f.bridge ? { bridge: true } : {}) })),
+  // The sailing ship of Clinical level 1 lies in the river, not on a plot: pass { ship: true } to cityItems once she owns it.
+  ship: { pillar: 'clinical', level: 1, name: 'HMS Salisbury', x: f1(SHIP.x * S), y: f1((SHIP.y + 20) * S) },
 };
 const clampN = (stage, n) => Math.max(0, Math.min(120, Math.round(n === undefined || n === null ? (stage || 0) * 10 : n) || 0));
 
@@ -93,6 +113,15 @@ function res(d, v) {
 }
 const garden = v => [tree(3, 3, 1.3), tree(8.6, 3.6, 1.1, M.leafD), tree(3.6, 8.6, 1.1), bush(7, 7, 0.7, v % 2 ? M.rose : M.leaf), bench(5.4, 5.6)];
 void cone;
+// The part of her blocks she cannot build on: small parks, six kinds.
+const pocket = v => [
+  () => [cyl(6, 6, 0, 2.6, 0.08, M.water, { top: M.water }), cyl(6, 6, 0.08, 0.5, 0.7, M.stone), tree(2.2, 2.4, 1.3), tree(9.8, 2.6, 1.2, M.leafD), tree(2.4, 9.8, 1.2, M.leafD), bush(9.6, 9.6, 0.6, M.rose), bench(8.4, 5.4)],
+  () => [beds(1.6, 1.6, 4, 3.4, 3, M.rose), beds(6.6, 1.6, 4, 3.4, 3, '#E6D38A'), beds(1.6, 7, 4, 3.4, 3, '#B7A3D6'), tree(8.6, 8.6, 1.5), bush(6, 6, 0.5), lamp(6, 10.4)],
+  () => [tree(2.4, 2.4, 1.5), tree(6, 2, 1.3, M.leafD), tree(9.8, 3, 1.4), tree(2.2, 6.4, 1.3, M.leafD), tree(9.6, 9.4, 1.5, M.leafD), tree(3.4, 10, 1.3), pine(6.4, 6.4, 1.4), bush(8.6, 6.4, 0.5, '#E6D38A')],
+  () => [G(cyl(6, 6, 0, 2.2, 0.5, '#E9DFCC'), ...[0, 1, 2, 3, 4, 5].map(i => cyl(6 + 1.9 * Math.cos(i * 1.047), 6 + 1.9 * Math.sin(i * 1.047), 0.5, 0.12, 2, '#FBF7F0')), dome(6, 6, 2.5, 2.3, '#6FA3A0')), tree(2, 2.4, 1.3), tree(10, 2.4, 1.2, M.leafD), tree(2.2, 10, 1.2), bush(10, 10, 0.6, M.rose), bench(8.8, 8.6)],
+  () => [flat(1, 5.2, 10, 1.4, M.path), tree(2.2, 2.6, 1.4, M.leafD), tree(5.6, 2.4, 1.2), tree(9.4, 2.8, 1.4), tree(2.6, 9.4, 1.3), tree(6.2, 9.8, 1.2, M.leafD), tree(9.8, 9.2, 1.3), bench(4.4, 4.2), lamp(8, 4.6), bush(7.8, 7.6, 0.45, '#DF8E8E')],
+  () => [cyl(4.4, 7, 0, 2, 0.08, M.water, { top: M.water }), cyl(7.4, 5.2, 0, 1.6, 0.08, M.water, { top: M.water }), tree(2.4, 2.6, 1.4), tree(9.6, 9.6, 1.4, M.leafD), pine(10, 2.6, 1.3), bush(2.6, 10.2, 0.6, '#E6D38A'), bush(8.8, 7.6, 0.5), bench(6.4, 9.4)],
+][v % 6]();
 
 const tcache = new Map();
 // Art drawn about a tile's (or a block's) top corner, set down at x, y; k enlarges it about the middle of a block.
@@ -142,7 +171,7 @@ function octagon(b, f, t, dx = 0, dy = 0) {
   for (let i = 0; i < 4; i++) { const p = c[i], a = c[(i + 3) % 4], n = c[(i + 1) % 4]; d += `${i ? 'L' : 'M'}${f1(p[0] + (a[0] - p[0]) * t)} ${f1(p[1] + (a[1] - p[1]) * t)}L${f1(p[0] + (n[0] - p[0]) * t)} ${f1(p[1] + (n[1] - p[1]) * t)}`; }
   return d + 'z';
 }
-const groundOf = (b, n) => b.type === 'plots' ? PAVE : b.type === 'mansion' ? GRASS : b.type === 'back' ? WILD : n < b.fix.at ? WILD : b.fix.kind === 'landmark' ? PAVE : GRASS;
+const groundOf = (b, n) => b.type === 'plots' ? GRASS : b.type === 'mansion' ? GRASS : b.type === 'back' ? WILD : n < b.fix.at ? WILD : b.fix.kind === 'landmark' ? PAVE : GRASS;
 export function cityBase(stage = 0, o = {}) {
   const st = Math.max(0, Math.min(12, Math.round(stage) || 0)), n = clampN(stage, o.built);
   let s = `<g class="city-base">${STYLE}` + (o.far === false ? '' : cityFar(st)) + `<g transform="scale(${S})">`;
@@ -165,7 +194,7 @@ export function cityBase(stage = 0, o = {}) {
   let pads = '';
   for (const b of BLOCKS) {
     s += `<path d="${octagon(b, 1.09, 0.13)}" fill="${PAVE}"/><path d="${octagon(b, 1.0, 0.1)}" fill="${groundOf(b, n)}"/>`;
-    if (b.type === 'plots') for (const t of tilesOf(b)) pads += `<path d="M${t.x} ${t.y + 5}l90 45l-90 45l-90 -45z" fill="${GRASS}"/>`;
+    if (b.type === 'plots') { pads += `<path d="M${b.x - 100} ${b.y + 50}l200 100M${b.x + 100} ${b.y + 50}l-200 100" stroke="${M.path}" stroke-width="9" fill="none"/>`; for (const t of tilesOf(b)) if (b.lots.has(t.n)) pads += `<path d="M${t.x} ${t.y + 6}l88 44l-88 44l-88 -44z" fill="#A9C590"/>`; }
     if (b.type === 'mansion') s += `<path d="${octagon(b, 0.96, 0.1)}" fill="none" stroke="#6E9E62" stroke-width="7" stroke-linejoin="round"/><path d="M${b.x} ${b.y + 150}v70" stroke="${M.path}" stroke-width="26"/>`;
   }
   s += pads;
@@ -175,7 +204,7 @@ export function cityBase(stage = 0, o = {}) {
   s += `<rect y="${EMB - 8}" width="${WI}" height="30" fill="url(#cqgE)"/><rect y="${EMB + 22}" width="${WI}" height="34" fill="#948D88"/><path d="M0 ${EMB + 39}H${WI}" stroke="#F3EBDD" stroke-width="1.6" stroke-dasharray="14 14" opacity=".6"/>`;
   if (n >= 30) s += `<path d="M0 ${EMB + 44}H${WI}M0 ${EMB + 51}H${WI}" stroke="#6F767B" stroke-width="1.4"/>`;
   s += `<rect y="${EMB + 56}" width="${WI}" height="9" fill="#C9B9A2"/><rect y="${EMB + 65}" width="${WI}" height="14" fill="#8F8272"/>`;
-  for (let x = 90; x < WI; x += 230) s += `<ellipse cx="${x - 12}" cy="${EMB + 11}" rx="17" ry="6" fill="${UMBER}" opacity=".16"/>` + tree2(x, EMB + 10, 2.1, false, false) + (n >= 12 ? `<path d="M${x + 115} ${EMB + 12}v-34" stroke="#2B3A3D" stroke-width="2.4"/><circle cx="${x + 115}" cy="${EMB - 25}" r="5" fill="#F0D08A"/>` : '');
+  for (let x = 90; x < WI; x += 115) s += `<ellipse cx="${x - 12}" cy="${EMB + 11}" rx="17" ry="6" fill="${UMBER}" opacity=".16"/>` + tree2(x, EMB + 10, x % 230 === 90 ? 2.1 : 1.6, false, false) + (x % 230 === 90 && n >= 12 ? `<path d="M${x + 115} ${EMB + 12}v-34" stroke="#2B3A3D" stroke-width="2.4"/><circle cx="${x + 115}" cy="${EMB - 25}" r="5" fill="#F0D08A"/>` : '');
   // the river
   s += `<rect y="${RIV + 16}" width="${WI}" height="${HI - RIV - 16}" fill="url(#cqgT)"/><rect y="${RIV + 16}" width="${WI}" height="9" fill="${DUSK[0]}" opacity=".3"/><rect y="${RIV + 25}" width="${WI}" height="9" fill="${DUSK[1]}" opacity=".14"/>`;
   // moving water: two layers of small waves drift downstream at different speeds, and a band of light breathes
@@ -233,12 +262,14 @@ const go = (x0, y0, x1, y1, d, w, art, cls = '') => ({ x: f1((x0 + x1) / 2 * S),
   svg: `<g transform="scale(${S})"><g class="moving${cls}" style="--x0:${f1(x0)}px;--y0:${f1(y0)}px;--x1:${f1(x1)}px;--y1:${f1(y1)}px;--d:${f1(d)}s;--w:-${f1(w)}s">${art}</g></g>` });
 
 /* ------------------------------- items ------------------------------- */
-export function cityItems(stage = 0, built) {
+export function cityItems(stage = 0, built, o = {}) {
   const n = clampN(stage, built), st = n / 10, out = [];
   for (const b of BLOCKS) {
     if (b.type === 'fixed') {
       const f = b.fix, on = n >= f.at, v = hash(b.r + 5, b.k, 3) % 6;
       out.push({ x: f1(b.x * S), r: 150, y: f1((b.y + 100) * S), svg: on ? tileSvg(f.id, f.fn, b.x, b.y, f.kind === 'landmark' ? 1.14 : 1) : tileSvg('md' + v, () => meadow(v), b.x, b.y) });
+    } else if (b.type === 'plots') {
+      for (const t of tilesOf(b)) if (!b.lots.has(t.n)) { const v = hash(b.r + 9, b.k, t.n) % 6; out.push({ x: f1(t.x * S), r: 75, y: f1((t.y + 50) * S), svg: tileSvg('pk' + v, () => pocket(v), t.x, t.y) }); }
     } else if (b.type === 'back') {
       for (const t of tilesOf(b)) {
         const h = hash(b.r + 5, b.k, t.n), v = h % 7, off = (h >>> 3) % 7;
@@ -249,7 +280,16 @@ export function cityItems(stage = 0, built) {
       }
     }
   }
-  for (let k = 0; k < COLS; k++) { const x = XO + (2 * k + 1) * 250, y = YO + 375; out.push({ x: f1(x * S), r: 75, y: f1((y + 50) * S), svg: tileSvg('gd' + (k % 2), () => garden(k), x, y) }); }
+  // the riverside: every gap of the last row is a small wood
+  for (let k = 0; k < COLS; k++) {
+    const x = XO + (2 * k + 1) * 250, y = YO + 375, rw = rng(500 + k), ts = [];
+    for (let i = 0; i < 15; i++) { const ty = y + 16 + rw() * 78, hw = (ty - y) * 2 - 14; ts.push([x + (rw() * 2 - 1) * Math.max(4, hw), ty, Math.floor(rw() * 5), 0.75 + rw() * 0.4]); }
+    ts.sort((a, b) => a[1] - b[1]);
+    out.push({ x: f1(x * S), r: 135, y: f1((y + 96) * S), svg: `<g transform="scale(${S})">${ts.map(([tx, ty, q, z]) => `<use href="#cqw${q}" transform="translate(${f1(tx)} ${f1(ty)}) scale(${f1(z)})"/>`).join('')}</g>` });
+  }
+  // the bridges, once their landmark stands, and her ship when she owns it
+  for (const sp of SPANS) if (n >= sp.at) { const x = sp.v - BLAND - 62, y = EMB + 66; out.push({ x: f1((x - 170) * S), r: 150, y: 90000, svg: tileSvg(sp.id, sp.fn, x, y) }); }
+  if (o.ship) out.push({ x: f1(SHIP.x * S), r: 90, y: 90001, svg: `<g class="cq-bob" style="transform-origin:${f1(SHIP.x * S)}px ${f1(SHIP.y * S)}px">${tileSvg('ship', riverShip, SHIP.x, SHIP.y, 1)}</g>` });
 
   // the woods along the top, over the cars that come out of them
   for (const gx of GAPS) {

@@ -77,7 +77,9 @@ export const rnd = [
 /* ---------------------------- Clinical ---------------------------- */
 export const clinical = [
   // 1 Sick bay of a wooden warship (HMS Salisbury, 1747)
-  () => [water(0.6, 0.6, 10.8, 10.8), ship(1.4, 4.6, 9.2, 'sail'), flag(3, 5.6, 1.1, M.rose, 2.2)],
+  // The ship herself lies in the river (city.js, CITY.ship). Her plot is the quay garden: the orange and lemon trees of the trial, crates and a flag.
+  () => [flat(0.6, 0.6, 10.8, 10.8, M.grass), flat(5.2, 0.6, 1.4, 10.8, M.path), ...[[2.4, 2.4], [2.6, 5.8], [2.4, 9.2], [9.4, 2.6], [9.6, 6], [9.4, 9.4]].map(([x, y], i) => [tree(x, y, 1.15, i % 2 ? M.leafD : M.leaf), bush(x + 0.9, y + 0.7, 0.24, i % 2 ? '#E6D38A' : '#E8A23C'), bush(x + 0.2, y + 1.1, 0.2, i % 2 ? '#E8A23C' : '#E6D38A')]),
+    crate(5.4, 8.6, 0, 0.9), crate(6.3, 9.2, 0, 0.8, M.woodD), crate(5.5, 8.7, 0.9, 0.7, '#E8A23C'), flag(5.9, 3.4, 0, M.rose, 3.4)],
   // 2 Franklin's house at Passy: a salon with a curtain between tester and patient
   () => [flat(0.5, 0.5, 11, 11, M.grass), G(bl(2.8, 2.4, 6.4, 5, 4.4, M.cream, { fl: 2, per: 4, ws: 'tall' }), bl(3, 2.6, 6, 4.6, 1.5, M.navy, { z: 4.4, fl: 1, per: 3, roof: 'hip', r: 0.9, rc: M.navy }), stack(4, 4, 5.9, 0.6, 1.6, M.cream), stack(8, 4, 5.9, 0.6, 1.6, M.cream),
     strip(5.1, 7.4, 0, 1.8, 2.6, M.dark, 0.85), hung(5.1, 7.4, 0.15, 1.1, 2.4, M.blush)), steps(5, 7.4, 2, 2), bush(2, 9, 0.7, M.leafD), bush(10, 9, 0.7, M.leafD), tree(1.4, 3.5, 1.1), fence(0.8, 0.8, 10.4, 10.4, M.navy)],
