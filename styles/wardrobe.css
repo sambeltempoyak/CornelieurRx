@@ -1,13 +1,13 @@
 /* Her dressing room and the boutique (src/screens/wardrobe.js) */
 .mbody.room { padding: 0; overflow: hidden; gap: 0; }
 .wr { flex: 1; min-height: 0; display: flex; flex-direction: column; position: relative; }
-.rm-stage { flex: 1; min-height: 0; position: relative; overflow: hidden; background: #F8EEE8; }
+.rm-stage { flex: 1; min-height: 0; position: relative; overflow: hidden; background: #B9A294; }
 .rm-set { position: absolute; bottom: 0; left: 50%; height: 100%; aspect-ratio: 600 / 520; transform: translateX(-50%); }
 .rm-art, .rm-art svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .rm-ocha { position: absolute; left: 20%; width: 60%; top: 6.7%; height: 90.4%; display: flex; align-items: flex-end; justify-content: center; }
 .rm-ocha .doll { height: 100%; display: flex; align-items: flex-end; }
 .rm-ocha .doll svg { height: 80%; margin-bottom: 7%; width: auto; filter: drop-shadow(0 6px 8px rgba(52,71,74,.18)); }
-.rm-veil { position: absolute; inset: 0; pointer-events: none; opacity: 0; background: radial-gradient(closest-side at 50% 55%, rgba(255,250,240,.95), rgba(255,250,240,0)); }
+.rm-veil { position: absolute; inset: 0; pointer-events: none; opacity: 0; background: radial-gradient(closest-side at 50% 55%, rgba(255,233,201,.9), rgba(255,233,201,0)); }
 .rm-veil.go { animation: rmVeil .7s ease-out; }
 @keyframes rmVeil { 0% { opacity: 0; } 25% { opacity: 1; } 100% { opacity: 0; } }
 .rm-plate { position: absolute; left: 12px; top: 10px; display: flex; flex-direction: column; gap: 1px; background: rgba(255,255,255,.82); backdrop-filter: blur(6px); border-radius: 14px; padding: 8px 12px; box-shadow: var(--shadow); max-width: 56%; pointer-events: none; }
@@ -37,21 +37,22 @@
 .hang.door .doorart svg { filter: none; }
 
 /* the boutique lies over the mansion while she shops */
-.btq { position: absolute; inset: 0; z-index: 5; display: flex; flex-direction: column; background: #3C5552; opacity: 0; transition: opacity .25s; }
+.btq { position: absolute; inset: 0; z-index: 5; display: flex; flex-direction: column; background: #2A433F; opacity: 0; transition: opacity .25s; }
 #scr-mansion { position: relative; }
 #scr-mansion .btq { position: fixed; inset: 0; max-width: 460px; margin: 0 auto; }
 .btq.on { opacity: 1; }
 .btq[hidden] { display: none; }
 .btq-head { display: flex; align-items: center; gap: 8px; padding: max(8px, env(safe-area-inset-top)) 12px 8px; }
 .btq-head h1 { font-size: 21px; color: #fff; flex: 1; }
-.btq .rm-stage { background: #3C5552; }
+.btq .rm-stage { background: #2A433F; }
 .cur { position: absolute; left: 32.4%; width: 35.2%; top: 7.6%; height: 84.8%; border-radius: 50% 50% 0 0 / 24% 24% 0 0; overflow: hidden; pointer-events: none; }
 .cur i { position: absolute; top: 0; bottom: 0; width: 12%; transition: width .5s cubic-bezier(.6,.05,.3,1); box-shadow: 0 0 14px rgba(52,71,74,.25);
-  background: repeating-linear-gradient(90deg, #E9A3A5 0 7px, #D98C92 7px 11px, #F3B9B8 11px 18px, #CF8088 18px 22px); }
+  background: linear-gradient(rgba(58,42,34,.38), rgba(58,42,34,0) 22%, rgba(58,42,34,0) 80%, rgba(58,42,34,.3)),
+    repeating-linear-gradient(90deg, #8E4F55 0 3px, #B26D72 3px 9px, #C98489 9px 13px, #A96368 13px 19px, #8E4F55 19px 22px); }
 .cur .l { left: 0; } .cur .r { right: 0; }
 .cur.shut i { width: 50.5%; }
 .rm-set.step .rm-ocha { animation: stepOut .6s cubic-bezier(.2,.8,.3,1); transform-origin: 50% 100%; }
-@keyframes stepOut { from { transform: scale(.93); filter: brightness(.9); } to { transform: none; filter: none; } }
+@keyframes stepOut { from { transform: scale(.94); filter: brightness(.78); } to { transform: none; filter: none; } }
 .tagwrap { position: absolute; left: 63%; top: 24%; width: 0; height: 0; pointer-events: none; opacity: 0; }
 .tagwrap.in { opacity: 1; animation: tagDrop .5s cubic-bezier(.3,1.4,.5,1); }
 .tagwrap::before { content: ""; position: absolute; left: 0; top: -34px; width: 1.5px; height: 40px; background: #8B6A55; transform: rotate(14deg); transform-origin: 0 0; }
