@@ -278,7 +278,7 @@ test('outfits: dearer one by one, never pocket change, and priced in shifts of w
   assert.ok(outfitPrice(1, n, 0) <= 4 * shiftIncome(0)); // the first one is within reach on day one
 });
 
-import { outfitTierPrice, OUTFIT_TIERS } from '../src/sim/economy.js';
+import { outfitTierPrice, OUTFIT_TIERS, OUTFIT_FOLLOWS } from '../src/sim/economy.js';
 import { OUTFITS, TIERS, outfitCost } from '../src/content/outfits.js';
 test('outfits by kind: every piece has a tier, a dearer kind costs more, the first is hers', () => {
   assert.equal(TIERS.length, OUTFIT_TIERS.length);
@@ -287,7 +287,8 @@ test('outfits by kind: every piece has a tier, a dearer kind costs more, the fir
   for (const L of [0, 30, 60, 119]) {
     const p = OUTFITS.map(o => outfitCost(o.id, L));
     for (let i = 2; i < p.length; i++) assert.ok(p[i] >= p[i - 1], `${OUTFITS[i].id} at ${L}`);
-    for (let t = 1; t < OUTFIT_TIERS.length; t++) assert.ok(outfitTierPrice(t, 0, L) >= 0.95 * OUTFIT_TIERS[t].shifts * shiftIncome(L));
+    if (OUTFIT_FOLLOWS) for (let t = 1; t < OUTFIT_TIERS.length; t++) assert.ok(outfitTierPrice(t, 0, L) >= 0.95 * OUTFIT_TIERS[t].shifts * shiftIncome(L));
+    else assert.deepEqual(p, OUTFITS.map(o => outfitCost(o.id, 0)));   // a tag is a tag: it does not move as she grows
   }
   assert.ok(outfitTierPrice(1, 0, 0) <= 3 * shiftIncome(0)); // a gym set is within reach in her first days
 });
