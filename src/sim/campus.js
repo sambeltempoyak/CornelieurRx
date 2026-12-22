@@ -5,7 +5,6 @@
 // five levels in all can bring a title, if the right pillars carry it.
 import { PILLARS, PILLAR, RANKS, MAX_LEVEL, TOTAL_LEVELS } from '../content/pillars.js';
 import { TITLES } from '../content/titles.js';
-import { CLASSES, MEDS } from '../content/formulary.js';
 
 export const DAY_SECONDS = 60;
 export const OFFLINE_CAP_DAYS = 240;
@@ -52,19 +51,6 @@ export function rankOf(built) {
   RANKS.forEach((r, i) => { if (built >= r.at) ix = i; });
   const next = RANKS[ix + 1] || null;
   return { ix, name: RANKS[ix].name, next, progress: next ? (built - RANKS[ix].at) / (next.at - RANKS[ix].at) : 1 };
-}
-
-// Counter settings. The pillars no longer feed the counter, so these are plain
-// defaults that open more of the formulary as she goes; the match-3 work
-// replaces this with its own progression.
-export function effects(levels) {
-  const g = Math.min(5, Math.floor(stagesBuilt(levels) / 8));
-  return {
-    classes: CLASSES.filter(c => c.unlock <= g).map(c => c.id),
-    meds: MEDS.filter(m => m.tier <= g && CLASSES.find(c => c.id === m.cls).unlock <= g).map(m => m.id),
-    healthMult: 1, evidenceMult: 1, crates: 2, order: null, moves: 21, coinMult: 1,
-    committee: true, slots: 2, doses: 7, patients: 4, idlePerDay: 0,
-  };
 }
 
 // Nothing is earned while the game is closed, for now.

@@ -9,8 +9,8 @@ import { MeshoptDecoder } from '../../vendor/three/meshopt_decoder.module.js';
 
 // camera [x, y, z, look-at height], field of view 28; +x is her left, the side the light falls on
 const SCENES = {
-  home: { cam: [0.75, 1.12, 4.7, 0.93], loop: 'E001', rest: ['E002', 'E003', 'E032', 'E030'] },
-  wardrobe: { cam: [0.3, 1.08, 4.5, 0.95], loop: 'E050', rest: ['E052', 'E053', 'E059', 'E058'], turn: true },
+  home: { cam: [0.6, 1.0, 4.0, 0.84], loop: 'E001', rest: ['E002', 'E003', 'E032', 'E030'] },
+  wardrobe: { cam: [0.3, 1.02, 3.9, 0.88], loop: 'E050', rest: ['E052', 'E053', 'E059', 'E058'], turn: true },
   cards: { cam: [0.5, 1.3, 3.1, 1.24], loop: 'E001', rest: ['E034', 'E056'] },
   counter: { cam: [0.4, 1.38, 2.9, 1.3], loop: 'E010', rest: ['E011'] },
   jog: { cam: [-4.6, 1.0, 0, 0.9], loop: 'E040', rest: [], mirror: true },
@@ -50,8 +50,9 @@ export async function openKit(base) {
   shadow.rotation.x = -Math.PI / 2; shadow.scale.y = 0.6; scene.add(shadow);
 
   const [headG, clipsG, faceJ, shutFace, shutHead] = await Promise.all([
-    get(sheet.head.glb), get(sheet.game.clips), fetch(base + sheet.game.face).then(r => r.json()),
+    get(sheet.head.glb), get(sheet.game.clips), fetch(base + (sheet.game.faceXi || sheet.game.face)).then(r => r.json()),
     tex(sheet.head.closedFace, true), tex(sheet.head.closedHead, true)]);
+  const xi = !!sheet.game.faceXi, KEYS16 = morphs => Object.keys(morphs[0]?.morphTargetDictionary || {});
   const game = { clips: clipsG.animations, face: faceJ.clips || {}, use: faceJ.use || {}, rest: sheet.game.rest, head: sheet.game.head };
   const clipBy = code => game.clips.find(a => a.name.startsWith(code));
 
@@ -119,8 +120,15 @@ export async function openKit(base) {
     if (face && act) {
       const f = face, x = (act.time % f.dur) * f.fps, i = Math.max(0, Math.min(Math.floor(x), f.n - 2)), u = x - i, c = {};
       for (const key in f.curves) c[key] = f.curves[key][i] * (1 - u) + f.curves[key][i + 1] * u;
-      for (const k in FACE16) setKey(k, FACE16[k](c));
-      [['Left', 1], ['Right', -1]].forEach(([s, d], j) => { if (!eyes[j]) return; eu.set(((c['eyeLookDown' + s] || 0) * 30 - (c['eyeLookUp' + s] || 0) * 25) * Math.PI / 180, d * ((c['eyeLookOut' + s] || 0) - (c['eyeLookIn' + s] || 0)) * 30 * Math.PI / 180, 0, 'YXZ'); eyes[j].quaternion.copy(eye0[j]).multiply(eq.setFromEuler(eu)); });
+      if (xi) {   // tracks already written for the light head, with the eyes as angles
+        for (const k of KEYS16(morphs)) setKey(k, c[k] || 0);
+        const yw = f.look ? f.look.yaw[i] * (1 - u) + f.look.yaw[i + 1] * u : 0, pt = f.look ? f.look.pitch[i] * (1 - u) + f.look.pitch[i + 1] * u : 0;
+        eu.set(-pt * Math.PI / 180, yw * Math.PI / 180, 0, 'YXZ'); eq.setFromEuler(eu);
+        eyes.forEach((e, j) => { if (e) e.quaternion.copy(eye0[j]).multiply(eq); });
+      } else {
+        for (const k in FACE16) setKey(k, FACE16[k](c));
+        [['Left', 1], ['Right', -1]].forEach(([s, d], j) => { if (!eyes[j]) return; eu.set(((c['eyeLookDown' + s] || 0) * 30 - (c['eyeLookUp' + s] || 0) * 25) * Math.PI / 180, d * ((c['eyeLookOut' + s] || 0) - (c['eyeLookIn' + s] || 0)) * 30 * Math.PI / 180, 0, 'YXZ'); eyes[j].quaternion.copy(eye0[j]).multiply(eq.setFromEuler(eu)); });
+      }
     }
     U.bl.value = getKey('eyeBlinkLeft'); U.br.value = getKey('eyeBlinkRight');
     headG.scene.updateWorldMatrix(true, false); U.headInv.value.copy(headG.scene.matrixWorld).invert();

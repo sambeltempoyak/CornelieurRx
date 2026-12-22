@@ -1,57 +1,71 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { PILLARS, MAX_STAGE, RANKS } from '../src/content/pillars.js';
+import { PILLARS, MAX_LEVEL, RANKS } from '../src/content/pillars.js';
+import { TITLES } from '../src/content/titles.js';
+import { buildingSvg, mansionSvg, backdropSvg } from '../src/ui/buildings/index.js';
 import { CASES } from '../src/content/cases.js';
 import { CLASSES, MEDS, CLASS } from '../src/content/formulary.js';
 import { SOURCES } from '../src/content/sources.js';
-import { effects, stageCost, counterChange, rankOf, stagesBuilt, advance } from '../src/sim/campus.js';
+import { levelCost, rankOf, stagesBuilt, titleOf, titlesEarned, nextTitle, titleGaps, backdropStage, mansionStage, measureOf } from '../src/sim/campus.js';
 import { gbp, REACH, START_MONEY, reachOf, PAY, shiftIncome, typicalPrice, clientOrder, tierForPacks } from '../src/sim/economy.js';
 import { createBoard, findRuns, findMove, step, swap, canSwap, CRATE } from '../src/sim/match3.js';
 
 const zero = () => Object.fromEntries(PILLARS.map(p => [p.id, 0]));
-const full = () => Object.fromEntries(PILLARS.map(p => [p.id, MAX_STAGE]));
+const full = () => Object.fromEntries(PILLARS.map(p => [p.id, MAX_LEVEL]));
 function rngFrom(seed) { let s = seed; return () => { s = (s * 1664525 + 1013904223) % 4294967296; return s / 4294967296; }; }
 const T = (k, s = null) => ({ id: Math.random(), k, s, fall: 0 });
 const board = rows => rows.map(r => r.map(k => T(k)));
 
-test('eight buildings, five stages each, every stage sourced', () => {
+test('eight pillars, fifteen levels each, every level complete', () => {
   assert.equal(PILLARS.length, 8);
   for (const p of PILLARS) {
-    assert.equal(p.stages.length, MAX_STAGE, p.id);
-    for (const st of p.stages) {
-      assert.ok(st.name && st.look && st.real.title && st.real.text, `${p.id} ${st.name}`);
-      assert.ok(SOURCES[st.real.src], `missing source ${st.real.src}`);
-    }
+    assert.equal(p.levels.length, MAX_LEVEL, p.id);
+    assert.ok(p.short && p.full && p.measure.name && /^#[0-9A-F]{6}$/i.test(p.color), p.id);
+    p.levels.forEach((l, i) => {
+      assert.equal(l.n, i + 1);
+      assert.ok(l.building && l.stage && l.example && l.history && l.learn && l.look && l.price > 0, `${p.id} ${l.n}`);
+      if (i) assert.ok(l.price > p.levels[i - 1].price, `${p.id} ${l.n} is not dearer than the level before`);
+    });
+    assert.equal(levelCost(p.id, 0), p.levels[0].price);
+    assert.equal(levelCost(p.id, MAX_LEVEL), Infinity);
   }
+  assert.ok(PILLARS.reduce((n, p) => n + p.levels[0].price, 0) / 8 < START_MONEY, 'she can afford a first plot');
 });
 
-test('every stage changes the counter, and the text says how', () => {
-  for (const p of PILLARS) {
-    const lv = zero();
-    for (let i = 0; i < MAX_STAGE; i++) {
-      const before = JSON.stringify(effects(lv));
-      const words = counterChange(lv, p.id);
-      lv[p.id] = i + 1;
-      assert.notEqual(JSON.stringify(effects(lv)), before, `${p.id} stage ${i + 1} changes nothing`);
-      assert.ok(words.length > 10 && !words.includes('undefined') && !words.includes('NaN'), words);
-    }
-    assert.equal(counterChange(lv, p.id), 'Complete.');
-  }
+test('titles: twenty-four, in order, each reachable and each needing its pillars', () => {
+  assert.equal(TITLES.length, 24);
+  TITLES.forEach((t, i) => {
+    assert.equal(t.at, (i + 1) * 5);
+    assert.ok(Object.values(t.needs).reduce((a, b) => a + b, 0) <= t.at, t.name);
+    for (const id of Object.keys(t.needs)) assert.ok(PILLARS.some(p => p.id === id), `${t.name} needs unknown ${id}`);
+  });
+  assert.equal(titleOf(zero()), null);
+  assert.equal(titlesEarned(full()).length, 24);
+  assert.equal(titleOf(full()).name, TITLES.at(-1).name);
+  // levels alone are not enough: five levels of R&D do not make a neighbourhood pharmacist
+  assert.equal(titlesEarned({ ...zero(), rnd: 5 }).length, 0);
+  assert.equal(titlesEarned({ ...zero(), rnd: 3, medaffairs: 2 }).length, 1);
+  assert.equal(nextTitle({ ...zero(), rnd: 3, medaffairs: 2 }).at, 10);
+  const g = titleGaps(zero(), TITLES[2]);
+  assert.deepEqual(g.total, { have: 0, need: 15 }); assert.equal(g.pillars.length, 2);
 });
 
-test('stages get dearer, and a full campus is reachable', () => {
-  for (const p of PILLARS) for (let i = 1; i < MAX_STAGE; i++) assert.ok(stageCost(p.id, i) > stageCost(p.id, i - 1));
-  const total = PILLARS.reduce((n, p) => n + [0, 1, 2, 3, 4].reduce((a, i) => a + stageCost(p.id, i), 0), 0);
-  assert.ok(total > 1e9 && total < 3e9, `total ${total}`);   // a whole university campus: about £1.6bn
-  assert.ok(stageCost('garden', 0) <= 5000 && stageCost('garden', 4) >= 1e8, 'a hut costs thousands, a research centre hundreds of millions');
+test('the town and her house grow with her', () => {
+  assert.equal(backdropStage(zero()), 0); assert.equal(backdropStage(full()), 12);
+  assert.equal(mansionStage(zero()), 0); assert.equal(mansionStage(full()), 4);
+  assert.equal(measureOf(zero(), 'supply').stage, 'Not started');
+  assert.equal(measureOf({ ...zero(), supply: 1 }, 'supply').level, 1);
+});
+
+test('the art seam always returns something to draw', () => {
+  for (const p of PILLARS) for (let n = 1; n <= MAX_LEVEL; n++) assert.match(buildingSvg(p.id, n), /^<g/);
+  for (let s = 0; s <= 4; s++) assert.match(mansionSvg(s), /^<g/);
+  for (let s = 0; s <= 12; s++) assert.match(backdropSvg(s), /^<g/);
 });
 
 test('money is pounds, and the buyers cascade so each stage can be paid for', () => {
   assert.equal(gbp(850), '£850'); assert.equal(gbp(1234), '£1,234'); assert.equal(gbp(12300), '£12.3k');
   assert.equal(gbp(4.5e6), '£4.5m'); assert.equal(gbp(1.2e9), '£1.2bn');
-  // The starting money builds the first stages that open clinic orders (rank 1).
-  const firsts = PILLARS.map(p => stageCost(p.id, 0)).sort((a, b) => a - b);
-  assert.ok(firsts.slice(0, RANKS[1].at).reduce((a, b) => a + b, 0) <= START_MONEY);
   // Client pay follows the investment prices: a good shift is a fixed share of the next level.
   for (const L of [0, 16, 40, 80, 119]) {
     assert.ok(Math.abs(shiftIncome(L) * PAY.shiftsPerLevel / typicalPrice(L) - 1) < 1e-9);
@@ -66,24 +80,7 @@ test('money is pounds, and the buyers cascade so each stage can be paid for', ()
   assert.equal(reachOf(5), 4);
 });
 
-test('the start and the end of the campus feel different at the counter', () => {
-  const a = effects(zero()), b = effects(full());
-  assert.equal(a.classes.length, 5); assert.equal(b.classes.length, CLASSES.length);
-  assert.ok(a.meds.length >= 8 && b.meds.length === MEDS.length, `${a.meds.length} -> ${b.meds.length}`);
-  assert.equal(a.order, null); assert.ok(b.order.need > 50);
-  assert.ok(b.moves > a.moves && b.patients > a.patients && b.crates < a.crates && b.doses < a.doses);
-  assert.ok(b.coinMult > a.coinMult && b.healthMult > a.healthMult);
-  assert.equal(a.idlePerDay, 0); assert.ok(advance(full(), 1).coins > 0);
-});
-
-test('every unlocked class has a medicine to ask for', () => {
-  for (let g = 0; g <= MAX_STAGE; g++) {
-    const fx = effects({ ...zero(), garden: g });
-    for (const c of fx.classes) assert.ok(fx.meds.some(id => MEDS.find(m => m.id === id).cls === c), `class ${c} empty at R&D ${g}`);
-  }
-});
-
-test('ranks follow stages built', () => {
+test('reach follows levels unlocked', () => {
   assert.equal(rankOf(0).name, RANKS[0].name);
   assert.equal(rankOf(stagesBuilt(full())).name, RANKS.at(-1).name);
 });
@@ -91,7 +88,10 @@ test('ranks follow stages built', () => {
 test('content is wired up', () => {
   for (const m of MEDS) assert.ok(CLASS[m.cls] && m.use && m.why, m.id);
   assert.equal(new Set(MEDS.map(m => m.id)).size, MEDS.length);
-  for (const c of CASES) assert.ok(SOURCES[c.src], `case source ${c.src}`);
+  // the first nine cards cite the reading list; the newer ones carry their real case in words
+  for (const c of CASES.slice(0, 9)) assert.ok(SOURCES[c.src], `case source ${c.src}`);
+  for (const c of CASES) assert.ok(c.title && c.ask && c.options.length >= 2 && c.learn && c.real, c.id);
+  assert.equal(new Set(CASES.map(c => c.id)).size, CASES.length);
 });
 
 test('a new board has no matches, a move, and its crates', () => {

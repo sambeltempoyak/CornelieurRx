@@ -14,6 +14,7 @@ import { rankOf, stagesBuilt } from '../sim/campus.js';
 import { gbp, reachOf, scaleOf, JOG_COIN } from '../sim/economy.js';
 import { drawLandmark, makeFiller, drawFiller, drawFillerLights, drawBoat } from '../ui/thames-art.js';
 import { $, fmt, esc } from '../ui/dom.js';
+import { showOcha, hideOcha, ochaIs3d, ochaPlay } from '../ui/ocha.js';
 
 // The world is measured in logical units; the canvas scales it to the screen.
 // W and H follow the screen's shape, so a phone held upright gets a tall sky.
@@ -26,7 +27,7 @@ const PAR_SKY = 0.25, PAR_RIVER = 0.5;
 const LIFT = 0.62;
 let cv, cx, dpr = 1, scale = 1, nav = null, raf = 0, last = 0, open = false;
 let run = null; // { state, t, speed, dist, y, vy, obs, coins, got, nextObs, nextCoin, step, scroll, marks, nextX, bag, lastId, seen }
-let clouds = [];
+let clouds = [], leaving = null;
 
 const OBSTACLES = [
   { id: 'cone', w: 14, h: 24, from: 0 },
@@ -63,6 +64,17 @@ function placeMarks() {
 
 function makeClouds() {
   clouds = Array.from({ length: 6 }, (_, i) => ({ x: i * 90 + Math.random() * 40, y: 0.1 + Math.random() * 0.45, r: 10 + Math.random() * 10, warm: i % 2 }));
+}
+
+// Her real figure runs in a small window of its own, laid over the canvas and
+// moved with her jump. The window shows 2.29 m of height; her feet stand
+// 10.8% above its lower edge.
+const FIG_H = 74, FIG_W = 60;
+function placeOcha(cam) {
+  const el = $('jogOcha'); if (!el) return;
+  const h = FIG_H * scale, w = FIG_W * scale, feet = (GROUND - run.y + cam) * scale;
+  if (el.dataset.h !== String(Math.round(h))) { el.style.width = `${w}px`; el.style.height = `${h}px`; el.dataset.h = String(Math.round(h)); }
+  el.style.transform = `translate(${(OX * scale - w / 2).toFixed(1)}px, ${(feet - h * (1 - 0.108)).toFixed(1)}px)`;
 }
 
 function drawOcha(x, groundY, airborne, step) {
@@ -415,7 +427,7 @@ function draw() {
   drawPaving();
   run.coins.forEach(drawCoin);
   run.obs.forEach(drawObstacle);
-  drawOcha(OX, GROUND - run.y, run.y > 0.5, run.step);
+  if (ochaIs3d()) placeOcha(cam); else drawOcha(OX, GROUND - run.y, run.y > 0.5, run.step);
   cx.restore();
   // the same light, softer, on the wall, the path and Ocha
   const na = washAlpha(day.tint) * 0.6;
@@ -509,7 +521,7 @@ function spawnCoins() {
 function jump() {
   if (!run || !open) return;
   if (run.state === 'ready' || run.state === 'paused') { run.state = 'running'; last = performance.now(); loop(); return; }
-  if (run.state === 'running' && run.y <= 0.5) run.vy = 560;
+  if (run.state === 'running' && run.y <= 0.5) { run.vy = 560; ochaPlay('E042'); }
 }
 function hit(o) {
   const ox = OX - 7, oy = GROUND - run.y - 44, ow = 16, oh = 42;
@@ -550,6 +562,7 @@ function loop() {
 
 function finish() {
   run.state = 'over';
+  ochaPlay('E045', { loop: true });
   draw();
   const money = run.got * coinValue(), seconds = run.t, metres = run.dist;
   const best = metres > S.jogBest;
@@ -569,14 +582,14 @@ function finish() {
     <div class="boardfx"><b>${esc(band.name)} at the counter:</b> ${esc(bandText(band))}.</div>
     <div class="row" style="flex-wrap:wrap">
       <button class="btn" id="jogAgain" style="flex:1">Jog again</button>
-      <button class="btn ghost" id="jogCounter" style="flex:1">To the counter</button>
+      <button class="btn ghost" id="jogHome" style="flex:1">Home</button>
     </div></div>`;
   el.hidden = false;
   el.querySelector('#jogAgain').onclick = () => { el.hidden = true; reset(); };
-  el.querySelector('#jogCounter').onclick = () => { close(); nav('counter'); };
+  el.querySelector('#jogHome').onclick = close;
 }
 
-function reset() { run = fresh(); makeClouds(); draw(); renderPanel(); }
+function reset() { ochaPlay('E040', { loop: true }); run = fresh(); makeClouds(); draw(); renderPanel(); }
 
 function size() {
   if (!cv || !open) return;
@@ -620,6 +633,7 @@ function openRun() {
   const full = $('jogFull');
   try { if (full.requestFullscreen && !document.fullscreenElement) full.requestFullscreen({ navigationUI: 'hide' }).catch(() => {}); } catch (e) { /* not offered here */ }
   if (run.state === 'over') { $('jogOver').hidden = true; reset(); }
+  showOcha($('jogOcha'), { scene: 'jog' });
   requestAnimationFrame(size);
 }
 function close() {
@@ -627,11 +641,13 @@ function close() {
   // Leaving mid-run banks the run first and shows what she gained.
   if (run && (run.state === 'running' || run.state === 'paused') && run.t > 1) { finish(); return; }
   open = false;
+  hideOcha($('jogOcha'));
   $('jogFull').hidden = true; $('jogOver').hidden = true;
   document.body.classList.remove('jogging');
   try { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); } catch (e) { /* ignore */ }
   if (run.state === 'over') reset();
   renderPanel();
+  const to = leaving || 'home'; leaving = null; nav(to);
 }
 
 function renderPanel() {
@@ -657,6 +673,7 @@ export function initJog(navigate) {
   full.id = 'jogFull'; full.className = 'jogfull'; full.hidden = true;
   full.innerHTML = `
     <canvas id="jogCv" aria-label="Jogging along the Thames. Tap anywhere or press Jump to jump over things on the path and collect coins."></canvas>
+    <div class="jogocha" id="jogOcha"></div>
     <button class="jogx" id="jogExit" aria-label="End the jog">✕</button>
     <button class="jumpbtn" id="jogJump" aria-label="Jump"><span>▲</span>Jump</button>
     <div class="jogover" id="jogOver" hidden></div>`;

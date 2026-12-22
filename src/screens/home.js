@@ -13,8 +13,9 @@ import { $, esc, toast, sheet, closeSheet } from '../ui/dom.js';
 import { ICON } from '../ui/icons.js';
 
 const VW = 390;            // the scene is drawn 390 units wide; its height follows the screen
-const TILE = 118;          // one plot, corner to corner
+const TILE = 126;          // one plot, corner to corner
 const HOLD_MS = 380;       // long press
+const TAG = { medaffairs: 'Medical' }; // short enough for a plot label
 let nav = null, VH = 844, G0 = 330, HORIZON = 250, drag = null, lineTimer = 0, popId = null;
 
 // Plot ix 0..8 sits at column c, row r of the 3 x 3 diamond; ix 0 is the far corner.
@@ -27,7 +28,7 @@ function layout() {
   const r = el.getBoundingClientRect();
   VH = r.width ? Math.max(560, VW * r.height / r.width) : 844;
   HORIZON = Math.round(Math.max(228, VH * 0.29));
-  G0 = HORIZON + 78;
+  G0 = HORIZON + 86;
 }
 
 /* ---------- the scene ---------- */
@@ -54,21 +55,20 @@ function plotSvg(ix) {
   else {
     const p = PILLAR[id], lv = S.levels[id] || 0, cost = levelCost(id, lv);
     can = lv < MAX_LEVEL && S.coins >= cost;
-    art = lv ? buildingSvg(id, lv) : `<polygon points="30,170 100,135 170,170 100,205" fill="none" stroke="#B9C9A6" stroke-width="3" stroke-dasharray="7 6"/><path d="M100 160v20M90 170h20" stroke="${can ? '#C9983B' : '#B9C9A6'}" stroke-width="5" stroke-linecap="round"/>`;
-    tag = p.short; sub = lv ? String(lv) : gbp(cost);
+    art = lv ? buildingSvg(id, lv) : `<polygon points="34,170 100,137 166,170 100,203" fill="#E9F2DE" stroke="#B9C9A6" stroke-width="2.500" stroke-dasharray="7 6"/><circle cx="100" cy="166" r="9" fill="${p.color}" opacity=".8"/>`;
+    tag = TAG[id] || p.short; sub = lv ? String(lv) : '+';
   }
-  const tw = tag.length * 10.5 + (sub ? sub.length * 9.5 + 24 : 16);
-  const k = TILE / 200;
-  return `<g class="plot${popId === id ? ' pop' : ''}" data-ix="${ix}" data-id="${id}" data-x="${x - TILE / 2}" data-y="${y - 170 * k}" transform="translate(${x - TILE / 2} ${y - 170 * k}) scale(${k})" role="button" tabindex="0" aria-label="${esc(tag)}${sub ? ' ' + esc(sub) : ''}">
+  const k = TILE / 200, nw = tag.length * 9.6 + 18, tw = nw + (sub ? 28 : 0);
+  const plot = `<g class="plot${popId === id ? ' pop' : ''}" data-ix="${ix}" data-id="${id}" data-x="${x - TILE / 2}" data-y="${y - 170 * k}" transform="translate(${x - TILE / 2} ${y - 170 * k}) scale(${k})" role="button" tabindex="0" aria-label="${esc(tag)}${sub === '+' ? ', empty plot' : sub ? ', level ' + sub : ''}">
     <polygon class="hit" points="0,170 100,120 200,170 100,220" fill="transparent"/>
-    <g class="in"><g class="art">${art}</g>
-    <g class="lbl" transform="translate(${100 - tw / 2} 198)"><rect width="${tw}" height="24" rx="12" fill="#fff" opacity=".93"/><text x="${sub ? 10 : tw / 2}" y="17" ${sub ? '' : 'text-anchor="middle"'} class="t1">${esc(tag)}</text>${sub ? `<text x="${tw - 10}" y="17" text-anchor="end" class="t2">${esc(sub)}</text>` : ''}</g>
-    ${can ? '<g class="can"><circle cx="164" cy="124" r="15" fill="#F7CBC3"/><path d="M164 132v-15M157 123l7-7 7 7" stroke="#5A3436" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>' : ''}</g>
+    <g class="in"><g class="art">${art}</g></g>
   </g>`;
+  const lbl = `<g class="lbl${can ? ' can' : ''}" data-for="${ix}" transform="translate(${x - tw * k / 2} ${y + 20 * k}) scale(${k})"><rect width="${tw}" height="26" rx="13" fill="#fff" opacity=".94"/><text x="${nw / 2 + (sub ? 3 : 0)}" y="18.500" text-anchor="middle" class="t1">${esc(tag)}</text>${sub ? `<g class="lv"><circle cx="${tw - 13}" cy="13" r="11"/><text x="${tw - 13}" y="18.500" text-anchor="middle" class="t2">${esc(sub)}</text></g>` : ''}</g>`;
+  return { plot, lbl };
 }
 function scene() {
   layout();
-  const sv = $('homeScene');
+  const sv = $('homeScene'), parts = DRAW_ORDER.map(plotSvg);
   sv.setAttribute('viewBox', `0 0 ${VW} ${VH.toFixed(0)}`);
   sv.innerHTML = `<defs>
     <linearGradient id="hSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#CFE3EE"/><stop offset=".7" stop-color="#EAF4F1"/><stop offset="1" stop-color="#FDEBE8"/></linearGradient>
@@ -78,7 +78,7 @@ function scene() {
     <g transform="translate(0 ${HORIZON - 200})">${backdropSvg(backdropStage(S.levels))}</g>
     <rect y="${HORIZON + 6}" width="${VW}" height="${VH}" fill="url(#hLand)"/>
     ${river()}${ground()}
-    <g id="plots">${DRAW_ORDER.map(plotSvg).join('')}</g>`;
+    <g id="plots">${parts.map(p => p.plot).join('')}</g><g id="labels">${parts.map(p => p.lbl).join('')}</g>`;
   popId = null;
 }
 
@@ -87,7 +87,7 @@ function top() {
   const built = stagesBuilt(S.levels), t = titleOf(S.levels);
   $('homeTop').innerHTML = `<div class="chips">${PILLARS.map(p => {
     const lv = S.levels[p.id] || 0;
-    return `<button class="chip" data-pillar="${p.id}" style="--c:${p.color}" aria-label="${esc(p.measure.name)}: level ${lv} of ${MAX_LEVEL}"><b>${esc(p.measure.name)}</b><span><i style="width:${100 * lv / MAX_LEVEL}%"></i></span><em>${esc(p.short)} · ${lv}</em></button>`;
+    return `<button class="chip" data-pillar="${p.id}" style="--c:${p.color}" aria-label="${esc(p.measure.name)}: level ${lv} of ${MAX_LEVEL}"><b>${esc(p.measure.name)}</b><span><i style="width:${100 * lv / MAX_LEVEL}%"></i></span><em>${esc(TAG[p.id] || p.short)}<u>${lv}</u></em></button>`;
   }).join('')}</div>
   <div class="homebar"><button class="titlepill" id="homeTitle">${ICON.star}<span>${esc(t ? t.name : 'Pharmacist with plans')}</span><em>${built}/${TOTAL_LEVELS}</em></button><div class="purse" id="homePurse">${ICON.coin}<b class="num">${gbp(S.coins)}</b></div></div>`;
 }
@@ -103,7 +103,7 @@ function openPillar(id) {
     <h2>${esc(p.full)}</h2>
     <p class="muted">${esc(p.summary)}</p>
     ${now ? `<div class="lvnow">${pic(now, lv)}<div><span class="eyebrow">Level ${lv} of ${MAX_LEVEL}</span><b>${esc(now.building)}</b><span class="muted">${esc(p.measure.name)}: ${esc(now.stage)}</span></div></div>` : ''}
-    ${nx ? `<div class="lvnext"><div class="row" style="align-items:flex-start">${pic(nx, lv + 1)}<div class="col"><span class="eyebrow">${lv ? 'Next' : 'First'} · level ${lv + 1}</span><b>${esc(nx.building)}</b><span class="muted">Like ${esc(nx.example)}</span><span class="reach">${esc(p.measure.name)}: ${esc(nx.stage)}</span></div></div>
+    ${nx ? `<div class="lvnext"><div class="row" style="align-items:flex-start">${pic(nx, lv + 1)}<div class="col"><span class="eyebrow">${lv ? 'Next' : 'First'} · level ${lv + 1}</span><b>${esc(nx.building)}</b><span class="muted">After ${esc(nx.example.charAt(0).toLowerCase() + nx.example.slice(1))}</span><span class="reach">${esc(p.measure.name)}: ${esc(nx.stage)}</span></div></div>
       <button class="btn" id="lvBuy" ${S.coins < cost ? 'disabled' : ''}>${gbp(cost)} · ${lv ? 'Invest' : 'Break ground'}</button>
       ${S.coins < cost ? `<span class="muted center">${gbp(cost - S.coins)} more to go. A shift at the counter or a jog will help.</span>` : ''}
       <details><summary>Why it costs that</summary><p class="muted">${esc(nx.basis)}</p></details></div>` : '<p class="learn">All fifteen levels stand.</p>'}
@@ -121,16 +121,16 @@ function openPillar(id) {
 /* ---------- her words ---------- */
 function pickLine(when) {
   const built = stagesBuilt(S.levels);
-  const ok = LINES.filter(l => (l.status || 'live') !== 'draft' && (l.minLevel || 0) <= built && (!l.pillar || (S.levels[l.pillar] || 0) > 0) && (!l.when || l.when === 'any' || l.when === when));
-  const pool = when && ok.some(l => l.when === when) ? ok.filter(l => l.when === when) : ok.filter(l => !l.when || l.when === 'any');
+  const h = new Date().getHours(), part = h < 11 ? 'morning' : h >= 18 ? 'evening' : '';
+  const ok = LINES.filter(l => (l.status || 'live') !== 'draft' && !(l.kind === 'fact' && l.checked === false) && (l.when !== 'morning' && l.when !== 'evening' || l.when === part) && (l.minLevel || 0) <= built && (!l.pillar || (S.levels[l.pillar] || 0) > 0) && (!l.when || l.when === 'any' || l.when === when || l.when === part));
+  const pool = when && ok.some(l => l.when === when) ? ok.filter(l => l.when === when) : ok.filter(l => !l.when || l.when === 'any' || l.when === part);
   if (!pool.length) return null;
-  const ix = (S.lineIx || 0) % pool.length;
-  S.lineIx = (S.lineIx || 0) + 1 + Math.floor(Math.random() * 2);
+  const ix = Math.floor(Math.random() * pool.length);
   return pool[ix];
 }
 function say(line, ms = 9000) {
   const el = $('homeSay'); if (!el || !line) return;
-  el.innerHTML = `${line.kind === 'fact' ? '<span class="eyebrow">Did you know</span>' : ''}<span>${esc(line.text)}</span>${line.src ? `<em>${esc(line.src)}</em>` : ''}`;
+  el.innerHTML = `${line.kind === 'fact' ? '<span class="eyebrow">Did you know</span>' : ''}<span>${esc(line.text)}</span>${line.src && /\s/.test(line.src) ? `<em>${esc(line.src)}</em>` : ''}`;
   el.classList.remove('in'); void el.offsetWidth; el.classList.add('in');
   ochaSay(line.mood || (line.kind === 'fact' ? 'think' : 'smile'));
   clearTimeout(lineTimer);
@@ -145,6 +145,7 @@ function down(e) {
   const ix = +el.dataset.ix, p = unit(e);
   drag = { ix, el, x0: p.x, y0: p.y, held: false, over: -1, id: e.pointerId, timer: setTimeout(() => {
     drag.held = true; el.classList.add('held'); el.parentNode.appendChild(el);
+    const lb = document.querySelector(`#labels [data-for="${ix}"]`); if (lb) lb.style.display = 'none';
     $('scr-home').classList.add('moving');
     try { navigator.vibrate && navigator.vibrate(12); } catch (x) { /* no buzz here */ }
   }, HOLD_MS) };
