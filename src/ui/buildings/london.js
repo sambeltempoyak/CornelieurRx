@@ -160,14 +160,12 @@ function towerOfLondon() {
 // Each bridge runs down the screen to the left, like the streets it carries on from:
 // kit x is its length (0 at the embankment), y its width. One part, drawn far to near.
 const BL = 44, BW = 4.4, WATER = '#2F5870', ROADC = '#948D88', KERBC = '#C9B9A2';
-// Where a bridge meets the riverside street: its road runs on at the same height and in the same surface
-// across the embankment road, a kerb on each side, and the lane marks carry over the river.
-const landing = (zt, col = ROADC) => poly([[-8.2, -0.5, zt], [0.2, -0.5, zt], [0.2, BW + 0.5, zt], [-8.2, BW + 0.5, zt]], KERBC) + poly([[-8.4, 0, zt], [0.2, 0, zt], [0.2, BW, zt], [-8.4, BW, zt]], col);
-const lanes = zt => line([[-7.4, BW / 2, zt], [BL, BW / 2, zt]], '#F3EBDD', 0.55, ' stroke-dasharray="4.6 4.6" opacity=".6"');
+// A bridge's road is the riverside street's own asphalt; the junction itself is drawn by city.js.
+const lanes = zt => line([[1.5, BW / 2, zt], [BL, BW / 2, zt]], '#F3EBDD', 0.55, ' stroke-dasharray="4.6 4.6" opacity=".6"');
 const kerbs = zt => line([[0, 0.12, zt], [BL, 0.12, zt]], KERBC, 0.5) + line([[0, BW - 0.12, zt], [BL, BW - 0.12, zt]], KERBC, 0.5);
 const arched = (col, n, zd, trim, o = {}) => {
   const span = BL / n;
-  let s = landing(zd + 0.3) + box(0, 0, 0, BL, BW, zd, col, { noSh: true }).s + archesL(0.5, BW, 0, BL - 1, n, zd - 0.5, WATER, 0.9);
+  let s = box(0, 0, 0, BL, BW, zd, col, { noSh: true }).s + archesL(0.5, BW, 0, BL - 1, n, zd - 0.5, WATER, 0.9);
   s += box(0, -0.15, zd, BL + 0.1, BW + 0.3, 0.3, trim, { top: ROADC, flatTop: true, noSh: true }).s + kerbs(zd + 0.3) + lanes(zd + 0.3);
   for (let i = 0; i <= n; i++) s += box(i * span - 0.35 + (i === n ? -0.4 : i ? 0 : 0.4), BW, 0, 0.7, 0.45, zd + 0.3, shade(col, 1.08), { noSh: true }).s;
   if (o.lamps) for (let i = 0; i <= n; i++) { const x = Math.min(BL - 0.5, Math.max(0.5, i * span)); s += cyl(x, BW + 0.2, zd + 0.3, 0.08, 1.7, M.dark).s + cyl(x, BW + 0.2, zd + 2, 0.24, 0.36, '#F0D08A').s; }
@@ -181,7 +179,7 @@ function albertBridge() {
   for (const x of [14, 30]) s += cyl(x, 0.4, 0, 0.7, zd, '#CFC6B4').s + cyl(x, BW - 0.4, 0, 0.7, zd, '#CFC6B4').s;
   const tw = (x, y) => G(box(x - 0.45, y - 0.45, zd, 0.9, 0.9, 6.4, PINK, { noSh: true }), box(x - 0.6, y - 0.6, zd + 6.4, 1.2, 1.2, 0.4, MINT, { noSh: true }), cone(x, y, zd + 6.8, 0.6, 1.3, BLUE), ball(x, y, zd + 8.2, 0.14, '#F0D08A')).s;
   const stays = y => [14, 30].map(x => [-12, -8, -4, 4, 8, 12].map(d => line([[x, y, zd + 6.2], [x + d, y, zd + 0.5]], '#F6EEF0', 0.5)).join('')).join('');
-  s += landing(zd + 0.45) + tw(14, 0.2) + tw(30, 0.2) + stays(0.2) + box(0, 0, zd, BL, BW, 0.45, MINT, { top: ROADC, flatTop: true, noSh: true }).s + kerbs(zd + 0.45) + lanes(zd + 0.45) + strip(0, BW, zd + 0.45, BL, 0.4, PINK, 1);
+  s += tw(14, 0.2) + tw(30, 0.2) + stays(0.2) + box(0, 0, zd, BL, BW, 0.45, MINT, { top: ROADC, flatTop: true, noSh: true }).s + kerbs(zd + 0.45) + lanes(zd + 0.45) + strip(0, BW, zd + 0.45, BL, 0.4, PINK, 1);
   s += walkers(zd + 0.45, [[8, '#C87474'], [22, '#3D5068']]) + tw(14, BW - 0.2) + tw(30, BW - 0.2) + stays(BW - 0.2);
   return [G(box(0, 0, 0, 0.01, 0.01, 0.01, PINK, { noSh: true }), s)];
 }
@@ -192,7 +190,7 @@ function millenniumBridge() {
   let s = deckShadow(zd);
   const pier = x => box(x - 0.5, BW / 2 - 0.9, 0, 1, 1.8, 0.9, '#B9B2A6', { noSh: true }).s + line([[x, BW / 2, 0.9], [x, -1.2, zd + 1.1]], STEEL, 1.6) + line([[x, BW / 2, 0.9], [x, BW + 1.2, zd + 1.1]], STEEL, 1.6);
   const cable = y => line([[0, y, zd + 0.3], [7, y, zd - 0.1], [14, y, zd + 1.1], [22, y, zd - 0.2], [30, y, zd + 1.1], [37, y, zd - 0.1], [BL, y, zd + 0.3]], '#EEF3F4', 0.7);
-  s += poly([[-9.6, 0.7, zd + 0.25], [0.2, 0.7, zd + 0.25], [0.2, BW - 0.7, zd + 0.25], [-9.6, BW - 0.7, zd + 0.25]], '#DDD3C2') + pier(14) + pier(30) + cable(-1.2) + box(0, 0.7, zd, BL, BW - 1.4, 0.25, STEEL, { top: '#DDE4E6', flatTop: true, noSh: true }).s;
+  s += pier(14) + pier(30) + cable(-1.2) + box(0, 0.7, zd, BL, BW - 1.4, 0.25, STEEL, { top: '#DDE4E6', flatTop: true, noSh: true }).s;
   s += walkers(zd + 0.25, [[5, '#C87474'], [12, '#3D5068'], [20, '#C8973E'], [28, '#7D9763'], [36, '#8670A6']]) + cable(BW + 1.2);
   return [G(box(0, 0, 0, 0.01, 0.01, 0.01, STEEL, { noSh: true }), s)];
 }
@@ -203,7 +201,7 @@ function towerBridgeRiver() {
     + [[x, -0.3], [x + 3.6, -0.3], [x, BW + 0.3], [x + 3.6, BW + 0.3]].map(([a, b]) => cyl(a, b, zd + 9, 0.5, 3.2, ST).s + cone(a, b, zd + 12.2, 0.6, 2, CAP).s).join('') + ball(x + 1.8, BW / 2, zd + 14.2, 0.18, '#F0D08A').s;
   const chain = (x0, z0, x1, z1, y) => line([[x0, y, z0], [(x0 + x1) / 2, y, Math.min(z0, z1) + Math.abs(z1 - z0) * 0.28], [x1, y, z1]], BLUE, 1.3);
   const A1 = 11, A2 = 27;
-  let s = deckShadow(zd) + landing(zd + 0.4) + box(0, 0, 0, 2.4, BW, zd, ST, n).s + chain(1.2, zd + 0.8, A1, zd + 9, 0.4)
+  let s = deckShadow(zd) + box(0, 0, 0, 2.4, BW, zd, ST, n).s + chain(1.2, zd + 0.8, A1, zd + 9, 0.4)
     + box(0, 0, zd, A1, BW, 0.4, BLUE, { top: ROADC, flatTop: true, noSh: true }).s + chain(1.2, zd + 0.8, A1, zd + 9, BW - 0.4) + tw(A1);
   s += box(A1 + 3.6, 0.3, zd + 8.2, A2 - A1 - 3.6, 1, 0.9, BLUE, n).s + box(A1 + 3.6, 0, zd, A2 - A1 - 3.6, BW, 0.4, BLUE, { top: ROADC, flatTop: true, noSh: true }).s + box(A1 + 3.6, BW - 1.3, zd + 8.2, A2 - A1 - 3.6, 1, 0.9, BLUE, n).s;
   s += lanes(zd + 0.4) + walkers(zd + 0.4, [[6, '#C87474'], [20, '#3D5068']]) + tw(A2) + chain(A2 + 3.6, zd + 9, BL - 1.2, zd + 0.8, 0.4) + box(A2 + 3.6, 0, zd, BL - A2 - 3.6, BW, 0.4, BLUE, { top: ROADC, flatTop: true, noSh: true }).s + chain(A2 + 3.6, zd + 9, BL - 1.2, zd + 0.8, BW - 0.4);
