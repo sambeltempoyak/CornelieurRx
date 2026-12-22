@@ -167,3 +167,41 @@ main.full #scr-counter.on { height: 100%; padding: 0 8px max(10px, env(safe-area
 .stamp { flex: 0 1 auto; min-width: 0; height: auto; min-height: 40px; }
 .stamp b { white-space: normal; line-height: 1.1; text-align: left; }
 .formulary button { width: auto; flex: 0 1 38px; min-width: 30px; }
+
+/* ---------- house look (22 Dec): the counter joins the rest of the game ----------
+   What the other pages share: pale panels in blush to lilac, warm light from the
+   right with violet shade, soft plain controls, and no second masthead. So here:
+   the hall is washed to a blush dawn lit from the right, the sign and the box
+   are the same pale panel, the gold-rimmed lid and buttons give way to plain
+   white ones, and only the shelf inside the box stays cool, so the pills read. */
+#scr-counter {
+  --panel: linear-gradient(172deg, #FFF8F4 0%, #FCEBEE 48%, #F1E4F5 100%);
+  --hair: rgba(183,154,224,.55);
+  --lift: 0 1px 0 rgba(255,255,255,.9) inset, 0 1px 2px rgba(84,62,120,.10), 0 8px 20px rgba(150,96,170,.16);
+  --ink: #3F3350; --ink2: #6E6280;
+}
+.hall img { filter: saturate(.6) brightness(1.2); }
+.hall::after { content: ""; position: absolute; inset: 0; pointer-events: none; background:
+  radial-gradient(120% 70% at 100% 0%, rgba(255,233,201,.62) 0%, rgba(255,233,201,0) 62%),
+  linear-gradient(to top, rgba(253,236,232,.86) 0%, rgba(252,235,238,.5) 26%, rgba(252,235,238,0) 52%),
+  linear-gradient(35deg, rgba(126,100,176,.22) 0%, rgba(126,100,176,0) 42%); }
+.lid { display: none; }
+.leave { border: 0; background: rgba(255,255,255,.92); color: #5A4470; box-shadow: 0 2px 8px rgba(84,62,120,.2); }
+.story { margin-top: max(14px, env(safe-area-inset-top)); max-width: calc(100% - 116px); flex-wrap: wrap; justify-content: center; row-gap: 0; padding: 4px 8px 3px; border-radius: 18px; background: rgba(255,255,255,.9); box-shadow: var(--lift); }
+.stamp { border: 0; background: none; padding: 0 4px; min-height: 34px; }
+.stamp svg { width: 28px; height: 28px; transform: none; }
+.stamp b { font-size: 15.5px; background: linear-gradient(100deg, #B24E6E 0%, #7A57B8 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.formulary { flex: 1 1 100%; justify-content: center; border-top: 1px solid rgba(183,154,224,.3); }
+.formulary .want::after { background: linear-gradient(90deg, #EE8FA8, #9C86DE); }
+#scr-counter:not([data-skin]) .mbox, [data-skin=macaron] .mbox { background: var(--panel); box-shadow: 0 1px 0 #fff inset, -2px 0 0 rgba(255,233,201,.9) inset, 0 -3px 0 rgba(150,120,190,.22) inset, 0 14px 28px rgba(110,80,150,.26); }
+#scr-counter:not([data-skin]) .mbox::before, [data-skin=macaron] .mbox::before { border-color: var(--hair); }
+#scr-counter:not([data-skin]) #board, [data-skin=macaron] #board { background: linear-gradient(200deg, #ABBFDE 0%, #94ABD1 100%); box-shadow: inset 0 4px 10px rgba(60,80,125,.36), 0 0 0 2px rgba(255,255,255,.7); }
+.mbox .light { background: rgba(255,255,255,.9); box-shadow: 0 0 0 1px rgba(150,120,190,.2); }
+.mbox .light i { background: linear-gradient(90deg, #EE8FA8, #C58BD0 55%, #9C86DE); }
+.mbox .light.low i { background: #EE8FA8; }
+.slip { background: linear-gradient(172deg, #FFF8F4, #FCEBEE 70%, #F4E6F4); filter: drop-shadow(0 4px 8px rgba(110,80,150,.2)); }
+.slip .nm { color: #4A2F55; }
+.choices button { border-color: rgba(183,154,224,.6); }
+.front { background: repeating-linear-gradient(90deg, #F6C4CB 0 12px, #F3D3E6 12px 24px); }
+.front span { border-color: var(--hair); color: #5A4470; }
+@container counter (max-height: 690px) { .story { margin-top: 8px; } }
