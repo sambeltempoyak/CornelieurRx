@@ -11,8 +11,10 @@ import { effects, rankOf, stagesBuilt } from '../sim/campus.js';
 import { createBoard, step, swap, canSwap, findMove, findRuns, reshuffle, CRATE } from '../sim/match3.js';
 import { REACH, packs, reachOf, slipTier, slipDoses, slipPay, scaleOf, SPARE_MOVE, gbp } from '../sim/economy.js';
 import { $, fmt, esc, toast, sheet, closeSheet, reducedMotion } from '../ui/dom.js';
-import { ICON, classIcon } from '../ui/icons.js';
+import { ICON } from '../ui/icons.js';
 import { avatar } from '../ui/avatar.js';
+import { macaron, giftBox, paperCup, letterDy, flower, leaf, butterfly, bow, asUrl, SHELL } from '../ui/sugar.js';
+import { hallUrl } from '../ui/hall-art.js';
 
 const ROWS = 7, COLS = 7, KINDS = 5;
 const rng = Math.random;
@@ -21,6 +23,9 @@ const shuffled = arr => arr.map(v => [rng(), v]).sort((a, b) => a[0] - b[0]).map
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 let cv, cx, CELL = 46, grid = null, shift = null, busy = false, sel = null, ghosts = [], hint = null, hintTimer = 0, mood = 'idle', nav = null;
+
+// A class as a small macaron, for slips and the contract.
+const chip = c => macaron(c.id, c.shape);
 
 /* ---------- orders ---------- */
 function ensureOrder(fx) {
@@ -162,9 +167,9 @@ function slipHtml(p, slot) {
   const r = REACH[p.tier], lot = `<div class="lot"><span class="buyer t${p.tier}">${esc(r.badge)}</span><span class="num">${gbp(p.pay * shift.fx.coinMult * shift.fx.evidenceMult * (1 + 0.25 * shift.mode))}</span></div>`;
   let body;
   if (p.known) {
-    body = `<div class="need">${classIcon(c)}<span>${esc(shift.mode === 2 ? med.name : c.name)}</span></div><div class="pips" style="--pc:${c.col}">${Array.from({ length: p.need }, (_, i) => `<i class="${i < p.got ? 'on' : ''}"></i>`).join('')}</div>`;
+    body = `<div class="need">${chip(c)}<span>${esc(shift.mode === 2 ? med.name : c.name)}</span></div><div class="pips" style="--pc:${SHELL[c.id].shell};--pd:${SHELL[c.id].dark}">${Array.from({ length: p.need }, (_, i) => `<i class="${i < p.got ? 'on' : ''}"></i>`).join('')}</div>`;
   } else if (shift.mode === 1) {
-    body = `<div class="choices">${p.choices.map(id => `<button data-slot="${slot}" data-val="${id}" ${p.wrong.includes(id) ? 'disabled' : ''}>${classIcon(CLASS[id])}${esc(CLASS[id].name)}</button>`).join('')}</div>`;
+    body = `<div class="choices">${p.choices.map(id => `<button data-slot="${slot}" data-val="${id}" ${p.wrong.includes(id) ? 'disabled' : ''}>${chip(CLASS[id])}${esc(CLASS[id].name)}</button>`).join('')}</div>`;
   } else {
     body = `<div class="choices">${p.choices.map(id => `<button data-slot="${slot}" data-val="${id}" ${p.wrong.includes(id) ? 'disabled' : ''}>${esc(MED[id].name)}</button>`).join('')}</div>`;
   }
@@ -175,25 +180,40 @@ function renderOrder() {
   if (!o) { el.hidden = true; return; }
   const c = CLASS[o.cls];
   el.hidden = false;
-  el.innerHTML = `<span class="ic">${classIcon(c)}</span><span class="txt"><b>Plant contract</b> for ${esc(o.buyer)}: ${o.need} pallets of ${esc(c.name)}<span class="bar"><i style="width:${Math.min(100, 100 * o.got / o.need)}%;background:${c.col}"></i></span></span><span class="num pay">${o.got}/${o.need}<br><small>${gbp(o.pay)}</small></span>`;
+  el.innerHTML = `<span class="ic">${chip(c)}</span><span class="txt"><b>Plant contract</b> ${o.need} pallets of ${esc(c.name)}<span class="bar"><i style="width:${Math.min(100, 100 * o.got / o.need)}%;background:${SHELL[c.id].shell}"></i></span></span><span class="num pay">${o.got}/${o.need}<br><small>${gbp(o.pay)}</small></span>`;
+}
+// Her picture at the counter comes from outside the public repo (CRX_ART);
+// without it the drawn placeholder stands in.
+function renderWho() {
+  const art = globalThis.CRX_ART && globalThis.CRX_ART.counter, el = $('deskWho');
+  if (!art) el.innerHTML = avatar(S.wear, 118, mood, true);
+  else if (!el.querySelector('img')) el.innerHTML = `<img src="${art}" alt="Ocha at the counter">`;
+  el.classList.toggle('happy', mood === 'happy');
+}
+function renderPurse() {
+  const h = fmt(S.health), c = gbp(S.coins);
+  if ($('purseHealth').textContent !== h) $('purseHealth').textContent = h;
+  if ($('purseCoins').textContent !== c) $('purseCoins').textContent = c;
 }
 function renderDesk() {
   $('slips').style.gridTemplateColumns = `repeat(${shift.slots.length}, minmax(0, 1fr))`;
   $('slips').parentElement.classList.toggle('three', shift.slots.length > 2);
   $('slips').innerHTML = shift.slots.map(slipHtml).join('');
-  $('deskWho').innerHTML = avatar(S.wear, 108, mood, true);
-  $('waiting').textContent = shift.queue.length ? `${shift.queue.length} more waiting outside` : 'Last patients of the day';
+  renderWho();
+  $('waiting').textContent = shift.queue.length ? `${shift.queue.length} more waiting` : 'Last patients today';
   requestAnimationFrame(size); // the desk may have changed height
   renderOrder();
 }
 function renderBar() {
   $('movesLeft').textContent = shift.movesLeft;
   $('shiftTitle').textContent = `Shift ${S.shifts + 1}`;
-  $('legend').innerHTML = shift.kinds.map(k => `<span>${classIcon(CLASS[k])}${esc(CLASS[k].name)}</span>`).join('');
+  $('lidRank').textContent = `${document.querySelector('.ver')?.textContent || ''} · ${rankOf(stagesBuilt(S.levels)).name}`;
+  renderPurse();
 }
-function renderModes() {
+// Practice levels live in the help sheet, so the counter stays clear.
+function modesHtml() {
   const rank = rankOf(stagesBuilt(S.levels)).ix;
-  $('modes').innerHTML = MODES.map(m => {
+  return MODES.map(m => {
     const locked = rank < m.rank;
     return `<button data-mode="${m.id}" class="${shift.mode === m.id ? 'on' : ''}" ${locked ? 'disabled' : ''} title="${esc(m.hint)}">${locked ? ICON.lock : ''}${m.name}</button>`;
   }).join('');
@@ -201,11 +221,11 @@ function renderModes() {
 function renderFocus() {
   if (!shift) return;
   const now = focusBand(S.focus), b = shift.band;
-  $('focusRow').innerHTML = `<span class="fchip ${b.id}"><b>Focus ${Math.round(S.focus)}</b> · ${esc(b.name)}: ${esc(bandText(b))}</span>
-    <button class="btn small ghost" id="refresh" ${shift.refreshes > 0 && !shift.over ? '' : 'disabled'}>Refresh shelf${shift.refreshes ? ` (${shift.refreshes})` : ''}</button>
-    ${now.id !== b.id ? '<span class="muted">Her new focus counts from the next shift.</span>' : ''}
-    ${b.id === 'tired' || b.id === 'drained' ? '<button class="btn small" id="goJog">Go for a jog</button>' : ''}
-    <button class="btn small ghost tipbtn" id="tips" aria-label="How the shelf works">?</button>`;
+  const low = b.id === 'tired' || b.id === 'drained', deg = -120 + 240 * Math.min(1, S.focus / 100);
+  $('focusRow').innerHTML = `<span class="fchip ${b.id}"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18" fill="#FFFAF3" stroke="#DDBB79" stroke-width="2.500"/><path d="M9.600 26a12 12 0 1 1 20.800 0" fill="none" stroke="#E9DCE6" stroke-width="3.500" stroke-linecap="round"/><path d="M9.600 26a12 12 0 1 1 20.800 0" fill="none" stroke="#8FBF9A" stroke-width="3.500" stroke-linecap="round" pathLength="100" stroke-dasharray="${Math.round(S.focus)} 200"/><path d="M20 21V11" stroke="#4A4660" stroke-width="2.200" stroke-linecap="round" transform="rotate(${deg} 20 21)"/><circle cx="20" cy="21" r="2.600" fill="#4A4660"/></svg><span><b>Focus ${Math.round(S.focus)}</b><small>${esc(b.name)}, ${now.id !== b.id ? 'changes next shift' : esc(bandText(b).split(',')[0])}</small></span></span>
+    ${low ? '<button class="sugarbtn" id="goJog">Go for a jog</button>'
+    : `<button class="sugarbtn" id="refresh" ${shift.refreshes > 0 && !shift.over ? '' : 'disabled'}><svg viewBox="-20 -18 40 34" aria-hidden="true">${butterfly(0, 0, 1, 12, '#FFFFFF', '#FBD0D6')}</svg>Refresh${shift.refreshes ? ` (${shift.refreshes})` : ''}</button>`}
+    <button class="round" id="tips" aria-label="How the shelf works, and practice levels">?</button>`;
 }
 function refreshShelf() {
   if (busy || !shift || shift.over || shift.refreshes <= 0) return;
@@ -214,81 +234,68 @@ function refreshShelf() {
   toast('Fresh shelf. Her focus found a better layout.');
   draw(); armHint(); renderFocus();
 }
-function renderAll() { renderBar(); renderModes(); renderDesk(); renderFocus(); }
+function renderAll() { renderBar(); renderDesk(); renderFocus(); }
 
 /* ---------- drawing ---------- */
 function size() {
-  const wrap = cv && cv.parentElement;
+  const wrap = cv && $('boardWrap');
   if (!wrap || !wrap.clientWidth) return;
   // The counter fills the screen without scrolling: the shelf takes whatever
   // room the slips leave, as a square, never wider than the column.
   const h = wrap.clientHeight > 120 ? wrap.clientHeight : Infinity;
-  const side = Math.min(430, wrap.clientWidth, h);
-  CELL = Math.max(22, Math.floor(side / Math.max(COLS, ROWS)));
-  const dpr = window.devicePixelRatio || 1;
+  const side = Math.min(440, wrap.clientWidth, h);
+  CELL = Math.max(22, Math.floor((side - RIM) / Math.max(COLS, ROWS)));
+  const dpr = Math.min(3, window.devicePixelRatio || 1);
   cv.width = CELL * COLS * dpr; cv.height = CELL * ROWS * dpr;
   cv.style.width = CELL * COLS + 'px'; cv.style.height = CELL * ROWS + 'px';
   cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  if (bakedAt !== CELL * dpr) { bakedAt = CELL * dpr; sprites.clear(); }
   draw();
 }
-function rr(x, y, w, h, r) { cx.beginPath(); if (cx.roundRect) cx.roundRect(x, y, w, h, r); else cx.rect(x, y, w, h); }
-function shapePath(shape, x, y, h) {
-  cx.beginPath();
-  switch (shape) {
-    case 'circle': cx.arc(x, y, h * .8, 0, Math.PI * 2); break;
-    case 'capsule': { const w = h * .95, q = h * .56; cx.moveTo(x - w + q, y - q); cx.lineTo(x + w - q, y - q); cx.arc(x + w - q, y, q, -Math.PI / 2, Math.PI / 2); cx.lineTo(x - w + q, y + q); cx.arc(x - w + q, y, q, Math.PI / 2, Math.PI * 1.5); break; }
-    case 'hex': for (let i = 0; i < 6; i++) { const a = Math.PI / 3 * i + Math.PI / 6; const px = x + Math.cos(a) * h * .86, py = y + Math.sin(a) * h * .86; i ? cx.lineTo(px, py) : cx.moveTo(px, py); } cx.closePath(); break;
-    case 'diamond': cx.moveTo(x, y - h * .9); cx.lineTo(x + h * .78, y); cx.lineTo(x, y + h * .9); cx.lineTo(x - h * .78, y); cx.closePath(); break;
-    case 'drop': cx.moveTo(x, y - h * .9); cx.bezierCurveTo(x + h * .95, y - h * .05, x + h * .62, y + h * .82, x, y + h * .82); cx.bezierCurveTo(x - h * .62, y + h * .82, x - h * .95, y - h * .05, x, y - h * .9); break;
-    case 'shield': cx.moveTo(x, y - h * .88); cx.lineTo(x + h * .78, y - h * .6); cx.lineTo(x + h * .78, y); cx.quadraticCurveTo(x + h * .7, y + h * .62, x, y + h * .9); cx.quadraticCurveTo(x - h * .7, y + h * .62, x - h * .78, y); cx.lineTo(x - h * .78, y - h * .6); cx.closePath(); break;
-    case 'heart': cx.moveTo(x, y + h * .85); cx.bezierCurveTo(x - h * 1.25, y, x - h * .7, y - h * 1.05, x, y - h * .4); cx.bezierCurveTo(x + h * .7, y - h * 1.05, x + h * 1.25, y, x, y + h * .85); break;
-    case 'star': for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr2 = i % 2 ? h * .45 : h * .92; const px = x + Math.cos(a) * rr2, py = y + Math.sin(a) * rr2 + h * .06; i ? cx.lineTo(px, py) : cx.moveTo(px, py); } cx.closePath(); break;
-    case 'tri': cx.moveTo(x, y - h * .85); cx.lineTo(x + h * .9, y + h * .72); cx.lineTo(x - h * .9, y + h * .72); cx.closePath(); break;
-    default: { const q = h * .7; if (cx.roundRect) cx.roundRect(x - q, y - q, q * 2, q * 2, h * .22); else cx.rect(x - q, y - q, q * 2, q * 2); }
-  }
+// Each picture is baked once at screen size into its own small canvas: an SVG
+// drawn straight to the board would be re-rendered on every frame.
+const RIM = 26; // the box's walls around the shelf, both sides together
+const sprites = new Map();
+let bakedAt = 0;
+function sprite(key, make, after) {
+  const hit = sprites.get(key);
+  if (hit) return hit.ready ? hit.c : null;
+  const px = Math.max(8, Math.round(bakedAt)), c = document.createElement('canvas'), rec = { c, ready: false };
+  c.width = c.height = px; sprites.set(key, rec);
+  const img = new Image();
+  img.onload = () => {
+    const g = c.getContext('2d'); g.drawImage(img, 0, 0, px, px);
+    if (after) { g.scale(px / 100, px / 100); after(g); }
+    rec.ready = true; if (sprites.get(key) === rec) draw();
+  };
+  img.src = asUrl(make().replace('<svg ', `<svg width="${px}" height="${px}" `));
+  return null;
+}
+function tileSprite(t) {
+  if (t.k === CRATE) return sprite('crate', giftBox);
+  const m = CLASS[shift.kinds[t.k]];
+  return sprite(m.id + (t.s || ''), () => macaron(m.id, m.shape, t.s || null, false), g => {
+    if (t.s === 'jar') return;
+    g.font = `650 ${t.s ? 34 : 45}px Fraunces, Georgia, serif`; g.textAlign = 'center'; g.lineJoin = 'round';
+    const x = t.s ? 50 : 47, y = (t.s ? 55 : 58) + letterDy(m.shape);
+    g.strokeStyle = 'rgba(255,255,255,.72)'; g.lineWidth = 5; g.strokeText(m.id, x, y);
+    g.fillStyle = SHELL[m.id].dark; g.fillText(m.id, x, y);
+  });
 }
 function drawTile(t, x, y, sc = 1, alpha = 1) {
-  const h = CELL * .43 * sc;
-  cx.globalAlpha = alpha;
-  if (t.k === CRATE) {
-    const q = h * .84;
-    cx.fillStyle = '#8a7a66'; rr(x - q, y - q, q * 2, q * 2, 5); cx.fill();
-    cx.strokeStyle = '#6b5d4c'; cx.lineWidth = 2;
-    cx.beginPath(); cx.moveTo(x - q + 4, y - q + 4); cx.lineTo(x + q - 4, y + q - 4); cx.moveTo(x + q - 4, y - q + 4); cx.lineTo(x - q + 4, y + q - 4); cx.stroke();
-    rr(x - q, y - q, q * 2, q * 2, 5); cx.stroke();
-    cx.globalAlpha = 1; return;
-  }
-  const m = CLASS[shift.kinds[t.k]];
-  if (t.s) { cx.shadowColor = '#fff'; cx.shadowBlur = 10; }
-  shapePath(m.shape, x, y, h); cx.fillStyle = m.col; cx.fill();
-  cx.shadowBlur = 0;
-  cx.strokeStyle = t.s ? '#fff' : 'rgba(255,255,255,.5)'; cx.lineWidth = t.s ? 2.5 : 1.5; cx.stroke();
-  cx.save(); shapePath(m.shape, x, y, h); cx.clip();
-  cx.fillStyle = 'rgba(255,255,255,.16)'; cx.beginPath(); cx.ellipse(x - h * .2, y - h * .55, h * .9, h * .5, -.3, 0, Math.PI * 2); cx.fill();
-  cx.restore();
-  cx.fillStyle = '#fff'; cx.textAlign = 'center'; cx.textBaseline = 'middle';
-  const dy = m.shape === 'tri' || m.shape === 'drop' ? h * .2 : m.shape === 'heart' ? -h * .05 : 0;
-  if (!t.s) { cx.font = `700 ${Math.round(h * .72)}px system-ui,sans-serif`; cx.fillText(m.id, x, y + 1 + dy); }
-  else if (t.s === 'jar') { cx.font = `700 ${Math.round(h * .9)}px system-ui,sans-serif`; cx.fillText('✦', x, y + 1 + dy); }
-  else {
-    const a = h * .34, d = h * .3;
-    cx.beginPath();
-    if (t.s === 'h') { cx.moveTo(x - d - a, y); cx.lineTo(x - d, y - a); cx.lineTo(x - d, y + a); cx.moveTo(x + d + a, y); cx.lineTo(x + d, y - a); cx.lineTo(x + d, y + a); }
-    else { cx.moveTo(x, y - d - a); cx.lineTo(x - a, y - d); cx.lineTo(x + a, y - d); cx.moveTo(x, y + d + a); cx.lineTo(x - a, y + d); cx.lineTo(x + a, y + d); }
-    cx.fill();
-  }
-  cx.globalAlpha = 1;
+  const c = tileSprite(t); if (!c) return;
+  const w = CELL * .94 * sc;
+  cx.globalAlpha = alpha; cx.drawImage(c, x - w / 2, y - w / 2, w, w); cx.globalAlpha = 1;
 }
 function draw() {
   if (!cx || !grid) return;
   cx.clearRect(0, 0, CELL * COLS, CELL * ROWS);
   for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
-    cx.fillStyle = (r + c) % 2 ? '#3E5558' : '#384D50';
-    rr(c * CELL + 2, r * CELL + 2, CELL - 4, CELL - 4, 9); cx.fill();
+    const cup = sprite('cup', paperCup); if (cup) cx.drawImage(cup, c * CELL, r * CELL, CELL, CELL);
   }
-  const ring = (cell, col, grow = 0) => { cx.strokeStyle = col; cx.lineWidth = 2.5; rr(cell.c * CELL + 3 - grow, cell.r * CELL + 3 - grow, CELL - 6 + grow * 2, CELL - 6 + grow * 2, 9); cx.stroke(); };
-  if (sel) ring(sel, '#F7CBC3');
-  if (hint) { const g = Math.sin(performance.now() / 260) * 1.5; hint.forEach(h => ring(h, 'rgba(238,222,209,.9)', g)); }
+  const ring = (cell, col, grow = 0) => { cx.strokeStyle = col; cx.lineWidth = 3.5; cx.beginPath(); cx.arc((cell.c + .5) * CELL, (cell.r + .5) * CELL, CELL * .46 + grow, 0, Math.PI * 2); cx.stroke(); };
+  if (sel) ring(sel, '#D9577A');
+  if (hint) { const g = Math.sin(performance.now() / 260) * 1.5; hint.forEach(h => ring(h, '#E0A93C', g)); }
   for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
     const t = grid[r][c]; if (!t) continue;
     drawTile(t, (c + (t.ox || 0)) * CELL + CELL / 2, (r + (t.oy || 0)) * CELL + CELL / 2);
@@ -382,16 +389,32 @@ function wireBoard() {
 // For automated play-throughs: a move that makes a match on the live board.
 export const debugMove = () => (busy || !grid ? null : findMove(grid));
 
+// 'day' or 'night' (drawn), or the address of a picture.
+export function setHall(what) {
+  const drawn = what === 'day' || what === 'night';
+  $('hall').src = drawn ? hallUrl(what) : what;
+  $('scr-counter').dataset.hall = drawn ? what : 'photo';
+}
+
 export function initCounter(navigate) {
   nav = navigate;
   $('scr-counter').innerHTML = `
-    <div class="shiftbar"><div class="st"><h2 id="shiftTitle">Shift</h2><small id="waiting"></small></div><div class="moves" aria-label="Moves left"><span style="width:18px;height:18px;display:block">${ICON.moves}</span><b class="num" id="movesLeft">0</b><span class="muted">moves</span></div></div>
-    <div class="modes seg" id="modes" aria-label="Practice level"></div>
+    <div class="hall" aria-hidden="true"><img id="hall" alt="">${[[12, 8], [88, 6], [28, 15], [71, 12], [6, 27], [94, 24], [50, 3], [40, 21], [62, 25], [10, 60], [92, 57]].map(([x, y], i) => `<i style="left:${x}%;top:${y}%;animation-delay:${-i * .73}s"></i>`).join('')}</div>
+    <div class="lid"><svg class="sugar l" viewBox="0 0 70 50" aria-hidden="true">${leaf(26, 30, 1.2, -20)}${leaf(18, 20, 1, -80)}${leaf(12, 36, 1, 60)}${flower(16, 27, 11, '#F7B9C2')}${flower(34, 36, 7, '#FFF6EE')}${flower(30, 17, 6, '#C9B6EA')}</svg>
+      <h1>Cornelieur <i>Rx</i></h1><small id="lidRank"></small>
+      <svg class="sugar r" viewBox="0 0 70 50" aria-hidden="true">${leaf(46, 34, 1.1, 190)}${flower(56, 34, 9, '#FBD9A6')}${butterfly(42, 20, .95, 16, '#F7BCCB', '#FFF0CE')}</svg></div>
+    <div class="tray">
+      <div class="plate st"><h2 id="shiftTitle">Shift</h2><small id="waiting"></small></div>
+      <div class="plate purse"><span title="Healthy years gained">${ICON.health}<b class="num" id="purseHealth">0</b></span><span title="Money">${ICON.coin}<b class="num" id="purseCoins">0</b></span></div>
+      <div class="watch" aria-label="Moves left"><b class="num" id="movesLeft">0</b><small>moves</small></div>
+    </div>
     <div class="order" id="order" hidden></div>
-    <div class="desk"><div class="who" id="deskWho"></div><div class="slips" id="slips"></div></div>
-    <div class="boardwrap" id="boardWrap"><canvas id="board" aria-label="Medicine shelf, coloured by formulary class. Swipe a tile into its neighbour to line up three."></canvas></div>
-    <div class="legend shelf" id="legend"></div>
+    <div class="boardwrap" id="boardWrap"><div class="mbox"><canvas id="board" aria-label="Medicine shelf, coloured by formulary class. Swipe a tile into its neighbour to line up three."></canvas><svg class="bow" viewBox="-30 -16 60 50" aria-hidden="true">${bow(0, 0, 1, '#F4BFC0')}</svg></div></div>
+    <div class="desk"><div class="booth"><div class="who" id="deskWho"></div><div class="top-slab"></div><div class="front"><span>Pharmacist</span></div></div><div class="slips" id="slips"></div></div>
     <div class="focusrow" id="focusRow"></div>`;
+  setHall(new Date().getHours() >= 7 && new Date().getHours() < 17 ? 'day' : 'night');
+  // The letters are written in Fraunces; bake them again once it has arrived.
+  if (document.fonts) document.fonts.load('650 40px Fraunces').then(() => { sprites.clear(); draw(); }).catch(() => { /* Georgia will do */ });
   cv = $('board'); cx = cv.getContext('2d');
   wireBoard();
   $('focusRow').addEventListener('click', e => {
@@ -401,30 +424,31 @@ export function initCounter(navigate) {
       const el = sheet(`<span class="eyebrow">The shelf</span><h2>Line up three of a class</h2>
         <div class="steps">
           <div><i>3</i><span>Three in a row fill doses for every patient waiting on that class.</span></div>
-          <div><i>4</i><span>Four in a row leave a <b>strip</b> that clears its whole line.</span></div>
-          <div><i>5</i><span>Five leave a <b>jar</b> that clears every tile of one class.</span></div>
-          <div><i>+</i><span>Spare tiles of a class go to the plant contract, if there is one. Crates clear when a match lands beside them.</span></div>
+          <div><i>4</i><span>Four in a row leave a macaron with <b>icing arrows</b> that clears its whole line.</span></div>
+          <div><i>5</i><span>Five leave a <b>butterfly macaron</b> that clears every tile of one class.</span></div>
+          <div><i>+</i><span>Spare tiles of a class go to the plant contract, if there is one. Tied gift boxes open when a match lands beside them.</span></div>
         </div>
-        <div class="legend shelf" style="flex-wrap:wrap">${shift.kinds.map(k => `<span>${classIcon(CLASS[k])}${esc(CLASS[k].name)}</span>`).join('')}</div>
+        <span class="eyebrow">Practice level</span><div class="modes seg" id="modes">${modesHtml()}</div>
+        <span class="eyebrow">On today’s shelf</span><div class="legend shelf">${shift.kinds.map(k => `<span>${chip(CLASS[k])}${esc(CLASS[k].name)}</span>`).join('')}</div>
         <button class="btn" id="tipsOk">Back to the counter</button>`);
       el.querySelector('#tipsOk').onclick = closeSheet;
+      el.querySelector('#modes').onclick = ev => {
+        const b = ev.target.closest('[data-mode]'); if (!b || busy) return;
+        patch({ mode: +b.dataset.mode }); closeSheet(); newShift(); toast(MODES[S.mode].hint);
+      };
     }
   });
   $('slips').addEventListener('click', e => {
     const ch = e.target.closest('[data-val]');
     if (ch) choose(+ch.dataset.slot, ch.dataset.val);
   });
-  $('modes').addEventListener('click', e => {
-    const b = e.target.closest('[data-mode]'); if (!b || busy) return;
-    patch({ mode: +b.dataset.mode }); newShift(); toast(MODES[S.mode].hint);
-  });
   window.addEventListener('resize', size);
   on(what => {
     if (what === 'reset') newShift();
     else if (what === 'wardrobe') renderDesk();
-    else if (what === 'rank') renderModes();
     else if ((what === 'upgrade' || what === 'rank') && shift && shift.movesLeft === shift.moves && !busy) newShift();
-    else if (what === 'focus' || what === 'gain') renderFocus();
+    else if (what === 'focus' || what === 'gain') { renderFocus(); renderPurse(); }
+    else if (what === 'tick') renderPurse();
   });
   newShift();
   return { show: () => { size(); armHint(); } };

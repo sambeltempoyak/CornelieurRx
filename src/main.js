@@ -7,7 +7,7 @@ import { gbp } from './sim/economy.js';
 import { $, fmt, toast, sheet, closeSheet, initSheet } from './ui/dom.js';
 import { ICON } from './ui/icons.js';
 import { initCampus } from './screens/campus.js';
-import { initCounter } from './screens/counter.js';
+import { initCounter, setHall } from './screens/counter.js';
 import { initCommittee } from './screens/committee.js';
 import { initOcha } from './screens/ocha.js';
 import { initJog } from './screens/jog.js';
@@ -34,7 +34,8 @@ function go(name) {
   document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === 'scr-' + name));
   document.querySelectorAll('nav.tabs button').forEach(b => { const on = b.dataset.tab === name; b.classList.toggle('on', on); b.setAttribute('aria-current', on ? 'page' : 'false'); });
   $('main').scrollTop = 0;
-  $('main').classList.toggle('fit', name === 'counter'); // the counter fills the screen, no scrolling
+  $('app').classList.toggle('at-counter', name === 'counter');
+  $('main').classList.toggle('full', name === 'counter'); // the counter fills the screen, no scrolling
   screens[name].show();
 }
 
@@ -52,6 +53,10 @@ function intro() {
     <button class="btn" id="start">See the plot</button>`, { closable: true, closed: () => patch({ intro: true }) });
   el.querySelector('#start').onclick = closeSheet;
 }
+
+// A design preview opens on one screen with a game already under way: no
+// sign-in, no server, no saved state from before.
+const PREVIEW = globalThis.CRX_PREVIEW;
 
 function start(hot) {
   bootContent(); // last content this phone saved; instant, no network
@@ -77,7 +82,8 @@ function start(hot) {
     if (what === 'reset') go('town');
   });
   header();
-  go('town');
+  go(PREVIEW ? PREVIEW.screen : 'town');
+  if (PREVIEW) { window.addEventListener('crx-hall', e => setHall(e.detail)); return; }
 
   // The town clock: one town day a minute, while the app is open.
   setInterval(() => tick(1 / DAY_SECONDS), 1000);
@@ -120,5 +126,5 @@ function start(hot) {
   }
 }
 
-const hot = window.claude?.hot;
-if (hot && hot.ready) hot.ready(d => start(d || {})); else start((hot && hot.data) || {});
+const hot = PREVIEW ? null : window.claude?.hot;
+if (hot && hot.ready) hot.ready(d => start(d || {})); else start(PREVIEW ? { S: PREVIEW.S } : (hot && hot.data) || {});
