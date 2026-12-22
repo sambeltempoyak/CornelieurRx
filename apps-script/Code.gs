@@ -363,7 +363,7 @@ function doGet(e) {
  * GOOGLE_CLIENT_ID: the "sign in with Google" client the game uses. It is a
  * public value. A Script Property of that name wins over the line below.
  */
-var GOOGLE_CLIENT_ID = '';
+var GOOGLE_CLIENT_ID = '104355065613-39hb9l3uknt749q8ca2nu4vjvf62pan2.apps.googleusercontent.com';
 var PLAYERS_SHEET = 'CRX players';
 var PLAYER_COLS = ['id', 'email', 'name', 'google_sub', 'role', 'approved', 'token', 'token_expires', 'registered', 'last_login', 'logins',
   'saved_at', 'save_kb', 'hy', 'stages', 'rank', 'shifts', 'last_played', 'note'];

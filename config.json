@@ -1,5 +1,5 @@
 {
   "about": "The game server for everyone who opens this site. Paste the Apps Script web app URL (ends in /exec) into api, or leave it empty to play on the bundled content. Your own phone can also set it in Ocha > Game server, or by opening the site once with ?api=<url>. googleClientId is the public 'sign in with Google' client id for this site; empty means the sign-in button is not offered.",
   "api": "https://script.google.com/macros/s/AKfycbx35w4091gRq08YHe_nrS8-TldvCRDXULaezAeRaINHqFaMQ3OuJGautAYHXSBtbjb6/exec",
-  "googleClientId": ""
+  "googleClientId": "104355065613-39hb9l3uknt749q8ca2nu4vjvf62pan2.apps.googleusercontent.com"
 }
