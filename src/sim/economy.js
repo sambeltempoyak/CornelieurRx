@@ -43,22 +43,48 @@ export const reachOf = rankIx => Math.min(REACH.length - 1, rankIx);
 const PACK_PRICE = [2.5, 4, 7, 12, 22, 40];
 export const packPrice = med => PACK_PRICE[Math.min(PACK_PRICE.length - 1, med.tier)];
 
-// Which tier a slip comes from: mostly her widest reach, sometimes smaller buyers.
-export function slipTier(reach, r = Math.random()) {
-  if (reach <= 0) return 0;
-  if (r < 0.5) return reach;
-  if (r < 0.8) return reach - 1;
-  return Math.floor((r - 0.8) / 0.2 * reach);
-}
+// ---------------------------------------------------------------------------
+// What clients pay, tied to what investments cost.
+//
+// One idea: a well-played shift earns a fixed share of the price of her next
+// typical investment. So however far she is, the next level is always about
+// PAY.shiftsPerLevel shifts away. To make the whole game faster or slower,
+// change that one number. To follow a change in the investment prices, change
+// price0 and growth (they describe the ladder prices: about £3k at level 1,
+// times 2.7 for each level, up to billions at level 15).
+export const PAY = {
+  price0: 3000,        // typical price of a ladder's first level
+  growth: 2.7,         // each level costs about this many times the one before
+  ladders: 8,          // ladders she spreads her levels over
+  shiftsPerLevel: 3,   // good shifts needed to afford the next level
+  askBonus: 0.25,      // extra for a slip where she named the class or the medicine
+  spareMove: 0.02,     // share of a shift's income for each unused move
+  patientShare: 0.25,  // early on, this share of slips are single patients
+  patientsUntil: 16,   // levels owned after which single patients stop coming
+  discount: 0.6,       // share of list price a bulk buyer pays
+};
+// Levels she owns across every ladder (works for any shape of the levels map).
+export const levelsOwned = levels => Object.values(levels || {}).reduce((a, b) => a + (+b || 0), 0);
+// The price of a typical next investment when she owns L levels in all.
+export const typicalPrice = (L, P = PAY) => P.price0 * P.growth ** (L / P.ladders);
+// What one well-played shift should earn.
+export const shiftIncome = (L, P = PAY) => typicalPrice(L, P) / P.shiftsPerLevel;
 
-// Tiles a slip needs: big orders need a few more.
-export const slipDoses = (doses, tier) => doses + tier;
+// Who orders is read from the size of the order, so the story stays believable:
+// a clinic buys hundreds of packs, a ministry buys millions.
+const BAND = [0, 20, 20000, 400000, 5e6]; // fewest packs for tiers 0-4
+export const tierForPacks = n => { let t = 0; for (let i = 1; i < BAND.length; i++) if (n >= BAND[i]) t = i; return t; };
+const nice = n => { if (n < 10) return Math.max(1, Math.round(n)); const p = 10 ** (Math.floor(Math.log10(n)) - 1); return Math.round(n / p) * p; };
 
-// What one filled slip pays, before campus bonuses.
-export function slipPay(med, tier) {
-  const t = REACH[tier];
-  return t.packs * packPrice(med) * t.factor + t.fee;
+// One client's order: { tier, packs, pay }. `clients` is how many share the shift.
+export function clientOrder(L, med, clients, r = Math.random(), P = PAY) {
+  if (L < P.patientsUntil && r < P.patientShare) return { tier: 0, packs: 1, pay: REACH[0].fee + packPrice(med) };
+  const share = shiftIncome(L, P) / Math.max(1, clients * (L < P.patientsUntil ? 1 - P.patientShare : 1));
+  const packsN = Math.max(20, nice(share * (0.8 + 0.4 * r) / (packPrice(med) * P.discount)));
+  return { tier: tierForPacks(packsN), packs: packsN, pay: Math.round(packsN * packPrice(med) * P.discount) };
 }
+// Healthy years one filled order is worth.
+export const orderHealth = (med, tier) => (1 + 0.4 * med.tier) * (1 + 2 * tier);
 
 // One scale for small sums that should keep mattering as she grows:
 // spare moves, jog coins, committee fees.
