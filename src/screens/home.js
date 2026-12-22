@@ -10,7 +10,7 @@ import { levelCost, stagesBuilt, titleOf, nextTitle, backdropStage, mansionStage
 import { gbp } from '../sim/economy.js';
 import { buildingSvg, mansionSvg } from '../ui/buildings/index.js';
 import { CITY, cityBase, cityItems, lot as lotSvg } from '../ui/buildings/art.js';
-import { showOcha, ochaSay } from '../ui/ocha.js';
+import { showOcha, ochaSay, ochaTalk } from '../ui/ocha.js';
 import { $, esc, sheet, closeSheet } from '../ui/dom.js';
 import { ICON } from '../ui/icons.js';
 import { streetLife } from '../ui/street-life.js';
@@ -191,6 +191,7 @@ let quiet = 0, hideTimer = 0;
 const idleGap = () => (quiet ? Math.min(360, 90 * 2 ** (quiet - 1)) : 40) * 1000;
 function hush(closed) {
   const el = $('homeSay'); if (el) el.classList.remove('in');
+  ochaTalk(false);
   clearTimeout(hideTimer); clearTimeout(lineTimer);
   if (closed) quiet++;
   lineTimer = setTimeout(() => { if ($('scr-home').classList.contains('on')) say(pickLine()); }, idleGap());
@@ -199,7 +200,7 @@ function say(line, ms) {
   const el = $('homeSay'); if (!el || !line) return;
   el.innerHTML = `${line.kind === 'fact' ? '<span class="eyebrow">Did you know</span>' : ''}<span>${esc(line.text)}</span>${line.src && /\s/.test(line.src) ? `<em>${esc(line.src)}</em>` : ''}<button class="sayx" id="homeSayX" aria-label="Close">×</button>`;
   el.classList.remove('in'); void el.offsetWidth; el.classList.add('in');
-  ochaSay(line.mood || (line.kind === 'fact' ? 'think' : 'smile'));
+  ochaSay(line.mood || (line.kind === 'fact' ? 'think' : 'smile')); ochaTalk(true);
   clearTimeout(lineTimer); clearTimeout(hideTimer);
   hideTimer = setTimeout(() => hush(false), ms || Math.max(6000, 3500 + String(line.text).length * 70));
 }
