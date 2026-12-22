@@ -15,6 +15,7 @@ import { gbp, jogCoinValue } from '../sim/economy.js';
 import { drawLandmark, makeFiller, drawFiller, drawFillerLights, drawBoat } from '../ui/thames-art.js';
 import { $, fmt, esc } from '../ui/dom.js';
 import { showOcha, hideOcha, ochaIs3d, ochaPlay } from '../ui/ocha.js';
+import { sfx } from '../ui/sound.js';
 
 // The world is measured in logical units; the canvas scales it to the screen.
 // W and H follow the screen's shape, so a phone held upright gets a tall sky.
@@ -521,7 +522,7 @@ function spawnCoins() {
 function jump() {
   if (!run || !open) return;
   if (run.state === 'ready' || run.state === 'paused') { run.state = 'running'; last = performance.now(); loop(); return; }
-  if (run.state === 'running' && run.y <= 0.5) { run.vy = 560; ochaPlay('E042'); }
+  if (run.state === 'running' && run.y <= 0.5) { run.vy = 560; ochaPlay('E042'); sfx('jump'); }
 }
 function hit(o) {
   const ox = OX - 7, oy = GROUND - run.y - 44, ow = 16, oh = 42;
@@ -534,7 +535,9 @@ function update(dt) {
   run.speed = Math.min(300, 160 + run.t * 1.5);
   const dx = run.speed * dt;
   run.scroll += dx; run.dist += dx / 40; run.step += dt * run.speed / 40;
+  const air = run.y > 0;
   run.vy -= 1700 * dt; run.y = Math.max(0, run.y + run.vy * dt);
+  if (air && run.y === 0) sfx('land');
   if (run.y === 0) run.vy = Math.max(0, run.vy);
   if (run.t >= run.nextObs) spawnObstacle();
   if (run.t >= run.nextCoin) spawnCoins();
@@ -543,7 +546,7 @@ function update(dt) {
   run.obs = run.obs.filter(o => o.x + o.w > -10);
   const py = GROUND - run.y - 24;
   run.coins = run.coins.filter(c => {
-    if (Math.abs(c.x - OX) < 13 && Math.abs(c.y - py) < 26) { run.got++; return false; }
+    if (Math.abs(c.x - OX) < 13 && Math.abs(c.y - py) < 26) { run.got++; sfx('coin'); return false; }
     return c.x > -10;
   });
   if (run.obs.some(hit)) finish();
@@ -561,7 +564,7 @@ function loop() {
 }
 
 function finish() {
-  run.state = 'over';
+  run.state = 'over'; sfx('trip');
   ochaPlay('E045', { loop: true });
   draw();
   const money = run.got * coinValue(), seconds = run.t, metres = run.dist;

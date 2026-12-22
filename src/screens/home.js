@@ -13,11 +13,13 @@ import { CITY, cityBase, cityItems, lot as lotSvg } from '../ui/buildings/art.js
 import { showOcha, ochaSay } from '../ui/ocha.js';
 import { $, esc, sheet, closeSheet } from '../ui/dom.js';
 import { ICON } from '../ui/icons.js';
+import { sfx, soundButton } from '../ui/sound.js';
 
 const HOLD_MS = 380;       // long press
 const TAG = { medaffairs: 'Medical' };
 const K = CITY.tile / 200; // plot art is drawn in a 200 x 220 box
 let nav = null, ptr = null, lineTimer = 0, popIx = -1, scale = 1, drawn = null, drawnStage = -1, seen = false, glide = 0, cullRaf = 0;
+let sndBtn = null;
 let things = [];           // every element with a place along the street, for culling
 
 const cityEl = () => $('homeCity');
@@ -90,7 +92,8 @@ function top() {
     const lv = S.levels[p.id] || 0;
     return `<button class="chip" data-pillar="${p.id}" style="--c:${p.color}" aria-label="${esc(p.measure.name)}: level ${lv} of ${MAX_LEVEL}"><b>${esc(p.measure.name)}</b><span><i style="width:${100 * lv / MAX_LEVEL}%"></i></span><em>${esc(TAG[p.id] || p.short)}<u>${lv}</u></em></button>`;
   }).join('')}</div>
-  <div class="homebar"><button class="titlepill" id="homeTitle">${ICON.star}<span>${esc(t ? t.name : 'Pharmacist with plans')}</span><em>${built}/${TOTAL_LEVELS}</em></button><div class="purse" id="homePurse">${ICON.coin}<b class="num">${gbp(S.coins)}</b></div></div>`;
+  <div class="homebar"><button class="titlepill" id="homeTitle">${ICON.star}<span>${esc(t ? t.name : 'Pharmacist with plans')}</span><em>${built}/${TOTAL_LEVELS}</em></button><span class="homeright" style="display:flex;align-items:center;gap:6px;flex:none"><div class="purse" id="homePurse">${ICON.coin}<b class="num">${gbp(S.coins)}</b></div></span></div>`;
+  $('homePurse').parentNode.appendChild(sndBtn || (sndBtn = soundButton()));
 }
 function purse() { const el = $('homePurse'); if (el) el.querySelector('b').textContent = gbp(S.coins); }
 
@@ -164,7 +167,7 @@ function nearest(x, y, not) {
 function hold() {
   const d = ptr; if (!d || d.mode) return;
   d.mode = 'drag'; d.next = d.el.nextSibling; d.el.classList.add('held'); d.el.parentNode.appendChild(d.el);
-  $('scr-home').classList.add('moving');
+  $('scr-home').classList.add('moving'); sfx('pick');
   try { navigator.vibrate && navigator.vibrate(12); } catch (x) { /* no buzz here */ }
   const edge = () => {
     if (ptr !== d) return;
