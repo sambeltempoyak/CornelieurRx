@@ -29,3 +29,6 @@
 - **Three slips**: 0 medicine and class shown; 1 medicine shown, she taps the class; 2 only the condition shown, she taps the class and the slip then names the medicine. A first right answer pays `PAY.askBonus` more (twice that for a condition).
 - **Money on the real ladder**: `LADDER` in `src/sim/economy.js` holds the 8 x 15 researched prices; `PATH` is all 120 sorted; `shiftIncome(L) = PATH[L] / PAY.shiftsPerLevel`. `investPrice(ladder, owned)` is what the home screen charges. `journey()` (printed by `tools/balance.mjs`) shows the whole road: 360 good shifts at 3 per level.
 - **Who orders**: `usualTier(L)` by levels owned (`TIER_FROM`), with some slips one size smaller or bigger (`PAY.smallerShare`, `biggerShare`, `sizeStep`).
+- **Two specials together**: `igniteFor()` returns one `combo` when both swapped tiles are special (cross, three-line cross, wide blast, three flights, a butterfly carrying a rocket or bomb, a star spreading a special over a class, two stars clearing the shelf). `step()` reports every special that went off in `burst`, which the screen draws.
+- **Story pictures**: `STORY_ART` in `src/content/events.js`, one per storyline id; `stampArt(stamp, id)`.
+- **Outfits**: `outfitPrice(i, n, L)` prices outfit i of n in shifts of work (`PAY.outfitShifts`, `outfitStep`, `outfitSpread`), never below a few shifts at her current level.

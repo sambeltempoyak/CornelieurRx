@@ -112,11 +112,32 @@ export function findMove(g) {
 }
 
 // What a swap sets off by itself: the specials among the two tiles just moved.
-// A star takes the kind of the tile it was swapped with; two stars take the whole board.
+// A star takes the kind of the tile it was swapped with.
+// Two specials swapped into each other go off as one bigger thing (`combo`),
+// at the place the player dragged to:
+//   rocket + rocket      a cross: the row and the column
+//   rocket + bomb        three rows and three columns
+//   bomb + bomb          a blast twice as wide
+//   butterfly + butterfly  three flights instead of one
+//   butterfly + rocket or bomb   it flies, and sets that off where it lands
+//   star + rocket, bomb or butterfly   every pill of that special's class turns into one and goes off
+//   star + star          the whole shelf
 export function igniteFor(g, a, b) {
   const ta = g[a.r][a.c], tb = g[b.r][b.c], out = [];
-  if (ta.s) out.push({ r: a.r, c: a.c, k: ta.s === 'jar' ? (tb.s === 'jar' ? 'all' : tb.k) : undefined });
-  if (tb.s) out.push({ r: b.r, c: b.c, k: tb.s === 'jar' ? (ta.s === 'jar' ? 'all' : ta.k) : undefined });
+  if (ta.s && tb.s) {
+    const rocket = s => s === 'h' || s === 'v', pair = [ta.s, tb.s], has = s => pair.includes(s), other = s => (ta.s === s ? tb : ta);
+    let combo;
+    if (ta.s === 'jar' && tb.s === 'jar') combo = { type: 'all' };
+    else if (has('jar')) combo = { type: 'spread', s: other('jar').s, k: other('jar').k };
+    else if (ta.s === 'fly' && tb.s === 'fly') combo = { type: 'flock', n: 3 };
+    else if (has('fly')) combo = { type: 'carry', s: other('fly').s };
+    else if (ta.s === 'bomb' && tb.s === 'bomb') combo = { type: 'blast', size: 4 };
+    else if (rocket(ta.s) && rocket(tb.s)) combo = { type: 'cross', width: 0 };
+    else combo = { type: 'cross', width: 1 };
+    return [{ r: b.r, c: b.c, combo }, { r: a.r, c: a.c, quiet: true }];
+  }
+  if (ta.s) out.push({ r: a.r, c: a.c, k: ta.s === 'jar' ? tb.k : undefined });
+  if (tb.s) out.push({ r: b.r, c: b.c, k: tb.s === 'jar' ? ta.k : undefined });
   return out;
 }
 
@@ -126,7 +147,8 @@ export function igniteFor(g, a, b) {
 // opts.want   : kinds somebody is waiting for (butterflies fly there; luck favours them)
 // opts.luck   : share of new tiles drawn from `want` (see TUNE)
 // Returns null when nothing happens, else
-//   { cleared:[{r,c,k,s,id}], counts:{k:n}, made:[{r,c,s}], crates:n, flights:[{from:[r,c],to:[r,c]}] }
+//   { cleared:[{r,c,k,s,id}], counts:{k:n}, made:[{r,c,s}], crates:n, flights:[{from:[r,c],to:[r,c]}],
+//     burst:[{r,c,s,size?}] }   burst: each special that went off, for the view
 export function step(g, kinds, rng, moved = [], opts = {}) {
   const runs = findRuns(g), squares = findSquares(g), ignite = opts.ignite || [];
   if (!runs.length && !squares.length && !ignite.length) return null;
@@ -161,28 +183,53 @@ export function step(g, kinds, rng, moved = [], opts = {}) {
   }
 
   // Specials go off, and may set off others.
-  const jarKind = new Map();
+  const jarKind = new Map(), comboAt = new Map(), quiet = new Set(), burst = [];
   const queue = [...clear];
   const add = (r, c) => { if (r < 0 || r >= rows || c < 0 || c >= cols) return; const k = key(r, c); if (!clear.has(k)) { clear.add(k); queue.push(k); } };
-  for (const i of ignite) { if (i.k !== undefined) jarKind.set(key(i.r, i.c), i.k); add(i.r, i.c); }
+  const isMade = (r, c) => made.some(m => m.r === r && m.c === c);
+  const fly = (r, c, carry) => {
+    // To a tile somebody waits for, else a parcel, else anywhere.
+    const free = [];
+    for (let i = 0; i < rows; i++) for (let j = 0; j < cols; j++) if (!clear.has(key(i, j)) && !isMade(i, j)) free.push([i, j]);
+    const pool = [free.filter(([i, j]) => want.includes(g[i][j].k)), free.filter(([i, j]) => g[i][j].k === CRATE), free].find(p => p.length);
+    if (!pool) return;
+    const to = pool[Math.floor(rng() * pool.length)];
+    flights.push({ from: [r, c], to }); add(to[0], to[1]);
+    if (carry) fire(to[0], to[1], carry, g[to[0]][to[1]].k);
+  };
+  // What one special does at (r, c). `kind` is the class a star takes.
+  const fire = (r, c, s, kind) => {
+    if (s === 'h') for (let j = 0; j < cols; j++) add(r, j);
+    if (s === 'v') for (let j = 0; j < rows; j++) add(j, c);
+    if (s === 'bomb') for (let dr = -2; dr <= 2; dr++) for (let dc = -2; dc <= 2; dc++) if (Math.abs(dr) + Math.abs(dc) <= 2) add(r + dr, c + dc);
+    if (s === 'jar') for (let i = 0; i < rows; i++) for (let j = 0; j < cols; j++) if (kind === 'all' || g[i][j].k === kind) add(i, j);
+    if (s === 'fly') { for (const [dr, dc] of [[0, 1], [1, 0], [0, -1], [-1, 0]]) add(r + dr, c + dc); fly(r, c); }
+    if (s) burst.push({ r, c, s });
+  };
+  const fireCombo = (r, c, m) => {
+    if (m.type === 'all') fire(r, c, 'jar', 'all');
+    if (m.type === 'cross') for (let d = -m.width; d <= m.width; d++) { if (r + d >= 0 && r + d < rows) fire(r + d, c, 'h'); if (c + d >= 0 && c + d < cols) fire(r, c + d, 'v'); }
+    if (m.type === 'blast') { for (let dr = -m.size; dr <= m.size; dr++) for (let dc = -m.size; dc <= m.size; dc++) if (Math.abs(dr) + Math.abs(dc) <= m.size) add(r + dr, c + dc); burst.push({ r, c, s: 'bomb', size: m.size }); }
+    if (m.type === 'flock') { for (const [dr, dc] of [[0, 1], [1, 0], [0, -1], [-1, 0]]) add(r + dr, c + dc); for (let n = 0; n < m.n; n++) fly(r, c); }
+    if (m.type === 'carry') { for (const [dr, dc] of [[0, 1], [1, 0], [0, -1], [-1, 0]]) add(r + dr, c + dc); fly(r, c, m.s); }
+    if (m.type === 'spread') {
+      burst.push({ r, c, s: 'jar' });
+      const cells = [];
+      for (let i = 0; i < rows; i++) for (let j = 0; j < cols; j++) if (g[i][j].k === m.k && !(i === r && j === c)) cells.push([i, j]);
+      cells.forEach(([i, j], n) => { add(i, j); fire(i, j, m.s === 'h' || m.s === 'v' ? (n % 2 ? 'h' : 'v') : m.s, m.k); });
+    }
+  };
+  for (const i of ignite) {
+    if (i.k !== undefined) jarKind.set(key(i.r, i.c), i.k);
+    if (i.combo) comboAt.set(key(i.r, i.c), i.combo);
+    if (i.quiet) quiet.add(key(i.r, i.c));
+    add(i.r, i.c);
+  }
   while (queue.length) {
     const k = queue.pop(), r = Math.floor(k / cols), c = k % cols, t = g[r][c];
-    if (!t.s || made.some(m => m.r === r && m.c === c)) continue;
-    if (t.s === 'h') for (let j = 0; j < cols; j++) add(r, j);
-    if (t.s === 'v') for (let j = 0; j < rows; j++) add(j, c);
-    if (t.s === 'bomb') for (let dr = -2; dr <= 2; dr++) for (let dc = -2; dc <= 2; dc++) if (Math.abs(dr) + Math.abs(dc) <= 2) add(r + dr, c + dc);
-    if (t.s === 'jar') {
-      const kind = jarKind.has(k) ? jarKind.get(k) : t.k;
-      for (let i = 0; i < rows; i++) for (let j = 0; j < cols; j++) if (kind === 'all' || g[i][j].k === kind) add(i, j);
-    }
-    if (t.s === 'fly') {
-      for (const [dr, dc] of [[0, 1], [1, 0], [0, -1], [-1, 0]]) add(r + dr, c + dc);
-      // Then it flies: to a tile somebody waits for, else a parcel, else anywhere.
-      const free = [];
-      for (let i = 0; i < rows; i++) for (let j = 0; j < cols; j++) if (!clear.has(key(i, j)) && !made.some(m => m.r === i && m.c === j)) free.push([i, j]);
-      const pool = [free.filter(([i, j]) => want.includes(g[i][j].k)), free.filter(([i, j]) => g[i][j].k === CRATE), free].find(p => p.length);
-      if (pool) { const to = pool[Math.floor(rng() * pool.length)]; flights.push({ from: [r, c], to }); add(to[0], to[1]); }
-    }
+    if (quiet.has(k) || isMade(r, c)) continue;
+    if (comboAt.has(k)) { fireCombo(r, c, comboAt.get(k)); continue; }
+    if (t.s) fire(r, c, t.s, jarKind.has(k) ? jarKind.get(k) : t.k);
   }
   // Parcels next to a cleared tile open too.
   for (const k of [...clear]) {
@@ -218,7 +265,7 @@ export function step(g, kinds, rng, moved = [], opts = {}) {
     const gap = write + 1;
     for (let r = write; r >= 0; r--) { g[r][c] = tile(fresh()); g[r][c].fall = gap; }
   }
-  return { cleared, counts, made, crates, flights };
+  return { cleared, counts, made, crates, flights, burst };
 }
 
 // Fresh tiles when the shelf has no move left. Crates are cleared away.

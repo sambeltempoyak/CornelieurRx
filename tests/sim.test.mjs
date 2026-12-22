@@ -250,3 +250,27 @@ test('text sheets: seeds are playable, and rows in the sheet shape replace them'
   assert.deepEqual(CONDITIONS[0].meds, ['cetir', 'lorat']); assert.equal(CLIENTS[0].scale, 3); assert.equal(CLIENTS[0].real, true);
   useText(SHEET);
 });
+
+test('two specials swapped together go off as one bigger thing', () => {
+  // A 7x7 shelf with no matches: kind = (r * 2 + c) % 5 never lines up or squares.
+  const flat = () => Array.from({ length: 7 }, (_, r) => Array.from({ length: 7 }, (_, c) => ({ id: r * 7 + c + 1, k: (r * 2 + c) % 5, s: null, fall: 0 })));
+  const go = (sa, sb) => { const g = flat(); g[3][3].s = sa; g[3][4].s = sb; const ig = igniteFor(g, { r: 3, c: 3 }, { r: 3, c: 4 }); return step3(g, 5, () => 0.5, [], { ignite: ig }); };
+  const n = res => res.cleared.length;
+  assert.equal(n(go('h', 'h')), 13);                 // a cross: row 3 and column 4
+  assert.equal(n(go('h', 'bomb')), 33);              // three rows and three columns
+  assert.ok(n(go('bomb', 'bomb')) > n(go('bomb', null)) + 10);
+  assert.equal(n(go('jar', 'jar')), 49);             // the whole shelf
+  assert.equal(go('fly', 'fly').flights.length, 3);
+  const carried = go('fly', 'v'); assert.equal(carried.flights.length, 1); assert.ok(n(carried) >= 7 + 4);
+  const spread = go('jar', 'bomb'); assert.ok(n(spread) > 30, `star + bomb cleared ${n(spread)}`);
+  assert.ok(spread.burst.filter(b => b.s === 'bomb').length >= 8);
+});
+
+import { outfitPrice } from '../src/sim/economy.js';
+test('outfits: dearer one by one, never pocket change, and priced in shifts of work', () => {
+  const n = 19;
+  assert.equal(outfitPrice(0, n, 0), 0);
+  for (let i = 2; i < n; i++) assert.ok(outfitPrice(i, n, 0) > outfitPrice(i - 1, n, 0), `outfit ${i}`);
+  for (const L of [0, 30, 60, 119]) for (let i = 1; i < n; i++) assert.ok(outfitPrice(i, n, L) >= 0.95 * PAY.outfitShifts * shiftIncome(L), `outfit ${i} at ${L}`);
+  assert.ok(outfitPrice(1, n, 0) <= 4 * shiftIncome(0)); // the first one is within reach on day one
+});
