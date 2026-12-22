@@ -2,7 +2,8 @@
 // Her cloth, skin and hair keep every fold and shadow from the ray-traced
 // bake; this only grades them by which way each surface faces the screen:
 //  - a pink-orange key from the top right, with a thin warm edge,
-//  - a purple bounce from the lower left.
+//  - a purple bounce from the lower left, laid on like a soft-light layer.
+// Both colours are gradients across the screen (rose to apricot, violet to orchid).
 // It is not ray tracing. The cost is two dot products and one edge term per
 // pixel, no extra pictures, no shadow pass, and no bytes in the download:
 // the normals it needs are worked out from the mesh when a model loads.
@@ -15,10 +16,13 @@ export const LIGHT = {
   amount: { value: 1 },                                  // 0 = the plain baked picture
   keyDir: { value: dir(0.62, 0.58, 0.52) },
   fillDir: { value: dir(-0.66, -0.52, 0.54) },
-  keyCol: { value: new T.Color(1.0, 0.80, 0.66) },       // pink-orange
-  fillCol: { value: new T.Color(0.74, 0.62, 1.0) },     // purple
+  // each colour is a gradient, so the light never sits flat on her:
+  keyCol: { value: new T.Color(1.0, 0.74, 0.76) },       // key, high on her: rose pink
+  keyCol2: { value: new T.Color(1.0, 0.80, 0.52) },      // key, lower down: apricot orange
+  fillCol: { value: new T.Color(0.62, 0.50, 1.0) },      // bounce, deep in the lower left: violet
+  fillCol2: { value: new T.Color(0.90, 0.60, 0.96) },    // bounce, as it climbs: orchid
   // key lift, key edge, fill tint, fill edge, shade on the side away from the key
-  mix: { value: new T.Vector4(0.55, 0.22, 0.85, 0.20) },
+  mix: { value: new T.Vector4(0.55, 0.22, 1.0, 0.26) },
   shade: { value: 0.14 },
 };
 
@@ -31,29 +35,41 @@ export function lightOn(v) {
 }
 
 const FRAG_HEAD = `
-uniform float olAmount, olShade; uniform vec3 olKeyDir, olFillDir, olKeyCol, olFillCol; uniform vec4 olMix;
-varying vec3 vOlN;
+uniform float olAmount, olShade; uniform vec3 olKeyDir, olFillDir, olKeyCol, olKeyCol2, olFillCol, olFillCol2; uniform vec4 olMix;
+varying vec3 vOlN; varying vec2 vOlP;
+vec3 olSoft( vec3 a, vec3 b ) { return ( 1.0 - 2.0 * b ) * a * a + 2.0 * b * a; }   // the "soft light" layer blend
 vec3 ochaLight( vec3 c ) {
   vec3 n = normalize( vOlN ); if ( ! gl_FrontFacing ) n = -n;
   float k = smoothstep( -0.25, 1.0, dot( n, olKeyDir ) );            // wrapped, so it never cuts a hard line
   float f = smoothstep( -0.10, 1.0, dot( n, olFillDir ) );
   float edge = 1.0 - clamp( n.z, 0.0, 1.0 ); edge *= edge * edge;    // surfaces turning away from the player
-  float away = ( 1.0 - k ) * f;                                       // the bounce only reaches where the key does not
+  // where on the screen this pixel is: 1 at the top right, 0 at the lower left
+  float up = clamp( 0.5 + 0.42 * vOlP.y + 0.20 * vOlP.x + 0.22 * n.y, 0.0, 1.0 );
+  vec3 keyC = mix( olKeyCol2, olKeyCol, smoothstep( 0.15, 0.85, up ) );
+  vec3 fillC = mix( olFillCol, olFillCol2, smoothstep( 0.10, 0.75, up ) );
+  float away = ( 1.0 - k ) * f * ( 0.35 + 1.25 * ( 1.0 - up ) * ( 1.0 - up ) );   // the bounce is strongest low and left, and fades as it climbs
+  away = min( away * olMix.z, 1.0 );
   vec3 lit = c * ( 1.0 - olShade * ( 1.0 - k ) * ( 1.0 - 0.5 * f ) );  // a little less light away from the key
-  lit *= mix( vec3( 1.0 ), olFillCol, away * olMix.z );               // the bounce tints what it reaches
-  lit *= mix( vec3( 1.0 ), olKeyCol, k * olMix.x );                   // the key warms what it reaches, white cloth too
-  lit *= 1.0 + k * k * olMix.x * 0.55;                                // and lifts it a little
-  lit += olKeyCol * ( edge * k * olMix.y ) * ( 0.30 + c );            // warm edge, top right
-  lit += olFillCol * ( edge * away * olMix.w ) * ( 0.30 + c );        // cool edge, lower left
+  // the bounce as two layers: a light multiply so white cloth takes the colour, then soft light, which bites the mid tones and leaves black and white alone
+  lit *= mix( vec3( 1.0 ), fillC, away * 0.38 );
+  lit = mix( lit, olSoft( olSoft( lit, fillC ), fillC ), away );
+  // the key the same way: strongest high and right, fading down her; a light multiply for white cloth, soft light for the mid tones, then a screen layer for the glow
+  float near = min( k * ( 0.40 + 1.10 * up * up ) * olMix.x * 1.8, 1.0 );
+  lit *= mix( vec3( 1.0 ), keyC, near * 0.50 );
+  lit = mix( lit, olSoft( lit, keyC ), near );
+  lit = 1.0 - ( 1.0 - lit ) * ( 1.0 - keyC * lit * ( near * k * 0.30 ) );   // screen, by her own tone: lifts without burning out, and black stays black
+  lit += keyC * ( edge * near * olMix.y * 1.5 ) * ( 0.06 + c );       // warm edge, top right
+  lit += fillC * ( edge * away * olMix.w ) * ( 0.08 + c );            // cool edge, lower left
   return mix( c, lit, olAmount );
 }`;
 
 // Give a material the light. Call before any other onBeforeCompile is set on it, and chain that one after.
 export function softLight(m) {
   m.onBeforeCompile = p => {
-    Object.assign(p.uniforms, { olAmount: LIGHT.amount, olShade: LIGHT.shade, olKeyDir: LIGHT.keyDir, olFillDir: LIGHT.fillDir, olKeyCol: LIGHT.keyCol, olFillCol: LIGHT.fillCol, olMix: LIGHT.mix });
+    Object.assign(p.uniforms, { olAmount: LIGHT.amount, olShade: LIGHT.shade, olKeyDir: LIGHT.keyDir, olFillDir: LIGHT.fillDir, olKeyCol: LIGHT.keyCol, olKeyCol2: LIGHT.keyCol2, olFillCol: LIGHT.fillCol, olFillCol2: LIGHT.fillCol2, olMix: LIGHT.mix });
     // skinned pieces already carry a skinned normal in this shader; rigid ones get theirs here
-    p.vertexShader = p.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vOlN;')
+    p.vertexShader = p.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vOlN; varying vec2 vOlP;')
+      .replace('#include <project_vertex>', '#include <project_vertex>\n  vOlP = gl_Position.xy / gl_Position.w;')
       .replace('#include <begin_vertex>', '#ifndef USE_SKINNING\n  vec3 transformedNormal = normalMatrix * vec3( normal );\n#endif\n  vOlN = transformedNormal;\n#include <begin_vertex>');
     p.fragmentShader = p.fragmentShader.replace('#include <common>', '#include <common>' + FRAG_HEAD)
       .replace('#include <opaque_fragment>', 'outgoingLight = ochaLight( outgoingLight );\n#include <opaque_fragment>');
