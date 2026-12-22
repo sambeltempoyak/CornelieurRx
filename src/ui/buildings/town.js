@@ -33,20 +33,20 @@ void beds; void cols; void strip; void band; void winsL; void onT; void roofY; v
 // A 390 x 300 box, horizon near y 200. Everything has a fixed place and a
 // stage at which it appears (and trees a stage at which they give way), so
 // the town grows without jumping about.
-function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+export function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 const f1 = n => Math.round(n * 10) / 10;
 const HZ = 200;
 const SKY = [['#DCEEEB', '#F8F4F1'], ['#DCEEEB', '#F8F4F1'], ['#DDEDEE', '#F9F1EC'], ['#DDEBF0', '#FAEFE9'], ['#D9E8F1', '#FBECE6'], ['#D5E4F2', '#FCE9E3']];
 
-function tree2(x, y, s, far, pine) {
+export function tree2(x, y, s, far, pine) {
   const c = far ? '#B7D0B4' : '#8FB58A', c2 = far ? '#C6DBC2' : '#A6C79F';
   if (pine) return `<path d="M${f1(x - 5 * s)} ${f1(y)}L${f1(x)} ${f1(y - 20 * s)}L${f1(x + 5 * s)} ${f1(y)}z" fill="${far ? '#A9C6AE' : '#6E9C7E'}"/><path d="M${f1(x - 3.6 * s)} ${f1(y - 8 * s)}L${f1(x)} ${f1(y - 24 * s)}L${f1(x + 3.6 * s)} ${f1(y - 8 * s)}z" fill="${far ? '#B5CFB8' : '#7FAA8B'}"/>`;
   return `<rect x="${f1(x - 0.8 * s)}" y="${f1(y - 8 * s)}" width="${f1(1.6 * s)}" height="${f1(8 * s)}" fill="#8E6A4C"/><circle cx="${f1(x)}" cy="${f1(y - 12 * s)}" r="${f1(6.5 * s)}" fill="${c}"/><circle cx="${f1(x - 2 * s)}" cy="${f1(y - 14 * s)}" r="${f1(3 * s)}" fill="${c2}"/>`;
 }
-function house2(x, y, w, h, wall, roof) {
+export function house2(x, y, w, h, wall, roof) {
   return `<rect x="${f1(x)}" y="${f1(y - h)}" width="${f1(w)}" height="${f1(h)}" fill="${wall}"/><path d="M${f1(x - 1.5)} ${f1(y - h)}L${f1(x + w / 2)} ${f1(y - h - w * 0.42)}L${f1(x + w + 1.5)} ${f1(y - h)}z" fill="${roof}"/><rect x="${f1(x + w * 0.2)}" y="${f1(y - h * 0.7)}" width="${f1(w * 0.2)}" height="${f1(h * 0.3)}" fill="#fff" opacity=".8"/><rect x="${f1(x + w * 0.6)}" y="${f1(y - h * 0.7)}" width="${f1(w * 0.2)}" height="${f1(h * 0.3)}" fill="#fff" opacity=".8"/>`;
 }
-function block2(x, y, w, h, col, glass) {
+export function block2(x, y, w, h, col, glass) {
   let s = `<rect x="${f1(x)}" y="${f1(y - h)}" width="${f1(w)}" height="${f1(h)}" fill="${col}"/><rect x="${f1(x + w * 0.72)}" y="${f1(y - h)}" width="${f1(w * 0.28)}" height="${f1(h)}" fill="#000" opacity=".06"/>`;
   let d = '';
   const rows = Math.floor(h / 7), cs = Math.max(2, Math.floor(w / 6));

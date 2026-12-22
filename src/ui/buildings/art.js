@@ -9,7 +9,7 @@
 // building() and mansion() share one plot box, viewBox 0 0 200 220: the ground
 // diamond has corners (0,170) (100,120) (200,170) (100,220). The ground itself
 // is not drawn here.
-import { order } from './kit.js';
+import { order, M, flat, fence, bush, crate } from './kit.js';
 import { rnd, clinical, cmc, regulatory } from './pillars-a.js';
 import { commercial, supply, lnd, medaffairs } from './pillars-b.js';
 import { MANSION, backdrop, river } from './town.js';
@@ -40,4 +40,10 @@ export function mansion(stage = 0) {
   const s = Math.max(0, Math.min(MANSION.length - 1, Math.round(stage) || 0));
   return draw('mansion' + s, MANSION[s], 1.3);
 }
+// A vacant lot, drawn in the plot box: fenced earth and a board that invites a tap.
+export function lot() {
+  return draw('lot', () => [flat(1, 1, 10, 10, '#E9E2D2'), fence(1, 1, 10, 10, M.wood), bush(2.6, 2.8, 0.6), bush(9.4, 3.4, 0.5, M.leafD), crate(8, 8, 0, 0.9),
+    { k: 12, b: [5.6, 5.6, 6.4, 6.4], s: '<path d="M100 170v-30" stroke="#8E6A4C" stroke-width="3"/><rect x="82" y="118" width="36" height="26" rx="6" fill="#4FA3A5"/><path d="M100 124v14M93 131h14" stroke="#fff" stroke-width="3.4" stroke-linecap="round"/>' }]);
+}
 export { backdrop, river };
+export { CITY, cityBase, cityFar, cityItems } from './city.js';
