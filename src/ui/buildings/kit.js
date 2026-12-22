@@ -21,13 +21,45 @@ const pstr = a => a.map(([x, y, z]) => { const p = P(x, y, z); return q(p[0]) + 
 export const poly = (a, fill, ex = '') => `<polygon points="${pstr(a)}" fill="${fill}"${ex}/>`;
 export const line = (a, col, w = 1, ex = '') => `<polyline points="${pstr(a)}" fill="none" stroke="${col}" stroke-width="${q(w * 1.5)}" stroke-linecap="round" stroke-linejoin="round"${ex}/>`;
 
+// Light comes from the right of the screen, warm; shade is a lifted warm
+// umber, never grey or black (the rule shared with her rooms).
+export const UMBER = '#3A2A22', LIGHT = '#FFE9C9';
+// A cast shadow is deep violet against the wall and thins to a warm orange at its edge, like the evening sky.
+export const DUSK = ['#43325F', '#7A557A', '#D08A5C'];
+const rgb = h => { const n = parseInt(h.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; };
+export function mix(a, b, t) { const A2 = rgb(a), B2 = rgb(b); return '#' + A2.map((c, i) => Math.max(0, Math.min(255, Math.round(c + (B2[i] - c) * t))).toString(16).padStart(2, '0')).join(''); }
 export function shade(hex, k) {
-  const n = parseInt(hex.slice(1), 16);
-  const f = c => Math.max(0, Math.min(255, Math.round(c * k)));
-  return '#' + [n >> 16, (n >> 8) & 255, n & 255].map(f).map(v => v.toString(16).padStart(2, '0')).join('');
+  return k < 1 ? mix(hex, UMBER, Math.min(0.85, (1 - k) * 1.85)) : mix(hex, LIGHT, Math.min(0.8, (k - 1) * 2.6));
+}
+
+// Cast shadows: every solid that stands on the ground leaves one, falling to
+// the left. They are gathered here and laid down by order(), over the ground
+// and under everything that stands.
+let SH = [], GR = new Map();
+export const noShadows = () => { SH = []; GR = new Map(); };
+// Big plain faces are never one flat colour. A lit wall is brighter at the
+// top and deeper where it meets the ground ('v'), a shaded wall the same but
+// quieter ('r'), and ground is brighter toward the light, on the right ('h').
+// A roof or a rooftop runs from dark at its bottom left to light at its top
+// right, toward the sun ('d'), and roof() applies it to any plain colour.
+// The gradients are shared: one per colour, written once by order().
+function grad(col, kind) {
+  const id = 'q' + kind + col.slice(1);
+  if (!GR.has(id)) {
+    const [a, b] = kind === 'd' ? [shade(col, 0.84), shade(col, 1.13)] : kind === 'h' ? [shade(col, 0.9), shade(col, 1.1)] : kind === 'v' ? [shade(col, 1.08), shade(col, 0.9)] : [shade(col, 1.04), shade(col, 0.88)];
+    GR.set(id, `<linearGradient id="${id}" x1="0" y1="${kind === 'd' ? 1 : 0}" x2="${kind === 'h' || kind === 'd' ? 1 : 0}" y2="${kind === 'h' || kind === 'd' ? 0 : 1}"><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`);
+  }
+  return `url(#${id})`;
+}
+export const roof = col => /^#[0-9a-fA-F]{6}$/.test(col) ? grad(col, 'd') : col;
+function cast(x, y, w, d, h) {
+  const s = Math.min(h, 8) * 0.36;
+  SH.push((h < 1.6 ? [1] : [1, 0.6, 0.28]).map(t => pstr([[x, y + d, 0.03], [x, y, 0.03], [x + s * t, y - s * t, 0.03], [x + w + s * t, y - s * t, 0.03], [x + w + s * t, y + d - s * t, 0.03], [x + w, y + d, 0.03]])));
 }
 
 const mk = (k, s, b) => ({ k, s, b });
+// Ground has no depth box, but it records how far it reaches (e), so a drawing can be fitted to its plot.
+const gnd = (x, y, w, d, p) => { p.e = [x, y, x + w, y + d]; return p; };
 const pt = (x, y, z, s, r = 0) => mk(x + y + z, s, [x - r, y - r, x + r, y + r]);
 const rcb = (x, y, w, d, z, s) => mk(x + y + (w + d) / 2 + z, s, [x, y, x + w, y + d]);
 // Several parts drawn together, in the order given, at the depth of the first.
@@ -37,14 +69,15 @@ export const K = (p, k) => mk(k, p.s, p.b);
 
 /* ---------- materials (the macaron palette, a little dusty) ---------- */
 export const M = {
-  white: '#F6F1EA', cream: '#F1E6D4', stone: '#E3DACB', sand: '#E2C9A0', conc: '#CFCBC4', grey: '#B9BEC0',
-  brick: '#D29A84', brickD: '#B9806E', ochre: '#E0B27A', pink: '#F2C4BE', blush: '#F2A2A2',
-  wood: '#B98A62', woodD: '#8E6A4C', thatch: '#D3B683',
-  tile: '#C9776A', slate: '#77848C', copper: '#8DBFAE', navy: '#4D6278', gold: '#DDB85C', bronze: '#8B7A66',
-  glass: '#BFDDE2', glassD: '#93B5C8', steel: '#C3CCD0', dark: '#34474A',
-  grass: '#CFE0C3', leaf: '#8FB58A', leafD: '#6E9C7E', water: '#A9CFE0', path: '#EDE6DA', soil: '#A98A6B',
-  sage: '#8FA876', sky: '#93B5C8', mint: '#C5E3DE', teal: '#4FA3A5', amber: '#D6A84E', violet: '#9B86B8', rose: '#D98A8A', blue: '#6C8FC0',
+  white: '#ECE3D5', cream: '#E4D0B2', stone: '#CDB9A6', sand: '#D0AE7E', conc: '#B9B2A8', grey: '#9EA5A8',
+  brick: '#BC7A64', brickD: '#9C5F4E', ochre: '#C99C5E', pink: '#E2A79E', blush: '#DF8E8E',
+  wood: '#9C7250', woodD: '#6E4F3C', thatch: '#BF9E66',
+  tile: '#B26352', slate: '#687783', copper: '#6FA796', navy: '#3D5068', gold: '#C9983B', bronze: '#75654F',
+  glass: '#9CC3CC', glassD: '#6F97AD', steel: '#A9B4BA', dark: '#2B3A3D',
+  grass: '#A3BF8A', leaf: '#6E9E62', leafD: '#4C7C5A', water: '#7FB0C6', path: '#D8CBB6', soil: '#8A6A4E',
+  sage: '#7D9763', sky: '#7DA3BA', mint: '#A9D2CA', teal: '#3F8F91', amber: '#C8973E', violet: '#8670A6', rose: '#C87474', blue: '#5679AE',
 };
+export const WIN = '#3F5363';   // a window in daylight: dark glass, a little sky in it
 
 /* ---------- drawing on a face ---------- */
 // Inside these groups one unit is one world unit, u runs along the face and v
@@ -76,8 +109,8 @@ function winPath(w, h, fl, per, ws = 'rect') {
   }
   return d;
 }
-export const winsL = (x, y, z, w, d, h, fl, per, ws, col = '#FBF7F0', op = 0.9) => onL(x, y + d, z, `<path d="${winPath(w, h, fl, per, ws)}" fill="${col}" opacity="${op}"/>`);
-export const winsR = (x, y, z, w, d, h, fl, per, ws, col = '#FBF7F0', op = 0.7) => onR(x + w, y, z, `<path d="${winPath(d, h, fl, per, ws)}" fill="${col}" opacity="${op}"/>`);
+export const winsL = (x, y, z, w, d, h, fl, per, ws, col = WIN, op = 0.82) => onL(x, y + d, z, `<path d="${winPath(w, h, fl, per, ws)}" fill="${col}" opacity="${op}"/>`);
+export const winsR = (x, y, z, w, d, h, fl, per, ws, col = WIN, op = 0.7) => onR(x + w, y, z, `<path d="${winPath(d, h, fl, per, ws)}" fill="${col}" opacity="${op}"/>`);
 // A row of open arches (an arcade, a market, a loggia).
 export function archesL(x, yf, z, w, n, h, col = '#5B5560', op = 0.75) {
   let d = ''; const cell = w / n, ww = cell * 0.7;
@@ -98,39 +131,40 @@ export function band(x, y, z, w, d, col, t = 0.6) {
 /* ---------- solids ---------- */
 export function box(x, y, z, w, d, h, col, o = {}) {
   const top = o.top || shade(col, 1.07), L = col, R = shade(col, 0.86);
-  let s = poly([[x + w, y, z], [x + w, y + d, z], [x + w, y + d, z + h], [x + w, y, z + h]], R)
-    + poly([[x, y + d, z], [x + w, y + d, z], [x + w, y + d, z + h], [x, y + d, z + h]], L);
-  if (!o.noTop) s += poly([[x, y, z + h], [x + w, y, z + h], [x + w, y + d, z + h], [x, y + d, z + h]], top);
+  let s = poly([[x + w, y, z], [x + w, y + d, z], [x + w, y + d, z + h], [x + w, y, z + h]], d * h >= 9 && h >= 1.5 ? grad(R, 'r') : R)
+    + poly([[x, y + d, z], [x + w, y + d, z], [x + w, y + d, z + h], [x, y + d, z + h]], w * h >= 9 && h >= 1.5 ? grad(L, 'v') : L);
+  if (!o.noTop) s += poly([[x, y, z + h], [x + w, y, z + h], [x + w, y + d, z + h], [x, y + d, z + h]], o.flatTop || w * d < 0.8 ? top : roof(top));
+  if (z < 0.06 && h >= 0.7 && !o.noSh) cast(x, y, w, d, h);
   return rcb(x, y, w, d, z, s);
 }
 export function roofX(x, y, z, w, d, r, col, wall, ov = 0.3) {   // ridge along x, gable to the lower right
   const a = y - ov, b = y + d + ov, m = y + d / 2;
-  return poly([[x, a, z], [x + w, a, z], [x + w, m, z + r], [x, m, z + r]], shade(col, 0.82))
+  return poly([[x, a, z], [x + w, a, z], [x + w, m, z + r], [x, m, z + r]], roof(shade(col, 0.82)))
     + poly([[x + w, y, z], [x + w, y + d, z], [x + w, m, z + r]], shade(wall, 0.86))
-    + poly([[x - ov, b, z - ov * 0.4], [x + w + ov, b, z - ov * 0.4], [x + w + ov, m, z + r], [x - ov, m, z + r]], col);
+    + poly([[x - ov, b, z - ov * 0.4], [x + w + ov, b, z - ov * 0.4], [x + w + ov, m, z + r], [x - ov, m, z + r]], roof(col));
 }
 export function roofY(x, y, z, w, d, r, col, wall, ov = 0.3) {   // ridge along y, gable to the lower left
   const a = x - ov, b = x + w + ov, m = x + w / 2;
-  return poly([[a, y, z], [a, y + d, z], [m, y + d, z + r], [m, y, z + r]], shade(col, 1.08))
+  return poly([[a, y, z], [a, y + d, z], [m, y + d, z + r], [m, y, z + r]], roof(shade(col, 1.08)))
     + poly([[x, y + d, z], [x + w, y + d, z], [m, y + d, z + r]], wall)
-    + poly([[b, y - ov, z - ov * 0.4], [b, y + d + ov, z - ov * 0.4], [m, y + d + ov, z + r], [m, y - ov, z + r]], shade(col, 0.82));
+    + poly([[b, y - ov, z - ov * 0.4], [b, y + d + ov, z - ov * 0.4], [m, y + d + ov, z + r], [m, y - ov, z + r]], roof(shade(col, 0.82)));
 }
 export function hip(x, y, z, w, d, r, col, ov = 0.3) {
   const cx = x + w / 2, cy = y + d / 2, k = Math.min(w, d) * 0.3;
   const rx0 = w > d ? cx - (w - d) / 2 : cx, rx1 = w > d ? cx + (w - d) / 2 : cx;
   const ry0 = d > w ? cy - (d - w) / 2 : cy, ry1 = d > w ? cy + (d - w) / 2 : cy;
   void k;
-  return poly([[x - ov, y + d + ov, z], [x + w + ov, y + d + ov, z], [rx1, ry1, z + r], [rx0, ry1, z + r]], col)
-    + poly([[x + w + ov, y - ov, z], [x + w + ov, y + d + ov, z], [rx1, ry1, z + r], [rx1, ry0, z + r]], shade(col, 0.82));
+  return poly([[x - ov, y + d + ov, z], [x + w + ov, y + d + ov, z], [rx1, ry1, z + r], [rx0, ry1, z + r]], roof(col))
+    + poly([[x + w + ov, y - ov, z], [x + w + ov, y + d + ov, z], [rx1, ry1, z + r], [rx1, ry0, z + r]], roof(shade(col, 0.82)));
 }
 export function saw(x, y, z, w, d, n, r, col, wall) {
   let s = ''; const t = w / n;
   for (let i = 0; i < n; i++) {
     const a = x + i * t;
     s += poly([[a, y + d, z], [a + t, y + d, z], [a, y + d, z + r]], wall)
-      + poly([[a, y, z + r], [a, y + d, z + r], [a + t, y + d, z], [a + t, y, z]], i % 2 ? col : shade(col, 1.06));
+      + poly([[a, y, z + r], [a, y + d, z + r], [a + t, y + d, z], [a + t, y, z]], roof(i % 2 ? col : shade(col, 1.06)));
   }
-  return s + poly([[x + w, y, z], [x + w, y + d, z], [x + w, y + d, z + 0.01]], col);
+  return s + poly([[x + w, y, z], [x + w, y + d, z], [x + w, y + d, z + 0.01]], roof(col));
 }
 // Two-tier Javanese or Sundanese roof: a wide low skirt and a steep crown.
 export function tier(x, y, z, w, d, r, col, horns = false) {
@@ -177,37 +211,38 @@ export function bl(x, y, w, d, h, col, o = {}) {
 function _cyl(x, y, z, r, h, col, o = {}) {
   const [cx, cy] = P(x, y, z), ty = cy - h * Z, rx = r * A * 1.4142, ry = r * B * 1.4142;
   let s = `<path d="M${q(cx - rx)} ${q(ty)}V${q(cy)}A${q(rx)} ${q(ry)} 0 0 0 ${q(cx + rx)} ${q(cy)}V${q(ty)}z" fill="${col}"/>`
-    + `<path d="M${q(cx)} ${q(ty + ry)}V${q(cy + ry)}A${q(rx)} ${q(ry)} 0 0 0 ${q(cx + rx)} ${q(cy)}V${q(ty)}z" fill="${shade(col, 0.86)}"/>`;
+    + `<path d="M${q(cx - rx)} ${q(ty)}V${q(cy)}A${q(rx)} ${q(ry)} 0 0 0 ${q(cx)} ${q(cy + ry)}V${q(ty + ry)}z" fill="${shade(col, 0.86)}"/>`;
+  if (z < 0.06 && h >= 0.7 && r >= 0.3) cast(x - r * 0.8, y - r * 0.8, r * 1.6, r * 1.6, h);
   if (o.ring) for (let i = 1; i <= o.ring; i++) { const yy = cy - (h * Z * i) / (o.ring + 1); s += `<path d="M${q(cx - rx)} ${q(yy)}A${q(rx)} ${q(ry)} 0 0 0 ${q(cx + rx)} ${q(yy)}" fill="none" stroke="${o.rc || '#fff'}" stroke-width="${o.rw || 1.4}" opacity=".7"/>`; }
-  if (!o.noTop) s += `<ellipse cx="${q(cx)}" cy="${q(ty)}" rx="${q(rx)}" ry="${q(ry)}" fill="${o.top || shade(col, 1.08)}"/>`;
+  if (!o.noTop) s += `<ellipse cx="${q(cx)}" cy="${q(ty)}" rx="${q(rx)}" ry="${q(ry)}" fill="${r >= 0.6 ? roof(o.top || shade(col, 1.08)) : o.top || shade(col, 1.08)}"/>`;
   return pt(x, y, z, s);
 }
 function _cone(x, y, z, r, h, col) {
   const [cx, cy] = P(x, y, z), rx = r * A * 1.4142, ry = r * B * 1.4142;
-  return pt(x, y, z, `<path d="M${q(cx - rx)} ${q(cy)}A${q(rx)} ${q(ry)} 0 0 0 ${q(cx + rx)} ${q(cy)}L${q(cx)} ${q(cy - h * Z)}z" fill="${col}"/><path d="M${q(cx)} ${q(cy + ry)}A${q(rx)} ${q(ry)} 0 0 0 ${q(cx + rx)} ${q(cy)}L${q(cx)} ${q(cy - h * Z)}z" fill="${shade(col, 0.84)}"/>`);
+  return pt(x, y, z, `<path d="M${q(cx - rx)} ${q(cy)}A${q(rx)} ${q(ry)} 0 0 0 ${q(cx + rx)} ${q(cy)}L${q(cx)} ${q(cy - h * Z)}z" fill="${r >= 0.5 ? roof(col) : col}"/><path d="M${q(cx - rx)} ${q(cy)}A${q(rx)} ${q(ry)} 0 0 0 ${q(cx)} ${q(cy + ry)}L${q(cx)} ${q(cy - h * Z)}z" fill="${shade(col, 0.84)}"/>`);
 }
 function _dome(x, y, z, r, col, hh = 1) {
   const [cx, cy] = P(x, y, z), rx = r * A * 1.4142, ry = r * B * 1.4142;
-  return pt(x, y, z, `<path d="M${q(cx - rx)} ${q(cy)}A${q(rx)} ${q(r * Z * 1.25 * hh)} 0 0 1 ${q(cx + rx)} ${q(cy)}A${q(rx)} ${q(ry)} 0 0 1 ${q(cx - rx)} ${q(cy)}z" fill="${col}"/>`
-    + `<path d="M${q(cx)} ${q(cy - r * Z * 1.25 * hh)}A${q(rx)} ${q(r * Z * 1.25 * hh)} 0 0 1 ${q(cx + rx)} ${q(cy)}A${q(rx)} ${q(ry)} 0 0 1 ${q(cx)} ${q(cy + ry)}z" fill="${shade(col, 0.86)}"/>`
-    + `<path d="M${q(cx - rx * 0.55)} ${q(cy - r * Z * 0.5 * hh)}q${q(rx * 0.12)} ${q(-r * Z * 0.4 * hh)} ${q(rx * 0.4)} ${q(-r * Z * 0.5 * hh)}" stroke="#fff" stroke-width="1" fill="none" opacity=".5" stroke-linecap="round"/>`);
+  return pt(x, y, z, `<path d="M${q(cx - rx)} ${q(cy)}A${q(rx)} ${q(r * Z * 1.25 * hh)} 0 0 1 ${q(cx + rx)} ${q(cy)}A${q(rx)} ${q(ry)} 0 0 1 ${q(cx - rx)} ${q(cy)}z" fill="${r >= 0.5 ? roof(col) : col}"/>`
+    + `<path d="M${q(cx)} ${q(cy - r * Z * 1.25 * hh)}A${q(rx)} ${q(r * Z * 1.25 * hh)} 0 0 0 ${q(cx - rx)} ${q(cy)}A${q(rx)} ${q(ry)} 0 0 0 ${q(cx)} ${q(cy + ry)}z" fill="${shade(col, 0.86)}"/>`
+    + `<path d="M${q(cx + rx * 0.55)} ${q(cy - r * Z * 0.5 * hh)}q${q(-rx * 0.12)} ${q(-r * Z * 0.4 * hh)} ${q(-rx * 0.4)} ${q(-r * Z * 0.5 * hh)}" stroke="#fff" stroke-width="1" fill="none" opacity=".5" stroke-linecap="round"/>`);
 }
 function _ball(x, y, z, r, col) {
   const [cx, cy] = P(x, y, z);
-  return pt(x, y, z, `<circle cx="${q(cx)}" cy="${q(cy)}" r="${q(r * U)}" fill="${col}"/><circle cx="${q(cx - r * U * 0.3)}" cy="${q(cy - r * U * 0.3)}" r="${q(r * U * 0.35)}" fill="#fff" opacity=".35"/>`);
+  return pt(x, y, z, `<circle cx="${q(cx)}" cy="${q(cy)}" r="${q(r * U)}" fill="${col}"/><circle cx="${q(cx + r * U * 0.3)}" cy="${q(cy - r * U * 0.3)}" r="${q(r * U * 0.35)}" fill="#fff" opacity=".35"/>`);
 }
 
 /* ---------- ground ---------- */
-export const flat = (x, y, w, d, col, z = 0.02, k = -5) => mk(k, poly([[x, y, z], [x + w, y, z], [x + w, y + d, z], [x, y + d, z]], col));
+export const flat = (x, y, w, d, col, z = 0.02, k = -5) => gnd(x, y, w, d, mk(k, poly([[x, y, z], [x + w, y, z], [x + w, y + d, z], [x, y + d, z]], w * d >= 16 ? grad(col, 'h') : col)));
 export function water(x, y, w, d, k = -4) {
-  let s = poly([[x, y, 0.02], [x + w, y, 0.02], [x + w, y + d, 0.02], [x, y + d, 0.02]], M.water);
+  let s = poly([[x, y, 0.02], [x + w, y, 0.02], [x + w, y + d, 0.02], [x, y + d, 0.02]], w * d >= 16 ? grad(M.water, 'h') : M.water);
   for (let i = 0; i < 3; i++) { const a = x + w * (0.15 + i * 0.3), b = y + d * (0.3 + (i % 2) * 0.35); s += line(w > d ? [[a, b, 0.03], [a + w * 0.14, b, 0.03]] : [[b - y + x, a - x + y, 0.03], [b - y + x, a - x + y + d * 0.14, 0.03]], '#fff', 1, ' opacity=".7"'); }
-  return mk(k, s);
+  return gnd(x, y, w, d, mk(k, s));
 }
 export function road(x, y, w, d, k = -4) {
   const along = w > d; let s = poly([[x, y, 0.02], [x + w, y, 0.02], [x + w, y + d, 0.02], [x, y + d, 0.02]], '#B5B4B6');
   s += along ? line([[x + 0.3, y + d / 2, 0.03], [x + w - 0.3, y + d / 2, 0.03]], '#fff', 0.8, ' stroke-dasharray="3 3"') : line([[x + w / 2, y + 0.3, 0.03], [x + w / 2, y + d - 0.3, 0.03]], '#fff', 0.8, ' stroke-dasharray="3 3"');
-  return mk(k, s);
+  return gnd(x, y, w, d, mk(k, s));
 }
 export function beds(x, y, w, d, rows, col = M.leaf) {
   let s = box(x, y, 0, w, d, 0.3, M.soil).s;
@@ -226,12 +261,12 @@ export function yard(x, y, w, d, h, col, o = {}) {
   let front = box(x + w - t, y, 0, t, d, h, col).s;
   if (g === undefined) front += box(x, y + d - t, 0, w, t, h, col).s;
   else { const a = w * g - 0.8, b = w * g + 0.8; front += box(x, y + d - t, 0, a, t, h, col).s + box(x + b, y + d - t, 0, w - b, t, h, col).s; }
-  return [mk(-3, back), mk(99, front)];
+  return [gnd(x, y, w, d, mk(-3, back)), mk(99, front)];
 }
 export function fence(x, y, w, d, col = '#8A9598') {
   const rail = z => [[x, y + d, z], [x + w, y + d, z], [x + w, y, z]];
   const backR = z => [[x, y + d, z], [x, y, z], [x + w, y, z]];
-  return [mk(-3, line(backR(0.8), col, 0.7) + line(backR(0.4), col, 0.5)), mk(99, line(rail(0.8), col, 0.8) + line(rail(0.4), col, 0.5))];
+  return [gnd(x, y, w, d, mk(-3, line(backR(0.8), col, 0.7) + line(backR(0.4), col, 0.5))), mk(99, line(rail(0.8), col, 0.8) + line(rail(0.4), col, 0.5))];
 }
 export function hill(x, y, r, h, col = M.grass) {
   const [cx, cy] = P(x, y, 0), rx = r * A * 1.4142, ry = r * B * 1.4142;
@@ -239,17 +274,19 @@ export function hill(x, y, r, h, col = M.grass) {
 }
 
 /* ---------- plants ---------- */
+const gsh = (bx, by, r) => `<ellipse cx="${q(bx - r * 0.9)}" cy="${q(by)}" rx="${q(r * 1.25)}" ry="${q(r * 0.44)}" fill="${DUSK[2]}" opacity=".12"/><ellipse cx="${q(bx - r * 0.5)}" cy="${q(by)}" rx="${q(r * 0.75)}" ry="${q(r * 0.32)}" fill="${DUSK[0]}" opacity=".2"/>`;
 export function tree(x, y, s = 1.2, col = M.leaf, z = 0) {
-  const [bx, by] = P(x, y, z), ty = by - s * 2 * U;
-  return pt(x, y, z, `<line x1="${q(bx)}" y1="${q(by)}" x2="${q(bx)}" y2="${q(ty)}" stroke="#8E6A4C" stroke-width="2.2"/>`
-    + `<circle cx="${q(bx)}" cy="${q(ty - s * U * 0.3)}" r="${q(s * U * 0.95)}" fill="${col}"/>`
-    + `<circle cx="${q(bx - s * U * 0.3)}" cy="${q(ty - s * U * 0.6)}" r="${q(s * U * 0.45)}" fill="${shade(col, 1.14)}"/>`);
+  const [bx, by] = P(x, y, z), ty = by - s * 2 * U, r = s * U * 0.95;
+  return pt(x, y, z, (z ? '' : gsh(bx, by, r * 0.9)) + `<line x1="${q(bx)}" y1="${q(by)}" x2="${q(bx)}" y2="${q(ty)}" stroke="#6E4F3C" stroke-width="2.2"/>`
+    + `<circle cx="${q(bx)}" cy="${q(ty - s * U * 0.3)}" r="${q(r)}" fill="${shade(col, 0.84)}"/>`
+    + `<circle cx="${q(bx + r * 0.14)}" cy="${q(ty - s * U * 0.3 - r * 0.14)}" r="${q(r * 0.84)}" fill="${col}"/>`
+    + `<circle cx="${q(bx + s * U * 0.34)}" cy="${q(ty - s * U * 0.66)}" r="${q(s * U * 0.4)}" fill="${shade(col, 1.14)}"/>`);
 }
 export function pine(x, y, s = 1.2, col = M.leafD, z = 0) {
   const [bx, by] = P(x, y, z), w = s * U * 0.8;
   let o = `<line x1="${q(bx)}" y1="${q(by)}" x2="${q(bx)}" y2="${q(by - s * U)}" stroke="#8E6A4C" stroke-width="2"/>`;
   for (let i = 0; i < 3; i++) { const yy = by - s * U * (0.6 + i * 0.75), ww = w * (1 - i * 0.25); o += `<path d="M${q(bx - ww)} ${q(yy)}L${q(bx)} ${q(yy - s * U * 1.2)}L${q(bx + ww)} ${q(yy)}z" fill="${shade(col, 1 + i * 0.07)}"/>`; }
-  return pt(x, y, z, o);
+  return pt(x, y, z, (z ? '' : gsh(bx, by, w)) + o);
 }
 export function palm(x, y, s = 1.2, col = M.leafD, z = 0) {
   const [bx, by] = P(x, y, z), ty = by - s * 3.2 * U;
@@ -264,7 +301,7 @@ export function brolly(x, y, s = 1.3, col = M.leafD, z = 0) {
 }
 export function bush(x, y, s = 0.6, col = M.leaf, z = 0) {
   const [bx, by] = P(x, y, z + s * 0.6);
-  return pt(x, y, z, `<circle cx="${q(bx)}" cy="${q(by)}" r="${q(s * U)}" fill="${col}"/><circle cx="${q(bx - s * 1.5)}" cy="${q(by - s * 1.5)}" r="${q(s * U * 0.45)}" fill="${shade(col, 1.14)}"/>`);
+  return pt(x, y, z, `<circle cx="${q(bx)}" cy="${q(by)}" r="${q(s * U)}" fill="${shade(col, 0.86)}"/><circle cx="${q(bx + s)}" cy="${q(by - s)}" r="${q(s * U * 0.82)}" fill="${col}"/><circle cx="${q(bx + s * 2.2)}" cy="${q(by - s * 2.2)}" r="${q(s * U * 0.4)}" fill="${shade(col, 1.14)}"/>`);
 }
 
 /* ---------- small things ---------- */
@@ -421,5 +458,8 @@ export function order(parts) {
     if (i < 0) i = 0;
     out.push(rest[i]); rest.splice(i, 1);
   }
-  return [...g.filter(p => p.k < 50), ...out, ...g.filter(p => p.k >= 50)].map(p => p.s).join('');
+  const sh = SH.length ? [0, 1, 2].map(i => `<g fill="${DUSK[2 - i]}" opacity="${[0.13, 0.15, 0.2][i]}">${SH.map(p => (p[i] ? `<polygon points="${p[i]}"/>` : '')).join('')}</g>`).join('') : '';
+  const defs = GR.size ? `<defs>${[...GR.values()].join('')}</defs>` : '';
+  SH = []; GR = new Map();
+  return defs + g.filter(p => p.k < 50).map(p => p.s).join('') + sh + [...out, ...g.filter(p => p.k >= 50)].map(p => p.s).join('');
 }

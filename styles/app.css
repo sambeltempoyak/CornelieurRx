@@ -239,9 +239,10 @@ body.jogging { overflow: hidden; }
 .jogx { position: absolute; top: max(12px, env(safe-area-inset-top)); left: 12px; width: 44px; height: 44px; border-radius: 50%; border: 0; background: rgba(255,255,255,.85); color: var(--forest); font-size: 18px; box-shadow: var(--shadow); }
 /* Round Jump button in the middle of the promenade, at thumb height; its top is
    set by jog.js from where the path is. The whole screen also jumps on tap. */
-.jumpbtn { will-change: transform; position: absolute; left: calc(50% - 48px); top: 70%; width: 96px; height: 96px; border: 0; border-radius: 50%; background: var(--g-warm); color: #5A3436; font-family: var(--display); font-weight: 650; font-size: 19px; letter-spacing: .02em; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; box-shadow: 0 8px 22px rgba(52,71,74,.28), inset 0 -3px 0 rgba(90,52,54,.15), 0 0 0 6px rgba(255,255,255,.35); touch-action: manipulation; }
-.jumpbtn span { font-size: 16px; line-height: 1; }
-.jumpbtn:active { transform: translateY(2px) scale(.97); box-shadow: 0 2px 8px rgba(52,71,74,.25), 0 0 0 6px rgba(255,255,255,.35); }
+.jumpbtn { will-change: transform; position: absolute; left: calc(50% - 92px); top: 70%; width: 184px; height: 84px; border: 0; border-radius: 42px; background: linear-gradient(180deg, #F9C9C2 0%, #F2A2A2 62%, #E58F92 100%); color: #5A3436; font-family: var(--display); font-weight: 650; font-size: 28px; line-height: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; overflow: hidden; box-shadow: inset 0 -10px 14px rgba(90,52,54,.16), inset 0 0 0 1.5px rgba(255,255,255,.55), 0 10px 18px rgba(70,60,60,.28); touch-action: none; -webkit-tap-highlight-color: transparent; }
+.jumpbtn::before { content: ""; position: absolute; left: 14px; right: 14px; top: 7px; height: 16px; border-radius: 12px; background: linear-gradient(#fff, rgba(255,255,255,0)); opacity: .6; }
+.jumpbtn em { font: 650 9.5px var(--body); font-style: normal; letter-spacing: .09em; text-transform: uppercase; opacity: .7; }
+.jumpbtn:active { transform: translateY(3px) scale(.98); filter: brightness(.96); }
 .jogover { position: absolute; inset: 0; background: rgba(52,71,74,.35); display: flex; align-items: center; justify-content: center; padding: 18px; }
 .jogover[hidden] { display: none; }
 .jogcard { background: var(--paper); border-radius: 20px; padding: 18px; width: min(100%, 420px); display: flex; flex-direction: column; gap: 10px; box-shadow: 0 12px 40px rgba(52,71,74,.3); }
@@ -278,3 +279,30 @@ body.jogging { overflow: hidden; }
 .modes.seg { flex-wrap: nowrap; gap: 0; background: var(--vapor); border-radius: 999px; padding: 3px; }
 .modes.seg button { flex: 1; justify-content: center; border: 0; background: none; min-height: 30px; padding: 3px 6px; font-size: 12.5px; }
 .modes.seg button.on { background: var(--card); color: var(--forest); box-shadow: 0 1px 4px rgba(52,71,74,.15); }
+
+/* Sheets: the pages that rise over the game. Blush to lilac, deeper towards the foot. */
+.sheet { background: linear-gradient(172deg, #FFF8F4 0%, #FCEBEE 42%, #F1E4F5 100%); box-shadow: 0 -10px 40px rgba(84,62,120,.22), inset 0 1px 0 #fff; color: #3F3350; }
+.sheet::before { background: linear-gradient(90deg, #F2A2B4, #B79AE0); opacity: .7; }
+.sheet h2 { background: linear-gradient(100deg, #B24E6E 0%, #7A57B8 100%); -webkit-background-clip: text; background-clip: text; color: transparent; padding-bottom: 2px; }
+.sheet .eyebrow { color: #9A6C9A; }
+.sheet .muted { color: #6E6280; }
+.sheet .btn:not(.ghost) { background: linear-gradient(120deg, #EE8FA8 0%, #C58BD0 55%, #9C86DE 100%); box-shadow: 0 6px 16px rgba(150,96,170,.32), inset 0 1px 0 rgba(255,255,255,.45); }
+.sheet .btn.ghost { background: rgba(255,255,255,.75); color: #5A4470; box-shadow: inset 0 0 0 1px rgba(122,87,184,.25); }
+.sheet .real { border-left-color: #B79AE0; background: rgba(255,255,255,.82); }
+.sheet .lvnow, .sheet .lotrow { background: rgba(255,255,255,.86); box-shadow: 0 1px 2px rgba(84,62,120,.08), 0 8px 20px rgba(150,96,170,.12); }
+.sheet .lvnext { background: linear-gradient(160deg, #FDE3E4 0%, #F1DDF3 100%); }
+.sheet .lotrow em { background: linear-gradient(120deg, #F6B3BF, #CDB0EC); color: #4A2F55; }
+.sheet .lotrow:disabled em { background: rgba(255,255,255,.7); color: #8C80A0; }
+.sheet .learn { color: #4A3A5C; }
+.waitbar { height: 8px; border-radius: 4px; background: rgba(255,255,255,.8); overflow: hidden; box-shadow: inset 0 0 0 1px rgba(122,87,184,.15); }
+.waitbar i { display: block; height: 100%; border-radius: 4px; background: linear-gradient(90deg, #F2A2B4, #9C86DE); min-width: 6px; }
+#scrim { background: linear-gradient(180deg, rgba(74,52,104,.28), rgba(74,40,70,.46)); }
+
+/* the last pop-ups, in the same blush to lilac */
+.toast { background: linear-gradient(120deg, #FFF8F4 0%, #FCE6EC 55%, #ECDDF6 100%); color: #4A3A5C; box-shadow: 0 2px 4px rgba(84,62,120,.14), 0 10px 26px rgba(150,96,170,.28), inset 0 0 0 1px rgba(255,255,255,.8); font-weight: 600; }
+.jogover { background: linear-gradient(200deg, rgba(240,154,108,.22), rgba(90,62,130,.5)); }
+.jogcard { background: linear-gradient(170deg, #FFF8F4 0%, #FCEBEE 52%, #F1E4F5 100%); border-radius: 26px; padding: 22px 20px; box-shadow: 0 16px 44px rgba(84,62,120,.38), inset 0 0 0 1px rgba(255,255,255,.8); color: #3F3350; }
+.jogcard h2 { background: linear-gradient(100deg, #B24E6E, #7A57B8); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.jogcard .btn:not(.ghost) { background: linear-gradient(120deg, #F09A6C 0%, #E57F9C 48%, #8E72D2 100%); color: #fff; border: 0; box-shadow: 0 6px 16px rgba(150,96,170,.35); }
+.jogcard .btn.ghost { background: rgba(255,255,255,.75); color: #5A4470; border: 1px solid rgba(142,114,210,.35); }
+.jogcard .boardfx { background: linear-gradient(120deg, #FDE3E4, #EFE0F6); color: #4A3A5C; }

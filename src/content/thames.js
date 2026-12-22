@@ -17,6 +17,20 @@ export const LANDMARKS = [
   { id: 'tower', name: 'Tower of London', place: 'Tower Hill', note: 'The White Tower, begun about 1078', w: 96 },
   { id: 'towerbridge', name: 'Tower Bridge', place: 'Tower Hill', note: 'Opened 1894; the road still lifts for ships', w: 214 },
   { id: 'canary', name: 'Canary Wharf', place: 'Isle of Dogs', note: 'One Canada Square, 1991', w: 156 },
+  { id: 'battersea', name: 'Battersea Power Station', place: 'Nine Elms', note: 'Four chimneys by Giles Gilbert Scott; reopened in 2022', w: 150 },
+  { id: 'lambeth', name: 'Lambeth Palace', place: 'Lambeth', note: 'Home of the Archbishops of Canterbury for about 800 years', w: 110 },
+  { id: 'waterloo', name: 'Waterloo Station', place: 'Waterloo', note: 'Opened in 1848; the Victory Arch was added in 1922', w: 150 },
+  { id: 'festival', name: 'Royal Festival Hall', place: 'South Bank', note: 'Built for the Festival of Britain, 1951', w: 120 },
+  { id: 'trafalgar', name: 'Trafalgar Square', place: 'Westminster', note: 'Nelson’s Column, 1843, before the National Gallery', w: 170 },
+  { id: 'needle', name: 'Cleopatra’s Needle', place: 'Victoria Embankment', note: 'An Egyptian obelisk about 3,500 years old, raised here in 1878', w: 60 },
+  { id: 'somerset', name: 'Somerset House', place: 'Strand', note: 'William Chambers’ river palace, begun 1776', w: 170 },
+  { id: 'oxo', name: 'Oxo Tower', place: 'South Bank', note: 'Its windows have spelled OXO since 1929', w: 90 },
+  { id: 'belfast', name: 'HMS Belfast', place: 'The Pool of London', note: 'A cruiser launched in 1938, moored here since 1971', w: 150 },
+  { id: 'cuttysark', name: 'Cutty Sark', place: 'Greenwich', note: 'A tea clipper, launched in 1869', w: 120 },
+  { id: 'navalcollege', name: 'Old Royal Naval College', place: 'Greenwich', note: 'Wren’s twin domes, begun in 1696 as a hospital for sailors', w: 190 },
+  { id: 'observatory', name: 'Royal Observatory', place: 'Greenwich', note: 'Founded 1675; the prime meridian runs through it', w: 110 },
+  { id: 'o2', name: 'The O2', place: 'Greenwich Peninsula', note: 'Twelve masts and a roof 365 m across, built for the year 2000', w: 190 },
+  { id: 'barrier', name: 'Thames Barrier', place: 'Woolwich Reach', note: 'London’s flood gates, working since 1982', w: 200 },
 ];
 
 // Room between landmarks, in skyline units. The ordinary city fills it.

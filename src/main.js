@@ -12,6 +12,7 @@ import { initJog } from './screens/jog.js';
 import { loadConfig } from './core/config.js';
 import { bootContent, refreshContent } from './core/remote.js';
 import { initAccount, onAccount } from './core/account.js';
+import { watchKit } from './core/kit.js';
 import { chooseSave, gateOnOpen } from './screens/account.js';
 import { wireSound, screenSound } from './ui/sound-wire.js';
 
@@ -100,6 +101,7 @@ function start(hot) {
   window.addEventListener('offline', offerJog);
 
   const accountOpen = initAccount(); // reads the saved sign-in before the gate looks at it
+  watchKit();
   // First the sign-in (or guest), then the welcome for a new game.
   gateOnOpen(() => {
     if (!S.intro) intro();

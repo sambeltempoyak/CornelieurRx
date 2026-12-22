@@ -42,9 +42,11 @@ main.full .screen.on { height: 100%; }
 .homeocha .doll, .wocha .doll { height: 100%; display: flex; align-items: flex-end; }
 .homeocha .doll svg { height: 88%; width: auto; filter: drop-shadow(0 6px 8px rgba(52,71,74,.18)); }
 .ocha3d { width: 100%; height: 100%; display: block; }
-.homesay { position: absolute; left: 43%; right: 10px; bottom: 150px; background: #fff; border-radius: 16px 16px 16px 4px; padding: 10px 12px; font-size: 13.5px; line-height: 1.32; box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 3px; opacity: 0; transform: translateY(6px); pointer-events: none; }
-.homesay.in { opacity: 1; transform: none; transition: opacity .35s, transform .35s; }
-.homesay em { font-style: normal; font-size: 11px; color: var(--soft); }
+.homesay { position: absolute; left: 41%; bottom: 168px; max-width: min(54%, 230px); width: fit-content; background: linear-gradient(150deg, #FFFBF5 0%, #FFEFE6 55%, #F9DCD6 100%); border-radius: 15px 15px 15px 4px; padding: 7px 11px 8px; font: 500 12.5px/1.3 var(--display); letter-spacing: .005em; color: #4A3A3C; box-shadow: inset 0 0 0 1px rgba(255,255,255,.8), 0 1px 2px rgba(84,62,120,.14), 0 8px 18px rgba(120,80,90,.16); display: flex; flex-direction: column; gap: 2px; opacity: 0; transform: translateY(6px) scale(.97); transform-origin: 0 100%; pointer-events: none; cursor: pointer; }
+.homesay::after { content: ""; position: absolute; left: -5px; bottom: 6px; width: 11px; height: 11px; background: #FFF6EE; border-radius: 0 0 0 9px; transform: skewX(28deg); box-shadow: -1px 1px 0 rgba(255,255,255,.8); }
+.homesay.in { opacity: 1; transform: none; transition: opacity .35s, transform .35s cubic-bezier(.3,1.4,.5,1); pointer-events: auto; }
+.homesay .eyebrow { font: 700 8.5px var(--body); letter-spacing: .1em; color: #B24E57; }
+.homesay em { font: 500 10px var(--body); font-style: normal; color: var(--soft); }
 .homesay:empty { display: none; }
 .homeplay { position: absolute; right: 12px; bottom: max(18px, env(safe-area-inset-bottom)); display: flex; align-items: flex-end; }
 .pb { border: 0; position: relative; display: flex; align-items: center; justify-content: center; color: #5A3436; font-family: var(--display); font-weight: 650; line-height: 1; -webkit-tap-highlight-color: transparent; transition: transform .12s, filter .12s; }
@@ -150,3 +152,61 @@ details summary { cursor: pointer; font-weight: 650; font-size: 13.5px; color: v
 .lotrow:disabled { opacity: .55; box-shadow: none; }
 .lotrow:disabled em { background: var(--vapor); color: var(--soft); }
 @media (prefers-reduced-motion: reduce) { .scene .moving { display: none; } }
+.scene .invite { fill: rgba(255,240,236,.18); stroke: #FFE3DC; stroke-width: 3; stroke-linejoin: round; stroke-dasharray: 10 8; pointer-events: none; animation: invite 2.4s ease-in-out infinite; }
+@keyframes invite { 0%, 100% { opacity: .25; } 50% { opacity: .95; } }
+
+/* her shelf of achievements */
+.shelfhead { display: flex; flex-direction: column; gap: 2px; padding: 2px 4px 8px; }
+.shelfhead h2 { font-size: 21px; background: linear-gradient(100deg, #B24E6E, #7A57B8); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.shelf { border-radius: 18px; padding: 12px 10px 4px; background: linear-gradient(200deg, #7A5672 0%, #5E3F60 45%, #47304F 100%); box-shadow: inset 0 0 0 2px rgba(255,236,220,.18), inset 0 14px 26px rgba(40,22,48,.35), 0 10px 24px rgba(84,62,120,.25); display: flex; flex-direction: column; gap: 4px; }
+.board { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px; align-items: end; padding: 6px 4px 0; position: relative; margin-bottom: 14px; }
+.board::after { content: ""; position: absolute; left: -4px; right: -4px; bottom: -11px; height: 11px; border-radius: 3px; background: linear-gradient(180deg, #E9C9A6 0%, #C99B77 45%, #8E6450 100%); box-shadow: 0 6px 10px rgba(30,16,36,.45); }
+.piece { border: 0; background: none; padding: 0; display: flex; flex-direction: column; align-items: center; gap: 0; min-width: 0; position: relative; }
+.piece svg { width: 100%; max-width: 84px; height: auto; display: block; filter: drop-shadow(-3px 2px 2px rgba(30,16,36,.3)); }
+.piece:not(.got) svg { filter: none; }
+.piece em { position: absolute; left: 0; right: 0; bottom: -33px; font: 650 8.5px/1.1 var(--body); font-style: normal; color: #FFEFE2; text-align: center; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; height: 19px; padding: 0 2px; z-index: 1; text-shadow: 0 1px 1px rgba(30,16,36,.6); }
+.piece:not(.got) em { color: rgba(255,239,226,.55); bottom: 22px; height: auto; display: block; font-size: 13px; font-family: var(--display); }
+.board { margin-bottom: 36px; }
+.piece.next svg { animation: invite 2.4s ease-in-out infinite; }
+.piece:active { transform: translateY(1px); }
+.honour { display: flex; gap: 12px; align-items: center; }
+.honour svg { width: 104px; flex: none; filter: drop-shadow(-4px 3px 3px rgba(84,62,120,.3)); }
+.honour > div { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.sheet .needs { display: flex; flex-wrap: wrap; gap: 5px; }
+.sheet .needs i { font-style: normal; font-size: 12px; font-weight: 650; background: rgba(255,255,255,.8); border-radius: 999px; padding: 4px 10px; color: #6E6280; }
+.sheet .needs i.ok { background: linear-gradient(120deg, #F6B3BF, #CDB0EC); color: #4A2F55; }
+
+/* the row on top, in the game's blush, lilac and a little orange */
+.chip { background: linear-gradient(165deg, rgba(255,250,246,.96) 0%, rgba(252,235,238,.94) 55%, rgba(240,226,246,.94) 100%); box-shadow: 0 1px 2px rgba(84,62,120,.12), 0 5px 12px rgba(150,96,170,.16), inset 0 0 0 1px rgba(255,255,255,.7); border-top: 0; position: relative; overflow: hidden; color: #3F3350; }
+.chip::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 3px; background: linear-gradient(90deg, var(--c), #fff0); }
+.chip span { background: rgba(122,87,184,.12); }
+.chip span i { background: linear-gradient(90deg, #F6A27A 0%, #EE8FA8 50%, #9C86DE 100%); }
+.chip em { color: #7B6E8E; } .chip em u { color: #5A4470; }
+.titlepill { background: linear-gradient(120deg, rgba(255,250,246,.96), rgba(244,228,244,.95)); color: #4A3A5C; box-shadow: 0 4px 10px rgba(150,96,170,.16), inset 0 0 0 1px rgba(255,255,255,.7); }
+.titlepill svg { color: #F09A6C; } .titlepill em { color: #8C80A0; }
+.purse { background: linear-gradient(120deg, #F09A6C 0%, #E57F9C 48%, #8E72D2 100%); box-shadow: 0 4px 12px rgba(150,96,170,.32), inset 0 1px 0 rgba(255,255,255,.4); }
+.asks { display: flex; flex-direction: column; gap: 2px; }
+.reachline { display: flex; flex-direction: column; gap: 2px; background: linear-gradient(120deg, #FDE3E4, #EFE0F6); border-radius: 12px; padding: 8px 12px; font-weight: 600; font-size: 13.5px; }
+.honour .bpic { width: 104px; height: 114px; }
+
+/* the mansion's rooms, in the same blush and lilac */
+.mtabs button { background: linear-gradient(165deg, rgba(255,250,246,.95), rgba(244,230,246,.92)); color: #7B6E8E; box-shadow: inset 0 0 0 1px rgba(255,255,255,.7), 0 2px 6px rgba(150,96,170,.12); }
+.mtabs button.on { background: linear-gradient(120deg, #F09A6C 0%, #E57F9C 48%, #8E72D2 100%); color: #fff; box-shadow: 0 4px 12px rgba(150,96,170,.32), inset 0 1px 0 rgba(255,255,255,.4); }
+
+/* while the street slides, its small movers (cars, walkers, boats, ripples) rest: that is what keeps a full town smooth */
+.city.moving svg * { animation: none !important; }
+
+/* the city's own looping movers are retired: street life (street-life.js) keeps only what is near the screen */
+.city svg .moving { display: none; }
+/* nothing in the city's drawing runs a CSS animation: street-life.js steps the river, the people and the traffic in one pass */
+.city svg .cq-flow, .city svg .cq-glint, .city svg .cq-bob, .city svg .cq-spin { animation: none !important; }
+
+/* her bubble can be closed */
+.homesay { padding-right: 24px; }
+.homesay .sayx { position: absolute; right: 2px; top: 1px; width: 24px; height: 24px; border: 0; background: none; color: #B58A9E; font: 500 16px/1 var(--body); padding: 0; border-radius: 50%; }
+.homesay .sayx:active { background: rgba(178,78,110,.12); }
+.homesay:not(.in) { pointer-events: none; }
+
+/* she stands larger on the home page: face front, from her hair to her stomach */
+.homeocha { width: 54%; height: min(46%, 420px); left: -4%; bottom: max(-4%, -36px); }
+.homesay { left: 47%; bottom: min(27%, 250px); max-width: min(50%, 215px); }

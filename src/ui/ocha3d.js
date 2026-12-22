@@ -6,6 +6,7 @@
 import * as T from '../../vendor/three/three.module.min.js';
 import { GLTFLoader } from '../../vendor/three/GLTFLoader.js';
 import { MeshoptDecoder } from '../../vendor/three/meshopt_decoder.module.js';
+import { softLight, addNormals, lightOn } from './ocha-light.js';
 
 // camera [x, y, z, look-at height], field of view 28; +x is her left, the side the light falls on.
 // loop = the stance she holds; rest = small things she does now and then, each with the face that goes with it;
@@ -66,12 +67,16 @@ const FACE16 = {
   viseme_O: c => Math.min(0.75, c.mouthFunnel || 0),
 };
 
-export async function openKit(base) {
-  const sheet = await fetch(base + 'kit.json').then(r => { if (!r.ok) throw new Error('no kit at ' + base); return r.json(); });
+// base: a folder address. from: instead of a folder, { url(name) } that resolves each file's address (the private kit, core/kit.js).
+export async function openKit(base, from = null) {
+  const at = f => (from ? from.url(f) : Promise.resolve(base + encodeURIComponent(f)));
+  const sheet = await at('kit.json').then(u => fetch(u)).then(r => { if (!r.ok) throw new Error('no kit at ' + base); return r.json(); });
   const L = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), TL = new T.TextureLoader();
-  const get = f => L.loadAsync(base + encodeURIComponent(f));
-  const tex = async (f, srgb) => { const t = await TL.loadAsync(base + encodeURIComponent(f)); t.flipY = false; if (srgb) t.colorSpace = T.SRGBColorSpace; return t; };
-  const unlit = m => new T.MeshBasicMaterial({ name: m.name, map: m.emissiveMap || m.map, side: T.DoubleSide }); // the light is already in every picture
+  const plain = globalThis.CRX_LIGHT === 'none';   // for checks: build her without the soft light at all
+  const get = f => at(f).then(u => L.loadAsync(u)).then(g => { if (!plain) g.scene.traverse(o => { if (o.isMesh) addNormals(o.geometry); }); return g; });
+  const tex = async (f, srgb) => { const t = await TL.loadAsync(await at(f)); t.flipY = false; if (srgb) t.colorSpace = T.SRGBColorSpace; return t; };
+  // the light is already in every picture; ocha-light.js lays a soft coloured key and bounce over it
+  const unlit = m => { const b = new T.MeshBasicMaterial({ name: m.name, map: m.emissiveMap || m.map, side: T.DoubleSide }); return plain ? b : softLight(b); };
 
   const cv = document.createElement('canvas'); cv.className = 'ocha3d';
   const R = new T.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, powerPreference: 'low-power' });
@@ -82,7 +87,7 @@ export async function openKit(base) {
   shadow.rotation.x = -Math.PI / 2; shadow.scale.y = 0.6; scene.add(shadow);
 
   const [headG, clipsG, faceJ, shutFace, shutHead] = await Promise.all([
-    get(sheet.head.glb), get(sheet.game.clips), fetch(base + (sheet.game.faceXi || sheet.game.face)).then(r => r.json()),
+    get(sheet.head.glb), get(sheet.game.clips), at(sheet.game.faceXi || sheet.game.face).then(u => fetch(u)).then(r => r.json()),
     tex(sheet.head.closedFace, true), tex(sheet.head.closedHead, true)]);
   const xi = !!sheet.game.faceXi, KEYS16 = morphs => Object.keys(morphs[0]?.morphTargetDictionary || {});
   const game = { clips: clipsG.animations, face: faceJ.clips || {}, use: faceJ.use || {}, rest: sheet.game.rest, head: sheet.game.head };
@@ -98,7 +103,9 @@ export async function openKit(base) {
     if (!o.isMesh) return; o.frustumCulled = false; if (o.morphTargetDictionary) morphs.push(o);
     const m = o.material = unlit(o.material), u = U[m.name]; if (!u) return;
     const shut = { value: m.name === 'F4_M_Face' ? shutFace : shutHead };
+    const soft = m.onBeforeCompile; m.customProgramCacheKey = () => 'ocha-head:' + m.name + (plain ? '' : ':light');
     m.onBeforeCompile = p => {
+      if (!plain) soft(p);
       Object.assign(p.uniforms, { shutMap: shut, bl: U.bl, br: U.br, hairSh: u.sh, hairMk: u.mk, headInv: U.headInv });
       // her left and right are told apart in the head's own space: packed positions are not in metres
       p.vertexShader = p.vertexShader.replace('#include <common>', '#include <common>\nuniform mat4 headInv; varying float vSideX;').replace('#include <project_vertex>', 'vSideX = (headInv * modelMatrix * vec4(transformed, 1.0)).x;\n#include <project_vertex>');
@@ -234,7 +241,9 @@ export async function openKit(base) {
     if (!host || document.hidden || now - last < 30) return;   // about thirty pictures a second is plenty for her
     const dt = Math.min(0.06, (now - last) / 1000); last = now;
     tick(dt);
+    if (yawTo !== null) { yaw += (yawTo - yaw) * Math.min(1, dt * 2.4); if (Math.abs(yawTo - yaw) < 0.004) { yaw = yawTo; yawTo = null; } figure.rotation.y = yaw; }   // a slow turn asked for by a button
     R.render(scene, cam);
+    if (globalThis.CRX_LIGHT_METER) globalThis.CRX_LIGHT_METER(now);   // the test switch times her pictures
   }
   function fit() {
     if (!host) return; const w = host.clientWidth, h = host.clientHeight; if (!w || !h) return;
@@ -253,12 +262,12 @@ export async function openKit(base) {
   function setScene(name) {
     on = SCENES[name] || SCENES.home; loopCode = on.loop; st = ''; chain = 0; talkLeft = 0; nextStep = rnd(...STAY['']); nextRest = rnd(8, 6); nextLook = rnd(2, 3); look = LOOKS.rest;
     const [x, y, z, ty] = on.cam; cam.position.set(x, y, z); cam.lookAt(0, ty, 0);
-    yaw = 0; figure.rotation.y = 0; figure.scale.x = on.mirror ? -1 : 1;
+    yaw = 0; yawTo = null; figure.rotation.y = 0; figure.scale.x = on.mirror ? -1 : 1;
     shadow.visible = !on.mirror;
     if (body) start(loopCode, { fade: 0.4 });
   }
   // drag to turn her, in the wardrobe
-  let dragX = null;
+  let dragX = null, yawTo = null;
   cv.addEventListener('pointerdown', e => { if (on && on.turn) { dragX = e.clientX; cv.setPointerCapture(e.pointerId); } });
   cv.addEventListener('pointermove', e => { if (dragX !== null) { yaw += (e.clientX - dragX) * 0.012; dragX = e.clientX; figure.rotation.y = yaw; } });
   cv.addEventListener('pointerup', () => { dragX = null; }); cv.addEventListener('pointercancel', () => { dragX = null; });
@@ -280,11 +289,15 @@ export async function openKit(base) {
     // she is saying something (a line in her bubble): true holds the talking pose until false, a number holds it that many seconds
     talk(v = true) { if (v === false) talkLeft = 0; else talk(v === true ? 600 : +v || TALK); },
     play(code, { loop = false, face: f } = {}) { if (!body) return; f = f || (!loop && CALM[code]); if (loop) loopCode = code; else if (SAID[st]) { const to = SAID[st][1]; st = to; talkLeft = 0; } if (start(code, { loop, fade: 0.7 })) moving = false; if (f) setLook(f, 4.5); },
+    // a quarter turn (or any part of one), eased; turn(0) brings her to face front again
+    turn(quarters = 1) { yawTo = quarters ? (yawTo === null ? yaw : yawTo) + quarters * Math.PI / 2 : Math.round(yaw / (2 * Math.PI)) * 2 * Math.PI; },
     has: id => sheet.outfits.some(o => o.id === id) || sheet.hair.some(h => h.id === id),
     // for checks: put a clip at a time and draw one picture
     shot(code, t = 0, lookName) { if (body) restPose(); const a = start(code, { fade: 0 }); if (a) { a.timeScale = 1; body.mix.setTime(t); if (lookName) { look = LOOKS[lookName] || JSON.parse(lookName); lookFor = 9; } faceTick(); } fit(); R.render(scene, cam); },
     // for checks: move her own clock on by dt seconds and draw (the page's clock is not used)
     step(dt) { tick(dt); fit(); R.render(scene, cam); },
     cam, canvas: cv, clips: () => game.clips.map(a => a.name),
+    // the soft light: light() tells, light(true|false) switches and remembers
+    light: lightOn, gl: R,
   };
 }

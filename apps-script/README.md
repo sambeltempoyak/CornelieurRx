@@ -30,26 +30,38 @@ When you change `Code.gs` later: Deploy > Manage deployments > edit > Version:
 
 `showConfig` logs every property, to check the set-up.
 
-The web app only reads. It never writes to Drive when a player calls it, and it
-never shows a folder id.
+The content calls only read, and no call ever shows a folder or file id.
 
-## Accounts and cloud saves (v0.0.3)
+## Accounts, her files and the owner's page (v0.2.1)
 
-After pasting a newer `Code.gs`: **run `setup` once more** (it adds `60 PLAYERS`,
-`60 PLAYERS/saves`, `70 PRIVATE` and the private sheet *CRX players*, and sets
-`ADMIN_EMAILS` to you), then Deploy > Manage deployments > edit > *New version*.
+People sign in with Google. The game sends Google's signed ID token; the script
+asks Google about it (`oauth2.googleapis.com/tokeninfo`) and checks that it was
+made for this game, by Google, is in date, has not been used before, and
+carries a verified email. No password is stored. Password accounts from before
+are gone: `setup` wipes their hashes and sessions; a row with an email is taken
+over by the first Google sign-in with that verified address (its save and tick
+stay), rows without an email can be deleted.
 
-- **Players** tab in *CRX players*: one row per account. Tick `approved` for
-  people you know. Only approved accounts will receive private files (her face
-  texture, a later phase). Your own email in `ADMIN_EMAILS` counts as approved.
-- **Before you tick a row**, make sure the person told you they registered: the
-  game does not check that an email belongs to whoever typed it.
-- **Forgot password:** clear that row's `hash` cell. The person makes the
-  account again with the same name or email and chooses a new password. There
-  is no self-service reset, so nobody can take over an approved account.
-- **Saves:** `60 PLAYERS/saves/save-<id>.json`, one per player. `hy`, `stages`,
-  `rank`, `shifts` on the row are for the board (next phase).
-- An account can be signed in on up to five devices. If two devices change the
-  same game, the second one is asked which game to keep; nothing is overwritten
-  silently.
+After pasting a newer `Code.gs`: **run `setup` once more**, then Deploy > Manage
+deployments > edit > *New version*.
+
+- **Google client:** made once in Google Cloud (Google Auth Platform > Clients >
+  Web application, authorised JavaScript origin = the site's origin). The id is
+  public. It is in `config.json` (`googleClientId`) for the game and in
+  `GOOGLE_CLIENT_ID` at the top of the players section of `Code.gs` for the
+  server; a Script Property of the same name wins.
+- **Players** tab in *CRX players*: one row per account, with the verified
+  email. Tick `approved` for people you know, here or on the owner's page.
+  Your own email in `ADMIN_EMAILS` counts as approved.
+- **Her files:** put them in `70 PRIVATE/kit` (flat, with `kit.json`) and run
+  `indexKit` after every change. The folder is never shared. The script hands
+  a file only to a signed-in, ticked account and checks the tick on every
+  request. The game keeps them on the phone after the first load and removes
+  them when the account signs out or loses the tick. This decides who receives
+  her files; it cannot stop someone who received them from keeping a copy.
+- **Owner's page:** `<site>/admin/`. The page is public and empty; the figures
+  come from the script, only for a Google account in `ADMIN_EMAILS`.
+- **Saves:** `60 PLAYERS/saves/save-<id>.json`, one per player.
+- An account can be signed in on up to five devices, for 90 days each. The
+  sheet keeps only a fingerprint of each session key.
 - Never share `60 PLAYERS` or `70 PRIVATE`.
