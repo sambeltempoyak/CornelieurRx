@@ -312,43 +312,85 @@ const sq = (x, y, w, d) => [flat(x - 0.3, y - 0.3, w + 0.6, d + 0.6, '#4C7C5A', 
 const shops = (x, yf, w, cs) => cs.map((c, i) => awning(x + i * w / cs.length + 0.15, yf, 2.3, w / cs.length - 0.3, c, 0.9)).join('');
 const church = (x, y, c = '#C9BCA6') => [bl(x, y, 7, 3.6, 4, c, { fl: 1, per: 4, ws: 'arch', roof: 'x', r: 2.6, rc: M.slate, door: false }), G(bl(x + 7, y + 0.4, 2.8, 2.8, 8, c, { fl: 3, per: 1, perR: 1, ws: 'arch', door: 0.5 }), cone(x + 8.4, y + 1.8, 8, 1.9, 5.4, '#55636B'), ball(x + 8.4, y + 1.8, 13.5, 0.14, '#F0D08A'))];
 const PASTEL = ['#E2A79E', '#A9D2CA', '#EAD9A6', '#B9C7E0', '#E9C4B0', '#C5DDB6'];
+// A Victorian street is not one piece: its block is four sub-lots, each the size of one of her plots
+// (12 x 12 units), and each holds a different small thing. X, Y is the sub-lot's back corner.
+const BRICK = [STOCK, RED, '#D9C7A6', '#C9A27E', '#9A6E5C', '#E9DFCC'], SLATES = [M.slate, '#55636B', '#6B7780', M.tile];
+const Q = {
+  // a terrace along the back of the lot, back gardens to the front
+  rowX: (X, Y, c, rc, h, o = {}) => [terr(X + 1, Y + 1.2, 10, 'x', h, c, rc, o), beds(X + 1.4, Y + 6.8, 2.6, 3.2, 2, o.bed || M.leaf), tree(X + 6.2, Y + 8.6, 1.15), bush(X + 9.6, Y + 7.6, 0.5, M.rose), bush(X + 8.4, Y + 10.2, 0.4, '#E6D38A')],
+  // a terrace down the side
+  rowY: (X, Y, c, rc, h, o = {}) => [terr(X + 1.2, Y + 1, 10, 'y', h, c, rc, o), tree(X + 8.6, Y + 2.8, 1.25, M.leafD), beds(X + 6.8, Y + 6, 3.6, 3, 2, o.bed || '#B7A3D6'), bush(X + 9.8, Y + 10, 0.45, '#E6D38A')],
+  // two short terraces round a yard
+  ell: (X, Y, c, c2, rc, h) => [terr(X + 1, Y + 1, 10, 'x', h, c, rc), terr(X + 1, Y + 5.8, 5.2, 'y', h - 0.8, c2, rc, { dp: 3.6 }), tree(X + 8.4, Y + 8.6, 1.3), bush(X + 6.4, Y + 6.8, 0.45, M.rose), bench(X + 6.6, Y + 9.8)],
+  // the corner pub and its garden
+  pub: (X, Y, c = '#3F6B5A') => [G(bl(X + 1.6, Y + 1.6, 6.4, 5.6, 4.6, c, { fl: 2, per: 4, perR: 3, ws: 'big', wc: '#F0D08A', band: '#C8973E', door: 0.5, dc: '#2B3034' }), box(X + 1.4, Y + 1.4, 4.6, 6.8, 6, 0.4, shade(c, 0.75)), stack(X + 2.8, Y + 3, 5, 0.6, 1.4, RED)),
+    beds(X + 1.8, Y + 7.5, 6, 0.6, 1, '#C87474'), chair(X + 9, Y + 3, '#3F8F91'), chair(X + 9.4, Y + 5.2, '#C87474'), tree(X + 9.4, Y + 9.2, 1.3), bench(X + 3.4, Y + 9.6), lamp(X + 6.4, Y + 10.4)],
+  // shops under awnings with rooms above
+  shops: (X, Y, c, h, cs) => [G(terr(X + 1, Y + 1.6, 10, 'x', h, c, M.slate, { fl: 2 }), strip(X + 1, Y + 5.8, 0, 10, 2.2, '#F3E3D0', 0.9), shops(X + 1, Y + 5.8, 10, cs)), path(X + 1, Y + 6.8, 10, 1.8), tree(X + 3, Y + 9.8, 1.1, '#7FA86A'), tree(X + 9, Y + 9.8, 1.1), person(X + 5, Y + 7.4, '#C87474'), person(X + 7.6, Y + 7.8, '#3D5068'), pillarbox(X + 10.6, Y + 8.2)],
+  // a chapel in its churchyard
+  chapel: (X, Y, c = '#C9BCA6') => [...church(X + 1, Y + 2.4, c), lawn(X + 1, Y + 6.6, 10, 4.4), tree(X + 2.6, Y + 8.6, 1.3, M.leafD), tree(X + 8.8, Y + 9, 1.2), bench(X + 5, Y + 8), bush(X + 6.6, Y + 10, 0.4, '#F3ECE0')],
+  // three painted mews houses over a cobbled yard
+  mews: (X, Y, k = 0) => [...[0, 1, 2].map(i => G(bl(X + 1 + i * 3.4, Y + 1.4, 3.4, 4, 4 + ((i + k) % 2) * 0.5, PASTEL[(i + k) % 6], { fl: 2, per: 2, perR: 2, ws: 'tall', roof: 'x', r: 1.3, rc: M.slate, door: 0.3, dc: DOORS[(i + k) % 6] }), stack(X + 1.8 + i * 3.4, Y + 3.4, 4.8, 0.5, 1.3, shade(PASTEL[(i + k) % 6], 0.9)))),
+    flat(X + 1, Y + 5.4, 10.2, 3, '#BDB3A6', 0.02, -5), ...[0, 1, 2].map(i => bush(X + 1.6 + i * 3.4, Y + 5.9, 0.36, i % 2 ? '#C87474' : M.leaf)), G(bl(X + 1, Y + 8.6, 4.4, 2.4, 2.4, PASTEL[(k + 4) % 6], { fl: 1, per: 2, ws: 'big', wc: shade(DOORS[(k + 2) % 6], 1.1), roof: 'x', r: 1, rc: M.slate, door: false })), tree(X + 9, Y + 9.6, 1.1), lamp(X + 6.6, Y + 9.4)],
+  // a railed garden kept by the neighbours
+  green: (X, Y, k = 0) => [...sq(X + 1.6, Y + 1.6, 8.8, 8.8), tree(X + 3.4, Y + 3.6, 1.6), tree(X + 8.2, Y + 3.8, 1.4, M.leafD), tree(X + 3.8, Y + 8.4, 1.4, M.leafD), k % 2 ? tree(X + 8.4, Y + 8.4, 1.6) : pond(X + 8, Y + 8, 1.4), bench(X + 5.4, Y + 6), lamp(X + 6.2, Y + 2.4), bush(X + 6.4, Y + 9.4, 0.45, M.rose)],
+  // a round green
+  round: (X, Y) => [cyl(X + 6, Y + 6, 0, 4.6, 0.04, M.grass, { top: '#B3CC98' }), tree(X + 4.2, Y + 4.4, 1.7), tree(X + 7.8, Y + 4.8, 1.5, M.leafD), tree(X + 4.8, Y + 8, 1.5, M.leafD), tree(X + 8, Y + 8, 1.7), bench(X + 5.6, Y + 6.2), lamp(X + 1.6, Y + 10.2), phone(X + 10.2, Y + 10)],
+  // a pair of villas in their gardens
+  villas: (X, Y, c, c2, rc) => [G(bl(X + 1.4, Y + 1.6, 4.2, 4.2, 4.6, c, { fl: 2, per: 2, perR: 2, ws: 'tall', roof: 'hip', r: 1.7, rc, door: 0.5, base: PORT }), stack(X + 2.4, Y + 2.6, 5.4, 0.5, 1.5, shade(c, 0.9))),
+    G(bl(X + 6.6, Y + 2.4, 4.2, 4.2, 3.6, c2, { fl: 2, per: 2, perR: 2, ws: 'tall', roof: 'x', r: 1.8, rc, door: 0.5 }), stack(X + 9.6, Y + 4.4, 4.6, 0.5, 1.5, shade(c2, 0.9))), tree(X + 2.6, Y + 8.8, 1.3), tree(X + 9.4, Y + 9.2, 1.2, M.leafD), beds(X + 4.6, Y + 7.6, 3, 2.4, 2, M.rose), bush(X + 6, Y + 10.4, 0.4, '#E6D38A')],
+  // a board school and its playground
+  school: (X, Y) => [G(bl(X + 1.4, Y + 1.4, 9.2, 4.6, 6.6, RED, { fl: 3, per: 6, perR: 3, ws: 'tall', band: CREAMY, base: CREAMY, roof: 'x', r: 2.2, rc: M.slate, door: 0.5 }), cone(X + 6, Y + 3.6, 8.8, 0.5, 2.2, '#6FA796')),
+    flat(X + 1.4, Y + 6.6, 9.2, 4.2, '#C9BCA6', 0.02, -5), person(X + 3.6, Y + 8, '#C87474', 1.1), person(X + 5.4, Y + 9.4, '#7DA3BA', 1.1), person(X + 7.6, Y + 7.8, '#C8973E', 1.1), person(X + 8.8, Y + 9.6, '#7D9763', 1.1), tree(X + 10, Y + 10.2, 1)],
+  // mansion flats
+  flats: (X, Y, c, h, fl) => [bl(X + 1.4, Y + 1.4, 9.2, 5.6, h, c, { fl, per: 6, perR: 3, ws: 'tall', band: CREAMY, base: CREAMY, roof: 'hip', r: 1.6, rc: M.slate, door: 0.5 }), tree(X + 2.6, Y + 9.2, 1.3), tree(X + 9.2, Y + 9.4, 1.3, M.leafD), beds(X + 4.4, Y + 8.4, 3.2, 1.6, 1, M.rose), lamp(X + 6, Y + 10.6)],
+  // a railway viaduct with workshops in its arches
+  arches: (X, Y, k = 0) => [G(box(X, Y + 2.4, 0, 12, 3.6, 4.2, STOCK), archesL(X + 0.3, Y + 6, 0, 11.4, 4, 3.4, '#3A2A22', 0.75), box(X, Y + 2.4, 4.2, 12, 0.3, 0.6, shade(STOCK, 0.9), { noSh: true }),
+    k ? G(box(X + 2, Y + 3.5, 4.3, 7, 1.4, 1.6, '#C4453C', { noSh: true }), strip(X + 2.2, Y + 4.9, 5, 6.6, 0.5, '#F6E7D0', 0.85)) : box(X + 3, Y + 3.5, 4.3, 5.4, 1.4, 1.6, '#3F8F91', { noSh: true })),
+    flat(X + 1, Y + 6.2, 10, 2.4, '#BDB3A6', 0.02, -5), bl(X + 1.6, Y + 8.8, 4.4, 2.4, 2.2, k ? '#7DA3BA' : '#C8973E', { fl: 1, per: 2, ws: 'big', roof: 'x', r: 1, rc: M.slate, door: 0.7 }), tree(X + 8.8, Y + 9.6, 1.2), person(X + 7, Y + 7.2, '#3D5068')],
+  // almshouses round a court, tall chimneys
+  alms: (X, Y, c = STOCK) => [G(bl(X + 1, Y + 1, 10, 2.6, 2.8, c, { fl: 1, per: 6, ws: 'arch', roof: 'x', r: 1.4, rc: M.tile, door: false }), ...[2.4, 6, 9.6].map(x => stack(X + x, Y + 2.3, 3.4, 0.5, 2.2, shade(c, 0.9)))),
+    G(bl(X + 1, Y + 3.6, 2.6, 6.4, 2.8, c, { fl: 1, per: 1, perR: 4, ws: 'arch', roof: 'y', r: 1.4, rc: M.tile, door: false }), stack(X + 2.3, Y + 6.8, 3.4, 0.5, 2.2, shade(c, 0.9))),
+    lawn(X + 4, Y + 4, 4, 6), tree(X + 6, Y + 6.6, 1.3), bench(X + 5.2, Y + 9), G(bl(X + 8.4, Y + 3.6, 2.6, 6.4, 2.8, c, { fl: 1, per: 1, perR: 4, ws: 'arch', roof: 'y', r: 1.4, rc: M.tile, door: false }), stack(X + 9.7, Y + 6.8, 3.4, 0.5, 2.2, shade(c, 0.9)))],
+};
+// The paths between a block's four sub-lots.
+const lanes4 = () => [path(11.4, 1, 1.2, 22), path(1, 11.4, 22, 1.2)];
+const A0 = [0, 0], A1 = [12, 0], A2 = [0, 12], A3 = [12, 12];   // back, left, right and front sub-lots
 const VIC = [
   // 0 a garden square in London stock brick
-  () => [terr(1.4, 1.4, 21.2, 'x', 5, STOCK, M.slate, { base: PORT }), terr(1.4, 6.4, 16, 'y', 5, STOCK, M.slate, { base: PORT }), ...sq(7.4, 7.6, 9.4, 8.6), ...trees([[9.4, 9.4, 1.7], [14.4, 10, 1.6], [10, 14, 1.6], [14.6, 14.2, 1.7]]), bench(11.6, 11.8),
-    terr(7.4, 18.2, 15.2, 'x', 4.6, STOCK, M.slate, { base: PORT }), terr(18.4, 7, 10, 'y', 4.6, STOCK, M.slate, { base: PORT }), pillarbox(6.2, 21.6), lamp(6.2, 17)],
-  // 1 white stucco terraces with porches (Kensington)
-  () => [G(terr(1.6, 2, 20.8, 'x', 6.2, '#EFE8DA', '#6B7780', { fl: 3, band: '#FFFFFF', doors: ['#2B3034'] }), cols(2.2, 6.4, 0, 19.6, 1.7, 10, '#FFFFFF', 0.3)), path(1.6, 7.4, 20.8, 1.2), ...trees([[4, 10, 1.5], [9.4, 10.4, 1.5], [14.6, 10, 1.5], [20, 10.4, 1.5]]), ...sq(2, 9, 20, 3),
-    G(terr(1.6, 14, 20.8, 'x', 6.2, '#EFE8DA', '#6B7780', { fl: 3, band: '#FFFFFF', doors: ['#2B3034'] }), cols(2.2, 18.4, 0, 19.6, 1.7, 10, '#FFFFFF', 0.3)), ...trees([[4, 21.4, 1.2], [20, 21.4, 1.2]]), lamp(12, 21), phone(8, 21)],
+  () => [...lanes4(), ...Q.ell(...A0, STOCK, STOCK, M.slate, 5.4), ...Q.rowY(...A1, STOCK, M.slate, 5, { base: PORT }), ...Q.rowX(...A2, '#C9A27E', '#55636B', 4.4, { base: PORT }), ...Q.green(...A3, 1)],
+  // 1 white stucco terraces with columned porches
+  () => [...lanes4(), G(terr(1, 1.6, 10, 'x', 6.2, '#EFE8DA', '#6B7780', { fl: 3, band: '#FFFFFF', doors: ['#2B3034'] }), cols(1.4, 6, 0, 9.2, 1.7, 5, '#FFFFFF', 0.3)), ...sq(1.4, 7.4, 9.2, 3.2), tree(3.4, 9, 1.3), tree(8.4, 9, 1.3, M.leafD),
+    ...Q.villas(...A1, '#F3EDE1', '#E9DFCC', '#6B7780'), ...Q.green(...A2, 0), G(terr(13, 13.4, 10, 'x', 5.2, '#F3EDE1', '#55636B', { fl: 2, band: '#FFFFFF', doors: ['#2B3034', '#3D5068'] }), cols(13.4, 17.8, 0, 9.2, 1.7, 5, '#FFFFFF', 0.3)), tree(15, 21, 1.2), bush(20, 20.6, 0.5, M.rose), phone(22, 21.6)],
   // 2 red mansion flats and a corner pub
-  () => [bl(1.6, 1.6, 20.8, 6, 9, RED, { fl: 5, per: 12, perR: 4, ws: 'tall', band: CREAMY, base: CREAMY, roof: 'hip', r: 1.6, rc: M.slate, door: 0.5 }), bl(1.6, 8.6, 6, 13.6, 8, RED, { fl: 4, per: 3, perR: 8, ws: 'tall', band: CREAMY, base: CREAMY, roof: 'hip', r: 1.6, rc: M.slate, door: false }),
-    ...sq(9, 9.4, 7, 6.4), ...trees([[10.6, 11, 1.5], [14, 13.6, 1.5]]), G(bl(16.4, 16.6, 6, 5.6, 4.6, '#3F6B5A', { fl: 2, per: 4, perR: 3, ws: 'big', wc: '#F0D08A', band: '#C8973E', door: 0.5, dc: '#2B3034' }), box(16.2, 16.4, 4.6, 6.4, 6, 0.4, '#2F4A45'), stack(17.4, 18, 5, 0.6, 1.4, RED)),
-    beds(16.6, 22.3, 5.6, 0.6, 1, '#C87474'), terr(9, 17.4, 6.6, 'x', 4.6, STOCK, M.slate), lamp(12, 22), pillarbox(15.6, 22.6)],
-  // 3 a parish church among terraces
-  () => [terr(1.4, 1.4, 21.2, 'x', 4.8, STOCK), ...church(3, 9), lawn(2, 13, 11, 4.4), ...trees([[3.6, 15, 1.5], [8, 15.6, 1.4], [15.6, 9, 1.6], [20.4, 9.6, 1.5]]), terr(14.6, 12.2, 10.4, 'y', 4.8, RED, M.slate, { base: CREAMY }),
-    terr(1.6, 18.4, 12, 'x', 4.6, STOCK), lamp(14, 19), bench(5, 14.4), phone(13.8, 21.6)],
+  () => [...lanes4(), ...Q.flats(...A0, RED, 9, 5), ...Q.flats(...A1, '#9A6E5C', 7, 4), ...Q.green(...A2, 1), ...Q.pub(...A3)],
+  // 3 a parish church among workers' terraces
+  () => [...lanes4(), ...Q.rowX(...A0, STOCK, M.slate, 4.6), ...Q.rowY(...A1, RED, M.slate, 4.2, { base: CREAMY }), ...Q.chapel(...A2), ...Q.ell(...A3, '#C9A27E', STOCK, '#55636B', 4.4)],
   // 4 a high street of shops under awnings
-  () => [terr(1.4, 1.6, 21.2, 'x', 5, RED, M.slate, { base: CREAMY }), G(terr(1.4, 9, 21.2, 'x', 5.6, STOCK, M.slate, { fl: 2 }), strip(1.4, 13.2, 0, 21.2, 2.2, '#F3E3D0', 0.9), shops(1.4, 13.2, 21.2, ['#C87474', '#3F8F91', '#C8973E', '#3D5068', '#7D9763', '#B4453C'])),
-    path(1.4, 14.2, 21.2, 2), ...[3, 8, 13, 18].map((x, i) => tree(x + 1, 15.4, 1.3, i % 2 ? M.leaf : '#7FA86A')), terr(1.4, 17.8, 21.2, 'x', 4.6, '#D9C7A6', '#6B7780', { base: PORT }),
-    person(6, 14.8, '#C87474'), person(11, 15, '#3D5068'), person(16.6, 14.6, '#C8973E'), lamp(10, 16.2), lamp(20, 16.2), pillarbox(21.6, 15)],
+  () => [...lanes4(), ...Q.shops(...A0, RED, 5.6, ['#C87474', '#3F8F91', '#C8973E']), ...Q.rowY(...A1, '#D9C7A6', '#6B7780', 4.6, { base: PORT }), ...Q.pub(...A2, '#6E3F45'), ...Q.shops(...A3, STOCK, 4.8, ['#3D5068', '#7D9763', '#B4453C'])],
   // 5 a board school with its playground
-  () => [terr(1.4, 1.4, 21.2, 'x', 4.8, STOCK), G(bl(3, 8.4, 11, 6, 7.4, RED, { fl: 3, per: 7, perR: 4, ws: 'tall', band: CREAMY, base: CREAMY, roof: 'x', r: 2.4, rc: M.slate, door: 0.5 }), box(7.4, 13.4, 7.4, 2.2, 1.2, 2, RED), cone(8.5, 11.4, 9.8, 0.5, 2.2, '#6FA796')),
-    flat(3, 15.4, 11, 6.4, '#C9BCA6', 0.02, -5), ...fence(3, 15.4, 11, 6.4, '#2B3034'), person(6, 18, '#C87474', 1.1), person(8, 19.4, '#7DA3BA', 1.1), person(10.6, 17.6, '#C8973E', 1.1), person(11.6, 19.8, '#7D9763', 1.1),
-    terr(16, 8.4, 13.6, 'y', 4.8, '#D9C7A6', M.slate, { base: PORT }), tree(21.6, 11, 1.4), tree(21.6, 18, 1.4), lamp(15, 22)],
+  () => [...lanes4(), ...Q.school(...A0), ...Q.rowY(...A1, STOCK, M.slate, 4.8), ...Q.villas(...A2, '#D9C7A6', STOCK, M.tile), ...Q.rowX(...A3, '#C9A27E', M.slate, 4.2, { base: PORT, bed: M.rose })],
   // 6 a mews in painted colours
-  () => [...[0, 1, 2, 3, 4, 5].map(i => G(bl(1.6 + i * 3.5, 2, 3.5, 4, 4.4, PASTEL[i], { fl: 2, per: 2, perR: 2, ws: 'tall', roof: 'x', r: 1.3, rc: M.slate, door: 0.3, dc: DOORS[i] }), stack(2.4 + i * 3.5, 4, 5, 0.5, 1.3, shade(PASTEL[i], 0.9)))), flat(1.6, 6, 21, 3.4, '#BDB3A6', 0.02, -5),
-    ...[0, 1, 2, 3, 4, 5].map(i => G(bl(1.6 + i * 3.5, 9.4, 3.5, 3.6, 3.2, PASTEL[(i + 3) % 6], { fl: 1, per: 1, perR: 2, ws: 'big', wc: shade(DOORS[(i + 2) % 6], 1.1), roof: 'x', r: 1.2, rc: M.slate, door: false }), bush(2.2 + i * 3.5, 13.3, 0.4, '#C87474'))),
-    ...sq(2, 15.4, 20, 3), ...trees([[4.4, 16.8, 1.4], [10, 16.6, 1.5], [15.6, 16.8, 1.4], [20.4, 16.6, 1.4]]), terr(1.6, 19, 21, 'x', 4, STOCK, M.slate, { dp: 3.4 }), lamp(12, 14)],
+  () => [...lanes4(), ...Q.mews(...A0, 0), ...Q.rowY(...A1, STOCK, M.slate, 4.4, { dp: 3.6 }), ...Q.green(...A2, 0), ...Q.mews(...A3, 3)],
   // 7 a crescent green ringed by cream terraces
-  () => [terr(1.4, 1.4, 21.2, 'x', 5.4, '#E9DFCC', '#6B7780', { fl: 3, band: '#FFFFFF' }), terr(1.4, 6.4, 16.2, 'y', 5.4, '#E9DFCC', '#6B7780', { fl: 3, band: '#FFFFFF' }),
-    cyl(14.6, 14.6, 0, 6.4, 0.04, M.grass, { top: '#B3CC98' }), ...trees([[12, 11.6, 1.9], [17, 12.6, 1.8], [12.6, 17, 1.8], [17.4, 17.6, 1.9], [14.8, 14.6, 1.6]]), bench(14, 19.6), bench(19.4, 14.2), lamp(9.6, 20), lamp(20.4, 9.4), pillarbox(8, 22), phone(21.6, 21.4)],
+  () => [...lanes4(), ...Q.ell(...A0, '#E9DFCC', '#F3EDE1', '#6B7780', 5.6), ...Q.rowY(...A1, '#E9DFCC', '#6B7780', 5, { fl: 3, band: '#FFFFFF' }), ...Q.rowX(...A2, '#F3EDE1', '#55636B', 4.6, { band: '#FFFFFF' }), ...Q.round(...A3)],
   // 8 railway arches and workshops
-  () => [G(box(1.4, 3, 0, 21.2, 4, 4.2, STOCK), archesL(1.4, 7, 0, 21.2, 7, 3.4, '#3A2A22', 0.75), box(1.4, 3, 4.2, 21.2, 0.3, 0.6, shade(STOCK, 0.9), { noSh: true }), G(box(5, 4.2, 4.3, 6.4, 1.4, 1.6, '#C4453C', { noSh: true }), strip(5.2, 5.6, 5, 6, 0.5, '#F6E7D0', 0.85)), box(11.6, 4.2, 4.3, 5.4, 1.4, 1.6, '#3F8F91', { noSh: true })),
-    terr(1.4, 10, 13, 'y', 4.6, RED, M.slate, { base: CREAMY }), bl(8, 10.6, 7, 4.6, 3.6, '#C9BCA6', { fl: 1, per: 3, ws: 'big', roof: 'saw', n: 3, r: 1.4, rc: M.slate, door: 0.8 }), terr(8, 18.4, 14.6, 'x', 4.6, STOCK), ...trees([[18, 11, 1.6], [21, 14.6, 1.5], [17, 15.6, 1.4]]), lamp(7, 17), pillarbox(16, 22.8)],
-  // 9 almshouses round a green, with a pump
-  () => [terr(2, 2, 20, 'x', 3.4, RED, M.tile, { fl: 1, dp: 3.6, r: 1.9, base: CREAMY }), terr(2, 6.4, 14, 'y', 3.4, RED, M.tile, { fl: 1, dp: 3.6, r: 1.9, base: CREAMY }), terr(18.4, 6.4, 14, 'y', 3.4, RED, M.tile, { fl: 1, dp: 3.6, r: 1.9, base: CREAMY }),
-    lawn(6.6, 7, 11, 13), G(cyl(12, 13, 0, 0.9, 0.5, '#D6CAB8'), cyl(12, 13, 0.5, 0.18, 1.6, M.dark)), beds(7.4, 8, 3.6, 1.8, 2, '#C87474'), beds(13, 8, 3.6, 1.8, 2, '#C8973E'), ...trees([[8, 17.6, 1.6], [16, 17.6, 1.6]]), bench(11.4, 16),
-    ...fence(6.4, 20.4, 11.4, 2, '#2B3034'), lamp(5.6, 21.6), lamp(18.2, 21.6)],
+  () => [...lanes4().slice(1), ...Q.arches(...A0, 1), ...Q.arches(...A1, 0), ...Q.rowX(...A2, STOCK, M.slate, 4.2), ...Q.villas(...A3, RED, '#C9A27E', M.slate)],
+  // 9 almshouses round a court
+  () => [...lanes4(), ...Q.alms(...A0), ...Q.chapel(...A1, STOCK), ...Q.rowX(...A2, RED, M.tile, 4, { base: CREAMY }), ...Q.green(...A3, 1)],
 ];
+// The same pieces, one sub-lot at a time, for the homes along the back of the town.
+export const vicPiece = (i, v) => [
+  () => Q.rowX(0, 0, BRICK[v % 6], SLATES[v % 4], 4 + (v % 3) * 0.6, v % 2 ? { base: PORT } : {}),
+  () => Q.rowY(0, 0, BRICK[(v + 2) % 6], SLATES[(v + 1) % 4], 4.2 + (v % 2) * 0.8),
+  () => Q.ell(0, 0, BRICK[v % 6], BRICK[(v + 1) % 6], SLATES[v % 4], 4.6 + (v % 2) * 0.6),
+  () => Q.villas(0, 0, BRICK[(v + 3) % 6], BRICK[v % 6], SLATES[(v + 3) % 4]),
+  () => Q.mews(0, 0, v),
+  () => Q.shops(0, 0, BRICK[v % 6], 4.8 + (v % 2) * 0.8, [['#C87474', '#3F8F91', '#C8973E'], ['#3D5068', '#7D9763', '#B4453C']][v % 2]),
+  () => Q.pub(0, 0, ['#3F6B5A', '#6E3F45', '#3D5068'][v % 3]),
+  () => Q.chapel(0, 0, v % 2 ? STOCK : '#C9BCA6'),
+  () => Q.flats(0, 0, BRICK[(v + 1) % 6], 6.4 + (v % 3), 4),
+][i % 9]();
 export const VICTORIAN = VIC.map((fn, i) => [['Bedford Square', 'Pelham Crescent', 'Albert Mansions', 'St Mary’s Row', 'Lamb’s Conduit Street', 'Board School Lane', 'Colville Mews', 'Royal Crescent', 'Arches Yard', 'Trinity Almshouses'][i], fn, ["A garden square: terraces of London stock brick round a shared private garden.", "White stucco terraces with columned porches, the look of Kensington and Belgravia from the 1840s.", "Red brick mansion flats of the 1890s, with a pub on the corner.", "Workers' terraces round a parish church, the common Victorian street.", "A high street: shops with awnings on the ground floor and homes above.", "A board school, the kind built after the 1870 Education Act opened schooling to every child.", "A mews: small houses over old stables and coach houses, now painted in bright colours.", "A crescent of cream terraces facing a shared green.", "Railway arches used as workshops, with terraces built up against the viaduct.", "Almshouses: small charity homes for the old, set round a green."][i]]);
 
 // What a fixed block looks like before its time comes: a green lot.
