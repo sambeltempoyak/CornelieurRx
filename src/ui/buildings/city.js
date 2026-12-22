@@ -147,13 +147,6 @@ export function cityBase(stage = 0, o = {}) {
   const st = Math.max(0, Math.min(12, Math.round(stage) || 0)), n = clampN(stage, o.built);
   let s = `<g class="city-base">${STYLE}` + (o.far === false ? '' : cityFar(st)) + `<g transform="scale(${S})">`;
   s += `<defs><linearGradient id="cqgG" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#86AB72"/><stop offset="1" stop-color="#BAD39C"/></linearGradient><linearGradient id="cqgW" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#7FA56C"/><stop offset="1" stop-color="#AECB92"/></linearGradient><linearGradient id="cqgP" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#BFAF9B"/><stop offset="1" stop-color="#E2D6C3"/></linearGradient><linearGradient id="cqgR" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#B3ABA3"/><stop offset="1" stop-color="#8E8782"/></linearGradient><linearGradient id="cqgT" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#3F7896"/><stop offset="1" stop-color="#A6D0DC"/></linearGradient><linearGradient id="cqgF" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#6F9A62"/><stop offset="1" stop-color="#9DBD84"/></linearGradient><linearGradient id="cqgE" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#E6DAC6"/><stop offset="1" stop-color="#CBBBA4"/></linearGradient>${WOODS.map((t, i) => `<g id="cqw${i}">${t}</g>`).join('')}</defs><rect y="${HZ}" width="${WI}" height="${HI - HZ}" fill="url(#cqgR)"/>`;
-  // the green ends of the town
-  for (const [x0, x1] of [[0, XO - 330], [WI - 300, WI]]) {
-    s += `<rect x="${x0}" y="${HZ}" width="${x1 - x0}" height="${EMB - HZ}" fill="${WILD}"/>`;
-    const r = rng(x0 + 5);
-    const ts = Array.from({ length: 16 }, () => [x0 + 20 + r() * (x1 - x0 - 40), HZ + 40 + r() * (EMB - HZ - 70), 1.6 + r() * 0.8, r() < 0.35]).sort((a, b) => a[1] - b[1]);
-    for (const [x, y, k, p] of ts) s += tree2(x, y, k, false, p);
-  }
   // streets: a soft shadow to the left of every block, kerb, pavement with cut corners, lane marks
   let sh = '', kb = '';
   for (const b of BLOCKS) { sh += octagon(b, 1.13, 0.13, -9, 5); kb += octagon(b, 1.13, 0.13); }
@@ -167,6 +160,7 @@ export function cityBase(stage = 0, o = {}) {
   // the woods along the top: every gap behind the first row of blocks is forest floor
   let wood = '';
   for (const gx of GAPS) wood += `M${gx - 262} ${HZ}H${gx + 262}V244L${gx + 34} 336Q${gx} 352 ${gx - 34} 336L${gx - 262} 244z`;
+  for (const e of ENDS) wood += 'M' + e.map(p => p.join(' ')).join('L') + 'z';
   s += `<path d="${wood}" fill="url(#cqgF)"/><rect y="${HZ}" width="${WI}" height="10" fill="#7FA36E"/>`;
   let pads = '';
   for (const b of BLOCKS) {
@@ -206,6 +200,13 @@ export function cityBase(stage = 0, o = {}) {
 const wtree = (c, rr) => `<ellipse cx="${-rr * 0.6}" cy="0" rx="${rr * 0.9}" ry="${rr * 0.36}" fill="${UMBER}" opacity=".2"/><path d="M0 0v${-rr * 1.3}" stroke="#6E4F3C" stroke-width="3"/><circle cy="${-rr * 1.9}" r="${rr}" fill="${shade(c, 0.84)}"/><circle cx="${rr * 0.14}" cy="${-rr * 2.04}" r="${rr * 0.84}" fill="${c}"/><circle cx="${rr * 0.36}" cy="${-rr * 2.3}" r="${rr * 0.4}" fill="${shade(c, 1.14)}"/>`;
 const wpine = (c, rr) => `<ellipse cx="${-rr * 0.5}" cy="0" rx="${rr * 0.8}" ry="${rr * 0.3}" fill="${UMBER}" opacity=".2"/><path d="M0 0v${-rr}" stroke="#6E4F3C" stroke-width="3"/>` + [0, 1, 2].map(i => `<path d="M${-rr * (1 - i * 0.24)} ${-rr * (0.5 + i * 0.8)}L0 ${-rr * (1.9 + i * 0.8)}L${rr * (1 - i * 0.24)} ${-rr * (0.5 + i * 0.8)}z" fill="${shade(c, 1 + i * 0.06)}"/><path d="M${-rr * (1 - i * 0.24)} ${-rr * (0.5 + i * 0.8)}L0 ${-rr * (1.9 + i * 0.8)}V${-rr * (0.5 + i * 0.8)}z" fill="${UMBER}" opacity=".14"/>`).join('');
 const WOODS = [wtree('#6E9E62', 15), wtree('#5E8C54', 18), wtree('#7FA86A', 13), wpine('#4C7C5A', 13), wpine('#3F6B50', 16)];
+// Both ends of the town close in woodland: the ground beyond the last blocks, a street's width away from them.
+const LX0 = XO - 272, LX1 = XO + 250 - 272, RX0 = XO + (2 * COLS - 2) * 250 + 272, RX1 = XO + (2 * COLS - 1) * 250 + 272, EB = EMB - 8;
+const ENDS = [
+  [[0, HZ], [LX1 + 2 * (350 - HZ), HZ], [LX1, 350], [LX0, 475], [LX1, 600], [LX0, 725], [LX0 + 2 * (EB - 725), EB], [0, EB]],
+  [[WI, HZ], [RX1 - 2 * (350 - HZ), HZ], [RX1, 350], [RX0, 475], [RX1, 600], [RX0, 725], [RX0 - 2 * (EB - 725), EB], [WI, EB]],
+];
+const inside = (pts, x, y) => { let c = false; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) { const [xi, yi] = pts[i], [xj, yj] = pts[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; };
 const GAPS = Array.from({ length: COLS + 1 }, (_, k) => XO + 2 * k * 250);
 
 /* ----------------------------- street life ----------------------------- */
@@ -257,6 +258,13 @@ export function cityItems(stage = 0, built) {
     ts.sort((a, b) => a[1] - b[1]);
     out.push({ x: f1(gx * S), r: 165, y: 0, svg: `<g transform="scale(${S})">${ts.map(([x, y, k, z]) => `<use href="#cqw${k}" transform="translate(${f1(x)} ${f1(y)}) scale(${f1(z)})"/>`).join('')}</g>` });
   }
+
+  ENDS.forEach((e, i) => {
+    const rw = rng(77 + i), x0 = i ? RX0 - 240 : 0, x1 = i ? WI : LX1 + 210, ts = [];
+    for (let k = 0; k < 400 && ts.length < 95; k++) { const x = x0 + rw() * (x1 - x0), y = HZ + 6 + rw() * (EB - HZ - 22); if (inside(e, x, y) && inside(e, x + (i ? -26 : 26), y) && inside(e, x, y + 12)) ts.push([x, y, Math.floor(rw() * 5), 0.85 + rw() * 0.5]); }
+    ts.sort((a, b) => a[1] - b[1]);
+    out.push({ x: f1((x0 + x1) / 2 * S), r: f1((x1 - x0) / 2 * S + 20), y: 0, svg: `<g transform="scale(${S})">${ts.map(([x, y, k, z]) => `<use href="#cqw${k}" transform="translate(${f1(x)} ${f1(y)}) scale(${f1(z)})"/>`).join('')}</g>` });
+  });
 
   // street life, under every building: cars, cabs, buses and bicycles on the streets, people on the pavements
   const r = rng(20261222), y0 = HZ + 14, y1 = EMB - 12;
