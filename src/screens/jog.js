@@ -69,7 +69,7 @@ function makeClouds() {
 // Her real figure runs in a small window of its own, laid over the canvas and
 // moved with her jump. The window shows 2.29 m of height; her feet stand
 // 10.8% above its lower edge.
-const FIG_H = 74, FIG_W = 60;
+const FIG_H = 86, FIG_W = 70;
 function placeOcha(cam) {
   const el = $('jogOcha'); if (!el) return;
   const h = FIG_H * scale, w = FIG_W * scale, feet = (GROUND - run.y + cam) * scale;
