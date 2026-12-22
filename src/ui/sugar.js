@@ -7,7 +7,7 @@
 export const SHELL = {
   A: { shell: '#A9CB8E', dark: '#35562B', fill: '#FBF3DC', trim: 'sprig' },
   C: { shell: '#F0929A', dark: '#7A1F33', fill: '#FFF1EC', trim: 'rose' },
-  J: { shell: '#8FB4E0', dark: '#1F3F70', fill: '#FDF6EA', trim: 'daisy' },
+  J: { shell: '#6F86CC', dark: '#1B2A66', fill: '#FDF6EA', trim: 'daisy' },
   N: { shell: '#BFA4E2', dark: '#4A2A78', fill: '#FBF1F6', trim: 'wing' },
   R: { shell: '#84D3C9', dark: '#0F5550', fill: '#FFF8EE', trim: 'wingB' },
   M: { shell: '#F7B27E', dark: '#7A3A0C', fill: '#FFF6E6', trim: 'blossom' },
@@ -16,9 +16,9 @@ export const SHELL = {
   B: { shell: '#CB6A80', dark: '#4F0E22', fill: '#FBDDE0', trim: 'daisy' },
   H: { shell: '#F8DC7C', dark: '#6B4A00', fill: '#FFF9E6', trim: 'wing' },
   G: { shell: '#E9A0D6', dark: '#6E1F5C', fill: '#FFF1F8', trim: 'rose' },
-  S: { shell: '#A9E0F4', dark: '#16506B', fill: '#FFF8EE', trim: 'daisy' },
+  S: { shell: '#8FE6EC', dark: '#0E5560', fill: '#FFF8EE', trim: 'daisy' },
   V: { shell: '#CFC8BF', dark: '#4A443D', fill: '#FFF8EE', trim: 'sprig' },
-  L: { shell: '#8A8FD8', dark: '#262A6E', fill: '#F6F1FB', trim: 'wing' },
+  L: { shell: '#C4A48E', dark: '#523624', fill: '#FFF6EA', trim: 'wing' },
 };
 
 const shade = (hex, k) => { // k<0 darker, k>0 lighter
@@ -81,13 +81,13 @@ export const SKINS = {
   blister: { name: 'Blister pack', look: 'gel', sel: '#B03A66', hint: '#C4861A' },
 };
 // The deeper pill colours of the gel look, which sits on a pale foil ground.
-const DEEP = { A: '#5E9A6E', C: '#CC5F66', J: '#4E7FB8', N: '#8767B5', R: '#3C9C9A', M: '#D07F3F', D: '#C98572', P: '#8C9A36', B: '#A2405A', H: '#C99A2E', G: '#B8559A', S: '#3F94BD', V: '#8A847C', L: '#565BAA' };
+const DEEP = { A: '#5E9A6E', C: '#CC5F66', J: '#3B55A6', N: '#8767B5', R: '#3C9C9A', M: '#D07F3F', D: '#C98572', P: '#8C9A36', B: '#A2405A', H: '#C99A2E', G: '#B8559A', S: '#2FA9B8', V: '#8A847C', L: '#8C6A55' };
 
 // Where and how the class letter is written on a pill (in the 100 box).
 export function letterStyle(cls, shape, special, look) {
   const dy = FORM[shape][1], c = SHELL[cls];
   const base = { x: 50, y: (special ? 55 : 58) + dy, size: special ? 32 : 42 };
-  if (look === 'glaze') return { ...base, y: base.y - 1, size: special ? 30 : 33, fill: '#4A3A34', halo: null };
+  if (look === 'glaze') return { ...base, size: special ? 28 : 34, y: base.y - 2, fill: shade(c.shell, -.26), lite: shade(c.shell, .55) };
   if (look === 'gel') return { ...base, size: special ? 28 : 34, y: base.y - 2, fill: shade(DEEP[cls], -.2), lite: shade(DEEP[cls], .34) };
   // The letter is pressed into the pill like the imprint on a real tablet: the pill's
   // own colour a step deeper, with a line of light caught on its lower edge.
@@ -119,12 +119,11 @@ export function macaron(cls, shape, special = null, text = true, look = 'macaron
     body = `<ellipse cx="50" cy="86" rx="30" ry="6" fill="#3d4466" opacity=".3"/>
     ${layer(6, .97, form(shape, flat(shade(d, -.32))))}${layer(0, .97, form(shape, up))}
     ${layer(-2, .8, edge('#FFFFFF', 3, '26 400', .5))}`;
-  } else if (look === 'glaze') { // a glazed lid with a paper label
+  } else if (look === 'glaze') { // a glazed lid
     defs = `<linearGradient id="${id}g" x2="0" y2="1"><stop offset="0" stop-color="${shade(c.shell, .16)}"/><stop offset="1" stop-color="${shade(c.shell, -.1)}"/></linearGradient>`;
     body = `<ellipse cx="50" cy="89" rx="33" ry="6" fill="#1f2b26" opacity=".35"/>
     ${layer(10, .97, form(shape, flat(shade(c.shell, -.34))))}${layer(0, .97, form(shape, up))}
-    ${layer(0, .86, edge(shade(c.shell, .4), 1.6, '', .7))}
-    ${special === 'jar' ? '' : `<rect x="32" y="${29 + dy}" width="36" height="${special ? 30 : 34}" rx="8" fill="#FBF1DF" stroke="${shade(c.shell, -.34)}" stroke-width="1.500"/>`}`;
+    ${layer(0, .86, edge(shade(c.shell, .4), 1.6, '', .7))}`;
   } else { // a macaron: two biscuits with ruffled feet and cream between
     defs = `<radialGradient id="${id}g" gradientUnits="userSpaceOnUse" cx="42" cy="26" r="64"><stop offset="0" stop-color="${shade(c.shell, .2)}"/><stop offset=".6" stop-color="${c.shell}"/><stop offset="1" stop-color="${shade(c.shell, -.12)}"/></radialGradient>`;
     const foot = edge(shade(c.shell, .16), 18.5) + edge(shade(c.shell, -.2), 18.5, '1.600 2.600', .5, 'butt');

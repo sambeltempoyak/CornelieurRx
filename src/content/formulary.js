@@ -16,18 +16,18 @@
 export const CLASSES = [
   { id: 'A', name: 'Alimentary tract and metabolism', plain: 'digestion and metabolism', col: '#6E9C7E', shape: 'hex', unlock: 0 },
   { id: 'C', name: 'Cardiovascular system', plain: 'heart and circulation', col: '#C0605A', shape: 'heart', unlock: 0 },
-  { id: 'J', name: 'Antiinfectives for systemic use', plain: 'antibiotics, antivirals and vaccines', col: '#4D7B90', shape: 'shield', unlock: 0 },
+  { id: 'J', name: 'Antiinfectives for systemic use', plain: 'antibiotics, antivirals and vaccines', col: '#3F58A8', shape: 'shield', unlock: 0 },
   { id: 'N', name: 'Nervous system', plain: 'pain, mood, seizures and anaesthesia', col: '#8D72A8', shape: 'diamond', unlock: 0 },
   { id: 'R', name: 'Respiratory system', plain: 'breathing and allergy', col: '#4FA3A5', shape: 'circle', unlock: 0 },
   { id: 'M', name: 'Musculo-skeletal system', plain: 'muscles, bones and joints', col: '#B7794B', shape: 'capsule', unlock: 1 },
   { id: 'D', name: 'Dermatologicals', plain: 'skin', col: '#D69A8E', shape: 'square', unlock: 2 },
   { id: 'G', name: 'Genito-urinary system and sex hormones', plain: 'reproductive health and the bladder', col: '#C56FA8', shape: 'oval', unlock: 2 },
   { id: 'P', name: 'Antiparasitic products', full: 'Antiparasitic products, insecticides and repellents', plain: 'malaria, worms and mites', col: '#8A9A3B', shape: 'tri', unlock: 3 },
-  { id: 'S', name: 'Sensory organs', plain: 'eyes and ears', col: '#5FA9CF', shape: 'eye', unlock: 3 },
+  { id: 'S', name: 'Sensory organs', plain: 'eyes and ears', col: '#2FA3B3', shape: 'eye', unlock: 3 },
   { id: 'B', name: 'Blood and blood forming organs', plain: 'blood, clots and anaemia', col: '#9E3D4F', shape: 'drop', unlock: 4 },
   { id: 'V', name: 'Various', plain: 'antidotes, medical gases and the rest', col: '#8E8A84', shape: 'cross', unlock: 4 },
   { id: 'H', name: 'Systemic hormonal preparations', full: 'Systemic hormonal preparations, excl. sex hormones and insulins', plain: 'steroids, thyroid and pituitary hormones', col: '#D6A84E', shape: 'star', unlock: 5 },
-  { id: 'L', name: 'Antineoplastic and immunomodulating agents', plain: 'cancer and the immune system', col: '#5F63A8', shape: 'pent', unlock: 5 },
+  { id: 'L', name: 'Antineoplastic and immunomodulating agents', plain: 'cancer and the immune system', col: '#8C6A55', shape: 'pent', unlock: 5 },
 ];
 for (const c of CLASSES) c.full = c.full || c.name;
 export const CLASS = Object.fromEntries(CLASSES.map(c => [c.id, c]));
