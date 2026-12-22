@@ -5,7 +5,7 @@
 // swap that lands the most wanted tiles. A person plays a little better.
 import { createBoard, step, swap, canSwap, hasMatch, igniteFor, luckFor, reshuffle, findMove, TUNE } from '../src/sim/match3.js';
 import { shiftPlan, DIAL } from '../src/sim/balance.js';
-import { PAY, shiftIncome, typicalPrice, gbp } from '../src/sim/economy.js';
+import { PAY, journey, gbp } from '../src/sim/economy.js';
 
 const N = +process.argv[2] || 300;
 const clone = g => g.map(row => row.map(t => ({ ...t })));
@@ -58,5 +58,7 @@ for (const n of [0, 6, 12, 20, 30, 45]) {
   console.log(`${String(n).padStart(5)}  ${String(plan.clients).padStart(7)} ${String(plan.kinds).padStart(5)} ${String(plan.parcels).padStart(7)} | ${(100 * all / N).toFixed(0).padStart(9)}%  ${(sv / N).toFixed(2).padStart(10)}  ${(sp / N).toFixed(1).padStart(11)}`);
 }
 console.log(`\nPAY ${JSON.stringify(PAY)}`);
-console.log('levels owned | typical next price | a good shift earns');
-for (const L of [0, 8, 24, 48, 80, 112]) console.log(`${String(L).padStart(12)} | ${gbp(typicalPrice(L)).padStart(18)} | ${gbp(shiftIncome(L))}`);
+const j = journey();
+console.log(`${j.shifts} good shifts to own all 120 levels, about ${Math.round(j.shifts * 3 / 60)} hours at 3 minutes a shift`);
+console.log('levels owned | after shifts | next level costs | a good shift earns');
+for (const m of j.marks) console.log(`${String(m.owned).padStart(12)} | ${String(m.shifts).padStart(12)} | ${gbp(m.next).padStart(16)} | ${gbp(m.perShift)}`);
