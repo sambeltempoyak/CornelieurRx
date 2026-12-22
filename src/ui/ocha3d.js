@@ -37,6 +37,8 @@ const CALM = { E059: ['E083', 'shy'], E054: ['E087', 'smile'], E052: ['E084', 's
   E055: ['E087', 'beam'], E071: ['E082', 'kiss'], E014: ['E087', 'beam'], E051: ['E084', 'smile'], E057: ['E083', 'smile'] };
 // The older gestures were keyed brisk; played a little slower they read as smooth instead of busy.
 const PACE = { E040: 1, E041: 1, E042: 1, E043: 1, E045: 0.8, E047: 1, E010: 0.8, E001: 0.8, E050: 0.8 }, paceOf = code => PACE[code] || (code >= 'E080' ? 1 : 0.72);
+// The jog is the one quick scene: the leap must last exactly as long as she is in the air (0.66 s in jog.js), and cut in and out at once.
+const FIT = { E042: 0.66 }, QUICK = 0.1;
 
 // The clips' faces are written for the full head (ARKit names); the light head
 // has sixteen keys. Each of its keys is a mix of the old ones.
@@ -133,7 +135,7 @@ export async function openKit(base) {
   function start(code, { loop = true, fade = 0.6 } = {}) {
     const a = clipBy(code) || (loop && clipBy('E001')); if (!a || !body) return null;
     const next = body.mix.clipAction(clipFor(body, a));
-    next.reset(); next.setLoop(loop ? T.LoopRepeat : T.LoopOnce, loop ? Infinity : 1); next.clampWhenFinished = !loop; next.timeScale = paceOf(a.name.slice(0, 4));
+    next.reset(); next.setLoop(loop ? T.LoopRepeat : T.LoopOnce, loop ? Infinity : 1); next.clampWhenFinished = !loop; const code4 = a.name.slice(0, 4); next.timeScale = FIT[code4] ? a.duration / FIT[code4] : paceOf(code4); if (on && on.mirror) fade = Math.min(fade, loop ? 0.12 : QUICK);
     if (act && act !== next) { next.crossFadeFrom(act, fade, false); } next.play();
     act = next; face = game.face[a.name] || null; once = loop ? null : a.name; open = OPEN[a.name.slice(0, 4)] || 0;
     if (!loop) sinceGesture = 0;
@@ -199,7 +201,7 @@ export async function openKit(base) {
   function tick(dt) {
     if (!body) return;
     body.mix.update(dt); sinceGesture += dt;
-    if (once && act && !act.isRunning()) start(loopCode, { fade: 0.8 });
+    if (once && act && !act.isRunning()) { const was = act.getClip().duration, nx = start(loopCode, { fade: 0.8 }); if (nx && on && on.mirror) nx.time = was % nx.getClip().duration; }   // the jog picks up on the step the leap landed on
     else if (!once && on) {
       if (on.rest.length && (nextRest -= dt) < 0) { const [g, f] = pick(on.rest); nextRest = rnd(...(on.gap || [13, 11])); if (start(g, { loop: false, fade: 0.7 })) setLook(f, 4); }
       else if (on.faces.length && (nextLook -= dt) < 0) setLook(pick(on.faces), rnd(2.4, 2));
