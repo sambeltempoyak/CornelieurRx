@@ -80,8 +80,9 @@ export function letterStyle(cls, shape, special, look) {
   const dy = FORM[shape][1], c = SHELL[cls];
   const base = { x: 50, y: (special ? 55 : 58) + dy, size: special ? 32 : 42 };
   if (look === 'glaze') return { ...base, y: base.y - 1, size: special ? 30 : 33, fill: '#4A3A34', halo: null };
-  if (look === 'gel') return { ...base, fill: '#FFFDF8', halo: shade(DEEP[cls], -.5), haloW: 5 };
-  return { ...base, fill: c.dark, halo: shade(c.shell, .45), haloW: 3 };
+  if (look === 'gel') return { ...base, size: special ? 28 : 34, y: base.y - 2, fill: shade(DEEP[cls], .62), halo: null };
+  // The letter is the class's own colour, a few steps deeper: there when she looks for it, quiet when she doesn't.
+  return { ...base, size: special ? 28 : 34, y: base.y - 2, fill: shade(c.shell, -.42), halo: null };
 }
 
 // special: null | 'h' | 'v' (clears a line) | 'jar' (clears a class)
@@ -142,7 +143,7 @@ export function cellArt(look = 'macaron') {
   if (look === 'glaze') return svg(`<rect width="100" height="100" fill="#D9B892"/><path d="M0 0H100V4H0zM0 0V100H4V0z" fill="#EFD8BC"/><path d="M96 0H100V100H96zM0 96H100V100H0z" fill="#B48F6A"/>
     <rect x="5" y="5" width="90" height="90" rx="5" fill="#4E6A5E"/><rect x="5" y="5" width="90" height="16" rx="5" fill="#2F463C" opacity=".55"/><rect x="5" y="80" width="90" height="15" rx="5" fill="#6C8A7C" opacity=".35"/>`);
   if (look === 'gel') return svg(`<circle cx="50" cy="52" r="44" fill="#8D93AE" opacity=".35"/><circle cx="50" cy="50" r="43.500" fill="#F4F5FA" stroke="#FFFFFF" stroke-width="2"/><path d="M14 44A37 37 0 0 1 44 13" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/><circle cx="50" cy="50" r="43.500" fill="none" stroke="#A9AEC6" stroke-width="1" opacity=".7"/>`);
-  return svg(`<circle cx="50" cy="50" r="45" fill="#1F2447" opacity=".3"/><path d="M8 62A44 44 0 0 0 92 62" fill="none" stroke="#B9C4EA" stroke-width="2" opacity=".3" stroke-linecap="round"/>`);
+  return svg(`<circle cx="50" cy="50" r="45" fill="#5D7CA8" opacity=".3"/><path d="M8 62A44 44 0 0 0 92 62" fill="none" stroke="#FFFFFF" stroke-width="2" opacity=".4" stroke-linecap="round"/>`);
 }
 // Who sent the order, as one mark in the slip's corner: a wax seal for a
 // clinic, an inked stamp for a city, a rosette for a nation, a globe for a country.

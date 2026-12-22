@@ -169,16 +169,16 @@ function slipHtml(p, slot) {
   const line = p.tier
     ? (shift.mode === 2 ? `${packs(REACH[p.tier].packs)} packs of a medicine for ${med.use}.` : `${packs(REACH[p.tier].packs)} packs of ${med.name}.`)
     : (shift.mode === 2 ? `“It’s for ${med.use}.”` : `“${med.name}, please.”`);
-  const r = REACH[p.tier], lot = `<div class="lot"><span class="buyer t${p.tier}">${esc(r.badge)}</span><span class="num">${gbp(p.pay * shift.fx.coinMult * shift.fx.evidenceMult * (1 + 0.25 * shift.mode))}</span></div>`;
+  const pay = `<span class="num pay">${gbp(p.pay * shift.fx.coinMult * shift.fx.evidenceMult * (1 + 0.25 * shift.mode))}</span>`;
   let body;
   if (p.known) {
-    body = `<div class="need">${chip(c)}<span>${esc(shift.mode === 2 ? med.name : c.name)}</span></div><div class="pips" style="--pc:${SHELL[c.id].shell};--pd:${SHELL[c.id].dark}">${Array.from({ length: p.need }, (_, i) => `<i class="${i < p.got ? 'on' : ''}"></i>`).join('')}</div>`;
+    body = `<div class="need">${chip(c)}${shift.mode === 2 ? `<span>${esc(med.name)}</span>` : ''}${pay}</div><div class="pips" style="--pc:${SHELL[c.id].shell};--pd:${SHELL[c.id].dark}">${Array.from({ length: p.need }, (_, i) => `<i class="${i < p.got ? 'on' : ''}"></i>`).join('')}</div>`;
   } else if (shift.mode === 1) {
     body = `<div class="choices">${p.choices.map(id => `<button data-slot="${slot}" data-val="${id}" ${p.wrong.includes(id) ? 'disabled' : ''}>${chip(CLASS[id])}${esc(CLASS[id].name)}</button>`).join('')}</div>`;
   } else {
     body = `<div class="choices">${p.choices.map(id => `<button data-slot="${slot}" data-val="${id}" ${p.wrong.includes(id) ? 'disabled' : ''}>${esc(MED[id].name)}</button>`).join('')}</div>`;
   }
-  return `<div class="slip ${p.done ? 'done' : ''} t${p.tier}"><div class="nm"><span title="${esc(p.name)}">${esc(slipName(p.name))}</span>${seal(p.tier) || '<span class="rx">Rx</span>'}</div>${lot}<div class="say">${esc(line)}</div>${body}</div>`;
+  return `<div class="slip ${p.done ? 'done' : ''} t${p.tier}"><div class="nm"><span title="${esc(p.name)}">${esc(slipName(p.name))}</span>${seal(p.tier) || '<span class="rx">Rx</span>'}</div><div class="say">${esc(line)}</div>${p.known ? '' : `<div class="lot">${pay}</div>`}${body}</div>`;
 }
 function renderOrder() {
   const o = S.order, el = $('order');
@@ -195,11 +195,6 @@ function renderWho() {
   else if (!el.querySelector('img')) el.innerHTML = `<img src="${art}" alt="Ocha at the counter">`;
   el.classList.toggle('happy', mood === 'happy');
 }
-function renderPurse() {
-  const h = fmt(S.health), c = gbp(S.coins);
-  if ($('purseHealth').textContent !== h) $('purseHealth').textContent = h;
-  if ($('purseCoins').textContent !== c) $('purseCoins').textContent = c;
-}
 // The classes on today's shelf, as a row of pills. One lights up while a
 // patient or the contract is waiting for it. A tap names it.
 function renderLegend() {
@@ -209,7 +204,7 @@ function renderLegend() {
 }
 function renderEvent() {
   const ev = eventFor(S.shifts);
-  $('eventStamp').innerHTML = `<svg viewBox="0 0 40 40" aria-hidden="true">${ev.art}</svg>`;
+  $('eventStamp').innerHTML = `<svg viewBox="0 0 40 40" aria-hidden="true">${ev.art}</svg><b>${esc(ev.name)}</b>`;
   $('eventStamp').setAttribute('aria-label', `${ev.name}. Tap for the story.`);
 }
 function renderDesk() {
@@ -217,15 +212,16 @@ function renderDesk() {
   $('slips').parentElement.classList.toggle('three', shift.slots.length > 2);
   $('slips').innerHTML = shift.slots.map(slipHtml).join('');
   renderWho();
-  $('waiting').textContent = shift.queue.length ? `${shift.queue.length} more waiting` : 'Last patients today';
   requestAnimationFrame(size); // the desk may have changed height
   renderOrder(); renderLegend();
 }
 function renderBar() {
-  $('movesLeft').textContent = shift.movesLeft;
-  $('shiftTitle').textContent = `Shift ${S.shifts + 1}`;
+  // Moves are a line of light along the lid of the box, not a number.
+  const el = $('light'), left = shift.movesLeft;
+  el.firstElementChild.style.width = `${100 * left / shift.moves}%`;
+  el.classList.toggle('low', left <= 3);
+  el.setAttribute('aria-label', `${left} moves left`);
   $('lidRank').textContent = `${document.querySelector('.ver')?.textContent || ''} · ${rankOf(stagesBuilt(S.levels)).name}`;
-  renderPurse();
 }
 // Practice levels live in the help sheet, so the counter stays clear.
 function modesHtml() {
@@ -234,22 +230,6 @@ function modesHtml() {
     const locked = rank < m.rank;
     return `<button data-mode="${m.id}" class="${shift.mode === m.id ? 'on' : ''}" ${locked ? 'disabled' : ''} title="${esc(m.hint)}">${locked ? ICON.lock : ''}${m.name}</button>`;
   }).join('');
-}
-function renderFocus() {
-  if (!shift) return;
-  const now = focusBand(S.focus), b = shift.band;
-  const low = b.id === 'tired' || b.id === 'drained', deg = -120 + 240 * Math.min(1, S.focus / 100);
-  $('focusRow').innerHTML = `<span class="fchip ${b.id}"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18" fill="#FFFAF3" stroke="#DDBB79" stroke-width="2.500"/><path d="M9.600 26a12 12 0 1 1 20.800 0" fill="none" stroke="#E9DCE6" stroke-width="3.500" stroke-linecap="round"/><path d="M9.600 26a12 12 0 1 1 20.800 0" fill="none" stroke="#8FBF9A" stroke-width="3.500" stroke-linecap="round" pathLength="100" stroke-dasharray="${Math.round(S.focus)} 200"/><path d="M20 21V11" stroke="#4A4660" stroke-width="2.200" stroke-linecap="round" transform="rotate(${deg} 20 21)"/><circle cx="20" cy="21" r="2.600" fill="#4A4660"/></svg><span><b>Focus ${Math.round(S.focus)}</b><small>${esc(b.name)}, ${now.id !== b.id ? 'changes next shift' : esc(bandText(b).split(',')[0])}</small></span></span>
-    ${low ? '<button class="sugarbtn" id="goJog">Go for a jog</button>'
-    : `<button class="sugarbtn" id="refresh" ${shift.refreshes > 0 && !shift.over ? '' : 'disabled'}><svg viewBox="-20 -18 40 34" aria-hidden="true">${butterfly(0, 0, 1, 12, '#FFFFFF', '#FBD0D6')}</svg>Refresh${shift.refreshes ? ` (${shift.refreshes})` : ''}</button>`}
-    <button class="round" id="tips" aria-label="How the shelf works, and practice levels">?</button>`;
-}
-function refreshShelf() {
-  if (busy || !shift || shift.over || shift.refreshes <= 0) return;
-  shift.refreshes--;
-  reshuffle(grid, shift.kinds.length, rng);
-  toast('Fresh shelf. Her focus found a better layout.');
-  rattle(); draw(); armHint(); renderFocus();
 }
 function rattle() {
   if (!reducedMotion()) document.querySelector('.mbox').animate([0, -5, 5, -3, 3, 0].map(x => ({ transform: `translateX(${x}px)` })), { duration: 340 });
@@ -285,7 +265,7 @@ function hop(cleared, to) {
     ], { duration: 520, delay: (sent[g.k] - 1) * 55, easing: 'ease-in-out', fill: 'backwards' }).finished.catch(() => {}).then(() => m.remove());
   });
 }
-function renderAll() { renderBar(); renderDesk(); renderFocus(); renderEvent(); }
+function renderAll() { renderBar(); renderDesk(); renderEvent(); }
 
 /* ---------- drawing ---------- */
 function size() {
@@ -472,46 +452,37 @@ export function initCounter(navigate) {
   $('scr-counter').innerHTML = `
     <div class="hall" aria-hidden="true"><img id="hall" alt="">${[[12, 8], [88, 6], [28, 15], [71, 12], [6, 27], [94, 24], [50, 3], [40, 21], [62, 25], [10, 60], [92, 57]].map(([x, y], i) => `<i style="left:${x}%;top:${y}%;animation-delay:${-i * .73}s"></i>`).join('')}</div>
     <button class="leave" id="leave" aria-label="Leave the shift"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.500 5.500L8 12l6.500 6.500" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <button class="leave help" id="tips" aria-label="How the shelf works, and practice levels">?</button>
     <div class="lid"><svg class="sugar l" viewBox="0 0 70 50" aria-hidden="true">${leaf(26, 30, 1.2, -20)}${leaf(18, 20, 1, -80)}${leaf(12, 36, 1, 60)}${flower(16, 27, 11, '#F7B9C2')}${flower(34, 36, 7, '#FFF6EE')}${flower(30, 17, 6, '#C9B6EA')}</svg>
       <h1>Cornelieur <i>Rx</i></h1><small id="lidRank"></small>
       <svg class="sugar r" viewBox="0 0 70 50" aria-hidden="true">${leaf(46, 34, 1.1, 190)}${flower(56, 34, 9, '#FBD9A6')}${butterfly(42, 20, .95, 16, '#F7BCCB', '#FFF0CE')}</svg></div>
-    <div class="tray">
-      <div class="plate st"><button class="stamp" id="eventStamp"></button><div><h2 id="shiftTitle">Shift</h2><small id="waiting"></small></div></div>
-      <div class="plate purse"><span title="Healthy years gained">${ICON.health}<b class="num" id="purseHealth">0</b></span><span title="Money">${ICON.coin}<b class="num" id="purseCoins">0</b></span></div>
-      <div class="watch" aria-label="Moves left"><b class="num" id="movesLeft">0</b><small>moves</small></div>
-    </div>
-    <div class="formulary" id="legend" role="group" aria-label="On the shelf today"></div>
+    <div class="story"><button class="stamp" id="eventStamp"></button><div class="formulary" id="legend" role="group" aria-label="On the shelf today"></div></div>
     <div class="order" id="order" hidden></div>
-    <div class="boardwrap" id="boardWrap"><div class="mbox"><canvas id="board" aria-label="Medicine shelf, coloured by formulary class. Swipe a tile into its neighbour to line up three."></canvas><svg class="charm bow" viewBox="-30 -16 60 50" aria-hidden="true">${bow(0, 0, 1, '#F4BFC0')}</svg><svg class="charm pull" viewBox="0 0 96 30" aria-hidden="true"><rect x="8" y="3" width="80" height="12" rx="3" fill="#E9CE96" stroke="#B48F4E" stroke-width="1"/><path d="M18 9C18 30 78 30 78 9" fill="none" stroke="#A8823F" stroke-width="6" stroke-linecap="round"/><path d="M18 8C18 28 78 28 78 8" fill="none" stroke="#E6C785" stroke-width="4.500" stroke-linecap="round"/><circle cx="18" cy="9" r="2.200" fill="#A8823F"/><circle cx="78" cy="9" r="2.200" fill="#A8823F"/></svg></div></div>
-    <div class="desk"><div class="booth"><div class="who" id="deskWho"></div><div class="top-slab"></div><div class="front"><span>Pharmacist</span></div></div><div class="slips" id="slips"></div></div>
-    <div class="focusrow" id="focusRow"></div>`;
+    <div class="boardwrap" id="boardWrap"><div class="mbox"><span class="light" id="light" role="img"><i></i></span><canvas id="board" aria-label="Medicine shelf, coloured by formulary class. Swipe a tile into its neighbour to line up three."></canvas><svg class="charm bow" viewBox="-30 -16 60 50" aria-hidden="true">${bow(0, 0, 1, '#F4BFC0')}</svg><svg class="charm pull" viewBox="0 0 96 30" aria-hidden="true"><rect x="8" y="3" width="80" height="12" rx="3" fill="#E9CE96" stroke="#B48F4E" stroke-width="1"/><path d="M18 9C18 30 78 30 78 9" fill="none" stroke="#A8823F" stroke-width="6" stroke-linecap="round"/><path d="M18 8C18 28 78 28 78 8" fill="none" stroke="#E6C785" stroke-width="4.500" stroke-linecap="round"/><circle cx="18" cy="9" r="2.200" fill="#A8823F"/><circle cx="78" cy="9" r="2.200" fill="#A8823F"/></svg></div></div>
+    <div class="desk"><div class="booth"><div class="who" id="deskWho"></div><div class="top-slab"></div><div class="front"><span>Pharmacist</span></div></div><div class="slips" id="slips"></div></div>`;
   setHall('day'); // always the pale morning hall: the board is where the colour is
   skin = SKINS[S.skin] ? S.skin : 'macaron'; $('scr-counter').dataset.skin = skin;
   // The letters are written in Fraunces; bake them again once it has arrived.
   if (document.fonts) document.fonts.load('650 40px Fraunces').then(() => { sprites.clear(); draw(); }).catch(() => { /* Georgia will do */ });
   cv = $('board'); cx = cv.getContext('2d');
   wireBoard();
-  $('focusRow').addEventListener('click', e => {
-    if (e.target.closest('#refresh')) refreshShelf();
-    if (e.target.closest('#goJog')) nav('jog');
-    if (e.target.closest('#tips')) {
-      const el = sheet(`<span class="eyebrow">The shelf</span><h2>Line up three of a class</h2>
-        <div class="steps">
-          <div><i>3</i><span>Three in a row fill doses for every patient waiting on that class.</span></div>
-          <div><i>4</i><span>Four in a row leave a macaron with <b>icing arrows</b> that clears its whole line.</span></div>
-          <div><i>5</i><span>Five leave a <b>butterfly macaron</b> that clears every tile of one class.</span></div>
-          <div><i>+</i><span>Spare tiles of a class go to the plant contract, if there is one. Tied gift boxes open when a match lands beside them.</span></div>
-        </div>
-        <span class="eyebrow">Practice level</span><div class="modes seg" id="modes">${modesHtml()}</div>
-        <span class="eyebrow">On today’s shelf</span><div class="legend shelf">${shift.kinds.map(k => `<span>${chip(CLASS[k])}${esc(CLASS[k].name)}</span>`).join('')}</div>
-        <button class="btn" id="tipsOk">Back to the counter</button>`);
-      el.querySelector('#tipsOk').onclick = closeSheet;
-      el.querySelector('#modes').onclick = ev => {
-        const b = ev.target.closest('[data-mode]'); if (!b || busy) return;
-        patch({ mode: +b.dataset.mode }); closeSheet(); newShift(); toast(MODES[S.mode].hint);
-      };
-    }
-  });
+  $('tips').onclick = () => {
+    const el = sheet(`<span class="eyebrow">The shelf</span><h2>Line up three of a class</h2>
+      <div class="steps">
+        <div><i>3</i><span>Three in a row fill doses for every patient waiting on that class.</span></div>
+        <div><i>4</i><span>Four in a row leave a macaron with <b>icing arrows</b> that clears its whole line.</span></div>
+        <div><i>5</i><span>Five leave a <b>butterfly macaron</b> that clears every tile of one class.</span></div>
+        <div><i>+</i><span>Spare tiles of a class go to the plant contract, if there is one. Tied gift boxes open when a match lands beside them.</span></div>
+      </div>
+      <span class="eyebrow">Practice level</span><div class="modes seg" id="modes">${modesHtml()}</div>
+      <span class="eyebrow">On today’s shelf</span><div class="legend shelf">${shift.kinds.map(k => `<span>${chip(CLASS[k])}${esc(CLASS[k].name)}</span>`).join('')}</div>
+      <button class="btn" id="tipsOk">Back to the counter</button>`);
+    el.querySelector('#tipsOk').onclick = closeSheet;
+    el.querySelector('#modes').onclick = ev => {
+      const b = ev.target.closest('[data-mode]'); if (!b || busy) return;
+      patch({ mode: +b.dataset.mode }); closeSheet(); newShift(); toast(MODES[S.mode].hint);
+    };
+  };
   $('leave').onclick = leave;
   $('legend').addEventListener('click', e => {
     const b = e.target.closest('[data-cls]'); if (!b) return;
@@ -534,8 +505,6 @@ export function initCounter(navigate) {
     if (what === 'reset') newShift();
     else if (what === 'wardrobe') renderDesk();
     else if ((what === 'upgrade' || what === 'rank') && shift && shift.movesLeft === shift.moves && !busy) newShift();
-    else if (what === 'focus' || what === 'gain') { renderFocus(); renderPurse(); }
-    else if (what === 'tick') renderPurse();
   });
   newShift();
   return { show: () => { size(); armHint(); } };
