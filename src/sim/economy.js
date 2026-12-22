@@ -7,7 +7,7 @@
 // the one before, so each new stage price (also about ten times the last) can
 // be paid from the tier it opens.
 
-export const START_MONEY = 15000;
+export const START_MONEY = 4000;   // a little more than a level 1 investment, so the first plot is a real choice
 
 // Pounds, written the short way: £850, £1,234, £12.3k, £4.5m, £1.2bn.
 export function gbp(n) {

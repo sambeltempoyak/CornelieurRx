@@ -49,9 +49,9 @@ test('stages get dearer, and a full campus is reachable', () => {
 test('money is pounds, and the buyers cascade so each stage can be paid for', () => {
   assert.equal(gbp(850), '£850'); assert.equal(gbp(1234), '£1,234'); assert.equal(gbp(12300), '£12.3k');
   assert.equal(gbp(4.5e6), '£4.5m'); assert.equal(gbp(1.2e9), '£1.2bn');
-  // The starting money builds the first stages that open clinic orders (rank 1).
-  const firsts = PILLARS.map(p => stageCost(p.id, 0)).sort((a, b) => a - b);
-  assert.ok(firsts.slice(0, RANKS[1].at).reduce((a, b) => a + b, 0) <= START_MONEY);
+  // The starting money buys one first investment, not all of them.
+  const firsts = Object.values(LADDER).map(p => p[0]);
+  assert.ok(START_MONEY >= Math.max(...firsts) && START_MONEY < firsts.reduce((x, y) => x + y, 0));
   // Client pay follows the investment prices: a good shift is a fixed share of the next level.
   for (const L of [0, 16, 40, 80, 119]) {
     assert.ok(Math.abs(shiftIncome(L) * PAY.shiftsPerLevel / typicalPrice(L) - 1) < 1e-9);
