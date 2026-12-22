@@ -186,3 +186,16 @@ test('running setup again keeps the ticks and packs players at the top', () => {
   assert.equal(s.call('kitInfo', friend).ok, true);
   assert.equal(s.call('me', owner).ok, true);
 });
+test('an account whose Google id was stored bare or rounded is still the same account', () => {
+  const s = server(), big = '117257547297024564494';
+  s.signIn({ sub: big, email: 'a@gmail.com' });
+  const sh = s.players(), g = sh.rows[0].indexOf('google_sub');
+  assert.equal(sh.rows[1][g], 'g:' + big);
+  sh.rows[1][g] = Number(big); // what Sheets did to a bare id
+  assert.equal(s.signIn({ sub: big, email: 'a@gmail.com' }).ok, true);
+  assert.equal(sh.rows.length, 2); assert.equal(sh.rows[1][g], 'g:' + big);
+  sh.rows[1][g] = big;
+  s.signIn({ sub: big, email: 'a@gmail.com' }); assert.equal(sh.rows.length, 2);
+  // another Google account is another row
+  s.signIn({ sub: '117257547297024564495', email: 'b@gmail.com' }); assert.equal(sh.rows.length, 3);
+});

@@ -398,6 +398,8 @@ function setupPlayers_(folderId) {
     var kept = all.filter(function (r) { return r[idc - 1] || r[colOf_(sh, 'email') - 1]; });
     if (kept.length < all.length) {
       sh.getRange(2, 1, sh.getMaxRows() - 1, width).clearContent().clearDataValidations();
+      var gcol = colOf_(sh, 'google_sub');
+      if (gcol) kept.forEach(function (r) { var g = r[gcol - 1]; if (typeof g === 'string' && /^\d+$/.test(g)) r[gcol - 1] = 'g:' + g; });
       if (kept.length) sh.getRange(2, 1, kept.length, width).setValues(kept);
     }
     if (kept.length) {
@@ -520,6 +522,14 @@ function verifyGoogle_(idToken) {
   return c;
 }
 
+// Google's id for an account is 21 digits: written bare, Sheets keeps it as a number and rounds it.
+// So it is stored as text, 'g:' in front. An older bare or rounded cell is still recognised, and rewritten.
+function sameSub_(cell, sub) {
+  if (typeof cell === 'number') return cell === Number(sub);
+  var s = String(cell || '');
+  return s === 'g:' + sub || s === sub;
+}
+
 /** Sign in (or make the account) with a Google ID token. */
 function apiGoogle(idToken) {
   var c = verifyGoogle_(idToken), email = norm_(c.email), sub = String(c.sub);
@@ -527,17 +537,17 @@ function apiGoogle(idToken) {
   return locked_(function () {
     var all = players_();
     // The Google account itself first; else a row waiting for this address (an older account, or one you wrote by hand).
-    var u = all.filter(function (r) { return String(r.google_sub) === sub; })[0]
+    var u = all.filter(function (r) { return sameSub_(r.google_sub, sub); })[0]
       || all.filter(function (r) { return !r.google_sub && norm_(r.email) === email; })[0];
     var row;
     if (u) {
       row = u._row;
-      var patch = { google_sub: sub, email: email };
+      var patch = { google_sub: 'g:' + sub, email: email };
       if (!u.name) patch.name = name;
       if (!u.google_sub) patch.token = ''; // nothing from before Google vouched for it carries over
       setRow_(row, patch);
     } else {
-      row = addRow_({ id: Utilities.getUuid().slice(0, 13), email: email, name: name, google_sub: sub, role: 'player', registered: new Date().toISOString() });
+      row = addRow_({ id: Utilities.getUuid().slice(0, 13), email: email, name: name, google_sub: 'g:' + sub, role: 'player', registered: new Date().toISOString() });
     }
     var fresh = players_().filter(function (r) { return r._row === row; })[0];
     var token = newToken_(fresh);
