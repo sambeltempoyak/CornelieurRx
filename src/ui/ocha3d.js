@@ -104,9 +104,10 @@ export async function openKit(base) {
 
   /* hair: hangs on the head, brings its own shadow and mask for the head's skin */
   const hairs = {}; let hairOn = null;
-  const loadHair = h => hairs[h.id] ||= Promise.all([get(h.rig || h.glb), tex(h.shadowFace, true), tex(h.shadowHead, true), tex(h.maskFace), tex(h.maskHead), h.sway ? get(h.sway) : null]).then(([g, sf, sh, mf, mh, sw]) => {
+  const swayFiles = h => [h.sway, ...(sheet.game.more || []).map(x => (x.sway || {})[h.id])].filter(Boolean);   // the first clips' sway, and each later set's
+  const loadHair = h => hairs[h.id] ||= Promise.all([get(h.rig || h.glb), tex(h.shadowFace, true), tex(h.shadowHead, true), tex(h.maskFace), tex(h.maskHead), Promise.all(swayFiles(h).map(f => get(f).catch(() => null)))]).then(([g, sf, sh, mf, mh, sws]) => {
     const bones = []; g.scene.traverse(o => { if (o.isMesh) { o.material = unlit(o.material); o.frustumCulled = false; } if (o.isBone) bones.push([o, o.quaternion.clone()]); });
-    const sway = {}; if (sw) sw.animations.forEach(a => { sway[a.name] = a.tracks; });
+    const sway = {}; for (const sw of sws) if (sw) sw.animations.forEach(a => { sway[a.name] = a.tracks; });
     return { id: h.id, o: g.scene, sf, sh, mf, mh, bones, sway };
   });
   /* outfits: each brings its own skeleton; the head hangs on whichever one is worn */
