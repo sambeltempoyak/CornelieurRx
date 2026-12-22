@@ -1,5 +1,5 @@
 // Offline shell. Bump CACHE whenever a file in SHELL changes.
-const CACHE = 'crx-v0.1.0';
+const CACHE = 'crx-v0.2.0';
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest', 'styles/app.css', 'styles/counter.css', 'styles/home.css',
   'assets/icon.svg', 'assets/icon-192.png', 'assets/icon-512.png',
@@ -34,6 +34,7 @@ const SHELL = [
   'src/sim/match3.js',
   'src/ui/avatar.js',
   'src/ui/buildings/art.js',
+  'src/ui/buildings/city.js',
   'src/ui/buildings/index.js',
   'src/ui/buildings/kit.js',
   'src/ui/buildings/pillars-a.js',

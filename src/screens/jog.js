@@ -68,13 +68,13 @@ function makeClouds() {
 
 // Her real figure runs in a small window of its own, laid over the canvas and
 // moved with her jump. The window shows 2.29 m of height; her feet stand
-// 10.8% above its lower edge.
-const FIG_H = 86, FIG_W = 70;
+// 12.8% above its lower edge.
+const FIG_H = 101, FIG_W = 82; // headroom above her hair for the jump
 function placeOcha(cam) {
   const el = $('jogOcha'); if (!el) return;
   const h = FIG_H * scale, w = FIG_W * scale, feet = (GROUND - run.y + cam) * scale;
   if (el.dataset.h !== String(Math.round(h))) { el.style.width = `${w}px`; el.style.height = `${h}px`; el.dataset.h = String(Math.round(h)); }
-  el.style.transform = `translate(${(OX * scale - w / 2).toFixed(1)}px, ${(feet - h * (1 - 0.108)).toFixed(1)}px)`;
+  el.style.transform = `translate(${(OX * scale - w / 2).toFixed(1)}px, ${(feet - h * (1 - 0.128)).toFixed(1)}px)`;
 }
 
 function drawOcha(x, groundY, airborne, step) {

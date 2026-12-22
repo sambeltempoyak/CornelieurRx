@@ -14,7 +14,7 @@ import { bootContent, refreshContent } from './core/remote.js';
 import { initAccount, onAccount } from './core/account.js';
 import { chooseSave, gateOnOpen } from './screens/account.js';
 
-const VERSION = 'v0.1.0';
+const VERSION = 'v0.2.0';
 document.documentElement.dataset.ver = VERSION;
 let current = 'home', shiftsSeen = 0;
 const screens = {};
@@ -46,7 +46,7 @@ function intro() {
     <h2>A plot by the river, and a pharmacist with plans</h2>
     <div class="steps">
       <div><i>1</i><span><b>Play.</b> Fill prescriptions on the match-3 shelf. Every shift pays.</span></div>
-      <div><i>2</i><span><b>Invest.</b> Eight plots, one for each part of the medicines world. Tap a plot to build it up, fifteen levels each, in any order. Long press to move it.</span></div>
+      <div><i>2</i><span><b>Invest.</b> The Cornelieur Quarter has 120 plots around her house. Tap an empty one and choose what to build. Long press a building to move it.</span></div>
       <div><i>3</i><span><b>Jog.</b> A run along the Thames picks up a little money and clears her head.</span></div>
       <div><i>4</i><span><b>Her mansion.</b> The wardrobe, her titles, and the cards: real dilemmas with no easy answer.</span></div>
     </div>
