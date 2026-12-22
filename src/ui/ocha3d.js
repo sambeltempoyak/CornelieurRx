@@ -12,7 +12,7 @@ import { MeshoptDecoder } from '../../vendor/three/meshopt_decoder.module.js';
 // faces = what crosses her face while she simply stands. Everything here is slow and small on purpose:
 // a light model looks best when it barely moves.
 const SCENES = {
-  home: { cam: [0.5, 1.38, 3.2, 1.22], loop: 'E080', rest: [['E082', 'soft'], ['E083', 'smile'], ['E084', 'shy'], ['E085', 'pout'], ['E086', 'curious']], faces: ['soft', 'smile', 'pout', 'curious', 'shy', 'soft', 'wink'] },
+  home: { cam: [0.5, 1.38, 3.2, 1.22], loop: 'E080', rest: [['E082', 'soft'], ['E083', 'smile'], ['E084', 'shy'], ['E085', 'pout'], ['E086', 'curious'], ['E088', 'smile']], faces: ['soft', 'smile', 'pout', 'curious', 'shy', 'soft', 'wink'] },
   wardrobe: { cam: [0.3, 1.42, 4.5, 0.955], loop: 'E081', rest: [['E082', 'soft'], ['E087', 'smile'], ['E083', 'shy'], ['E086', 'pout']], faces: ['soft', 'smile', 'shy', 'pout'], turn: true },
   boutique: { cam: [0.15, 1.42, 4.5, 0.955], loop: 'E081', rest: [['E082', 'soft'], ['E087', 'smile']], faces: ['soft', 'smile', 'curious'], turn: true },
   cards: { cam: [0.5, 1.38, 3.3, 1.24], loop: 'E080', rest: [['E082', 'hmm'], ['E086', 'curious']], faces: ['hmm', 'soft', 'curious', 'pout'] },
@@ -22,7 +22,7 @@ const SCENES = {
 // what she does when a screen asks for a mood: always the face, and now and then a small gesture with it
 const MOODS = {
   smile: { face: 'smile', clips: ['E082', 'E012'] }, wink: { face: 'wink', clips: ['E082'] }, think: { face: 'hmm', clips: ['E086'] },
-  proud: { face: 'beam', clips: ['E087', 'E083'] }, soft: { face: 'shy', clips: ['E084'] }, cheer: { face: 'beam', clips: ['E087', 'E012'] }, back: { face: 'beam', clips: ['E020'] },
+  proud: { face: 'beam', clips: ['E087', 'E083'] }, soft: { face: 'shy', clips: ['E084'] }, cheer: { face: 'beam', clips: ['E087', 'E012'] }, back: { face: 'beam', clips: ['E088'] },
 };
 // Faces with her lips together. Keys are the light head's sixteen; `lids` lowers both eyelids, `wink` closes her left eye.
 const LOOKS = {
@@ -204,7 +204,7 @@ export async function openKit(base) {
     body.mix.update(dt); sinceGesture += dt;
     if (once && act && !act.isRunning()) { const was = act.getClip().duration, nx = start(loopCode, { fade: 0.8 }); if (nx && on && on.mirror) nx.time = was % nx.getClip().duration; }   // the jog picks up on the step the leap landed on
     else if (!once && on) {
-      if (on.rest.length && (nextRest -= dt) < 0) { const [g, f] = pick(on.rest); nextRest = rnd(...(on.gap || [13, 11])); if (start(g, { loop: false, fade: 0.7 })) setLook(f, 4); }
+      if (on.rest.length && (nextRest -= dt) < 0) { const [g, f] = pick(on.rest); nextRest = rnd(...(on.gap || [10, 9])); if (start(g, { loop: false, fade: 0.7 })) setLook(f, 4); }
       else if (on.faces.length && (nextLook -= dt) < 0) setLook(pick(on.faces), rnd(2.4, 2));
     }
     faceTick(dt);
@@ -260,7 +260,7 @@ export async function openKit(base) {
     play(code, { loop = false, face: f } = {}) { if (!body) return; const calm = !loop && CALM[code]; if (calm) { code = calm[0]; f = f || calm[1]; } if (loop) loopCode = code; start(code, { loop }); if (f) setLook(f, 4.5); },
     has: id => sheet.outfits.some(o => o.id === id) || sheet.hair.some(h => h.id === id),
     // for checks: put a clip at a time and draw one picture
-    shot(code, t = 0, lookName) { const a = start(code, { fade: 0 }); if (a) { a.timeScale = 1; body.mix.setTime(t); if (lookName) { look = LOOKS[lookName] || JSON.parse(lookName); lookFor = 9; } faceTick(); } fit(); R.render(scene, cam); },
+    shot(code, t = 0, lookName) { if (body) restPose(); const a = start(code, { fade: 0 }); if (a) { a.timeScale = 1; body.mix.setTime(t); if (lookName) { look = LOOKS[lookName] || JSON.parse(lookName); lookFor = 9; } faceTick(); } fit(); R.render(scene, cam); },
     // for checks: move her own clock on by dt seconds and draw (the page's clock is not used)
     step(dt) { tick(dt); fit(); R.render(scene, cam); },
     cam, canvas: cv, clips: () => game.clips.map(a => a.name),
