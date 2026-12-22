@@ -22,7 +22,7 @@ export const LIGHT = {
   fillCol: { value: new T.Color(0.62, 0.50, 1.0) },      // bounce, deep in the lower left: violet
   fillCol2: { value: new T.Color(0.90, 0.60, 0.96) },    // bounce, as it climbs: orchid
   // key lift, key edge, fill tint, fill edge, shade on the side away from the key
-  mix: { value: new T.Vector4(0.55, 0.22, 1.0, 0.26) },
+  mix: { value: new T.Vector4(0.55, 0.20, 0.80, 0.07) },
   shade: { value: 0.14 },
 };
 
@@ -48,17 +48,19 @@ vec3 ochaLight( vec3 c ) {
   vec3 keyC = mix( olKeyCol2, olKeyCol, smoothstep( 0.15, 0.85, up ) );
   vec3 fillC = mix( olFillCol, olFillCol2, smoothstep( 0.10, 0.75, up ) );
   float away = ( 1.0 - k ) * f * ( 0.35 + 1.25 * ( 1.0 - up ) * ( 1.0 - up ) );   // the bounce is strongest low and left, and fades as it climbs
-  away = min( away * olMix.z, 1.0 );
+  // indirect light shows in the shadows, not on what is already bright: it follows the dark of her own picture
+  float dark = 1.0 - smoothstep( 0.18, 0.90, dot( c, vec3( 0.30, 0.59, 0.11 ) ) );
+  away = min( away * olMix.z * ( 0.22 + 0.78 * dark ), 1.0 );
   vec3 lit = c * ( 1.0 - olShade * ( 1.0 - k ) * ( 1.0 - 0.5 * f ) );  // a little less light away from the key
   // the bounce as two layers: a light multiply so white cloth takes the colour, then soft light, which bites the mid tones and leaves black and white alone
-  lit *= mix( vec3( 1.0 ), fillC, away * 0.38 );
-  lit = mix( lit, olSoft( olSoft( lit, fillC ), fillC ), away );
+  lit *= mix( vec3( 1.0 ), fillC, away * 0.30 );
+  lit = mix( lit, olSoft( lit, fillC ), away );
   // the key the same way: strongest high and right, fading down her; a light multiply for white cloth, soft light for the mid tones, then a screen layer for the glow
-  float near = min( k * ( 0.40 + 1.10 * up * up ) * olMix.x * 1.8, 1.0 );
+  float near = min( k * ( 0.40 + 1.10 * up * up ) * olMix.x * 1.2, 1.0 );
   lit *= mix( vec3( 1.0 ), keyC, near * 0.50 );
   lit = mix( lit, olSoft( lit, keyC ), near );
-  lit = 1.0 - ( 1.0 - lit ) * ( 1.0 - keyC * lit * ( near * k * 0.30 ) );   // screen, by her own tone: lifts without burning out, and black stays black
-  lit += keyC * ( edge * near * olMix.y * 1.5 ) * ( 0.06 + c );       // warm edge, top right
+  lit = 1.0 - ( 1.0 - lit ) * ( 1.0 - keyC * lit * ( near * k * 0.16 ) );   // screen, by her own tone: lifts without burning out, and black stays black
+  lit += keyC * ( edge * near * olMix.y ) * ( 0.06 + c );       // warm edge, top right
   lit += fillC * ( edge * away * olMix.w ) * ( 0.08 + c );            // cool edge, lower left
   return mix( c, lit, olAmount );
 }`;
