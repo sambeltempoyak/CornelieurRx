@@ -51,6 +51,7 @@ const SHELL = [
   'src/ui/ocha.js',
   'src/ui/ocha3d.js',
   'src/ui/ocha-light.js',
+  'src/ui/street-life.js',
   'src/ui/light-switch.js',
   'src/ui/shelf-art.js',
   'src/ui/room-art.js',

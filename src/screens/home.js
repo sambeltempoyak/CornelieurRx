@@ -3,7 +3,7 @@
 // pillar is its own building: she taps an empty plot and chooses what to build
 // there, and a long press moves a building to another plot. The eight measures
 // stay on top, and Ocha and the two ways to play stay at the bottom.
-import { S, on, upgrade, swapLots, patch, MANSION } from '../core/store.js';
+import { S, on, upgrade, swapLots, patch, MANSION, LOTS } from '../core/store.js';
 import { PILLARS, PILLAR, MAX_LEVEL, TOTAL_LEVELS } from '../content/pillars.js';
 import { LINES } from '../content/lines.js';
 import { levelCost, stagesBuilt, titleOf, nextTitle, backdropStage, mansionStage, titlesEarned } from '../sim/campus.js';
@@ -13,6 +13,7 @@ import { CITY, cityBase, cityItems, lot as lotSvg } from '../ui/buildings/art.js
 import { showOcha, ochaSay } from '../ui/ocha.js';
 import { $, esc, sheet, closeSheet } from '../ui/dom.js';
 import { ICON } from '../ui/icons.js';
+import { streetLife } from '../ui/street-life.js';
 import { sfx, soundButton } from '../ui/sound.js';
 
 // The two ways to play. Three looks are kept so one can be chosen by eye:
@@ -23,6 +24,7 @@ const PILLS = '<svg viewBox="0 0 32 32"><g transform="rotate(-38 16 16)"><rect x
 const HOLD_MS = 380;       // long press
 const TAG = { medaffairs: 'Medical' };
 const K = CITY.tile / 200; // plot art is drawn in a 200 x 220 box
+let life = null;
 let nav = null, ptr = null, lineTimer = 0, popIx = -1, scale = 1, drawn = null, drawnStage = -1, seen = false, glide = 0, cullRaf = 0;
 let sndBtn = null;
 let things = [];           // every element with a place along the street, for culling
@@ -42,7 +44,7 @@ function art(ix) {
 const place = (q, f = 1) => `translate(${(q.x - CITY.tile / 2 * f).toFixed(1)} ${(q.y - 170 * K * f).toFixed(1)}) scale(${K * f})`;
 function plotSvg(ix) {
   const q = CITY.plots[ix], b = built(ix);
-  return { y: q.y, svg: `<g class="plot${b ? '' : ' empty'}${popIx === ix ? ' pop' : ''}" data-ix="${ix}" data-cx="${q.x}" transform="${place(q)}" role="button" tabindex="0" aria-label="${b ? esc(PILLAR[b.id].levels[b.n - 1].building) : 'Empty plot'}"><polygon class="hit" points="0,170 100,120 200,170 100,220" fill="transparent"/><g class="in"><g class="art">${art(ix)}</g></g></g>` };
+  return { y: q.y, svg: `<g class="plot${b ? '' : ' empty'}${popIx === ix ? ' pop' : ''}" data-ix="${ix}" data-cx="${q.x}" data-y="${q.y}" transform="${place(q)}" role="button" tabindex="0" aria-label="${b ? esc(PILLAR[b.id].levels[b.n - 1].building) : 'Empty plot'}"><polygon class="hit" points="0,170 100,120 200,170 100,220" fill="transparent"/><g class="in"><g class="art">${art(ix)}</g></g></g>` };
 }
 // What the fixed city looks like now: the far skyline, her house, and how many
 // of London's own blocks have opened. When this changes the whole city is redrawn.
@@ -58,14 +60,16 @@ function scene() {
   const stage = backdropStage(S.levels), m = CITY.mansion, n = stagesBuilt(S.levels);
   const all = [
     ...CITY.plots.map((q, ix) => plotSvg(ix)),
-    { y: m.y, svg: `<g class="plot house" data-ix="-1" data-cx="${m.x}" transform="${place(m, m.scale || 1)}" role="button" tabindex="0" aria-label="Her house"><polygon class="hit" points="0,170 100,120 200,170 100,220" fill="transparent"/><g class="in"><g class="art">${mansionSvg(mansionStage(S.levels))}</g></g></g>` },
-    ...cityItems(stage, n, { ship: (S.levels.clinical || 0) >= 1 }).map(it => ({ y: it.y, svg: it.x === undefined ? it.svg : `<g data-cx="${it.x}" data-r="${it.r || 0}">${it.svg}</g>` })),
+    { y: m.y, svg: `<g class="plot house" data-ix="-1" data-cx="${m.x}" data-y="${m.y}" transform="${place(m, m.scale || 1)}" role="button" tabindex="0" aria-label="Her house"><polygon class="hit" points="0,170 100,120 200,170 100,220" fill="transparent"/><g class="in"><g class="art">${mansionSvg(mansionStage(S.levels))}</g></g></g>` },
+    ...cityItems(stage, n, { ship: (S.levels.clinical || 0) >= 1 }).map(it => ({ y: it.y, svg: it.x === undefined ? `<g data-y="${it.y}">${it.svg}</g>` : `<g data-y="${it.y}" data-cx="${it.x}" data-r="${it.r || 0}">${it.svg}</g>` })),
   ].sort((a, b) => a.y - b.y);
   sv.innerHTML = `${cityBase(stage, { built: n })}<g id="plots">${all.map(t => t.svg).join('')}</g>`;
   drawn = S.lots.slice(); drawnStage = look(); popIx = -1;
   things = [...sv.querySelectorAll('[data-cx]')].map(el => ({ el, x: +el.dataset.cx, r: +el.dataset.r || 0, on: true }));
   box.scrollLeft = seen ? keep * scale : m.x * scale - box.clientWidth / 2;
   seen = true; cull();
+  if (life) life.stop();
+  life = streetLife({ box, layer: sv.querySelector('#plots'), scale, lively: n / LOTS });
 }
 // Only what is near the screen is drawn; the rest of the street waits.
 function cull() {
@@ -89,6 +93,7 @@ function sync() {
     if (popIx === ix) { el.classList.remove('pop'); void el.getBoundingClientRect(); el.classList.add('pop'); }
   });
   drawn = S.lots.slice(); popIx = -1;
+  if (life) life.set({ lively: stagesBuilt(S.levels) / LOTS });
 }
 function centreOn(ix) {
   const box = cityEl(), q = ix < 0 ? CITY.mansion : CITY.plots[ix], to = Math.max(0, Math.min(box.scrollWidth - box.clientWidth, q.x * scale - box.clientWidth / 2));

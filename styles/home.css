@@ -195,3 +195,8 @@ details summary { cursor: pointer; font-weight: 650; font-size: 13.5px; color: v
 
 /* while the street slides, its small movers (cars, walkers, boats, ripples) rest: that is what keeps a full town smooth */
 .city.moving svg * { animation: none !important; }
+
+/* the city's own looping movers are retired: street life (street-life.js) keeps only what is near the screen */
+.city svg .moving { display: none; }
+/* nothing in the city's drawing runs a CSS animation: street-life.js steps the river, the people and the traffic in one pass */
+.city svg .cq-flow, .city svg .cq-glint, .city svg .cq-bob, .city svg .cq-spin { animation: none !important; }
