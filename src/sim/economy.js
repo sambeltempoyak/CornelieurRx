@@ -131,7 +131,7 @@ export const OUTFIT_TIERS = [
 export const OUTFIT_PLACE = 0.12;   // each later piece in a tier costs this share more
 // true: a piece never costs less than its shifts at her present income (the
 // rule outfitPrice follows). false: the tag is fixed at the tier's own point.
-export const OUTFIT_FOLLOWS = true;
+export const OUTFIT_FOLLOWS = false;
 export function outfitTierPrice(tier, place = 0, L = 0, P = PAY) {
   const t = OUTFIT_TIERS[tier];
   if (!t || !t.shifts) return 0;
