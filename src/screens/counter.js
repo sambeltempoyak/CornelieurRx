@@ -109,7 +109,11 @@ function choose(slot, val) {
   const p = shift.slots[slot];
   if (!p || p.known) return;
   const med = MED[p.med];
-  if (val === p.cls) {
+  if (val === 'skip') {
+    // no bonus, no penalty: the slip simply shows its class and the lesson
+    p.known = true; p.firstTry = false; sfx('tap');
+    toast(`${med.name} · ${p.cls}, ${CLASS[p.cls].name}. ${med.why}`, 3200);
+  } else if (val === p.cls) {
     p.known = true; sfx('right');
     toast(`${med.name} · ${p.cls}, ${CLASS[p.cls].name}. ${med.why}`, 3800);
   } else {
@@ -165,9 +169,9 @@ function slipHtml(p, slot) {
   if (p.known) {
     body = `<div class="need">${chip(c)}${pay}</div><div class="pips" style="--pc:${SHELL[c.id].shell};--pd:${SHELL[c.id].dark}"><i style="width:${100 * p.got / p.need}%"></i></div>`;
   } else if (p.mode === 1) {
-    body = `<div class="ask">Which class?</div><div class="choices pills">${p.choices.map(id => `<button data-slot="${slot}" data-val="${id}" aria-label="${esc(CLASS[id].name)}" ${p.wrong.includes(id) ? 'disabled' : ''}>${chip(CLASS[id])}</button>`).join('')}</div>`;
+    body = `<div class="ask"><span>Bonus · which class?</span><button class="skipq" data-slot="${slot}" data-val="skip" aria-label="Skip the question and show the class">Skip</button></div><div class="choices pills">${p.choices.map(id => `<button data-slot="${slot}" data-val="${id}" aria-label="${esc(CLASS[id].name)}" ${p.wrong.includes(id) ? 'disabled' : ''}>${chip(CLASS[id])}</button>`).join('')}</div>`;
   } else {
-    body = `<div class="ask">What does it need?</div><div class="choices pills">${p.choices.map(id => `<button data-slot="${slot}" data-val="${id}" aria-label="${esc(CLASS[id].name)}" ${p.wrong.includes(id) ? 'disabled' : ''}>${chip(CLASS[id])}</button>`).join('')}</div>`;
+    body = `<div class="ask"><span>Bonus · what does it need?</span><button class="skipq" data-slot="${slot}" data-val="skip" aria-label="Skip the question and show the class">Skip</button></div><div class="choices pills">${p.choices.map(id => `<button data-slot="${slot}" data-val="${id}" aria-label="${esc(CLASS[id].name)}" ${p.wrong.includes(id) ? 'disabled' : ''}>${chip(CLASS[id])}</button>`).join('')}</div>`;
   }
   // Once the class is known the slip names it (and a condition slip now shows its medicine): that is the lesson.
   const learnt = p.known ? `<div class="cls">${esc(c.name)}</div>` : '';

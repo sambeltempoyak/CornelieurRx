@@ -16,7 +16,7 @@ import { watchKit } from './core/kit.js';
 import { chooseSave, gateOnOpen } from './screens/account.js';
 import { wireSound, screenSound } from './ui/sound-wire.js';
 
-const VERSION = 'v0.3.0';
+const VERSION = 'v0.3.1';
 document.documentElement.dataset.ver = VERSION;
 let current = 'home', shiftsSeen = 0;
 const screens = {};

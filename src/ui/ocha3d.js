@@ -168,7 +168,10 @@ export async function openKit(base, from = null) {
   }
   // Her head is keyed level. A page's camera sits below her face (most on the city page, where she is close), which reads as chin up;
   // so she nods by the angle the camera looks up at her. Measured against the concept image with face landmarks (tools: meas/measure.py).
-  function aim() { if (body && (nod || turnTo)) { body.hb.rotateY(turnTo); body.hb.rotateX(nod); } }   // and turns a little to a camera that stands to one side
+  // The mixer only writes a bone when its value changed since the last frame, so the nod must be taken off again before each
+  // update: left on, it added up frame after frame whenever her head held still (her head sank and twitched on the phone).
+  function aim() { if (!body || !(nod || turnTo)) return; const h = body.hb, u = h.userData; (u.pre ||= new T.Quaternion()).copy(h.quaternion); h.rotateY(turnTo); h.rotateX(nod); (u.post ||= new T.Quaternion()).copy(h.quaternion); }
+  function unaim() { if (!body) return; const h = body.hb, u = h.userData; if (u.post && h.quaternion.equals(u.post)) h.quaternion.copy(u.pre); }
   function restPose() { body.mix.stopAllAction(); act = null; body.rest.forEach(([o, p, q]) => { o.position.copy(p); o.quaternion.copy(q); }); if (hairOn) hairOn.bones.forEach(([o, q]) => o.quaternion.copy(q)); }
 
   /* her face: what the clip asks, with her lips kept together, a passing look laid over it, and eyes that find the player */
@@ -227,7 +230,7 @@ export async function openKit(base, from = null) {
   }
   function tick(dt) {
     if (!body) return;
-    body.mix.update(dt); aim(); sinceGesture += dt; talkLeft -= dt;
+    unaim(); body.mix.update(dt); aim(); sinceGesture += dt; talkLeft -= dt;
     if (after && (after[1] -= dt) < 0) { setLook(after[0], 3.6); after = null; }   // the face that belongs to the second half of a move
     const rest = () => { const l = on.rest.filter(r => r[2] === '*' || r[2] === st), m = l.filter(r => r[0] !== lastRest), r = pick(m.length ? m : l); if (!r) return; lastRest = r[0]; if (start(r[0], { loop: false, fade: r[2] === '*' ? 0.7 : 0.5 })) { setLook(r[1], 4); after = r[4] ? [...r[4]] : null; moving = true; if (r[3] !== undefined) st = r[3]; } };
     if (once && act && !act.isRunning()) {
@@ -245,7 +248,7 @@ export async function openKit(base, from = null) {
   function frame(now) {
     raf = requestAnimationFrame(frame);
     if (!host || document.hidden || now - last < 30) return;   // about thirty pictures a second is plenty for her
-    const dt = Math.min(0.06, (now - last) / 1000); last = now;
+    const dt = Math.min(0.1, (now - last) / 1000); last = now;   // a late picture moves her on by the time that really passed
     tick(dt);
     if (yawTo !== null) { yaw += (yawTo - yaw) * Math.min(1, dt * 2.4); if (Math.abs(yawTo - yaw) < 0.004) { yaw = yawTo; yawTo = null; } figure.rotation.y = yaw; }   // a slow turn asked for by a button
     R.render(scene, cam);
@@ -299,10 +302,12 @@ export async function openKit(base, from = null) {
     turn(quarters = 1) { yawTo = quarters ? (yawTo === null ? yaw : yawTo) + quarters * Math.PI / 2 : Math.round(yaw / (2 * Math.PI)) * 2 * Math.PI; },
     has: id => sheet.outfits.some(o => o.id === id) || sheet.hair.some(h => h.id === id),
     // for checks: put a clip at a time and draw one picture
-    shot(code, t = 0, lookName) { if (body) restPose(); const a = start(code, { fade: 0 }); if (a) { a.timeScale = 1; body.mix.setTime(t); aim(); if (lookName) { look = LOOKS[lookName] || JSON.parse(lookName); lookFor = 9; } faceTick(); } fit(); R.render(scene, cam); },
+    shot(code, t = 0, lookName) { if (body) restPose(); const a = start(code, { fade: 0 }); if (a) { a.timeScale = 1; unaim(); body.mix.setTime(t); aim(); if (lookName) { look = LOOKS[lookName] || JSON.parse(lookName); lookFor = 9; } faceTick(); } fit(); R.render(scene, cam); },
     // for checks: move her own clock on by dt seconds and draw (the page's clock is not used)
     step(dt) { tick(dt); fit(); R.render(scene, cam); },
     cam, canvas: cv, clips: () => game.clips.map(a => a.name),
+    // for checks: how far her head tips forward, in degrees (headtest)
+    tilt() { if (!body) return 0; body.r.updateWorldMatrix(true, true); const v = new T.Vector3(0, 0, 1).applyQuaternion(body.hb.getWorldQuaternion(new T.Quaternion())); return -Math.asin(v.y) * 180 / Math.PI; },
     // the soft light: light() tells, light(true|false) switches and remembers
     light: lightOn, gl: R,
   };
