@@ -261,6 +261,21 @@ const COATS = ['#3D5068', '#C87474', '#7D9763', '#C8973E', '#8670A6', '#3F8F91',
 const go = (x0, y0, x1, y1, d, w, art, cls = '') => ({ x: f1((x0 + x1) / 2 * S), r: f1(Math.abs(x1 - x0) / 2 * S + 30), y: -1,
   svg: `<g transform="scale(${S})"><g class="moving${cls}" style="--x0:${f1(x0)}px;--y0:${f1(y0)}px;--x1:${f1(x1)}px;--y1:${f1(y1)}px;--d:${f1(d)}s;--w:-${f1(w)}s">${art}</g></g>` });
 
+// Where a bridge leaves the riverside street: a T-junction. The river wall and its kerb are cut open and
+// curve round both corners into the bridge's parapets, the street's asphalt runs on into the deck, and a
+// give-way line crosses the mouth. x = where the deck's back corner stands (its far kerb meets the road at x - 4,
+// its near kerb at x + 69); a footbridge gets paving and a crossing instead.
+function mouth(x, foot) {
+  const e = EMB + 56, xl = x - 4, xr = x + 69.3, fill = foot ? '#DDD3C2' : '#948D88';
+  const curve = dy => `M${f1(xl - 34)} ${e + dy}Q${f1(xl - 2)} ${e + dy} ${f1(xl - 18)} ${e + 9 + dy}L${f1(xl - 62)} ${e + 31 + dy}`, curveR = dy => `M${f1(xr + 26)} ${e + dy}Q${f1(xr + 2)} ${e + dy} ${f1(xr - 16)} ${e + 8 + dy}L${f1(xr - 62)} ${e + 31 + dy}`;
+  const body = dy => `M${f1(xl - 34)} ${e + dy}Q${f1(xl - 2)} ${e + dy} ${f1(xl - 18)} ${e + 9 + dy}L${f1(xl - 62)} ${e + 31 + dy}L${f1(xr - 62)} ${e + 31 + dy}L${f1(xr - 16)} ${e + 8 + dy}Q${f1(xr + 2)} ${e + dy} ${f1(xr + 26)} ${e + dy}z`;
+  let s = `<path d="${body(14)}" fill="#8F8272"/><path d="${body(0)}V${e - 4}H${f1(xl - 34)}z" fill="${fill}"/>`;
+  s += `<path d="${curve(0)}${curveR(0)}" fill="none" stroke="#C9B9A2" stroke-width="5" stroke-linecap="round"/>`;
+  s += foot ? `<path d="M${f1(xl + 6)} ${e - 30}V${e - 4}M${f1(xl + 18)} ${e - 30}V${e - 4}M${f1(xl + 30)} ${e - 30}V${e - 4}M${f1(xl + 42)} ${e - 30}V${e - 4}M${f1(xl + 54)} ${e - 30}V${e - 4}" stroke="#F3EBDD" stroke-width="6" opacity=".8"/>`
+    : `<path d="M${f1(xl - 6)} ${e + 3}H${f1(xr - 4)}" stroke="#F3EBDD" stroke-width="2.4" stroke-dasharray="7 5" opacity=".75"/>`;
+  return `<g transform="scale(${S})">${s}</g>`;
+}
+
 /* ------------------------------- items ------------------------------- */
 export function cityItems(stage = 0, built, o = {}) {
   const n = clampN(stage, built), st = n / 10, out = [];
@@ -290,7 +305,7 @@ export function cityItems(stage = 0, built, o = {}) {
     out.push({ x: f1(x * S), r: 135, y: f1((y + 96) * S), svg: `<g transform="scale(${S})">${ts.map(([tx, ty, q, z]) => `<use href="#cqw${q}" transform="translate(${f1(tx)} ${f1(ty)}) scale(${f1(z)})"/>`).join('')}</g>` });
   }
   // the bridges, once their landmark stands (the road of each deck starts on the embankment road's river edge, on its street's line), and her ship when she owns it
-  for (const sp of SPANS) if (n >= sp.at) { const y = EMB + 54 + sp.zt * 7.5, x = sp.v - 2 * (EMB + 54) - 18; out.push({ x: f1((x - 170) * S), r: 150, y: 90000, svg: tileSvg(sp.id, sp.fn, x, y) }); }
+  for (const sp of SPANS) if (n >= sp.at) { const y = EMB + 54 + sp.zt * 7.5, x = sp.v - 2 * (EMB + 54) - 18; out.push({ x: f1((x - 170) * S), r: 150, y: 90000, svg: mouth(x, sp.id === 'millennium') + tileSvg(sp.id, sp.fn, x, y) }); }
   if (o.ship) out.push({ x: f1(SHIP.x * S), r: 90, y: 90001, svg: `<g class="cq-bob" style="transform-origin:${f1(SHIP.x * S)}px ${f1(SHIP.y * S)}px">${tileSvg('ship', riverShip, SHIP.x, SHIP.y, 1)}</g>` });
 
   // the woods along the top, over the cars that come out of them
