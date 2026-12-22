@@ -12,30 +12,31 @@ import { MeshoptDecoder } from '../../vendor/three/meshopt_decoder.module.js';
 // faces = what crosses her face while she simply stands. Everything here is slow and small on purpose:
 // a light model looks best when it barely moves.
 const SCENES = {
-  home: { cam: [0.5, 1.38, 3.2, 1.22], loop: 'E080', rest: [['E082', 'soft'], ['E083', 'smile'], ['E084', 'shy'], ['E085', 'pout'], ['E086', 'curious'], ['E088', 'smile']], faces: ['soft', 'smile', 'pout', 'curious', 'shy', 'soft', 'wink'] },
-  wardrobe: { cam: [0.3, 1.42, 4.5, 0.955], loop: 'E081', rest: [['E082', 'soft'], ['E087', 'smile'], ['E083', 'shy'], ['E086', 'pout']], faces: ['soft', 'smile', 'shy', 'pout'], turn: true },
-  boutique: { cam: [0.15, 1.42, 4.5, 0.955], loop: 'E081', rest: [['E082', 'soft'], ['E087', 'smile']], faces: ['soft', 'smile', 'curious'], turn: true },
-  cards: { cam: [0.5, 1.38, 3.3, 1.24], loop: 'E080', rest: [['E082', 'hmm'], ['E086', 'curious']], faces: ['hmm', 'soft', 'curious', 'pout'] },
-  counter: { cam: [0.4, 1.4, 2.9, 1.3], loop: 'E080', rest: [['E082', 'soft'], ['E086', 'hmm']], faces: ['soft', 'hmm', 'smile', 'curious'], gap: [16, 12] },
+  home: { cam: [0.5, 1.38, 3.2, 1.22], loop: 'E080', rest: [['E082', 'soft'], ['E083', 'cool'], ['E084', 'cool'], ['E086', 'curious'], ['E093', 'soft'], ['E085', 'pout'], ['E083', 'soft'], ['E087', 'shy']], faces: ['cool', 'soft', 'pout', 'curious', 'cool', 'smile', 'wink'] },
+  wardrobe: { cam: [0.3, 1.42, 4.5, 0.955], loop: 'E081', rest: [['E084', 'cool'], ['E083', 'cool'], ['E082', 'soft'], ['E093', 'soft'], ['E086', 'curious']], faces: ['cool', 'soft', 'pout', 'cool'], turn: true },
+  boutique: { cam: [0.15, 1.42, 4.5, 0.955], loop: 'E081', rest: [['E084', 'cool'], ['E082', 'soft'], ['E083', 'cool']], faces: ['cool', 'soft', 'curious'], turn: true },
+  cards: { cam: [0.5, 1.38, 3.3, 1.24], loop: 'E080', rest: [['E086', 'hmm'], ['E085', 'hmm'], ['E082', 'soft']], faces: ['hmm', 'cool', 'curious', 'pout'] },
+  counter: { cam: [0.4, 1.4, 2.9, 1.3], loop: 'E080', rest: [['E082', 'soft'], ['E086', 'hmm'], ['E083', 'cool']], faces: ['cool', 'hmm', 'soft', 'curious'], gap: [16, 12] },
   jog: { cam: [-5.4, 1.0, 0, 1.0], loop: 'E040', rest: [], faces: [], mirror: true },
 };
 // what she does when a screen asks for a mood: always the face, and now and then a small gesture with it
 const MOODS = {
   smile: { face: 'smile', clips: ['E082', 'E089'] }, wink: { face: 'wink', clips: ['E082', 'E088'] }, think: { face: 'hmm', clips: ['E086', 'E085'] },
-  proud: { face: 'beam', clips: ['E092', 'E087'] }, soft: { face: 'shy', clips: ['E084'] }, cheer: { face: 'beam', clips: ['E090', 'E091', 'E087'] }, back: { face: 'beam', clips: ['E088'] },
+  proud: { face: 'beam', clips: ['E092', 'E084'] }, soft: { face: 'shy', clips: ['E087', 'E082'] }, cheer: { face: 'beam', clips: ['E090', 'E091'] }, back: { face: 'beam', clips: ['E088'] },
 };
-// Faces with her lips together. Keys are the light head's sixteen; `lids` lowers both eyelids, `wink` closes her left eye.
+// Faces with her lips together. Her resting face already carries a small smile, so these only move her lips and lids a
+// little: nothing wide. Keys are the light head's sixteen; `lids` lowers both eyelids, `wink` closes her left eye.
 const LOOKS = {
-  rest: { smile: 0.14 }, soft: { smile: 0.34 }, smile: { smile: 0.6, squint: 0.3 }, beam: { smile: 0.62, squint: 0.5, browUp: 0.2 }, sulk: { sad: 0.5, pout: 0.4, browUp: 0.5 }, kiss: { pout: 0.8, browUp: 0.3 },
-  pout: { pout: 0.5, browUp: 0.25 }, hmm: { viseme_PP: 0.4, browDown: 0.2, pout: 0.15 }, shy: { smile: 0.42, lids: 0.3 },
-  wink: { smile: 0.55, squint: 0.3, wink: 1 }, curious: { browUp: 0.5, smile: 0.22 },
+  rest: {}, cool: { lids: 0.16, squint: 0.1 }, soft: { smile: 0.15 }, smile: { smile: 0.22, squint: 0.1 }, beam: { smile: 0.27, squint: 0.2, browUp: 0.12 },
+  sulk: { sad: 0.3, pout: 0.3, browUp: 0.3 }, kiss: { pout: 0.55, lids: 0.15 }, pout: { pout: 0.32, browUp: 0.12 }, hmm: { viseme_PP: 0.25, browDown: 0.12 },
+  shy: { smile: 0.15, lids: 0.22 }, wink: { smile: 0.2, squint: 0.2, wink: 1 }, curious: { browUp: 0.32 },
 };
 // Her teeth are not ready to be seen. These keys part her lips; they stay shut except in the few clips named here.
 const PARTS = ['jawOpen', 'viseme_aa', 'viseme_E', 'viseme_I', 'viseme_O'], OPEN = { E015: 0.5, E046: 0.5, E055: 0.5, E045: 0.6, E047: 0.6 };
 // Screens still ask for the first, livelier gestures by name. Each is answered with a calm one and the face that carries the feeling.
-const CALM = { E059: ['E083', 'shy'], E054: ['E087', 'smile'], E052: ['E084', 'smile'], E053: ['E087', 'beam'], E038: ['E087', 'beam'], E058: ['E082', 'shy'], E056: ['E085', 'sulk'],
+const CALM = { E059: ['E083', 'soft'], E054: ['E084', 'smile'], E052: ['E084', 'cool'], E053: ['E084', 'cool'], E038: ['E084', 'smile'], E058: ['E082', 'shy'], E056: ['E085', 'sulk'],
   E055: ['E090', 'beam'], E071: ['E082', 'kiss'], E014: ['E090', 'beam'], E015: ['E090', 'beam'], E013: ['E091', 'beam'], E037: ['E092', 'smile'], E012: ['E089', 'smile'], E020: ['E088', 'smile'], E004: ['E088', 'beam'],
-  E051: ['E084', 'smile'], E057: ['E083', 'smile'] };
+  E051: ['E084', 'cool'], E057: ['E083', 'cool'] };
 // The older gestures were keyed brisk; played a little slower they read as smooth instead of busy.
 const PACE = { E040: 1, E041: 1, E042: 1, E043: 1, E045: 0.8, E047: 1, E010: 0.8, E001: 0.8, E050: 0.8 }, paceOf = code => PACE[code] || (code >= 'E080' ? 1 : 0.72);
 // The jog is the one quick scene: the leap must last exactly as long as she is in the air (0.66 s in jog.js), and cut in and out at once.
@@ -162,10 +163,9 @@ export async function openKit(base) {
     // the passing look, and the small smile she never quite loses
     if ((lookFor -= dt) < 0 && look !== LOOKS.rest) look = LOOKS.rest;
     if (!(on && on.mirror)) for (const k in look) if (k !== 'lids' && k !== 'wink') c[k] = Math.max(c[k] || 0, look[k]);
-    if (!(c.pout > 0.2 || c.sad > 0.2 || c.viseme_PP > 0.2)) c.smile = Math.max(c.smile || 0, LOOKS.rest.smile);
-    if (!open) {   // lips together: an "oh" becomes raised brows, and a wide smile is held closed by pressing the lips
+    if (!open) {   // lips together: an "oh" becomes raised brows, and smiles stay small
       c.viseme_U = Math.min(c.viseme_U || 0, 0.3); if (c.surprised) { c.browUp = Math.max(c.browUp || 0, c.surprised); c.surprised = 0; }
-      const sm = c.smile = Math.min(c.smile || 0, 0.62); if (sm > 0.4 && !(c.pout > 0.25)) c.viseme_PP = Math.max(c.viseme_PP || 0, (sm - 0.4) / 0.22 * 0.6);
+      c.smile = Math.min(c.smile || 0, 0.28); c.squint = Math.min(c.squint || 0, 0.3);   // never the wide smile
     }
     // lids: the clip's own blinks, or hers when the clip has none
     let bl = c.eyeBlinkLeft || 0, br = c.eyeBlinkRight || 0;

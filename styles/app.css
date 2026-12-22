@@ -305,3 +305,4 @@ body.jogging { overflow: hidden; }
 .jogcard h2 { background: linear-gradient(100deg, #B24E6E, #7A57B8); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .jogcard .btn:not(.ghost) { background: linear-gradient(120deg, #F09A6C 0%, #E57F9C 48%, #8E72D2 100%); color: #fff; border: 0; box-shadow: 0 6px 16px rgba(150,96,170,.35); }
 .jogcard .btn.ghost { background: rgba(255,255,255,.75); color: #5A4470; border: 1px solid rgba(142,114,210,.35); }
+.jogcard .boardfx { background: linear-gradient(120deg, #FDE3E4, #EFE0F6); color: #4A3A5C; }
