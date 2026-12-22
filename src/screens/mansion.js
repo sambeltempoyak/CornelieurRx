@@ -5,7 +5,7 @@ import { MEDS, CLASSES } from '../content/formulary.js';
 import { SOURCES } from '../content/sources.js';
 import { TITLES } from '../content/titles.js';
 import { PILLAR, TOTAL_LEVELS } from '../content/pillars.js';
-import { stagesBuilt, titleMet, titleGaps, titleOf, mansionStage } from '../sim/campus.js';
+import { titlesEarned, stagesBuilt, titleMet, titleGaps, titleOf, mansionStage } from '../sim/campus.js';
 import { gbp } from '../sim/economy.js';
 import { $, esc, toast, sheet, closeSheet } from '../ui/dom.js';
 import { ICON, classIcon } from '../ui/icons.js';
@@ -17,25 +17,35 @@ import { serverCard, openServer } from './server.js';
 import { accountCard, openAccount } from './account.js';
 import { onAccount } from '../core/account.js';
 import { soundToggles } from '../ui/sound.js';
+import { HONOURS } from '../content/honours.js';
+import { honourSvg } from '../ui/shelf-art.js';
 
-const TABS = [['wardrobe', 'Wardrobe'], ['titles', 'Titles'], ['cards', 'Cards'], ['study', 'Study']];
+const SHOW_ALL = (() => { try { return new URLSearchParams(location.search).get('shelf') === 'all'; } catch (e) { return false; } })(); // ?shelf=all shows the full shelf, to judge the design
+const TABS = [['wardrobe', 'Wardrobe'], ['titles', 'Shelf'], ['cards', 'Cards'], ['study', 'Study']];
 let tab = 'wardrobe', nav = null, toggles = null;
 
+// Her achievements: a shelf of twenty-four things, one for each title. What she
+// has not earned is an empty place; each piece opens its story.
 function titles() {
-  const built = stagesBuilt(S.levels), now = titleOf(S.levels);
+  const built = stagesBuilt(S.levels), now = titleOf(S.levels), all = SHOW_ALL;
   const next = TITLES.find(t => !titleMet(S.levels, t));
-  const row = t => {
-    const got = titleMet(S.levels, t), g = titleGaps(S.levels, t), isNext = t === next;
-    const needs = g.pillars.length === 8 ? [`<i class="${g.pillars.every(x => x.have >= x.need) ? 'ok' : ''}">every pillar at level ${g.pillars[0].need}</i>`]
-      : g.pillars.map(x => `<i class="${x.have >= x.need ? 'ok' : ''}">${esc(PILLAR[x.id].short)} ${x.need}</i>`);
-    return `<li class="${got ? 'got' : isNext ? 'next' : ''}"><span class="medal">${got ? ICON.star : t.at}</span><div><b>${esc(t.name)}</b>
-      <span>${esc(t.meaning)}</span>${got ? '' : `<span class="needs"><i class="${built >= t.at ? 'ok' : ''}">${t.at} levels</i>${needs.join('')}</span>`}
-      ${isNext ? `<div class="rankbar"><i style="width:${Math.min(100, 100 * built / t.at)}%"></i></div>` : ''}</div></li>`;
-  };
-  return `<div class="thead"><svg viewBox="0 0 200 220" aria-hidden="true"><polygon points="0,170 100,120 200,170 100,220" fill="#DDEBCF"/>${mansionSvg(mansionStage(S.levels))}</svg>
-      <div><span class="eyebrow">${built} of ${TOTAL_LEVELS} levels</span><h2>${esc(now ? now.name : 'No title yet')}</h2>
-      <p class="muted">${now ? esc(now.meaning) : 'A title comes every five levels, when the right pillars carry it.'}</p></div></div>
-    <ol class="titles">${TITLES.map(row).join('')}</ol>`;
+  const piece = t => { const got = all || titleMet(S.levels, t);
+    return `<button class="piece ${got ? 'got' : ''} ${t === next && !all ? 'next' : ''}" data-honour="${t.at}" aria-label="${got ? esc(t.name) : 'Not earned yet: at ' + t.at + ' levels'}"><svg viewBox="0 0 60 72" aria-hidden="true">${got ? '<ellipse cx="24" cy="70" rx="22" ry="3" fill="url(#shShade)"/>' : ''}${honourSvg(HONOURS[t.at], got)}</svg><em>${got ? esc(t.name) : t.at}</em></button>`; };
+  const rows = []; for (let i = 0; i < TITLES.length; i += 4) rows.push(TITLES.slice(i, i + 4));
+  return `<div class="shelfhead"><span class="eyebrow">${all ? TITLES.length : titlesEarned(S.levels).length} of ${TITLES.length} on the shelf · ${built} of ${TOTAL_LEVELS} levels</span><h2>${esc(now ? now.name : 'An empty shelf, for now')}</h2>
+      <p class="muted">${next && !all ? `Next: at ${next.at} levels.` : 'Every place is filled.'}</p></div>
+    <svg width="0" height="0" style="position:absolute"><defs><linearGradient id="shShade" x1="1" y1="0" x2="0" y2="0"><stop offset="0" stop-color="#3A2A4A" stop-opacity=".45"/><stop offset="1" stop-color="#C8705C" stop-opacity="0"/></linearGradient></defs></svg>
+    <div class="shelf">${rows.map(r => `<div class="board">${r.map(piece).join('')}</div>`).join('')}</div>`;
+}
+function openHonour(at) {
+  const t = TITLES.find(x => x.at === at), h = HONOURS[at]; if (!t) return;
+  const got = SHOW_ALL || titleMet(S.levels, t), g = titleGaps(S.levels, t), built = stagesBuilt(S.levels);
+  const needs = g.pillars.length === 8 ? [`<i class="${g.pillars.every(x => x.have >= x.need) ? 'ok' : ''}">every pillar at level ${g.pillars[0].need}</i>`]
+    : g.pillars.map(x => `<i class="${x.have >= x.need ? 'ok' : ''}">${esc(PILLAR[x.id].short)} ${x.need}</i>`);
+  const why = g.pillars.length === 8 ? 'every part of her work' : g.pillars.map(x => PILLAR[x.id].full).join(g.pillars.length > 2 ? ', ' : ' and ');
+  sheet(`<div class="honour"><svg viewBox="0 0 60 72" aria-hidden="true">${honourSvg(h, got)}</svg><div><span class="eyebrow">${got ? 'On her shelf' : 'An empty place'} · ${t.at} levels</span><h2>${got ? esc(t.name) : 'Not hers yet'}</h2>${got ? `<p class="learn">${esc(t.meaning)}</p>` : ''}</div></div>
+    ${got ? `<div class="real"><span class="eyebrow">Its story</span><span>${esc(h.story)}</span></div><div class="real"><span class="eyebrow">Why it is hers</span><span>It came at ${t.at} levels, carried by ${esc(why)}.</span></div>`
+      : `<p class="muted">Something will stand here when she has built ${t.at} levels and these are in place:</p><span class="needs"><i class="${built >= t.at ? 'ok' : ''}">${t.at} levels</i>${needs.join('')}</span>`}`);
 }
 
 function study() {
@@ -73,6 +83,7 @@ export function initMansion(navigate) {
     <nav class="mtabs" id="mansionTabs" aria-label="Rooms"></nav><div class="mbody" id="mansionBody"></div>`;
   $('mansionBack').onclick = () => { leaveWardrobe(); nav('home'); };
   scr.addEventListener('click', e => {
+    const hb = e.target.closest('[data-honour]'); if (hb) { openHonour(+hb.dataset.honour); return; }
     const t = e.target.closest('[data-mtab]'); if (t) { if (tab === 'wardrobe' && t.dataset.mtab !== tab) { leaveWardrobe(); $('mansionBody').innerHTML = ''; } tab = t.dataset.mtab; render(); return; }
     const d = e.target.closest('button'); if (!d) return;
     const ds = d.dataset;

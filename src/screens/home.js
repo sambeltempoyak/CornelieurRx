@@ -143,13 +143,24 @@ function openFixed(f) {
     ${open_ ? (f.note ? `<p class="learn">${esc(f.note)}</p>` : '') + `<p class="muted">It joined the Quarter once ${f.at} of her buildings stood. It belongs to the city, so it stays where it is.</p>`
       : `<p class="learn">${esc(f.name)} will stand here.</p><div class="waitbar"><i style="width:${Math.round(100 * n / f.at)}%"></i></div><p class="muted">It opens when ${f.at} of her buildings stand. She has ${n}.</p>`}`);
 }
+// A building she has: what it is, its story, what it taught. The next investment lives in the row on top.
+function openBuilding(id, n) {
+  const p = PILLAR[id], l = p.levels[n - 1], lv = S.levels[id] || 0;
+  const el = sheet(`<div class="honour">${pic(id, n)}<div><span class="eyebrow" style="color:${p.color};filter:brightness(.62)">${esc(p.full)} · level ${n} of ${MAX_LEVEL}</span><h2>${esc(l.building)}</h2><span class="muted">Modelled on: ${esc(l.example)}</span></div></div>
+    <div class="reachline"><span class="eyebrow">${esc(p.measure.name)}</span><span>${esc(l.stage)}</span></div>
+    <div class="real"><span class="eyebrow">Its story</span><span>${esc(l.history)}</span></div>
+    <div class="real"><span class="eyebrow">Worth knowing</span><span>${esc(l.learn)}</span><span class="muted">${esc(l.paper)}</span></div>
+    ${lv < MAX_LEVEL ? `<button class="btn ghost" id="bNext">What comes next in ${esc(TAG[id] || p.short)}</button>` : ''}`);
+  const b = el.querySelector('#bNext'); if (b) b.onclick = () => { closeSheet(); openPillar(id); };
+}
+const ASKS = ['Which one shall we invest in today?', 'What shall we build here?', 'Where do we grow next?', 'Which part of the work needs us most?', 'What would you like to develop today?', 'An empty plot. What do you see here?'];
 function openLot(ix) {
   const rows = PILLARS.map(p => {
     const lv = S.levels[p.id] || 0; if (lv >= MAX_LEVEL) return '';
     const cost = levelCost(p.id, lv), l = p.levels[lv];
     return `<button class="lotrow" data-build="${p.id}" ${S.coins < cost ? 'disabled' : ''}>${pic(p.id, lv + 1)}<span class="col"><span class="eyebrow" style="color:${p.color};filter:brightness(.62)">${esc(TAG[p.id] || p.short)} · level ${lv + 1}</span><b>${esc(l.building)}</b></span><em>${gbp(cost)}</em></button>`;
   }).join('');
-  const el = sheet(`<span class="eyebrow">An empty plot</span><h2>What shall stand here?</h2>
+  const el = sheet(`<div class="asks"><span class="eyebrow">Ocha asks</span><h2>${ASKS[Math.floor(Math.random() * ASKS.length)]}</h2></div>
     <div class="lotlist">${rows || '<p class="learn">Everything is built. The Quarter is whole.</p>'}</div>
     ${rows && !canAny() ? '<p class="muted center">Nothing within reach yet. A shift at the counter or a jog will help.</p>' : ''}`);
   el.querySelectorAll('[data-build]').forEach(b => { b.onclick = () => buy(b.dataset.build, ix); });
@@ -177,7 +188,7 @@ function say(line, ms = 9000) {
 /* ---------- drag the street, tap a plot, long press to move a building ---------- */
 function open(el) {
   const ix = +el.dataset.ix, b = ix >= 0 && built(ix);
-  if (ix < 0) nav('mansion'); else if (b) openPillar(b.id, { level: b.n }); else openLot(ix);
+  if (ix < 0) nav('mansion'); else if (b) openBuilding(b.id, b.n); else openLot(ix);
 }
 function nearest(x, y, not) {
   let best = -1, bd = (CITY.tile * 0.62) ** 2;
