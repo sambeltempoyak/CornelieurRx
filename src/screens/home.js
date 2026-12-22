@@ -243,8 +243,8 @@ export function initHome(navigate) {
   $('scr-home').innerHTML = `
     <div class="city" id="homeCity"><svg id="homeScene" class="scene" aria-label="The Cornelieur Quarter"></svg></div>
     <div class="hometop" id="homeTop"></div>
-    <div class="homeocha" id="homeOcha" role="button" aria-label="Ocha. Tap for another word."></div>
-    <div class="homesay" id="homeSay" aria-live="polite"></div>
+    <div class="homeocha" id="homeOcha" role="button" aria-label="Ocha. Tap to open her wardrobe."></div>
+    <div class="homesay" id="homeSay" aria-live="polite" role="button" aria-label="Tap for another word"></div>
     <div class="homeplay" data-look="${LOOK}">
       <button class="pb play" id="homePlay" aria-label="Play: a shift at the counter"><i class="art" aria-hidden="true">${PILLS}</i><span>Play</span><em>the counter</em></button>
       <button class="pb jog" id="homeJog" aria-label="Jog along the river"><i class="art" aria-hidden="true">${ICON.jog}</i><span>Jog</span><em>the river</em></button>
@@ -263,7 +263,8 @@ export function initHome(navigate) {
   });
   $('homePlay').onclick = () => nav('counter');
   $('homeJog').onclick = () => nav('jog');
-  $('homeOcha').onclick = () => say(pickLine());
+  $('homeOcha').onclick = () => nav('mansion', 'wardrobe');
+  $('homeSay').onclick = () => say(pickLine());
   window.addEventListener('resize', () => { if ($('scr-home').classList.contains('on')) scene(); else drawn = null; });
   on(what => {
     if (what === 'tick') return;

@@ -42,9 +42,11 @@ main.full .screen.on { height: 100%; }
 .homeocha .doll, .wocha .doll { height: 100%; display: flex; align-items: flex-end; }
 .homeocha .doll svg { height: 88%; width: auto; filter: drop-shadow(0 6px 8px rgba(52,71,74,.18)); }
 .ocha3d { width: 100%; height: 100%; display: block; }
-.homesay { position: absolute; left: 43%; right: 10px; bottom: 150px; background: #fff; border-radius: 16px 16px 16px 4px; padding: 10px 12px; font-size: 13.5px; line-height: 1.32; box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 3px; opacity: 0; transform: translateY(6px); pointer-events: none; }
-.homesay.in { opacity: 1; transform: none; transition: opacity .35s, transform .35s; }
-.homesay em { font-style: normal; font-size: 11px; color: var(--soft); }
+.homesay { position: absolute; left: 41%; bottom: 168px; max-width: min(54%, 230px); width: fit-content; background: linear-gradient(150deg, #FFFBF5 0%, #FFEFE6 55%, #F9DCD6 100%); border-radius: 15px 15px 15px 4px; padding: 7px 11px 8px; font: 500 12.5px/1.3 var(--display); letter-spacing: .005em; color: #4A3A3C; box-shadow: inset 0 0 0 1px rgba(255,255,255,.8), 0 1px 2px rgba(84,62,120,.14), 0 8px 18px rgba(120,80,90,.16); display: flex; flex-direction: column; gap: 2px; opacity: 0; transform: translateY(6px) scale(.97); transform-origin: 0 100%; pointer-events: none; cursor: pointer; }
+.homesay::after { content: ""; position: absolute; left: -5px; bottom: 6px; width: 11px; height: 11px; background: #FFF6EE; border-radius: 0 0 0 9px; transform: skewX(28deg); box-shadow: -1px 1px 0 rgba(255,255,255,.8); }
+.homesay.in { opacity: 1; transform: none; transition: opacity .35s, transform .35s cubic-bezier(.3,1.4,.5,1); pointer-events: auto; }
+.homesay .eyebrow { font: 700 8.5px var(--body); letter-spacing: .1em; color: #B24E57; }
+.homesay em { font: 500 10px var(--body); font-style: normal; color: var(--soft); }
 .homesay:empty { display: none; }
 .homeplay { position: absolute; right: 12px; bottom: max(18px, env(safe-area-inset-bottom)); display: flex; align-items: flex-end; }
 .pb { border: 0; position: relative; display: flex; align-items: center; justify-content: center; color: #5A3436; font-family: var(--display); font-weight: 650; line-height: 1; -webkit-tap-highlight-color: transparent; transition: transform .12s, filter .12s; }
