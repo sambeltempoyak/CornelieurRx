@@ -7,17 +7,36 @@ import * as T from '../../vendor/three/three.module.min.js';
 import { GLTFLoader } from '../../vendor/three/GLTFLoader.js';
 import { MeshoptDecoder } from '../../vendor/three/meshopt_decoder.module.js';
 
-// camera [x, y, z, look-at height], field of view 28; +x is her left, the side the light falls on
+// camera [x, y, z, look-at height], field of view 28; +x is her left, the side the light falls on.
+// loop = the stance she holds; rest = small things she does now and then, each with the face that goes with it;
+// faces = what crosses her face while she simply stands. Everything here is slow and small on purpose:
+// a light model looks best when it barely moves.
 const SCENES = {
-  home: { cam: [0.45, 1.3, 3.0, 1.22], loop: 'E001', rest: ['E002', 'E003', 'E032', 'E030'] },
-  wardrobe: { cam: [0.3, 1.04, 4.5, 0.93], loop: 'E050', rest: ['E052', 'E053', 'E059', 'E058'], turn: true },
-  boutique: { cam: [0.15, 1.04, 4.5, 0.93], loop: 'E050', rest: ['E058', 'E002'], turn: true },
-  cards: { cam: [0.5, 1.3, 3.1, 1.24], loop: 'E001', rest: ['E034', 'E056'] },
-  counter: { cam: [0.4, 1.38, 2.9, 1.3], loop: 'E010', rest: ['E011'] },
-  jog: { cam: [-5.4, 1.0, 0, 1.0], loop: 'E040', rest: [], mirror: true },
+  home: { cam: [0.5, 1.38, 3.2, 1.22], loop: 'E080', rest: [['E082', 'soft'], ['E083', 'smile'], ['E084', 'shy'], ['E085', 'pout'], ['E086', 'curious']], faces: ['soft', 'smile', 'pout', 'curious', 'shy', 'soft', 'wink'] },
+  wardrobe: { cam: [0.3, 1.42, 4.5, 0.955], loop: 'E081', rest: [['E082', 'soft'], ['E087', 'smile'], ['E083', 'shy'], ['E086', 'pout']], faces: ['soft', 'smile', 'shy', 'pout'], turn: true },
+  boutique: { cam: [0.15, 1.42, 4.5, 0.955], loop: 'E081', rest: [['E082', 'soft'], ['E087', 'smile']], faces: ['soft', 'smile', 'curious'], turn: true },
+  cards: { cam: [0.5, 1.38, 3.3, 1.24], loop: 'E080', rest: [['E082', 'hmm'], ['E086', 'curious']], faces: ['hmm', 'soft', 'curious', 'pout'] },
+  counter: { cam: [0.4, 1.4, 2.9, 1.3], loop: 'E080', rest: [['E082', 'soft'], ['E086', 'hmm']], faces: ['soft', 'hmm', 'smile', 'curious'], gap: [16, 12] },
+  jog: { cam: [-5.4, 1.0, 0, 1.0], loop: 'E040', rest: [], faces: [], mirror: true },
 };
-// a passing gesture for each mood she can be asked for
-const MOODS = { smile: ['E012', 'E020'], wink: ['E071', 'E012'], think: ['E034', 'E003', 'E056'], proud: ['E038', 'E037'], soft: ['E032', 'E023'], cheer: ['E014', 'E055'], back: ['E004'] };
+// what she does when a screen asks for a mood: always the face, and now and then a small gesture with it
+const MOODS = {
+  smile: { face: 'smile', clips: ['E082', 'E012'] }, wink: { face: 'wink', clips: ['E082'] }, think: { face: 'hmm', clips: ['E086'] },
+  proud: { face: 'beam', clips: ['E087', 'E083'] }, soft: { face: 'shy', clips: ['E084'] }, cheer: { face: 'beam', clips: ['E087', 'E012'] }, back: { face: 'beam', clips: ['E020'] },
+};
+// Faces with her lips together. Keys are the light head's sixteen; `lids` lowers both eyelids, `wink` closes her left eye.
+const LOOKS = {
+  rest: { smile: 0.14 }, soft: { smile: 0.34 }, smile: { smile: 0.6, squint: 0.3 }, beam: { smile: 0.62, squint: 0.5, browUp: 0.2 }, sulk: { sad: 0.5, pout: 0.4, browUp: 0.5 }, kiss: { pout: 0.8, browUp: 0.3 },
+  pout: { pout: 0.5, browUp: 0.25 }, hmm: { viseme_PP: 0.4, browDown: 0.2, pout: 0.15 }, shy: { smile: 0.42, lids: 0.3 },
+  wink: { smile: 0.55, squint: 0.3, wink: 1 }, curious: { browUp: 0.5, smile: 0.22 },
+};
+// Her teeth are not ready to be seen. These keys part her lips; they stay shut except in the few clips named here.
+const PARTS = ['jawOpen', 'viseme_aa', 'viseme_E', 'viseme_I', 'viseme_O'], OPEN = { E015: 0.5, E046: 0.5, E055: 0.5, E045: 0.6, E047: 0.6 };
+// Screens still ask for the first, livelier gestures by name. Each is answered with a calm one and the face that carries the feeling.
+const CALM = { E059: ['E083', 'shy'], E054: ['E087', 'smile'], E052: ['E084', 'smile'], E053: ['E087', 'beam'], E038: ['E087', 'beam'], E058: ['E082', 'shy'], E056: ['E085', 'sulk'],
+  E055: ['E087', 'beam'], E071: ['E082', 'kiss'], E014: ['E087', 'beam'], E051: ['E084', 'smile'], E057: ['E083', 'smile'] };
+// The older gestures were keyed brisk; played a little slower they read as smooth instead of busy.
+const PACE = { E040: 1, E041: 1, E042: 1, E043: 1, E045: 0.8, E047: 1, E010: 0.8, E001: 0.8, E050: 0.8 }, paceOf = code => PACE[code] || (code >= 'E080' ? 1 : 0.72);
 
 // The clips' faces are written for the full head (ARKit names); the light head
 // has sixteen keys. Each of its keys is a mix of the old ones.
@@ -55,6 +74,8 @@ export async function openKit(base) {
     tex(sheet.head.closedFace, true), tex(sheet.head.closedHead, true)]);
   const xi = !!sheet.game.faceXi, KEYS16 = morphs => Object.keys(morphs[0]?.morphTargetDictionary || {});
   const game = { clips: clipsG.animations, face: faceJ.clips || {}, use: faceJ.use || {}, rest: sheet.game.rest, head: sheet.game.head };
+  // later sets of clips (the calm stances) come as extra files beside the first
+  for (const x of sheet.game.more || []) { try { game.clips.push(...(await get(x.clips)).animations); } catch (e) { console.warn('clips missing:', x.clips); } }
   const clipBy = code => game.clips.find(a => a.name.startsWith(code));
 
   /* the head: closed-lid paint by blink, the worn hair's shadow, dark scalp and hidden parts */
@@ -106,44 +127,90 @@ export async function openKit(base) {
     return c;
   })();
 
-  /* playing: one looping clip for the scene, and now and then a gesture that returns to it */
-  let on = null, act = null, loopCode = 'E001', once = null, face = null, nextRest = 6, want = { outfit: null, hair: null }, raf = 0, last = 0, yaw = 0, host = null, ro = null;
-  function start(code, { loop = true, fade = 0.3 } = {}) {
-    const a = clipBy(code); if (!a || !body) return null;
+  /* playing: one stance for the scene, and now and then a small gesture that melts back into it */
+  let on = null, act = null, loopCode = 'E080', once = null, face = null, nextRest = 9, sinceGesture = 99, want = { outfit: null, hair: null }, raf = 0, last = 0, yaw = 0, host = null, ro = null;
+  const rnd = (a, b) => a + Math.random() * b, pick = l => l[Math.floor(Math.random() * l.length)];
+  function start(code, { loop = true, fade = 0.6 } = {}) {
+    const a = clipBy(code) || (loop && clipBy('E001')); if (!a || !body) return null;
     const next = body.mix.clipAction(clipFor(body, a));
-    next.reset(); next.setLoop(loop ? T.LoopRepeat : T.LoopOnce, loop ? Infinity : 1); next.clampWhenFinished = !loop;
+    next.reset(); next.setLoop(loop ? T.LoopRepeat : T.LoopOnce, loop ? Infinity : 1); next.clampWhenFinished = !loop; next.timeScale = paceOf(a.name.slice(0, 4));
     if (act && act !== next) { next.crossFadeFrom(act, fade, false); } next.play();
-    act = next; face = game.face[a.name] || null; once = loop ? null : a.name;
+    act = next; face = game.face[a.name] || null; once = loop ? null : a.name; open = OPEN[a.name.slice(0, 4)] || 0;
+    if (!loop) sinceGesture = 0;
     return next;
   }
   function restPose() { body.mix.stopAllAction(); act = null; body.rest.forEach(([o, p, q]) => { o.position.copy(p); o.quaternion.copy(q); }); if (hairOn) hairOn.bones.forEach(([o, q]) => o.quaternion.copy(q)); }
-  function faceTick() {
+
+  /* her face: what the clip asks, with her lips kept together, a passing look laid over it, and eyes that find the player */
+  let open = 0, look = LOOKS.rest, lookFor = 0, nextLook = 4, blinkAt = 2, blinkT = 9, glance = [0, 0], glanceGoal = [0, 0], glanceFor = 0, nextGlance = 6;
+  const fv = {}, v3 = new T.Vector3(), m4 = new T.Matrix4();
+  function setLook(name, secs = 3.2) { look = LOOKS[name] || LOOKS.rest; lookFor = secs; nextLook = secs + rnd(4, 5); }
+  function faceTick(dt = 0) {
+    const c = {}; let cy = 0, cp = 0, ownLids = false;
     if (face && act) {
-      const f = face, x = (act.time % f.dur) * f.fps, i = Math.max(0, Math.min(Math.floor(x), f.n - 2)), u = x - i, c = {};
+      const f = face, x = (act.time % f.dur) * f.fps, i = Math.max(0, Math.min(Math.floor(x), f.n - 2)), u = x - i;
       for (const key in f.curves) c[key] = f.curves[key][i] * (1 - u) + f.curves[key][i + 1] * u;
-      if (xi) {   // tracks already written for the light head, with the eyes as angles
-        for (const k of KEYS16(morphs)) setKey(k, c[k] || 0);
-        const yw = f.look ? f.look.yaw[i] * (1 - u) + f.look.yaw[i + 1] * u : 0, pt = f.look ? f.look.pitch[i] * (1 - u) + f.look.pitch[i + 1] * u : 0;
-        eu.set(-pt * Math.PI / 180, yw * Math.PI / 180, 0, 'YXZ'); eq.setFromEuler(eu);
-        eyes.forEach((e, j) => { if (e) e.quaternion.copy(eye0[j]).multiply(eq); });
-      } else {
-        for (const k in FACE16) setKey(k, FACE16[k](c));
-        [['Left', 1], ['Right', -1]].forEach(([s, d], j) => { if (!eyes[j]) return; eu.set(((c['eyeLookDown' + s] || 0) * 30 - (c['eyeLookUp' + s] || 0) * 25) * Math.PI / 180, d * ((c['eyeLookOut' + s] || 0) - (c['eyeLookIn' + s] || 0)) * 30 * Math.PI / 180, 0, 'YXZ'); eyes[j].quaternion.copy(eye0[j]).multiply(eq.setFromEuler(eu)); });
-      }
+      if (!xi) { const old = { ...c }; for (const k in c) delete c[k]; for (const k in FACE16) c[k] = FACE16[k](old); cy = ((old.eyeLookOutLeft || 0) - (old.eyeLookInLeft || 0)) * 30; cp = ((old.eyeLookUpLeft || 0) - (old.eyeLookDownLeft || 0)) * 28; }
+      else if (f.look) { cy = f.look.yaw[i] * (1 - u) + f.look.yaw[i + 1] * u; cp = f.look.pitch[i] * (1 - u) + f.look.pitch[i + 1] * u; }
+      ownLids = !!f.curves.eyeBlinkLeft;
     }
+    for (const k of PARTS) if (c[k]) c[k] *= open;
+    // the passing look, and the small smile she never quite loses
+    if ((lookFor -= dt) < 0 && look !== LOOKS.rest) look = LOOKS.rest;
+    if (!(on && on.mirror)) for (const k in look) if (k !== 'lids' && k !== 'wink') c[k] = Math.max(c[k] || 0, look[k]);
+    if (!(c.pout > 0.2 || c.sad > 0.2 || c.viseme_PP > 0.2)) c.smile = Math.max(c.smile || 0, LOOKS.rest.smile);
+    if (!open) {   // lips together: an "oh" becomes raised brows, and a wide smile is held closed by pressing the lips
+      c.viseme_U = Math.min(c.viseme_U || 0, 0.3); if (c.surprised) { c.browUp = Math.max(c.browUp || 0, c.surprised); c.surprised = 0; }
+      const sm = c.smile = Math.min(c.smile || 0, 0.62); if (sm > 0.4 && !(c.pout > 0.25)) c.viseme_PP = Math.max(c.viseme_PP || 0, (sm - 0.4) / 0.22 * 0.6);
+    }
+    // lids: the clip's own blinks, or hers when the clip has none
+    let bl = c.eyeBlinkLeft || 0, br = c.eyeBlinkRight || 0;
+    if (!ownLids) {
+      if ((blinkAt -= dt) < 0) { blinkT = 0; blinkAt = Math.random() < 0.18 ? 0.32 : rnd(2.4, 3.6); }
+      blinkT += dt; const b = blinkT < 0.07 ? blinkT / 0.07 : blinkT < 0.11 ? 1 : Math.max(0, 1 - (blinkT - 0.11) / 0.16); bl = Math.max(bl, b); br = Math.max(br, b);
+    }
+    const k = dt ? 1 - Math.exp(-dt / 0.22) : 1;   // looks arrive and leave softly
+    fv.lids = (fv.lids || 0) + ((look.lids || 0) - (fv.lids || 0)) * k; fv.wink = (fv.wink || 0) + ((look.wink || 0) - (fv.wink || 0)) * (dt ? 1 - Math.exp(-dt / 0.09) : 1);
+    c.eyeBlinkLeft = Math.max(bl, fv.lids, fv.wink); c.eyeBlinkRight = Math.max(br, fv.lids);
+    for (const key of KEYS16(morphs)) {
+      const goal = c[key] || 0;
+      fv[key] = /^eyeBlink/.test(key) || !dt ? goal : (fv[key] || 0) + (goal - (fv[key] || 0)) * k;
+      setKey(key, fv[key]);
+    }
+    // eyes: on the player, wherever her head has gone; the clip's own glances and a rare one of hers are added
+    let gy = 0, gp = 0;
+    if (body && !(on && on.mirror)) {
+      // the player's place, seen from each eye as it sits at rest in her head
+      let ax = 0, ay = 0, n = 0;
+      eyes.forEach((e, j) => { if (!e) return; e.parent.updateWorldMatrix(true, false); m4.compose(e.position, eye0[j], e.scale).premultiply(e.parent.matrixWorld).invert(); v3.copy(cam.position).applyMatrix4(m4).normalize(); ax += Math.atan2(v3.x, v3.z); ay += Math.asin(v3.y); n++; });
+      gy = n ? ax / n * 180 / Math.PI : 0; gp = n ? ay / n * 180 / Math.PI : 0;
+      gy = Math.max(-18, Math.min(18, gy)); gp = Math.max(-12, Math.min(12, gp));
+      if ((nextGlance -= dt) < 0) { nextGlance = rnd(7, 9); glanceFor = rnd(1.2, 1.2); glanceGoal = [rnd(-12, 24), rnd(-8, 6)]; }
+      if ((glanceFor -= dt) < 0) glanceGoal = [0, 0];
+      const g = dt ? 1 - Math.exp(-dt / 0.07) : 1; glance[0] += (glanceGoal[0] - glance[0]) * g; glance[1] += (glanceGoal[1] - glance[1]) * g;
+      const own = Math.min(1, Math.hypot(cy, cp) / 8); gy = gy * (1 - own) + glance[0] * (1 - own); gp = gp * (1 - own) + glance[1] * (1 - own);
+    }
+    fv.ey = dt ? (fv.ey || 0) + (gy + cy - (fv.ey || 0)) * (1 - Math.exp(-dt / 0.06)) : gy + cy; fv.ep = dt ? (fv.ep || 0) + (gp + cp - (fv.ep || 0)) * (1 - Math.exp(-dt / 0.06)) : gp + cp;
+    eu.set(-fv.ep * Math.PI / 180, fv.ey * Math.PI / 180, 0, 'YXZ'); eq.setFromEuler(eu);
+    eyes.forEach((e, j) => { if (e) e.quaternion.copy(eye0[j]).multiply(eq); });
     U.bl.value = getKey('eyeBlinkLeft'); U.br.value = getKey('eyeBlinkRight');
     headG.scene.updateWorldMatrix(true, false); U.headInv.value.copy(headG.scene.matrixWorld).invert();
+  }
+  function tick(dt) {
+    if (!body) return;
+    body.mix.update(dt); sinceGesture += dt;
+    if (once && act && !act.isRunning()) start(loopCode, { fade: 0.8 });
+    else if (!once && on) {
+      if (on.rest.length && (nextRest -= dt) < 0) { const [g, f] = pick(on.rest); nextRest = rnd(...(on.gap || [13, 11])); if (start(g, { loop: false, fade: 0.7 })) setLook(f, 4); }
+      else if (on.faces.length && (nextLook -= dt) < 0) setLook(pick(on.faces), rnd(2.4, 2));
+    }
+    faceTick(dt);
   }
   function frame(now) {
     raf = requestAnimationFrame(frame);
     if (!host || document.hidden || now - last < 30) return;   // about thirty pictures a second is plenty for her
     const dt = Math.min(0.06, (now - last) / 1000); last = now;
-    if (body) {
-      body.mix.update(dt);
-      if (once && act && !act.isRunning()) { start(loopCode, { fade: 0.35 }); }
-      else if (!once && on && on.rest.length && (nextRest -= dt) < 0) { nextRest = 7 + Math.random() * 8; start(on.rest[Math.floor(Math.random() * on.rest.length)], { loop: false }); }
-      faceTick();
-    }
+    tick(dt);
     R.render(scene, cam);
   }
   function fit() {
@@ -161,11 +228,11 @@ export async function openKit(base) {
     restPose(); const a = start(loopCode, { fade: 0 }); if (a) a.time = t;
   }
   function setScene(name) {
-    on = SCENES[name] || SCENES.home; loopCode = on.loop; nextRest = 5 + Math.random() * 4;
+    on = SCENES[name] || SCENES.home; loopCode = on.loop; nextRest = rnd(8, 6); nextLook = rnd(2, 3); look = LOOKS.rest;
     const [x, y, z, ty] = on.cam; cam.position.set(x, y, z); cam.lookAt(0, ty, 0);
     yaw = 0; figure.rotation.y = 0; figure.scale.x = on.mirror ? -1 : 1;
     shadow.visible = !on.mirror;
-    if (body) start(loopCode, { fade: 0.2 });
+    if (body) start(loopCode, { fade: 0.4 });
   }
   // drag to turn her, in the wardrobe
   let dragX = null;
@@ -185,10 +252,14 @@ export async function openKit(base) {
     },
     unmount() { host = null; cancelAnimationFrame(raf); raf = 0; if (ro) ro.disconnect(); cv.remove(); },
     dress,
-    mood(m) { const list = MOODS[m]; if (list && body && !(on && on.mirror)) start(list[Math.floor(Math.random() * list.length)], { loop: false }); },
-    play(code, { loop = false } = {}) { if (!body) return; if (loop) loopCode = code; start(code, { loop }); },
+    // a mood always shows on her face; a gesture joins it only when she has been still for a while
+    mood(m) { const d = MOODS[m]; if (!d || !body || (on && on.mirror)) return; setLook(d.face, 4); if (!once && sinceGesture > 10 && Math.random() < 0.6) start(pick(d.clips), { loop: false, fade: 0.7 }); },
+    play(code, { loop = false, face: f } = {}) { if (!body) return; const calm = !loop && CALM[code]; if (calm) { code = calm[0]; f = f || calm[1]; } if (loop) loopCode = code; start(code, { loop }); if (f) setLook(f, 4.5); },
     has: id => sheet.outfits.some(o => o.id === id) || sheet.hair.some(h => h.id === id),
     // for checks: put a clip at a time and draw one picture
-    shot(code, t = 0) { const a = start(code, { fade: 0 }); if (a) { body.mix.setTime(t); faceTick(); } fit(); R.render(scene, cam); },
+    shot(code, t = 0, lookName) { const a = start(code, { fade: 0 }); if (a) { a.timeScale = 1; body.mix.setTime(t); if (lookName) { look = LOOKS[lookName] || JSON.parse(lookName); lookFor = 9; } faceTick(); } fit(); R.render(scene, cam); },
+    // for checks: move her own clock on by dt seconds and draw (the page's clock is not used)
+    step(dt) { tick(dt); fit(); R.render(scene, cam); },
+    cam, canvas: cv, clips: () => game.clips.map(a => a.name),
   };
 }
