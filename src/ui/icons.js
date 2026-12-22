@@ -43,6 +43,10 @@ export function classIcon(c) {
     case 'tri': shape = '<path d="M12 2.5l10.5 18.5H1.5z" stroke-linejoin="round"/>'; break;
     case 'heart': shape = '<path d="M12 21.5C5 16.5 1.5 12.5 1.5 8.5A5.2 5.2 0 0 1 12 6a5.2 5.2 0 0 1 10.5 2.5c0 4-3.5 8-10.5 13z"/>'; break;
     case 'star': shape = '<path d="M12 1.5l3.1 6.6 7.2.8-5.4 4.9 1.5 7.1L12 17.3l-6.4 3.6 1.5-7.1-5.4-4.9 7.2-.8z"/>'; break;
+    case 'oval': shape = '<ellipse cx="12" cy="12" rx="7.5" ry="10"/>'; break;
+    case 'eye': shape = '<path d="M1 12Q12 1.500 23 12 12 22.500 1 12z"/>'; break;
+    case 'cross': shape = '<path d="M8 2h8v6h6v8h-6v6H8v-6H2V8h6z"/>'; break;
+    case 'pent': shape = '<path d="M12 1.500l10.500 7.700-4 12.300h-13l-4-12.300z"/>'; break;
     default: shape = '<rect x="3" y="3" width="18" height="18" rx="4"/>';
   }
   const ty = c.shape === 'tri' || c.shape === 'drop' ? 17.5 : c.shape === 'heart' ? 14.5 : 15.5;

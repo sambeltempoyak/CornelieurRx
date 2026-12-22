@@ -26,7 +26,7 @@ export function normaliseContent(raw, classIds = Object.keys(CLASS)) {
     const seen = new Set();
     const meds = raw.medicines.map(r => ({
       id: str(r.id), cls: str(r.cls).toUpperCase(), name: str(r.name), tier: Math.max(0, Math.min(9, Math.round(num(r.tier)))),
-      use: str(r.use), why: str(r.why), reviewed: r.reviewed === true || str(r.reviewed).toLowerCase() === 'true',
+      use: str(r.use), why: str(r.why), atc: str(r.atc), reviewed: r.reviewed === true || str(r.reviewed).toLowerCase() === 'true',
     })).filter(m => m.id && m.name && m.use && classIds.includes(m.cls) && !seen.has(m.id) && seen.add(m.id));
     // Every starting class needs something to ask for on day one.
     const starters = ['A', 'C', 'J', 'N', 'R'].filter(c => classIds.includes(c));

@@ -34,7 +34,7 @@ function render() {
   <div class="notes">${CLASSES.map(c => {
     const got = MEDS.filter(m => m.cls === c.id && S.seenMeds[m.id]);
     const all = MEDS.filter(m => m.cls === c.id).length;
-    return `<div class="row"><span style="width:26px;height:26px;flex:none">${classIcon(c)}</span><span><b>${esc(c.name)}</b> · ${got.length} of ${all}${got.map(m => `<br><b>${esc(m.name)}</b>: ${esc(m.why)}`).join('')}</span></div>`;
+    return `<div class="row"><span style="width:26px;height:26px;flex:none">${classIcon(c)}</span><span><b>${c.id} · ${esc(c.full)}</b> · ${got.length} of ${all}${got.map(m => `<br><b>${esc(m.name)}</b>${m.atc ? ` (${esc(m.atc)})` : ''}: ${esc(m.why)}`).join('')}</span></div>`;
   }).join('')}
   </div>
   <h2 class="sec">Reading list</h2>

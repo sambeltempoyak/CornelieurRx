@@ -15,6 +15,10 @@ export const SHELL = {
   P: { shell: '#D3DB84', dark: '#4D550F', fill: '#FFFBE8', trim: 'sprig' },
   B: { shell: '#CB6A80', dark: '#4F0E22', fill: '#FBDDE0', trim: 'daisy' },
   H: { shell: '#F8DC7C', dark: '#6B4A00', fill: '#FFF9E6', trim: 'wing' },
+  G: { shell: '#E9A0D6', dark: '#6E1F5C', fill: '#FFF1F8', trim: 'rose' },
+  S: { shell: '#A9E0F4', dark: '#16506B', fill: '#FFF8EE', trim: 'daisy' },
+  V: { shell: '#CFC8BF', dark: '#4A443D', fill: '#FFF8EE', trim: 'sprig' },
+  L: { shell: '#8A8FD8', dark: '#262A6E', fill: '#F6F1FB', trim: 'wing' },
 };
 
 const shade = (hex, k) => { // k<0 darker, k>0 lighter
@@ -59,6 +63,10 @@ const FORM = {
   tri: ['<path d="M50 14L81 69H19z" KK/>', 9],
   drop: ['<path d="M50 9C66 28 76 39 76 52A26 25 0 0 1 24 52C24 39 34 28 50 9z" KK/>', 7],
   star: ['<path d="M50 10L60 31 83 34 66 50 70 73 50 62 30 73 34 50 17 34 40 31z" KK/>', 3],
+  oval: ['<ellipse cx="50" cy="43" rx="24" ry="32" KK/>', 0],
+  eye: ['<path d="M13 43Q50 7 87 43Q50 79 13 43z" KK/>', 0],
+  cross: ['<path d="M37 12H63V30H81V56H63V74H37V56H19V30H37z" KK/>', 0],
+  pent: ['<path d="M50 10L83 35 70 73H30L17 35z" KK/>', 3],
 };
 const form = (shape, attrs) => FORM[shape][0].replace('KK', attrs);
 
@@ -73,7 +81,7 @@ export const SKINS = {
   blister: { name: 'Blister pack', look: 'gel', sel: '#B03A66', hint: '#C4861A' },
 };
 // The deeper pill colours of the gel look, which sits on a pale foil ground.
-const DEEP = { A: '#5E9A6E', C: '#CC5F66', J: '#4E7FB8', N: '#8767B5', R: '#3C9C9A', M: '#D07F3F', D: '#C98572', P: '#8C9A36', B: '#A2405A', H: '#C99A2E' };
+const DEEP = { A: '#5E9A6E', C: '#CC5F66', J: '#4E7FB8', N: '#8767B5', R: '#3C9C9A', M: '#D07F3F', D: '#C98572', P: '#8C9A36', B: '#A2405A', H: '#C99A2E', G: '#B8559A', S: '#3F94BD', V: '#8A847C', L: '#565BAA' };
 
 // Where and how the class letter is written on a pill (in the 100 box).
 export function letterStyle(cls, shape, special, look) {

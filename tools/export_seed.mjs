@@ -16,7 +16,7 @@ import { OUTFITS } from '../src/content/outfits.js';
 const tabs = {
   Classes: [['id', 'name', 'col', 'shape', 'unlock'], ...CLASSES.map(c => [c.id, c.name, c.col, c.shape, c.unlock])],
   Medicines: [['id', 'cls', 'name', 'tier', 'use', 'why', 'reviewed', 'atc', 'form', 'strength', 'essential', 'notes'],
-    ...MEDS.map(m => [m.id, m.cls, m.name, m.tier, m.use, m.why, m.reviewed ? 'TRUE' : 'FALSE', '', '', '', '', ''])],
+    ...MEDS.map(m => [m.id, m.cls, m.name, m.tier, m.use, m.why, m.reviewed ? 'TRUE' : 'FALSE', m.atc || '', '', '', '', ''])],
   Patients: [['name', 'origin', 'notes'], ...NAMES.map(n => [n, '', ''])],
   Buyers: [['tier', 'reach', 'name'], ...REACH.flatMap((r, i) => r.buyers.map(b => [i, r.id, b]))],
   Cases: [['id', 'title', 'method', 'ask', 'best', 'learn', 'real', 'src'],

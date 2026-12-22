@@ -488,7 +488,7 @@ export function initCounter(navigate) {
   $('legend').addEventListener('click', e => {
     const b = e.target.closest('[data-cls]'); if (!b) return;
     const c = CLASS[b.dataset.cls], n = MEDS.filter(m => m.cls === c.id && shift.fx.meds.includes(m.id)).slice(0, 3).map(m => m.name);
-    toast(`${c.id} · ${c.name}${n.length ? `: ${n.join(', ')}` : ''}`, 3200);
+    toast(`${c.id} · ${c.full} (${c.plain})${n.length ? `: ${n.join(', ')}` : ''}`, 4200);
   });
   $('eventStamp').onclick = () => {
     const ev = eventFor(S.shifts);
