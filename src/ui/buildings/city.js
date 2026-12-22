@@ -8,7 +8,7 @@
 // its `at`; her own plots are built by her.
 //
 //   CITY                  { w, h: 640, tile: 120, mansion: {x, y, scale}, plots: [{x, y, id} x 120], focusX,
-//                           fixed: [{ id, kind: 'landmark' | 'park' | 'street', name, at, x, y } x 35] }
+//                           fixed: [{ id, kind: 'landmark' | 'park' | 'street', name, note, at, x, y } x 35] }
 //                         x, y = the centre of a plot's ground diamond (of the block, for fixed); plots run outward from her house
 //   cityBase(stage, o)    everything drawn under the buildings; o.built = levels unlocked (0..120), o.far === false leaves the sky out
 //   cityFar(stage)        sky, hills and far skyline alone, for parallax
@@ -43,8 +43,8 @@ for (const r of [-1, 0, 1, 2]) {
   for (let k = 0; k < COLS; k++) {
     const c = 2 * k + (r & 1 ? 1 : 0), ch = r < 0 ? '' : MAP[r][k];
     const b = { r, k, type: r < 0 ? 'back' : ch === 'P' ? 'plots' : ch === 'M' ? 'mansion' : 'fixed', x: XO + c * 250, y: YO + r * 125 };
-    if (ch === 'L' || ch === 'K') { const id = NAMES[ch][r][seen[ch]++], [name, fn] = (ch === 'L' ? LANDMARKS : PARKS)[id]; b.fix = { id, kind: ch === 'L' ? 'landmark' : 'park', name, fn }; }
-    if (ch === 'V') { const [name, fn] = VICTORIAN[nv]; b.fix = { id: 'street' + (nv + 1), kind: 'street', name, fn }; nv++; }
+    if (ch === 'L' || ch === 'K') { const id = NAMES[ch][r][seen[ch]++], [name, fn, note] = (ch === 'L' ? LANDMARKS : PARKS)[id]; b.fix = { id, kind: ch === 'L' ? 'landmark' : 'park', name, fn, note }; }
+    if (ch === 'V') { const [name, fn, note] = VICTORIAN[nv]; b.fix = { id: 'street' + (nv + 1), kind: 'street', name, fn, note }; nv++; }
     if (b.fix) { b.fix.b = b; FIX.push(b.fix); }
     BLOCKS.push(b);
   }
@@ -71,7 +71,7 @@ export const CITY = {
   mansion: { x: f1(MB.x * S), y: f1((MB.y + 100) * S), scale: 1.7 },
   plots: PLOTS.map((p, i) => ({ id: 'p' + String(i + 1).padStart(3, '0'), x: f1(p.x * S), y: f1(p.y * S) })),
   focusX: f1(MB.x * S),
-  fixed: FIX.slice().sort((a, b) => a.at - b.at).map(f => ({ id: f.id, kind: f.kind, name: f.name, at: f.at, x: f1(f.b.x * S), y: f1((f.b.y + 100) * S) })),
+  fixed: FIX.slice().sort((a, b) => a.at - b.at).map(f => ({ id: f.id, kind: f.kind, name: f.name, note: f.note, at: f.at, x: f1(f.b.x * S), y: f1((f.b.y + 100) * S) })),
 };
 const clampN = (stage, n) => Math.max(0, Math.min(120, Math.round(n === undefined || n === null ? (stage || 0) * 10 : n) || 0));
 

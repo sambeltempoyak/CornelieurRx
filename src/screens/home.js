@@ -35,7 +35,9 @@ const canAny = () => PILLARS.some(p => (S.levels[p.id] || 0) < MAX_LEVEL && S.co
 function art(ix) {
   const b = built(ix);
   if (b) return buildingSvg(b.id, b.n);
-  return lotSvg();
+  // the two free plots nearest her house glow softly when she can afford to build
+  let free = 0, near = false; for (let i = 0; i < S.lots.length && free < 2; i++) if (!S.lots[i]) { free++; if (i === ix) near = true; }
+  return lotSvg(ix) + (near && canAny() ? '<polygon class="invite" points="14,170 100,127 186,170 100,213"/>' : '');
 }
 const place = (q, f = 1) => `translate(${(q.x - CITY.tile / 2 * f).toFixed(1)} ${(q.y - 170 * K * f).toFixed(1)}) scale(${K * f})`;
 function plotSvg(ix) {
@@ -132,6 +134,14 @@ function openPillar(id, { level, lot } = {}) {
     <details class="ladderbox"><summary>All fifteen levels</summary><ol class="lvlist">${p.levels.map((l, i) => `<li class="${i < lv ? 'done' : i === lv ? 'next' : ''}"><b>${esc(l.building)}</b><span>${i < lv ? esc(l.stage) : gbp(l.price)}</span></li>`).join('')}</ol></details>`);
   const b = el.querySelector('#lvBuy');
   if (b) b.onclick = () => buy(id, lot);
+}
+// London's own blocks: a landmark, a royal park or a Victorian street that opens as she builds.
+const KIND = { landmark: 'London landmark', park: 'Royal park', street: 'Victorian street' };
+function openFixed(f) {
+  const n = stagesBuilt(S.levels), open_ = f.at <= n;
+  sheet(`<span class="eyebrow">${esc(KIND[f.kind] || 'London')}</span><h2>${open_ ? esc(f.name) : 'A green lot, for now'}</h2>
+    ${open_ ? (f.note ? `<p class="learn">${esc(f.note)}</p>` : '') + `<p class="muted">It joined the Quarter once ${f.at} of her buildings stood. It belongs to the city, so it stays where it is.</p>`
+      : `<p class="learn">${esc(f.name)} will stand here.</p><div class="waitbar"><i style="width:${Math.round(100 * n / f.at)}%"></i></div><p class="muted">It opens when ${f.at} of her buildings stand. She has ${n}.</p>`}`);
 }
 function openLot(ix) {
   const rows = PILLARS.map(p => {
@@ -233,7 +243,13 @@ function up(e) {
     glide = requestAnimationFrame(coast);
     return;
   }
-  if (e.type !== 'pointercancel' && d.el) open(d.el);
+  if (e.type === 'pointercancel') return;
+  if (d.el) return open(d.el);
+  // not a plot: perhaps one of London's own blocks
+  const box = cityEl(), r = box.getBoundingClientRect(), x = (e.clientX - r.left + box.scrollLeft) / scale, y = (e.clientY - r.top) / scale;
+  let best = null, bd = 1;
+  for (const f of CITY.fixed || []) { const q = Math.abs(x - f.x) / (CITY.tile * 1.08) + Math.abs(y - (f.y - 22)) / (CITY.tile * 0.7); if (q < bd) { bd = q; best = f; } }
+  if (best) openFixed(best);
 }
 
 function render() { top(); scene(); }

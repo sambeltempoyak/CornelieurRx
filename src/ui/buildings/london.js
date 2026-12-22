@@ -155,9 +155,9 @@ function trafalgar() {
     person(7.6, 19.6, '#C87474'), person(15.6, 20.4, '#3D5068'), person(17.4, 18.2, '#C8973E'), person(5.6, 16.4, '#7DA3BA')];
 }
 export const LANDMARKS = {
-  albert: ['Royal Albert Hall', albertHall], buckingham: ['Buckingham Palace', buckingham], museum: ['British Museum', museum], stpauls: ["St Paul's Cathedral", stPauls], gherkin: ['The Gherkin', gherkin], shard: ['The Shard', shard],
-  trafalgar: ['Trafalgar Square', trafalgar], stpancras: ['St Pancras Station', stPancras],
-  battersea: ['Battersea Power Station', battersea], parliament: ['Big Ben and Parliament', parliament], eye: ['The London Eye', eye], waterloo: ['Waterloo Station', waterloo], tate: ['Tate Modern', tate], globe: ["Shakespeare's Globe", globe], towerbridge: ['Tower Bridge', towerBridge],
+  albert: ['Royal Albert Hall', albertHall, "A round concert hall in Kensington, opened in 1871 and named for Prince Albert. The Proms are held here every summer."], buckingham: ['Buckingham Palace', buckingham, "The monarch's London home since Queen Victoria moved in, in 1837."], museum: ['British Museum', museum, "Opened in 1759 as the first national museum free to the public. It holds the Rosetta Stone."], stpauls: ["St Paul's Cathedral", stPauls, "Christopher Wren's cathedral, finished in 1710 after the Great Fire of London."], gherkin: ['The Gherkin', gherkin, "An office tower at 30 St Mary Axe, opened in 2004 and nicknamed for its shape."], shard: ['The Shard', shard, "The tallest building in the United Kingdom, about 310 metres, finished in 2012."],
+  trafalgar: ['Trafalgar Square', trafalgar, "A square named for the sea battle of 1805, with Nelson on his column and four bronze lions."], stpancras: ['St Pancras Station', stPancras, "A red brick Gothic station opened in 1868. Trains leave here for Paris."],
+  battersea: ['Battersea Power Station', battersea, "A coal power station with four white chimneys, shut in 1983 and reopened in 2022 with homes and shops."], parliament: ['Big Ben and Parliament', parliament, "The Palace of Westminster. Big Ben is the great bell inside the clock tower, first rung in 1859."], eye: ['The London Eye', eye, "A 135 metre observation wheel on the South Bank, turning since 2000."], waterloo: ['Waterloo Station', waterloo, "Opened in 1848 and for many years the busiest railway station in Britain."], tate: ['Tate Modern', tate, "A gallery of modern art inside the old Bankside power station, opened in 2000."], globe: ["Shakespeare's Globe", globe, "A 1997 rebuilding of Shakespeare's playhouse of 1599, under a thatched roof."], towerbridge: ['Tower Bridge', towerBridge, "A bridge of 1894 whose roadway lifts to let tall ships through."],
 };
 
 /* ---------------------------- royal parks ---------------------------- */
@@ -224,9 +224,9 @@ function victoriaTower() {
     beds(5, 13.6, 4.4, 2, 2, '#C87474'), beds(14.6, 13.6, 4.4, 2, 2, '#C8973E'), bench(6, 16.6), bench(15.6, 16.6), lamp(4, 18.4), lamp(12, 18.4), lamp(20, 18.4), chair(8.6, 7, '#3F8F91'), chair(9.8, 7.6, '#F0E5D2'), person(10, 18.6, '#3D5068'), person(17, 18.4, '#C87474')];
 }
 export const PARKS = {
-  kensington: ['Kensington Gardens', kensington], green: ['The Green Park', green], primrose: ['Primrose Hill', primrose], greenwich: ['Greenwich Park', greenwich],
-  hyde: ['Hyde Park', hyde], regents: ["The Regent's Park", regents], richmond: ['Richmond Park', richmond],
-  victoriatower: ['Victoria Tower Gardens', victoriaTower], stjames: ["St James's Park", stJames], bushy: ['Bushy Park', bushy],
+  kensington: ['Kensington Gardens', kensington, "Once the private garden of Kensington Palace, with the Round Pond and the Albert Memorial."], green: ['The Green Park', green, "A quiet park of grass and plane trees beside Buckingham Palace, known for having no formal flower beds."], primrose: ['Primrose Hill', primrose, "A hill north of Regent's Park with a wide view over the city."], greenwich: ['Greenwich Park', greenwich, "Home of the Royal Observatory and the Prime Meridian, the line of zero longitude."],
+  hyde: ['Hyde Park', hyde, "The largest of the central royal parks, with the Serpentine lake and Speakers' Corner."], regents: ["The Regent's Park", regents, "Laid out by John Nash in the 1810s. Queen Mary's Gardens hold thousands of roses."], richmond: ['Richmond Park', richmond, "The largest royal park, where herds of red and fallow deer have roamed since the 1600s."],
+  victoriatower: ['Victoria Tower Gardens', victoriaTower, "A riverside garden beside Parliament, with the Buxton Memorial to the end of slavery."], stjames: ["St James's Park", stJames, "The oldest royal park, with a lake and pelicans, which first came as a gift in 1664."], bushy: ['Bushy Park', bushy, "Near Hampton Court, known for its Chestnut Avenue and the Diana Fountain."],
 };
 
 /* -------------------------- Victorian streets -------------------------- */
@@ -242,7 +242,7 @@ function terr(x, y, len, along, h, col, rc = M.slate, o = {}) {
   else for (let i = 0; i < n; i++) ex += onR(x + dp, y, 0, rect(i * len / n + 0.12, 0, 0.5, 1.25, shade(DOORS[i % 6], 0.9), ' rx=".08"'));
   return G(b, ...st, ex);
 }
-const sq = (x, y, w, d) => [lawn(x, y, w, d), ...fence(x, y, w, d, '#2B3034')];
+const sq = (x, y, w, d) => [flat(x - 0.3, y - 0.3, w + 0.6, d + 0.6, '#4C7C5A', 0.02, -6), lawn(x, y, w, d)];   // a clipped hedge round a garden
 const shops = (x, yf, w, cs) => cs.map((c, i) => awning(x + i * w / cs.length + 0.15, yf, 2.3, w / cs.length - 0.3, c, 0.9)).join('');
 const church = (x, y, c = '#C9BCA6') => [bl(x, y, 7, 3.6, 4, c, { fl: 1, per: 4, ws: 'arch', roof: 'x', r: 2.6, rc: M.slate, door: false }), G(bl(x + 7, y + 0.4, 2.8, 2.8, 8, c, { fl: 3, per: 1, perR: 1, ws: 'arch', door: 0.5 }), cone(x + 8.4, y + 1.8, 8, 1.9, 5.4, '#55636B'), ball(x + 8.4, y + 1.8, 13.5, 0.14, '#F0D08A'))];
 const PASTEL = ['#E2A79E', '#A9D2CA', '#EAD9A6', '#B9C7E0', '#E9C4B0', '#C5DDB6'];
@@ -283,7 +283,7 @@ const VIC = [
     lawn(6.6, 7, 11, 13), G(cyl(12, 13, 0, 0.9, 0.5, '#D6CAB8'), cyl(12, 13, 0.5, 0.18, 1.6, M.dark)), beds(7.4, 8, 3.6, 1.8, 2, '#C87474'), beds(13, 8, 3.6, 1.8, 2, '#C8973E'), ...trees([[8, 17.6, 1.6], [16, 17.6, 1.6]]), bench(11.4, 16),
     ...fence(6.4, 20.4, 11.4, 2, '#2B3034'), lamp(5.6, 21.6), lamp(18.2, 21.6)],
 ];
-export const VICTORIAN = VIC.map((fn, i) => [['Bedford Square', 'Pelham Crescent', 'Albert Mansions', 'St Mary’s Row', 'Lamb’s Conduit Street', 'Board School Lane', 'Colville Mews', 'Royal Crescent', 'Arches Yard', 'Trinity Almshouses'][i], fn]);
+export const VICTORIAN = VIC.map((fn, i) => [['Bedford Square', 'Pelham Crescent', 'Albert Mansions', 'St Mary’s Row', 'Lamb’s Conduit Street', 'Board School Lane', 'Colville Mews', 'Royal Crescent', 'Arches Yard', 'Trinity Almshouses'][i], fn, ["A garden square: terraces of London stock brick round a shared private garden.", "White stucco terraces with columned porches, the look of Kensington and Belgravia from the 1840s.", "Red brick mansion flats of the 1890s, with a pub on the corner.", "Workers' terraces round a parish church, the common Victorian street.", "A high street: shops with awnings on the ground floor and homes above.", "A board school, the kind built after the 1870 Education Act opened schooling to every child.", "A mews: small houses over old stables and coach houses, now painted in bright colours.", "A crescent of cream terraces facing a shared green.", "Railway arches used as workshops, with terraces built up against the viaduct.", "Almshouses: small charity homes for the old, set round a green."][i]]);
 
 // What a fixed block looks like before its time comes: a green lot.
 export function meadow(v) {

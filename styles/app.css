@@ -279,3 +279,21 @@ body.jogging { overflow: hidden; }
 .modes.seg { flex-wrap: nowrap; gap: 0; background: var(--vapor); border-radius: 999px; padding: 3px; }
 .modes.seg button { flex: 1; justify-content: center; border: 0; background: none; min-height: 30px; padding: 3px 6px; font-size: 12.5px; }
 .modes.seg button.on { background: var(--card); color: var(--forest); box-shadow: 0 1px 4px rgba(52,71,74,.15); }
+
+/* Sheets: the pages that rise over the game. Blush to lilac, deeper towards the foot. */
+.sheet { background: linear-gradient(172deg, #FFF8F4 0%, #FCEBEE 42%, #F1E4F5 100%); box-shadow: 0 -10px 40px rgba(84,62,120,.22), inset 0 1px 0 #fff; color: #3F3350; }
+.sheet::before { background: linear-gradient(90deg, #F2A2B4, #B79AE0); opacity: .7; }
+.sheet h2 { background: linear-gradient(100deg, #B24E6E 0%, #7A57B8 100%); -webkit-background-clip: text; background-clip: text; color: transparent; padding-bottom: 2px; }
+.sheet .eyebrow { color: #9A6C9A; }
+.sheet .muted { color: #6E6280; }
+.sheet .btn:not(.ghost) { background: linear-gradient(120deg, #EE8FA8 0%, #C58BD0 55%, #9C86DE 100%); box-shadow: 0 6px 16px rgba(150,96,170,.32), inset 0 1px 0 rgba(255,255,255,.45); }
+.sheet .btn.ghost { background: rgba(255,255,255,.75); color: #5A4470; box-shadow: inset 0 0 0 1px rgba(122,87,184,.25); }
+.sheet .real { border-left-color: #B79AE0; background: rgba(255,255,255,.82); }
+.sheet .lvnow, .sheet .lotrow { background: rgba(255,255,255,.86); box-shadow: 0 1px 2px rgba(84,62,120,.08), 0 8px 20px rgba(150,96,170,.12); }
+.sheet .lvnext { background: linear-gradient(160deg, #FDE3E4 0%, #F1DDF3 100%); }
+.sheet .lotrow em { background: linear-gradient(120deg, #F6B3BF, #CDB0EC); color: #4A2F55; }
+.sheet .lotrow:disabled em { background: rgba(255,255,255,.7); color: #8C80A0; }
+.sheet .learn { color: #4A3A5C; }
+.waitbar { height: 8px; border-radius: 4px; background: rgba(255,255,255,.8); overflow: hidden; box-shadow: inset 0 0 0 1px rgba(122,87,184,.15); }
+.waitbar i { display: block; height: 100%; border-radius: 4px; background: linear-gradient(90deg, #F2A2B4, #9C86DE); min-width: 6px; }
+#scrim { background: linear-gradient(180deg, rgba(74,52,104,.28), rgba(74,40,70,.46)); }
