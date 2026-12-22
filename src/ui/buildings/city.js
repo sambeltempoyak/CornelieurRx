@@ -134,7 +134,7 @@ export function cityFar(stage = 0) {
 }
 
 /* ------------------------------- base ------------------------------- */
-const STYLE = `<style>@keyframes cq-go{from{transform:translate(var(--x0),var(--y0))}to{transform:translate(var(--x1),var(--y1))}}.moving{animation:cq-go var(--d,30s) linear var(--w,0s) infinite}.moving.back{animation-direction:alternate;animation-timing-function:ease-in-out}@keyframes cq-spin{to{transform:rotate(360deg)}}.cq-spin{animation:cq-spin 120s linear infinite}@media (prefers-reduced-motion:reduce){.moving{animation:none;transform:translate(var(--x0),var(--y0))}.cq-spin{animation:none}}</style>`;
+const STYLE = `<style>@keyframes cq-go{from{transform:translate(var(--x0),var(--y0))}to{transform:translate(var(--x1),var(--y1))}}.moving{animation:cq-go var(--d,30s) linear var(--w,0s) infinite}.moving.back{animation-direction:alternate;animation-timing-function:ease-in-out}@keyframes cq-spin{to{transform:rotate(360deg)}}.cq-spin{animation:cq-spin 120s linear infinite}@keyframes cq-flow{to{transform:translateX(var(--p))}}.cq-flow{animation:cq-flow var(--d) linear infinite}@keyframes cq-bob{0%,100%{transform:translateY(0) rotate(-1.5deg)}50%{transform:translateY(2.4px) rotate(1.5deg)}}.cq-bob{animation:cq-bob 3.6s ease-in-out infinite}@keyframes cq-glint{0%,100%{opacity:.25}50%{opacity:.6}}.cq-glint{animation:cq-glint 5s ease-in-out infinite}@media (prefers-reduced-motion:reduce){.moving{animation:none;transform:translate(var(--x0),var(--y0))}.cq-spin,.cq-flow,.cq-bob,.cq-glint{animation:none}}</style>`;
 const ROAD = '#A39C96', KERB = '#B5A898', PAVE = '#D2C4B2', GRASS = '#A3BF8A', WILD = '#9BB984';
 function octagon(b, f, t, dx = 0, dy = 0) {
   const cx = b.x + dx, cy = b.y + 100 + dy, c = [[0, -100], [200, 0], [0, 100], [-200, 0]].map(([x, y]) => [cx + x * f, cy + y * f]);
@@ -146,7 +146,7 @@ const groundOf = (b, n) => b.type === 'plots' ? PAVE : b.type === 'mansion' ? GR
 export function cityBase(stage = 0, o = {}) {
   const st = Math.max(0, Math.min(12, Math.round(stage) || 0)), n = clampN(stage, o.built);
   let s = `<g class="city-base">${STYLE}` + (o.far === false ? '' : cityFar(st)) + `<g transform="scale(${S})">`;
-  s += `<rect y="${HZ}" width="${WI}" height="${HI - HZ}" fill="${ROAD}"/>`;
+  s += `<defs>${WOODS.map((t, i) => `<g id="cqw${i}">${t}</g>`).join('')}</defs><rect y="${HZ}" width="${WI}" height="${HI - HZ}" fill="${ROAD}"/>`;
   // the green ends of the town
   for (const [x0, x1] of [[0, XO - 330], [WI - 300, WI]]) {
     s += `<rect x="${x0}" y="${HZ}" width="${x1 - x0}" height="${EMB - HZ}" fill="${WILD}"/>`;
@@ -164,6 +164,10 @@ export function cityBase(stage = 0, o = {}) {
   for (const v of la) s += `<path d="M${v - 2 * HZ} ${HZ}L${v - 2 * EMB} ${EMB}"/>`;
   for (const v of lb) s += `<path d="M${v + 2 * HZ} ${HZ}L${v + 2 * EMB} ${EMB}"/>`;
   s += `</g>`;
+  // the woods along the top: every gap behind the first row of blocks is forest floor
+  let wood = '';
+  for (const gx of GAPS) wood += `M${gx - 262} ${HZ}H${gx + 262}V244L${gx + 34} 336Q${gx} 352 ${gx - 34} 336L${gx - 262} 244z`;
+  s += `<path d="${wood}" fill="#8FB07A"/><rect y="${HZ}" width="${WI}" height="10" fill="#7FA36E"/>`;
   let pads = '';
   for (const b of BLOCKS) {
     s += `<path d="${octagon(b, 1.09, 0.13)}" fill="${PAVE}"/><path d="${octagon(b, 1.0, 0.1)}" fill="${groundOf(b, n)}"/>`;
@@ -180,20 +184,29 @@ export function cityBase(stage = 0, o = {}) {
   for (let x = 90; x < WI; x += 230) s += `<ellipse cx="${x - 12}" cy="${EMB + 11}" rx="17" ry="6" fill="${UMBER}" opacity=".16"/>` + tree2(x, EMB + 10, 2.1, false, false) + (n >= 12 ? `<path d="M${x + 115} ${EMB + 12}v-34" stroke="#2B3A3D" stroke-width="2.4"/><circle cx="${x + 115}" cy="${EMB - 25}" r="5" fill="#F0D08A"/>` : '');
   // the river
   s += `<rect y="${RIV + 16}" width="${WI}" height="${HI - RIV}" fill="#7FB0C6"/><rect y="${RIV + 16}" width="${WI}" height="16" fill="#5C91AB" opacity=".75"/>`;
-  const r = rng(99);
-  let wv = '';
-  for (let i = 0; i < 150 * WI / 7940; i++) { const x = r() * WI, y = RIV + 40 + r() * (HI - RIV - 50), l = 18 + r() * 26; wv += `M${f1(x)} ${f1(y)}h${f1(l)}`; }
-  s += `<path d="${wv}" stroke="#E8F4F4" stroke-width="2.2" stroke-linecap="round" opacity=".5"/>`;
+  // moving water: two layers of small waves drift downstream at different speeds, and a band of light breathes
+  const r = rng(99), waves = (per, cnt, top, bot, amp) => { let d = ''; const pts = Array.from({ length: cnt }, () => [r() * per, top + r() * (bot - top), 12 + r() * 16]); for (let x0 = -per; x0 < WI + per; x0 += per) for (const [x, y, l] of pts) d += `M${f1(x0 + x)} ${f1(y)}q${f1(l / 4)} ${-amp} ${f1(l / 2)} 0t${f1(l / 2)} 0`; return d; };
+  s += `<rect class="cq-glint" y="${RIV + 34}" width="${WI}" height="26" fill="#BFE0EA"/>`;
+  s += `<path class="cq-flow" style="--p:640px;--d:46s" d="${waves(640, 12, RIV + 40, HI - 8, 3)}" stroke="#E8F4F4" stroke-width="2" stroke-linecap="round" fill="none" opacity=".55"/>`;
+  s += `<path class="cq-flow" style="--p:520px;--d:22s" d="${waves(520, 9, RIV + 60, HI - 4, 4)}" stroke="#F6FBFA" stroke-width="2.6" stroke-linecap="round" fill="none" opacity=".7"/>`;
+  s += `<path class="cq-flow" style="--p:400px;--d:70s" d="${waves(400, 6, RIV + 36, HI - 30, 2.4)}" stroke="#4F86A2" stroke-width="2.2" stroke-linecap="round" fill="none" opacity=".4"/>`;
   const nb = 3 + Math.floor(n / 20);
   for (let i = 0; i < nb; i++) {
     const y = RIV + 58 + (i % 3) * 30, d = 220 + i * 23, back = i % 2;
     const boat = i % 3 === 2
-      ? `<path d="M-60 0h120l-12 16h-96z" fill="#3D5068"/><rect x="-40" y="-14" width="22" height="14" fill="#C87474"/><rect x="-16" y="-14" width="22" height="14" fill="#7DA3BA"/><rect x="8" y="-14" width="22" height="14" fill="#C8973E"/>`
-      : `<path d="M-26 0h52l-8 12h-36z" fill="#9C7250"/><path d="M0 0v-40" stroke="#6E4F3C" stroke-width="2"/><path d="M2 -38l22 34h-22z" fill="#F6EEDF"/>`;
-    s += `<g class="moving" style="--x0:${back ? WI + 100 : -100}px;--y0:${y}px;--x1:${back ? -100 : WI + 100}px;--y1:${y}px;--d:${d}s;--w:-${f1(d * ((i * 0.37) % 1))}s">${boat}</g>`;
+      ? `<path d="M-150 9h90M-130 15h70" stroke="#E8F4F4" stroke-width="2" stroke-linecap="round" opacity=".6"/><path d="M-60 0h120l-12 16h-96z" fill="#3D5068"/><rect x="-40" y="-14" width="22" height="14" fill="#C87474"/><rect x="-16" y="-14" width="22" height="14" fill="#7DA3BA"/><rect x="8" y="-14" width="22" height="14" fill="#C8973E"/>`
+      : `<path d="M-70 8h44M-58 13h30" stroke="#E8F4F4" stroke-width="2" stroke-linecap="round" opacity=".6"/><path d="M-26 0h52l-8 12h-36z" fill="#9C7250"/><path d="M0 0v-40" stroke="#6E4F3C" stroke-width="2"/><path d="M2 -38l22 34h-22z" fill="#F6EEDF"/>`;
+    s += `<g class="moving" style="--x0:${back ? WI + 100 : -100}px;--y0:${y}px;--x1:${back ? -100 : WI + 100}px;--y1:${y}px;--d:${d}s;--w:-${f1(d * ((i * 0.37) % 1))}s"><g${back ? ' transform="scale(-1 1)"' : ''}><g class="cq-bob">${boat}</g></g></g>`;
   }
   return s + `</g></g>`;
 }
+
+/* ------------------------------ the woods ------------------------------ */
+// Trees for the forest along the top, drawn once and placed with <use>.
+const wtree = (c, rr) => `<ellipse cx="${-rr * 0.6}" cy="0" rx="${rr * 0.9}" ry="${rr * 0.36}" fill="${UMBER}" opacity=".2"/><path d="M0 0v${-rr * 1.3}" stroke="#6E4F3C" stroke-width="3"/><circle cy="${-rr * 1.9}" r="${rr}" fill="${shade(c, 0.84)}"/><circle cx="${rr * 0.14}" cy="${-rr * 2.04}" r="${rr * 0.84}" fill="${c}"/><circle cx="${rr * 0.36}" cy="${-rr * 2.3}" r="${rr * 0.4}" fill="${shade(c, 1.14)}"/>`;
+const wpine = (c, rr) => `<ellipse cx="${-rr * 0.5}" cy="0" rx="${rr * 0.8}" ry="${rr * 0.3}" fill="${UMBER}" opacity=".2"/><path d="M0 0v${-rr}" stroke="#6E4F3C" stroke-width="3"/>` + [0, 1, 2].map(i => `<path d="M${-rr * (1 - i * 0.24)} ${-rr * (0.5 + i * 0.8)}L0 ${-rr * (1.9 + i * 0.8)}L${rr * (1 - i * 0.24)} ${-rr * (0.5 + i * 0.8)}z" fill="${shade(c, 1 + i * 0.06)}"/><path d="M${-rr * (1 - i * 0.24)} ${-rr * (0.5 + i * 0.8)}L0 ${-rr * (1.9 + i * 0.8)}V${-rr * (0.5 + i * 0.8)}z" fill="${UMBER}" opacity=".14"/>`).join('');
+const WOODS = [wtree('#6E9E62', 15), wtree('#5E8C54', 18), wtree('#7FA86A', 13), wpine('#4C7C5A', 13), wpine('#3F6B50', 16)];
+const GAPS = Array.from({ length: COLS + 1 }, (_, k) => XO + 2 * k * 250);
 
 /* ----------------------------- street life ----------------------------- */
 const CARC = ['#E9E0D2', '#C87474', '#7DA3BA', '#C8973E', '#7D9763', '#8670A6', '#3D5068', '#A9D2CA'];
@@ -236,6 +249,14 @@ export function cityItems(stage = 0, built) {
     }
   }
   for (let k = 0; k < COLS; k++) { const x = XO + (2 * k + 1) * 250, y = YO + 375; out.push({ x: f1(x * S), r: 75, y: f1((y + 50) * S), svg: tileSvg('gd' + (k % 2), () => garden(k), x, y) }); }
+
+  // the woods along the top, over the cars that come out of them
+  for (const gx of GAPS) {
+    const rw = rng(gx), ts = [];
+    for (let i = 0; i < 26; i++) { const y = HZ + 4 + rw() * 84 * (i < 9 ? 0.2 : 1), hw = y < 244 ? 262 : 34 + (336 - y) * 2.45; ts.push([gx + (rw() * 2 - 1) * (hw - 14), y, Math.floor(rw() * 5), 0.8 + rw() * 0.4]); }
+    ts.sort((a, b) => a[1] - b[1]);
+    out.push({ x: f1(gx * S), r: 165, y: 0, svg: `<g transform="scale(${S})">${ts.map(([x, y, k, z]) => `<use href="#cqw${k}" transform="translate(${f1(x)} ${f1(y)}) scale(${f1(z)})"/>`).join('')}</g>` });
+  }
 
   // street life, under every building: cars, cabs, buses and bicycles on the streets, people on the pavements
   const r = rng(20261222), y0 = HZ + 14, y1 = EMB - 12;

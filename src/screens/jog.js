@@ -126,10 +126,19 @@ function drawObstacle(o) {
       cx.strokeStyle = '#D69B6B'; cx.lineWidth = 1; cx.beginPath(); cx.moveTo(x + 8, b - 1 - bob); cx.lineTo(x + 8, b); cx.moveTo(x + 11, b - 1 - bob); cx.lineTo(x + 11, b); cx.stroke();
       break;
     }
-    case 'board': // a café's A-board on the path
-      cx.fillStyle = '#34474A'; cx.beginPath(); cx.moveTo(x + 2, b); cx.lineTo(x + 6, b - o.h); cx.lineTo(x + o.w - 6, b - o.h); cx.lineTo(x + o.w - 2, b); cx.closePath(); cx.fill();
-      cx.fillStyle = '#F6F4EF'; cx.font = '700 5px Inter, system-ui, sans-serif'; cx.textAlign = 'center';
-      cx.fillText('COFFEE', x + o.w / 2, b - o.h + 9); cx.fillText('FLAT', x + o.w / 2, b - o.h + 16); cx.fillText('WHITE', x + o.w / 2, b - o.h + 21); break;
+    case 'board': { // a café's sandwich board: wooden frame, slate, a chalk cup with steam
+      const m = x + o.w / 2;
+      cx.strokeStyle = '#8A6A4E'; cx.lineWidth = 2; cx.lineCap = 'round';
+      cx.beginPath(); cx.moveTo(x + 1, b); cx.lineTo(x + 5, b - o.h + 1); cx.moveTo(x + o.w - 1, b); cx.lineTo(x + o.w - 5, b - o.h + 1); cx.stroke();
+      cx.fillStyle = '#B98A62'; cx.beginPath(); cx.roundRect(x + 3, b - o.h, o.w - 6, o.h - 5, 2); cx.fill();
+      cx.fillStyle = '#3B4A4C'; cx.beginPath(); cx.roundRect(x + 5, b - o.h + 2, o.w - 10, o.h - 9, 1.2); cx.fill();
+      cx.strokeStyle = '#F6F4EF'; cx.lineWidth = 1; cx.lineJoin = 'round';
+      cx.beginPath(); cx.moveTo(m - 3.5, b - 15); cx.lineTo(m - 2.6, b - 9.5); cx.lineTo(m + 2.2, b - 9.5); cx.lineTo(m + 3.1, b - 15); cx.closePath(); cx.stroke();
+      cx.beginPath(); cx.arc(m + 3.6, b - 12.6, 1.6, -1.2, 1.4); cx.stroke();
+      cx.lineWidth = 0.7; cx.beginPath(); cx.moveTo(m - 1.4, b - 17); cx.quadraticCurveTo(m - 2.6, b - 19, m - 1.4, b - 21); cx.moveTo(m + 1.2, b - 17); cx.quadraticCurveTo(m, b - 19, m + 1.2, b - 21); cx.stroke();
+      cx.fillStyle = '#F2A2A2'; cx.fillRect(m - 4, b - 7.6, 8, 1);
+      break;
+    }
     default: { // a hire bike left on the path
       cx.strokeStyle = '#34474A'; cx.lineWidth = 1.6;
       cx.beginPath(); cx.arc(x + 6, b - 6, 6, 0, Math.PI * 2); cx.arc(x + o.w - 6, b - 6, 6, 0, Math.PI * 2); cx.stroke();
@@ -353,6 +362,50 @@ function drawWall() {
   }
   blit(cache.lamps, -(s % gap) - 80, WALLTOP - 64);
 }
+// Life along the wall, one layer repeated: plane trees on the path side,
+// flower boxes on the coping. The cats are drawn live so a tail can move.
+const DECO = 480, DB = 96;
+function tree(x, base, h, r) {
+  cx.fillStyle = '#7A6652'; cx.beginPath(); cx.moveTo(x - 2.2, base); cx.lineTo(x - 1.4, base - h); cx.lineTo(x + 1.4, base - h); cx.lineTo(x + 2.2, base); cx.fill();
+  cx.strokeStyle = '#7A6652'; cx.lineWidth = 1.2; cx.beginPath(); cx.moveTo(x, base - h + 6); cx.lineTo(x - 7, base - h - 5); cx.moveTo(x, base - h + 3); cx.lineTo(x + 6, base - h - 7); cx.stroke();
+  for (const [dx, dy, rr, c] of [[-9, -2, 0.8, '#7FA98A'], [8, -4, 0.85, '#7FA98A'], [0, -12, 1, '#93B99A'], [-5, -9, 0.7, '#A6C8A8'], [6, -13, 0.6, '#A6C8A8']]) { cx.fillStyle = c; cx.beginPath(); cx.arc(x + dx, base - h - 6 + dy, r * rr, 0, Math.PI * 2); cx.fill(); }
+}
+function flowerBox(x, base, w, seed) {
+  cx.fillStyle = '#6F8F7A'; for (let i = 0; i < w; i += 3) { cx.beginPath(); cx.ellipse(x + i + 1.5, base - 5.5 - ((i + seed) % 4) * 0.5, 2.6, 3, 0, 0, Math.PI * 2); cx.fill(); }
+  const cols = ['#F2A2A2', '#F7CBC3', '#F3D58A', '#FFFFFF', '#C9A6D8'];
+  for (let i = 0; i < w - 1; i += 2.4) { cx.fillStyle = cols[(Math.floor(i * 3) + seed) % cols.length]; cx.beginPath(); cx.arc(x + i + 1.2, base - 6.5 - ((i * 7 + seed) % 5) * 0.8, 1.25, 0, Math.PI * 2); cx.fill(); }
+  cx.fillStyle = '#9C6F55'; cx.beginPath(); cx.roundRect(x - 1, base - 4.5, w + 2, 4.5, 1); cx.fill(); cx.fillStyle = '#B98568'; cx.fillRect(x - 1, base - 4.5, w + 2, 1.2);
+}
+function cat(x, base, col, lying, t) {
+  cx.fillStyle = col; cx.strokeStyle = col; cx.lineCap = 'round'; cx.lineWidth = 1.5;
+  const sway = Math.sin(t * 1.6 + x) * 2.2;
+  if (lying) {
+    cx.beginPath(); cx.ellipse(x, base - 3, 8, 3.2, 0, 0, Math.PI * 2); cx.fill();
+    cx.beginPath(); cx.arc(x - 8, base - 4.4, 3.1, 0, Math.PI * 2); cx.fill();
+    cx.beginPath(); cx.moveTo(x - 10.6, base - 6); cx.lineTo(x - 10, base - 9.2); cx.lineTo(x - 8.4, base - 7); cx.moveTo(x - 7.4, base - 7); cx.lineTo(x - 6, base - 9.2); cx.lineTo(x - 5.4, base - 6); cx.fill();
+    cx.beginPath(); cx.moveTo(x + 7, base - 2.5); cx.quadraticCurveTo(x + 13, base - 2 + sway * 0.3, x + 12, base - 6 - sway * 0.6); cx.stroke();
+  } else {
+    cx.beginPath(); cx.ellipse(x, base - 5.5, 4.2, 5.5, 0, 0, Math.PI * 2); cx.fill();
+    cx.beginPath(); cx.arc(x - 0.6, base - 12.6, 3.2, 0, Math.PI * 2); cx.fill();
+    cx.beginPath(); cx.moveTo(x - 3.4, base - 14); cx.lineTo(x - 2.8, base - 17.6); cx.lineTo(x - 1, base - 15.2); cx.moveTo(x + 0.2, base - 15.2); cx.lineTo(x + 1.8, base - 17.6); cx.lineTo(x + 2.4, base - 14); cx.fill();
+    cx.beginPath(); cx.moveTo(x + 3.6, base - 1.2); cx.quadraticCurveTo(x + 9, base - 1 + sway * 0.2, x + 8.5 + sway * 0.5, base - 6); cx.stroke();
+  }
+}
+function drawDeco() {
+  const { WALLTOP, PATH } = L(), s = run.scroll;
+  if (!cache.deco) cache.deco = layer(W + 2 * DECO, DB + (PATH - WALLTOP) + 2, () => {
+    for (let x0 = 0; x0 < W + 2 * DECO; x0 += DECO) {
+      tree(x0 + 60, DB + (PATH - WALLTOP), 78, 13); tree(x0 + 300, DB + (PATH - WALLTOP), 70, 11.500);
+      flowerBox(x0 + 150, DB, 26, 1); flowerBox(x0 + 392, DB, 20, 3); flowerBox(x0 + 16, DB, 16, 2);
+    }
+  });
+  blit(cache.deco, -(s % DECO) - DECO, WALLTOP - DB);
+  for (let x = -(s % DECO) - DECO; x < W + 20; x += DECO) {
+    if (x + 236 > -20 && x + 236 < W + 20) cat(x + 236, WALLTOP, '#E3A56B', false, run.t);
+    if (x + 452 > -20 && x + 452 < W + 20) cat(x + 452, WALLTOP, '#5E5A5C', true, run.t);
+  }
+}
+
 function paintLamps(w, gap, lamps) {
   const B = 64;   // the wall top, in the layer
   cx.strokeStyle = 'rgba(80,90,92,.5)'; cx.lineWidth = 0.5;
@@ -399,7 +452,7 @@ function drawPaving() {
   // plane trees stand just out of sight in front: their shade drifts by a bit
   // faster than the path, and a round iron grate now and then (one layer)
   const fs = s * 1.3, per = 260;
-  if (!cache.shade) cache.shade = layer(W + 2 * per + 100, 110, () => {
+  if (!cache.shade) cache.shade = layer(W + 2 * per + 100, 130, () => {
     for (let j = 0; j * per < W + 2 * per; j++) {
       const x = j * per + 60, y = 26;
       cx.fillStyle = 'rgba(120,128,110,.08)';
@@ -408,6 +461,19 @@ function drawPaving() {
       cx.beginPath(); cx.ellipse(x + 10, y + 60, 26, 8, 0, 0, Math.PI * 2); cx.stroke();
       cx.beginPath(); cx.ellipse(x + 10, y + 60, 17, 5, 0, 0, Math.PI * 2); cx.stroke();
       for (let r = 0; r < 12; r++) { const a = r * Math.PI / 6; cx.beginPath(); cx.moveTo(x + 10 + Math.cos(a) * 17, y + 60 + Math.sin(a) * 5); cx.lineTo(x + 10 + Math.cos(a) * 26, y + 60 + Math.sin(a) * 8); cx.stroke(); }
+      // nearer to us: a big flower tub, and a bench with someone's forgotten scarf
+      const tx = x + 120, ty = y + 44;
+      cx.fillStyle = 'rgba(90,80,70,.14)'; cx.beginPath(); cx.ellipse(tx - 6, ty + 1, 24, 5, 0, 0, Math.PI * 2); cx.fill();
+      cx.fillStyle = '#B9A994'; cx.beginPath(); cx.moveTo(tx - 16, ty - 16); cx.lineTo(tx + 16, ty - 16); cx.lineTo(tx + 12, ty); cx.lineTo(tx - 12, ty); cx.closePath(); cx.fill();
+      cx.fillStyle = '#CDBFAB'; cx.fillRect(tx - 17, ty - 18, 34, 3.5);
+      cx.fillStyle = '#6F8F7A'; for (let i = -14; i <= 14; i += 4) { cx.beginPath(); cx.ellipse(tx + i, ty - 22 - Math.abs(i % 3), 5, 6, 0, 0, Math.PI * 2); cx.fill(); }
+      const fc = ['#F2A2A2', '#FFFFFF', '#F3D58A', '#F7CBC3', '#C9A6D8'];
+      for (let i = 0; i < 14; i++) { cx.fillStyle = fc[(i + j) % 5]; cx.beginPath(); cx.arc(tx - 14 + i * 2.1 + (i % 2), ty - 23 - ((i * 5 + j) % 7), 2, 0, Math.PI * 2); cx.fill(); }
+      const bx = x + 196, by = y + 78;
+      cx.fillStyle = 'rgba(90,80,70,.14)'; cx.beginPath(); cx.ellipse(bx + 22, by + 2, 34, 5, 0, 0, Math.PI * 2); cx.fill();
+      cx.fillStyle = '#3F5A4E'; cx.fillRect(bx + 2, by - 12, 3, 12); cx.fillRect(bx + 43, by - 12, 3, 12); cx.fillRect(bx + 1, by - 26, 2.5, 14); cx.fillRect(bx + 44.500, by - 26, 2.500, 14);
+      cx.fillStyle = '#B7794B'; cx.fillRect(bx, by - 14, 48, 3.5); cx.fillRect(bx, by - 21, 48, 3); cx.fillRect(bx, by - 27, 48, 3);
+      cx.fillStyle = '#F2A2A2'; cx.beginPath(); cx.moveTo(bx + 30, by - 28); cx.lineTo(bx + 37, by - 28); cx.lineTo(bx + 36, by - 13); cx.lineTo(bx + 31, by - 15); cx.closePath(); cx.fill();
     }
   });
   blit(cache.shade, -(fs % per) - per, top + 20);
@@ -425,6 +491,7 @@ function draw() {
   drawRiver(cam);
   cx.save(); cx.translate(0, cam);
   drawWall();
+  drawDeco();
   drawPaving();
   run.coins.forEach(drawCoin);
   run.obs.forEach(drawObstacle);
@@ -620,7 +687,7 @@ function size() {
 let jumpTopU = 0;
 function placeJump(ch) {
   const btn = $('jogJump'); if (!btn) return;
-  const pathPx = (GROUND + 9) * scale, size = btn.offsetHeight || 96;
+  const pathPx = (GROUND + 9) * scale, size = btn.offsetHeight || 84;
   const want = pathPx + Math.max(24, (ch - pathPx - size) * 0.3);
   const topPx = Math.round(Math.min(want, ch - size - 24));
   btn.style.top = `${topPx}px`;
@@ -678,7 +745,7 @@ export function initJog(navigate) {
     <canvas id="jogCv" aria-label="Jogging along the Thames. Tap anywhere or press Jump to jump over things on the path and collect coins."></canvas>
     <div class="jogocha" id="jogOcha"></div>
     <button class="jogx" id="jogExit" aria-label="End the jog">✕</button>
-    <button class="jumpbtn" id="jogJump" aria-label="Jump"><span>▲</span>Jump</button>
+    <button class="jumpbtn" id="jogJump" aria-label="Jump">Jump<em>or tap anywhere</em></button>
     <div class="jogover" id="jogOver" hidden></div>`;
   document.body.appendChild(full);
   cv = $('jogCv');

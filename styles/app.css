@@ -239,9 +239,10 @@ body.jogging { overflow: hidden; }
 .jogx { position: absolute; top: max(12px, env(safe-area-inset-top)); left: 12px; width: 44px; height: 44px; border-radius: 50%; border: 0; background: rgba(255,255,255,.85); color: var(--forest); font-size: 18px; box-shadow: var(--shadow); }
 /* Round Jump button in the middle of the promenade, at thumb height; its top is
    set by jog.js from where the path is. The whole screen also jumps on tap. */
-.jumpbtn { will-change: transform; position: absolute; left: calc(50% - 48px); top: 70%; width: 96px; height: 96px; border: 0; border-radius: 50%; background: var(--g-warm); color: #5A3436; font-family: var(--display); font-weight: 650; font-size: 19px; letter-spacing: .02em; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; box-shadow: 0 8px 22px rgba(52,71,74,.28), inset 0 -3px 0 rgba(90,52,54,.15), 0 0 0 6px rgba(255,255,255,.35); touch-action: manipulation; }
-.jumpbtn span { font-size: 16px; line-height: 1; }
-.jumpbtn:active { transform: translateY(2px) scale(.97); box-shadow: 0 2px 8px rgba(52,71,74,.25), 0 0 0 6px rgba(255,255,255,.35); }
+.jumpbtn { will-change: transform; position: absolute; left: calc(50% - 92px); top: 70%; width: 184px; height: 84px; border: 0; border-radius: 42px; background: linear-gradient(180deg, #F9C9C2 0%, #F2A2A2 62%, #E58F92 100%); color: #5A3436; font-family: var(--display); font-weight: 650; font-size: 28px; line-height: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; overflow: hidden; box-shadow: inset 0 -10px 14px rgba(90,52,54,.16), inset 0 0 0 1.5px rgba(255,255,255,.55), 0 10px 18px rgba(70,60,60,.28); touch-action: none; -webkit-tap-highlight-color: transparent; }
+.jumpbtn::before { content: ""; position: absolute; left: 14px; right: 14px; top: 7px; height: 16px; border-radius: 12px; background: linear-gradient(#fff, rgba(255,255,255,0)); opacity: .6; }
+.jumpbtn em { font: 650 9.5px var(--body); font-style: normal; letter-spacing: .09em; text-transform: uppercase; opacity: .7; }
+.jumpbtn:active { transform: translateY(3px) scale(.98); filter: brightness(.96); }
 .jogover { position: absolute; inset: 0; background: rgba(52,71,74,.35); display: flex; align-items: center; justify-content: center; padding: 18px; }
 .jogover[hidden] { display: none; }
 .jogcard { background: var(--paper); border-radius: 20px; padding: 18px; width: min(100%, 420px); display: flex; flex-direction: column; gap: 10px; box-shadow: 0 12px 40px rgba(52,71,74,.3); }
