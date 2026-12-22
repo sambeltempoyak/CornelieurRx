@@ -196,6 +196,11 @@ function table_(ss, name) {
   });
 }
 
+/** A tab that may not exist yet: its rows, or an empty list. */
+function optional_(ss, name) {
+  try { return ss.getSheetByName(name) ? table_(ss, name) : []; } catch (e) { return []; }
+}
+
 function buildBundle_() {
   var ss = SpreadsheetApp.openById(prop_('CONTENT_SHEET_ID', true));
   var opts = {};
@@ -217,7 +222,7 @@ function buildBundle_() {
     built: new Date().toISOString(),
     classes: table_(ss, 'Classes'),
     medicines: table_(ss, 'Medicines').map(function (m) {
-      return { id: m.id, cls: m.cls, name: m.name, tier: m.tier, use: m.use, why: m.why, reviewed: m.reviewed === true || String(m.reviewed).toUpperCase() === 'TRUE' };
+      return { id: m.id, cls: m.cls, name: m.name, tier: m.tier, use: m.use, why: m.why, atc: m.atc || '', reviewed: m.reviewed === true || String(m.reviewed).toUpperCase() === 'TRUE' };
     }),
     patients: table_(ss, 'Patients').map(function (p) { return p.name; }),
     buyers: table_(ss, 'Buyers'),
@@ -225,7 +230,11 @@ function buildBundle_() {
       c.options = (opts[c.id] || []).sort(function (a, b) { return a.ix - b.ix; });
       return c;
     }),
-    stages: table_(ss, 'Stages'),
+    // text tabs added in v0.1.0; a sheet without them still publishes
+    lines: optional_(ss, 'Lines'),
+    storylines: optional_(ss, 'Storylines'),
+    conditions: optional_(ss, 'Conditions'),
+    clients: optional_(ss, 'Clients'),
     stories: table_(ss, 'Stories').filter(function (s) { return String(s.status).toLowerCase() === 'live'; }),
     strings: strings,
     assets: assets,

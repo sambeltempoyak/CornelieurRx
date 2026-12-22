@@ -37,3 +37,14 @@ test('only Apps Script web app addresses are accepted as the server', () => {
   assert.ok(!validApi('https://example.com/exec'));
   assert.ok(!validApi('javascript:alert(1)'));
 });
+
+test('her lines and the text tabs come through, drafts and unreadable rows do not', () => {
+  const lines = Array.from({ length: 12 }, (_, i) => ({ id: 'l' + i, kind: i % 2 ? 'fact' : 'cheer', text: 'A line ' + i, checked: i !== 3, status: i === 5 ? 'draft' : 'live', min_level: i === 7 ? 20 : '' }));
+  const c = normaliseContent({ version: 'x', lines, storylines: [{ id: 's1' }], cases: [{ id: 'd', status: 'draft', title: 't', ask: 'a', options: [{ label: 'a' }, { label: 'b' }] }] });
+  assert.equal(c.lines.length, 11);
+  assert.equal(c.lines.find(l => l.id === 'l3').checked, false);
+  assert.equal(c.lines.find(l => l.id === 'l7').minLevel, 20);
+  assert.deepEqual(Object.keys(c.text), ['storylines']);
+  assert.equal(c.cases, null);
+  assert.equal(normaliseContent({ version: 'x', lines: [{ id: 'a', text: 'only one' }] }).lines, null);
+});

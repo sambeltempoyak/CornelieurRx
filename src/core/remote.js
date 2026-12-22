@@ -10,6 +10,8 @@
 import { CFG } from './config.js';
 import { CLASS, MEDS, MED, NAMES } from '../content/formulary.js';
 import { CASES } from '../content/cases.js';
+import { LINES } from '../content/lines.js';
+import { useText } from '../content/text.js';
 
 const KEY = 'crx-content';
 export const LIVE = { version: 'bundled', built: null, applied: false, assets: {}, strings: {}, error: '' };
@@ -20,7 +22,7 @@ const num = (v, d = 0) => (Number.isFinite(+v) && str(v) !== '' ? +v : d);
 // Pure: turns a server bundle into game shapes, or null parts when they do not pass.
 export function normaliseContent(raw, classIds = Object.keys(CLASS)) {
   if (!raw || typeof raw !== 'object') return null;
-  const out = { version: str(raw.version) || 'unknown', built: raw.built || null, medicines: null, patients: null, cases: null, strings: {}, assets: {} };
+  const out = { version: str(raw.version) || 'unknown', built: raw.built || null, medicines: null, patients: null, cases: null, lines: null, text: null, strings: {}, assets: {} };
 
   if (Array.isArray(raw.medicines)) {
     const seen = new Set();
@@ -39,12 +41,24 @@ export function normaliseContent(raw, classIds = Object.keys(CLASS)) {
   }
   if (Array.isArray(raw.cases)) {
     const cases = raw.cases.map(c => ({
-      id: str(c.id), title: str(c.title), method: str(c.method), ask: str(c.ask), learn: str(c.learn), real: str(c.real), src: str(c.src) || undefined,
+      id: str(c.id), pillar: str(c.pillar), kind: str(c.kind), status: str(c.status), title: str(c.title), method: str(c.method), ask: str(c.ask), learn: str(c.learn), real: str(c.real), src: str(c.src) || undefined,
       best: c.best === null || str(c.best) === '' ? null : Math.round(num(c.best, -1)),
       options: (Array.isArray(c.options) ? c.options : []).map(o => ({ label: str(o.label), detail: str(o.detail), cost: num(o.cost), hy: num(o.hy), note: str(o.note) })).filter(o => o.label),
-    })).filter(c => c.id && c.title && c.ask && c.options.length >= 2 && (c.best === null || (c.best >= 0 && c.best < c.options.length)));
+    })).filter(c => c.id && c.title && c.ask && !/^(draft|cut|drop)/i.test(c.status) && c.options.length >= 2 && (c.best === null || (c.best >= 0 && c.best < c.options.length)));
     out.cases = cases.length ? cases : null;
   }
+  // her lines on the home screen: live rows only, and facts only once checked
+  if (Array.isArray(raw.lines)) {
+    const yes = v => v === true || str(v).toLowerCase() === 'true';
+    const lines = raw.lines.map(l => ({ id: str(l.id), kind: str(l.kind) || 'cheer', text: str(l.text), mood: str(l.mood), when: str(l.when) || 'any', src: str(l.src),
+      checked: yes(l.checked) || str(l.checked) === '', status: str(l.status) || 'live', minLevel: num(l.min_level), pillar: str(l.pillar) || undefined }))
+      .filter(l => l.id && l.text && l.text.length <= 140 && l.status === 'live');
+    out.lines = lines.length >= 10 ? lines : null;
+  }
+  // storylines, conditions and clients go to the match-3 text as they are; it checks them itself
+  const text = {};
+  for (const k of ['storylines', 'conditions', 'clients']) if (Array.isArray(raw[k]) && raw[k].length) text[k] = raw[k];
+  if (Object.keys(text).length) out.text = text;
   if (raw.strings && typeof raw.strings === 'object') for (const [k, v] of Object.entries(raw.strings)) out.strings[str(k)] = str(v);
   if (raw.assets && typeof raw.assets === 'object') out.assets = raw.assets;
   return out;
@@ -58,6 +72,8 @@ function apply(c) {
   }
   if (c.patients) NAMES.splice(0, NAMES.length, ...c.patients);
   if (c.cases) CASES.splice(0, CASES.length, ...c.cases);
+  if (c.lines) LINES.splice(0, LINES.length, ...c.lines);
+  if (c.text) { try { useText(c.text); } catch (e) { LIVE.error = 'text tabs unreadable'; } }
   Object.assign(LIVE, { version: c.version, built: c.built, applied: true, strings: c.strings, assets: c.assets });
 }
 
