@@ -1,7 +1,6 @@
 // Her mansion: the wardrobe, her titles, the card room where real dilemmas
 // are decided, and her study (notebook, reading list, settings).
-import { S, on, buyOutfit, wear, buyHair, wearHair, reset } from '../core/store.js';
-import { OUTFITS, HAIR, HEROINE, outfitCost, hairCost } from '../content/outfits.js';
+import { S, on, reset } from '../core/store.js';
 import { MEDS, CLASSES } from '../content/formulary.js';
 import { SOURCES } from '../content/sources.js';
 import { TITLES } from '../content/titles.js';
@@ -10,8 +9,8 @@ import { stagesBuilt, titleMet, titleGaps, titleOf, mansionStage } from '../sim/
 import { gbp } from '../sim/economy.js';
 import { $, esc, toast, sheet, closeSheet } from '../ui/dom.js';
 import { ICON, classIcon } from '../ui/icons.js';
-import { avatar } from '../ui/avatar.js';
-import { showOcha, dressOcha, ochaSay, ochaIs3d } from '../ui/ocha.js';
+import { dressOcha } from '../ui/ocha.js';
+import { mountWardrobe, refreshWardrobe, leaveWardrobe } from './wardrobe.js';
 import { mansionSvg } from '../ui/buildings/index.js';
 import { renderCards } from './committee.js';
 import { serverCard, openServer } from './server.js';
@@ -21,20 +20,6 @@ import { soundToggles } from '../ui/sound.js';
 
 const TABS = [['wardrobe', 'Wardrobe'], ['titles', 'Titles'], ['cards', 'Cards'], ['study', 'Study']];
 let tab = 'wardrobe', nav = null, toggles = null;
-
-function wardrobe() {
-  const L = stagesBuilt(S.levels);
-  const item = (o, own, wearing, kind) => { const price = kind === 'hair' ? hairCost(o.id, L) : outfitCost(o.id, L); return `<div class="wfit ${wearing ? 'on' : ''}">
-      <div class="sw">${kind === 'hair' ? `<i class="hairdot"></i>` : avatar(o.id, 64)}</div><b>${esc(o.name)}</b>
-      ${own ? `<button class="btn small ${wearing ? 'ghost' : ''}" data-${kind}-wear="${o.id}" ${wearing ? 'disabled' : ''}>${wearing ? 'On her' : 'Wear'}</button>`
-        : `<button class="btn small" data-${kind}-buy="${o.id}" ${S.coins < price ? 'disabled' : ''}>${gbp(price)}</button>`}</div>`; };
-  return `<div class="wstage"><div class="wocha" id="wardOcha"></div><div class="wside">
-      <span class="eyebrow">${HEROINE}'s wardrobe</span>
-      <p class="muted">${ochaIs3d() ? 'Drag her to turn her round.' : ''} What she wears here, she wears everywhere.</p>
-      <div class="purse">${ICON.coin}<b class="num">${gbp(S.coins)}</b></div></div></div>
-    <h2 class="sec">Outfits</h2><div class="wrow">${OUTFITS.map(o => item(o, S.owned.includes(o.id), S.wear === o.id, 'fit')).join('')}</div>
-    <h2 class="sec">Hair</h2><div class="wrow">${HAIR.map(h => item(h, S.hairs.includes(h.id), S.hair === h.id, 'hair')).join('')}</div>`;
-}
 
 function titles() {
   const built = stagesBuilt(S.levels), now = titleOf(S.levels);
@@ -74,8 +59,9 @@ function render() {
   $('mansionTabs').innerHTML = TABS.map(([id, name]) => `<button data-mtab="${id}" class="${tab === id ? 'on' : ''}" aria-current="${tab === id ? 'page' : 'false'}">${name}${id === 'cards' && S.caseReady ? '<i class="dot"></i>' : ''}</button>`).join('');
   const body = $('mansionBody');
   if (tab === 'cards') { body.innerHTML = '<div id="cardsRoom" class="cards"></div>'; renderCards(); }
-  else body.innerHTML = tab === 'wardrobe' ? wardrobe() : tab === 'titles' ? titles() : study();
-  if (tab === 'wardrobe') showOcha($('wardOcha'), { scene: 'wardrobe' });
+  else if (tab === 'wardrobe') mountWardrobe(body);   // her dressing room keeps itself up to date
+  else body.innerHTML = tab === 'titles' ? titles() : study();
+  body.classList.toggle('room', tab === 'wardrobe');
   if ($('sndSlot')) $('sndSlot').appendChild(toggles || (toggles = soundToggles()));
   body.scrollTop = 0;
 }
@@ -85,15 +71,11 @@ export function initMansion(navigate) {
   const scr = $('scr-mansion');
   scr.innerHTML = `<header class="mhead"><button class="back" id="mansionBack" aria-label="Back to the town">${ICON.back || '‹'}</button><h1>Her mansion</h1></header>
     <nav class="mtabs" id="mansionTabs" aria-label="Rooms"></nav><div class="mbody" id="mansionBody"></div>`;
-  $('mansionBack').onclick = () => nav('home');
+  $('mansionBack').onclick = () => { leaveWardrobe(); nav('home'); };
   scr.addEventListener('click', e => {
-    const t = e.target.closest('[data-mtab]'); if (t) { tab = t.dataset.mtab; render(); return; }
+    const t = e.target.closest('[data-mtab]'); if (t) { if (tab === 'wardrobe' && t.dataset.mtab !== tab) { leaveWardrobe(); $('mansionBody').innerHTML = ''; } tab = t.dataset.mtab; render(); return; }
     const d = e.target.closest('button'); if (!d) return;
     const ds = d.dataset;
-    if (ds.fitWear) { wear(ds.fitWear); ochaSay('proud'); }
-    if (ds.fitBuy) { const o = OUTFITS.find(x => x.id === ds.fitBuy); if (buyOutfit({ ...o, price: outfitCost(o.id, stagesBuilt(S.levels)) })) { toast(`${o.name} is hers now.`); ochaSay('cheer'); } }
-    if (ds.hairWear) wearHair(ds.hairWear);
-    if (ds.hairBuy) { const h = HAIR.find(x => x.id === ds.hairBuy); if (buyHair({ ...h, price: hairCost(h.id, stagesBuilt(S.levels)) })) toast(`${h.name} hair, done.`); }
     if (d.id === 'serverBtn') openServer();
     if (d.id === 'accBtn') openAccount();
     if (d.id === 'resetBtn') {
@@ -105,7 +87,7 @@ export function initMansion(navigate) {
   });
   on(what => {
     if (what === 'tick' || !scr.classList.contains('on')) return;
-    if (what === 'wardrobe') { dressOcha(); if (tab === 'wardrobe') { const y = $('mansionBody').scrollTop; render(); $('mansionBody').scrollTop = y; } return; }
+    if (what === 'wardrobe') { dressOcha(); if (tab === 'wardrobe') refreshWardrobe(); return; }
     if (tab !== 'cards') render();
   });
   onAccount(() => { if (scr.classList.contains('on') && tab === 'study') render(); });

@@ -10,7 +10,8 @@ import { MeshoptDecoder } from '../../vendor/three/meshopt_decoder.module.js';
 // camera [x, y, z, look-at height], field of view 28; +x is her left, the side the light falls on
 const SCENES = {
   home: { cam: [0.45, 1.3, 3.0, 1.22], loop: 'E001', rest: ['E002', 'E003', 'E032', 'E030'] },
-  wardrobe: { cam: [0.3, 1.02, 3.9, 0.88], loop: 'E050', rest: ['E052', 'E053', 'E059', 'E058'], turn: true },
+  wardrobe: { cam: [0.3, 1.04, 4.5, 0.93], loop: 'E050', rest: ['E052', 'E053', 'E059', 'E058'], turn: true },
+  boutique: { cam: [0.15, 1.04, 4.5, 0.93], loop: 'E050', rest: ['E058', 'E002'], turn: true },
   cards: { cam: [0.5, 1.3, 3.1, 1.24], loop: 'E001', rest: ['E034', 'E056'] },
   counter: { cam: [0.4, 1.38, 2.9, 1.3], loop: 'E010', rest: ['E011'] },
   jog: { cam: [-5.4, 1.0, 0, 1.0], loop: 'E040', rest: [], mirror: true },

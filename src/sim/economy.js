@@ -114,6 +114,29 @@ export function outfitPrice(i, n, L = 0, P = PAY) {
   const sitsAt = (PATH.length - 1) * P.outfitSpread * (n > 2 ? (i - 1) / (n - 2) : 0);
   return nice(shiftIncome(Math.max(L, sitsAt), P) * (P.outfitShifts + P.outfitStep * (i - 1)));
 }
+// Outfits can also be priced by what they are. A tier says how many good
+// shifts a piece of that kind costs, and how far along the ladder (0 to 1)
+// that kind of shopping belongs: gym clothes are for her first weeks, an
+// evening piece for the years when the town is nearly built. As above, the
+// shifts are counted at the later of that point and where she stands now.
+// `place` is the piece's order inside its tier: each one a little dearer.
+export const OUTFIT_TIERS = [
+  { shifts: 0, at: 0 },       // 0  the dress she arrives in
+  { shifts: 2, at: 0 },       // 1  gym and lounge
+  { shifts: 3, at: 0.07 },    // 2  casual
+  { shifts: 4.5, at: 0.22 },  // 3  smart
+  { shifts: 6, at: 0.45 },    // 4  designer
+  { shifts: 8, at: 0.72 },    // 5  evening
+];
+export const OUTFIT_PLACE = 0.12;   // each later piece in a tier costs this share more
+// true: a piece never costs less than its shifts at her present income (the
+// rule outfitPrice follows). false: the tag is fixed at the tier's own point.
+export const OUTFIT_FOLLOWS = true;
+export function outfitTierPrice(tier, place = 0, L = 0, P = PAY) {
+  const t = OUTFIT_TIERS[tier];
+  if (!t || !t.shifts) return 0;
+  return nice(shiftIncome(Math.max(OUTFIT_FOLLOWS ? L : 0, (PATH.length - 1) * t.at), P) * t.shifts * (1 + OUTFIT_PLACE * place));
+}
 // The whole journey, for tuning: good shifts to own everything, with marks on the way.
 export function journey(P = PAY) {
   const marks = [];

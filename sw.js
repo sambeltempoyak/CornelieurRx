@@ -1,7 +1,7 @@
 // Offline shell. Bump CACHE whenever a file in SHELL changes.
 const CACHE = 'crx-v0.2.0';
 const SHELL = [
-  './', 'index.html', 'manifest.webmanifest', 'styles/app.css', 'styles/counter.css', 'styles/home.css',
+  './', 'index.html', 'manifest.webmanifest', 'styles/app.css', 'styles/counter.css', 'styles/home.css', 'styles/wardrobe.css',
   'assets/icon.svg', 'assets/icon-192.png', 'assets/icon-512.png',
   'src/content/cases-more.js',
   'src/content/cases.js',
@@ -27,6 +27,7 @@ const SHELL = [
   'src/screens/jog.js',
   'src/screens/mansion.js',
   'src/screens/server.js',
+  'src/screens/wardrobe.js',
   'src/sim/balance.js',
   'src/sim/campus.js',
   'src/sim/economy.js',
@@ -42,10 +43,12 @@ const SHELL = [
   'src/ui/buildings/placeholder.js',
   'src/ui/buildings/town.js',
   'src/ui/dom.js',
+  'src/ui/garment.js',
   'src/ui/hall-art.js',
   'src/ui/icons.js',
   'src/ui/ocha.js',
   'src/ui/ocha3d.js',
+  'src/ui/room-art.js',
   'src/ui/sound-wire.js',
   'src/ui/sound.js',
   'src/ui/sugar.js',

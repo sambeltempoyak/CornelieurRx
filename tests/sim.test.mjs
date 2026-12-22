@@ -277,3 +277,17 @@ test('outfits: dearer one by one, never pocket change, and priced in shifts of w
   for (const L of [0, 30, 60, 119]) for (let i = 1; i < n; i++) assert.ok(outfitPrice(i, n, L) >= 0.95 * PAY.outfitShifts * shiftIncome(L), `outfit ${i} at ${L}`);
   assert.ok(outfitPrice(1, n, 0) <= 4 * shiftIncome(0)); // the first one is within reach on day one
 });
+
+import { outfitTierPrice, OUTFIT_TIERS } from '../src/sim/economy.js';
+import { OUTFITS, TIERS, outfitCost } from '../src/content/outfits.js';
+test('outfits by kind: every piece has a tier, a dearer kind costs more, the first is hers', () => {
+  assert.equal(TIERS.length, OUTFIT_TIERS.length);
+  assert.equal(outfitCost(OUTFITS[0].id, 0), 0);
+  for (const o of OUTFITS) assert.ok(TIERS[o.tier], o.id);
+  for (const L of [0, 30, 60, 119]) {
+    const p = OUTFITS.map(o => outfitCost(o.id, L));
+    for (let i = 2; i < p.length; i++) assert.ok(p[i] >= p[i - 1], `${OUTFITS[i].id} at ${L}`);
+    for (let t = 1; t < OUTFIT_TIERS.length; t++) assert.ok(outfitTierPrice(t, 0, L) >= 0.95 * OUTFIT_TIERS[t].shifts * shiftIncome(L));
+  }
+  assert.ok(outfitTierPrice(1, 0, 0) <= 3 * shiftIncome(0)); // a gym set is within reach in her first days
+});
