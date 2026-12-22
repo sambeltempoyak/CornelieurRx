@@ -13,7 +13,7 @@ import { MeshoptDecoder } from '../../vendor/three/meshopt_decoder.module.js';
 // a light model looks best when it barely moves.
 const R7 = [['E082', 'soft'], ['E083', 'cool'], ['E084', 'cool'], ['E086', 'curious'], ['E087', 'soft'], ['E094', 'shy'], ['E095', 'smile']];   // her seven random moves
 const SCENES = {
-  home: { cam: [0.5, 1.38, 3.2, 1.22], loop: 'E080', rest: R7, faces: ['cool', 'soft', 'pout', 'curious', 'cool', 'smile', 'wink'] },
+  home: { cam: [0, 1.4, 2.45, 1.38], loop: 'E080', rest: R7, faces: ['cool', 'soft', 'pout', 'curious', 'cool', 'smile', 'wink'] },
   wardrobe: { cam: [0.3, 1.42, 4.5, 0.955], loop: 'E080', rest: R7, faces: ['cool', 'soft', 'pout', 'cool'], turn: true },
   boutique: { cam: [0.15, 1.42, 4.5, 0.955], loop: 'E080', rest: R7.slice(0, 6), faces: ['cool', 'soft', 'curious'], turn: true },
   cards: { cam: [0.5, 1.38, 3.3, 1.24], loop: 'E080', rest: [['E086', 'hmm'], ['E085', 'hmm'], ['E082', 'soft'], ['E094', 'hmm']], faces: ['hmm', 'cool', 'curious', 'pout'] },
