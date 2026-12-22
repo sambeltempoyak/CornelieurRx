@@ -17,9 +17,10 @@ import { renderCards } from './committee.js';
 import { serverCard, openServer } from './server.js';
 import { accountCard, openAccount } from './account.js';
 import { onAccount } from '../core/account.js';
+import { soundToggles } from '../ui/sound.js';
 
 const TABS = [['wardrobe', 'Wardrobe'], ['titles', 'Titles'], ['cards', 'Cards'], ['study', 'Study']];
-let tab = 'wardrobe', nav = null;
+let tab = 'wardrobe', nav = null, toggles = null;
 
 function wardrobe() {
   const L = stagesBuilt(S.levels);
@@ -64,6 +65,7 @@ function study() {
   <h2 class="sec">Reading list</h2>
   <div class="notes">${Object.values(SOURCES).map(s => `<div class="src"><i class="${s.checked ? 'ok' : ''}">${s.checked ? 'Read' : 'To check'}</i><span>${esc(s.cite)} <a href="${s.url}" target="_blank" rel="noopener">Open</a></span></div>`).join('')}</div>
   <h2 class="sec">Settings</h2>
+  <div id="sndSlot" style="margin-bottom:10px"></div>
   ${serverCard()}
   <div class="row spread"><button class="btn ghost small" id="resetBtn">Start again</button><span class="muted ver">${esc(document.documentElement.dataset.ver || '')}</span></div>`;
 }
@@ -74,6 +76,7 @@ function render() {
   if (tab === 'cards') { body.innerHTML = '<div id="cardsRoom" class="cards"></div>'; renderCards(); }
   else body.innerHTML = tab === 'wardrobe' ? wardrobe() : tab === 'titles' ? titles() : study();
   if (tab === 'wardrobe') showOcha($('wardOcha'), { scene: 'wardrobe' });
+  if ($('sndSlot')) $('sndSlot').appendChild(toggles || (toggles = soundToggles()));
   body.scrollTop = 0;
 }
 

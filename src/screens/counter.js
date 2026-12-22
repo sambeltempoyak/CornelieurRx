@@ -16,6 +16,7 @@ import { macaron, giftBox, cellArt, letterStyle, seal, SKINS, flower, leaf, butt
 import { stampArt } from '../content/events.js';
 import { STORIES, CONDITIONS, CLIENTS } from '../content/text.js';
 import { hallUrl } from '../ui/hall-art.js';
+import { sfx } from '../ui/sound.js';
 
 const ROWS = 7, COLS = 7;
 const rng = Math.random;
@@ -109,17 +110,17 @@ function choose(slot, val) {
   if (!p || p.known) return;
   const med = MED[p.med];
   if (val === p.cls) {
-    p.known = true;
+    p.known = true; sfx('right');
     toast(`${med.name} · ${p.cls}, ${CLASS[p.cls].name}. ${med.why}`, 3800);
   } else {
-    p.firstTry = false; p.wrong.push(val);
+    p.firstTry = false; p.wrong.push(val); sfx('wrong');
     toast(`Not ${val}, ${CLASS[val].name}.`, 2400);
   }
   renderDesk();
 }
 
 function endShift() {
-  shift.over = true;
+  shift.over = true; sfx('shift');
   $('scr-counter').classList.add('closed'); // the box steps aside: the hall and its tree are seen
   const waiting = active().length + shift.queue.length;
   const spare = waiting ? 0 : Math.round(shift.movesLeft * PAY.spareMove * shiftIncome(shift.L));
@@ -369,18 +370,22 @@ async function slide(a, b) {
 async function tryMove(a, b) {
   if (busy || !shift || shift.over || !canSwap(grid, a, b)) { sel = null; draw(); return; }
   busy = true; sel = null; hint = null; clearTimeout(hintTimer);
-  swap(grid, a, b); await slide(a, b);
+  sfx('swap'); swap(grid, a, b); await slide(a, b);
   // A special goes off when it is swapped, match or not.
   let ignite = igniteFor(grid, a, b);
-  if (!ignite.length && !hasMatch(grid)) { swap(grid, a, b); await slide(a, b); busy = false; draw(); armHint(); return; }
+  if (!ignite.length && !hasMatch(grid)) { sfx('nope'); swap(grid, a, b); await slide(a, b); busy = false; draw(); armHint(); return; }
   shift.movesLeft--; renderBar();
-  let moved = [a, b], res, hit = false;
+  let moved = [a, b], res, hit = false, chain = 0;
   while ((res = step(grid, shift.kinds.length, rng, moved, { ignite, want: wantKinds(), luck: luckFor(shift.dry) }))) {
     moved = []; ignite = [];
     ghosts = res.cleared.map(g => ({ ...g, a: 1, sc: 1 }));
     grid.flat().forEach(t => { t.oy = -t.fall; });
     const to = hopTargets(res.counts);
-    if (giveDoses(res.counts)) hit = true;
+    sfx('match', { n: ++chain });
+    // the loudest special that went off speaks for the rest
+    const boom = ['jar', 'bomb', 'h', 'v', 'rocket', 'fly'].find(k => res.burst.some(f => f.s === k) || (k === 'fly' && res.flights.length));
+    if (boom) sfx(boom === 'jar' || boom === 'bomb' || boom === 'fly' ? boom : 'rocket');
+    if (giveDoses(res.counts)) { hit = true; sfx('dose'); }
     renderDesk(); hop(res.cleared, to);
     if (res.cleared.some(g => g.s)) rattle();
     // Each special that went off shows what it did; a butterfly is seen flying before its pill goes.
@@ -399,12 +404,12 @@ async function tryMove(a, b) {
   shift.dry = hit ? 0 : shift.dry + 1; // a dry spell brings a little luck (sim/match3.js TUNE)
   const finished = active().filter(p => p.got >= p.need);
   if (finished.length) {
-    finished.forEach(settle); renderDesk();
+    finished.forEach(settle); renderDesk(); sfx('served');
     await sleep(reducedMotion() ? 200 : 800);
     fillSlots(); mood = 'idle'; renderDesk();
   }
   if (!active().length || shift.movesLeft <= 0) { busy = false; draw(); endShift(); return; }
-  if (!findMove(grid)) { toast('No moves left on the shelf. Restocking.'); reshuffle(grid, shift.kinds.length, rng); }
+  if (!findMove(grid)) { toast('No moves left on the shelf. Restocking.'); sfx('shuffle'); reshuffle(grid, shift.kinds.length, rng); }
   busy = false; draw(); armHint();
 }
 

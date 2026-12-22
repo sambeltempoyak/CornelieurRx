@@ -45,6 +45,8 @@ const SHELL = [
   'src/ui/icons.js',
   'src/ui/ocha.js',
   'src/ui/ocha3d.js',
+  'src/ui/sound-wire.js',
+  'src/ui/sound.js',
   'src/ui/sugar.js',
   'src/ui/thames-art.js',
   'vendor/three/three.module.min.js',

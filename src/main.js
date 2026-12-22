@@ -13,6 +13,7 @@ import { loadConfig } from './core/config.js';
 import { bootContent, refreshContent } from './core/remote.js';
 import { initAccount, onAccount } from './core/account.js';
 import { chooseSave, gateOnOpen } from './screens/account.js';
+import { wireSound, screenSound } from './ui/sound-wire.js';
 
 const VERSION = 'v0.1.0';
 document.documentElement.dataset.ver = VERSION;
@@ -37,6 +38,7 @@ function go(name, arg) {
   } catch (e) { /* not offered here */ }
   // at the counter her real figure takes the picture's place, where it is available
   if (name === 'counter' && ochaIs3d() && $('deskWho')) { $('deskWho').dataset.live = '1'; $('deskWho').innerHTML = ''; showOcha($('deskWho'), { scene: 'counter' }); }
+  screenSound(name);
   screens[name].show(arg !== undefined ? arg : name === 'home' ? ({ counter: 'after_match', jog: 'after_jog' })[from] : undefined);
 }
 
@@ -63,6 +65,7 @@ function start(hot) {
   bootContent(); // last content this phone saved; instant, no network
   load(hot);
   initSheet();
+  wireSound();
   const nav = (name, arg) => go(name, arg);
   screens.home = initHome(nav);
   screens.counter = initCounter(nav);
