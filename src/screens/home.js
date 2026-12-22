@@ -47,7 +47,8 @@ function plotSvg(ix) {
 // What the fixed city looks like now: the far skyline, her house, and how many
 // of London's own blocks have opened. When this changes the whole city is redrawn.
 const opened = () => { const n = stagesBuilt(S.levels); return (CITY.fixed || []).filter(f => f.at <= n).length; };
-const look = () => `${backdropStage(S.levels)}.${mansionStage(S.levels)}.${opened()}`;
+const hasShip = () => (S.levels.clinical || 0) >= 1;
+const look = () => `${backdropStage(S.levels)}.${mansionStage(S.levels)}.${opened()}.${hasShip() ? 1 : 0}`;
 function scene() {
   const box = cityEl(), sv = $('homeScene'); if (!box) return;
   const keep = box.scrollLeft / (scale || 1);
@@ -58,7 +59,7 @@ function scene() {
   const all = [
     ...CITY.plots.map((q, ix) => plotSvg(ix)),
     { y: m.y, svg: `<g class="plot house" data-ix="-1" data-cx="${m.x}" transform="${place(m, m.scale || 1)}" role="button" tabindex="0" aria-label="Her house"><polygon class="hit" points="0,170 100,120 200,170 100,220" fill="transparent"/><g class="in"><g class="art">${mansionSvg(mansionStage(S.levels))}</g></g></g>` },
-    ...cityItems(stage, n).map(it => ({ y: it.y, svg: it.x === undefined ? it.svg : `<g data-cx="${it.x}" data-r="${it.r || 0}">${it.svg}</g>` })),
+    ...cityItems(stage, n, { ship: (S.levels.clinical || 0) >= 1 }).map(it => ({ y: it.y, svg: it.x === undefined ? it.svg : `<g data-cx="${it.x}" data-r="${it.r || 0}">${it.svg}</g>` })),
   ].sort((a, b) => a.y - b.y);
   sv.innerHTML = `${cityBase(stage, { built: n })}<g id="plots">${all.map(t => t.svg).join('')}</g>`;
   drawn = S.lots.slice(); drawnStage = look(); popIx = -1;
@@ -258,6 +259,7 @@ function up(e) {
   if (d.el) return open(d.el);
   // not a plot: perhaps one of London's own blocks
   const box = cityEl(), r = box.getBoundingClientRect(), x = (e.clientX - r.left + box.scrollLeft) / scale, y = (e.clientY - r.top) / scale;
+  const sh = CITY.ship; if (sh && hasShip() && Math.abs(x - sh.x) < CITY.tile * 0.9 && Math.abs(y - sh.y) < CITY.tile * 0.5) return openBuilding(sh.pillar, sh.level);
   let best = null, bd = 1;
   for (const f of CITY.fixed || []) { const q = Math.abs(x - f.x) / (CITY.tile * 1.08) + Math.abs(y - (f.y - 22)) / (CITY.tile * 0.7); if (q < bd) { bd = q; best = f; } }
   if (best) openFixed(best);

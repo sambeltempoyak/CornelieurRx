@@ -31,17 +31,6 @@ function parliament() {
     G(bl(19.6, 9.6, 3.6, 3.6, 10, GOTH, { fl: 5, per: 2, perR: 2, ws: 'tall', door: 0.5 }), ...[[19.6, 9.6], [23.2, 9.6], [19.6, 13.2], [23.2, 13.2]].map(([x, y]) => cone(x, y, 10, 0.3, 2.2, GOTH)), flag(21.4, 11.4, 10, '#C4453C', 3.4)),
     ...trees([[6, 19.6, 1.3], [10, 20.4, 1.3], [14, 19.6, 1.3], [18, 20.4, 1.3]]), lamp(8, 17.6), lamp(16, 17.6)];
 }
-function towerBridge() {
-  const ST = '#C9B594', BLUE = '#6FA3C4', CAP = '#55636B';
-  const tw = y => G(box(9, y - 0.5, 0, 6, 4, 1.6, '#AFA79A'), bl(9.5, y, 5, 3, 12, ST, { z: 1.6, fl: 5, per: 2, perR: 2, ws: 'tall', door: false }), archesL(9.5, y + 3, 1.6, 5, 1, 3.4, '#3A3F48', 0.85), box(9.3, y - 0.2, 13.6, 5.4, 3.4, 0.5, shade(ST, 1.06)), hip(9.5, y, 14.1, 5, 3, 2.4, CAP, 0.1),
-    ...[[9.5, y], [14.5, y], [9.5, y + 3], [14.5, y + 3]].map(([a, b]) => G(cyl(a, b, 11.5, 0.5, 3.2, ST), cone(a, b, 14.7, 0.6, 2, CAP))), ball(12, y + 1.5, 16.7, 0.18, '#F0D08A'));
-  const chain = (y0, z0, y1, z1) => [10, 14].map(x => line([[x, y0, z0], [x, (y0 + y1) / 2, Math.min(z0, z1) + Math.abs(z1 - z0) * 0.28], [x, y1, z1]], BLUE, 1.3)).join('');
-  return [flat(0.6, 8, 22.8, 8, M.water, 0.02, -5), flat(10, 0.6, 4, 7.4, '#A39C96', 0.04, -3), flat(10, 16, 4, 7.4, '#A39C96', 0.04, -3),
-    G(box(9.6, 1, 0, 4.8, 1.4, 3, ST), chain(2.4, 3, 5.6, 11.5)), tw(5.6),
-    G(box(10, 8.6, 1.5, 4, 6.8, 0.5, BLUE, { top: '#A39C96' }), box(10.2, 8.6, 9.6, 1, 6.8, 0.9, BLUE), box(12.8, 8.6, 9.6, 1, 6.8, 0.9, BLUE)), ship(3.4, 11.4, 4.4, 'boat', M.wood), ship(17, 12.6, 3.4, 'boat', '#C87474'),
-    tw(15.4), G(box(9.6, 21.6, 0, 4.8, 1.4, 3, ST), chain(18.4, 11.5, 21.6, 3)),
-    ...trees([[3, 3, 1.5], [6, 5, 1.3], [20, 4, 1.5], [4, 20, 1.5], [20.6, 20, 1.5], [18, 21.6, 1.3]]), lamp(7.6, 6.6), lamp(16.4, 17.4), person(12, 19.6, '#C87474'), person(11, 3.6, '#3D5068')];
-}
 function stPauls() {
   const ring = []; for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; ring.push(cyl(12 + 3.5 * Math.cos(a), 11 + 3.5 * Math.sin(a), 6.4, 0.2, 2.6, '#FFFFFF')); }
   ring.sort((a, b) => a.k - b.k);
@@ -154,10 +143,82 @@ function trafalgar() {
     lion(9.4, 14.6), lion(13, 14.6), lion(9.4, 18.2), lion(13, 18.2), phone(4, 20.6), pillarbox(20, 20.6), lamp(5, 17), lamp(19, 17),
     person(7.6, 19.6, '#C87474'), person(15.6, 20.4, '#3D5068'), person(17.4, 18.2, '#C8973E'), person(5.6, 16.4, '#7DA3BA')];
 }
+function towerOfLondon() {
+  const ST = '#D9D0BC', WALL = '#BFB49C', LEAD = '#55636B';
+  const turret = (x, y, round) => round ? G(cyl(x, y, 0, 1.1, 10.6, ST), dome(x, y, 10.6, 1.1, LEAD), ball(x, y, 11.9, 0.16, '#F0D08A')) : G(box(x - 0.9, y - 0.9, 0, 1.8, 1.8, 10.4, ST), dome(x, y, 10.4, 0.95, LEAD), ball(x, y, 11.5, 0.16, '#F0D08A'));
+  const drum = (x, y) => G(cyl(x, y, 0, 1.3, 3.4, WALL), cyl(x, y, 3.4, 1.45, 0.4, shade(WALL, 0.9)));
+  return [flat(0.6, 0.6, 22.8, 22.8, M.grass, 0.02, -5), flat(3.4, 3.4, 17.2, 17.2, '#CDBFA6', 0.03, -4),
+    box(3, 3, 0, 18, 0.8, 2.6, WALL), box(3, 3.8, 0, 0.8, 17.2, 2.6, WALL), drum(3.4, 3.4), drum(20.6, 3.4), drum(3.4, 20.6),
+    turret(8.2, 8.2, false), turret(15.8, 8.2, true),
+    G(bl(8, 8, 8, 8, 7.6, ST, { fl: 3, per: 4, perR: 4, ws: 'arch', door: false, base: shade(ST, 0.92) }), box(7.8, 7.8, 7.6, 8.4, 8.4, 0.5, shade(ST, 1.05)), flag(12, 12, 8.1, '#C4453C', 4)),
+    turret(8.2, 15.8, false), turret(15.8, 15.8, false),
+    box(20.2, 3.8, 0, 0.8, 17.2, 2.6, WALL), box(3.8, 20.2, 0, 7, 0.8, 2.6, WALL), box(13.6, 20.2, 0, 7.4, 0.8, 2.6, WALL), drum(20.6, 20.6), drum(10.6, 20.6), drum(13.8, 20.6),
+    ...trees([[5.6, 5.8, 1.3], [18.4, 6, 1.2], [5.8, 18, 1.2], [1.8, 12, 1.2], [12, 1.8, 1.2], [22.2, 12, 1.2]]), person(12.2, 21.8, '#C4453C'), person(17.6, 13, '#2B3034'), person(18.4, 17.4, '#C87474'), bench(16.6, 18.2)];
+}
+
+/* ------------------------- the bridges of the river ------------------------- */
+// Each bridge runs down the screen to the left, like the streets it carries on from:
+// kit x is its length (0 at the embankment), y its width. One part, drawn far to near.
+const BL = 44, BW = 4.4, WATER = '#2F5870';
+const arched = (col, n, zd, trim, o = {}) => {
+  const span = BL / n;
+  let s = box(0, 0, 0, BL, BW, zd, col, { noSh: true }).s + archesL(0.5, BW, 0, BL - 1, n, zd - 0.5, WATER, 0.9);
+  s += box(-0.1, -0.15, zd, BL + 0.2, BW + 0.3, 0.3, trim, { top: '#A39C96', noSh: true }).s;
+  for (let i = 0; i <= n; i++) s += box(i * span - 0.35 + (i === n ? -0.4 : i ? 0 : 0.4), BW, 0, 0.7, 0.45, zd + 0.3, shade(col, 1.08), { noSh: true }).s;
+  if (o.lamps) for (let i = 0; i <= n; i++) { const x = Math.min(BL - 0.5, Math.max(0.5, i * span)); s += cyl(x, BW + 0.2, zd + 0.3, 0.08, 1.7, M.dark).s + cyl(x, BW + 0.2, zd + 2, 0.24, 0.36, '#F0D08A').s; }
+  return s;
+};
+const walkers = (zd, cs) => cs.map(([x, c], i) => person(x, 1 + (i % 3) * 1.1, c, 1.3, zd).s).join('');
+const deckShadow = z => poly([[0, -z * 0.5, 0], [BL, -z * 0.5, 0], [BL, BW - z * 0.5, 0], [0, BW - z * 0.5, 0]], '#43325F', ' opacity=".2"');
+function albertBridge() {
+  const PINK = '#EBC3CB', MINT = '#A9D2BF', BLUE = '#8FB6D6', zd = 2;
+  let s = deckShadow(zd);
+  for (const x of [14, 30]) s += cyl(x, 0.4, 0, 0.7, zd, '#CFC6B4').s + cyl(x, BW - 0.4, 0, 0.7, zd, '#CFC6B4').s;
+  const tw = (x, y) => G(box(x - 0.45, y - 0.45, zd, 0.9, 0.9, 6.4, PINK, { noSh: true }), box(x - 0.6, y - 0.6, zd + 6.4, 1.2, 1.2, 0.4, MINT, { noSh: true }), cone(x, y, zd + 6.8, 0.6, 1.3, BLUE), ball(x, y, zd + 8.2, 0.14, '#F0D08A')).s;
+  const stays = y => [14, 30].map(x => [-12, -8, -4, 4, 8, 12].map(d => line([[x, y, zd + 6.2], [x + d, y, zd + 0.5]], '#F6EEF0', 0.5)).join('')).join('');
+  s += tw(14, 0.2) + tw(30, 0.2) + stays(0.2) + box(0, 0, zd, BL, BW, 0.45, MINT, { top: '#A39C96', noSh: true }).s + strip(0, BW, zd + 0.45, BL, 0.4, PINK, 1);
+  s += walkers(zd + 0.45, [[8, '#C87474'], [22, '#3D5068']]) + tw(14, BW - 0.2) + tw(30, BW - 0.2) + stays(BW - 0.2);
+  return [G(box(0, 0, 0, 0.01, 0.01, 0.01, PINK, { noSh: true }), s)];
+}
+const westminsterBridge = () => [G(box(0, 0, 0, 0.01, 0.01, 0.01, M.stone, { noSh: true }), deckShadow(2.4) + arched('#86A98E', 7, 2.4, '#DCE6D2', { lamps: true }) + walkers(2.7, [[6, '#3D5068'], [19, '#C8973E'], [33, '#C87474']]))];
+const waterlooBridge = () => [G(box(0, 0, 0, 0.01, 0.01, 0.01, M.stone, { noSh: true }), deckShadow(2.6) + arched('#E2DCCF', 5, 2.6, '#F1ECE2') + walkers(2.9, [[10, '#8670A6'], [27, '#3F8F91']]))];
+function millenniumBridge() {
+  const STEEL = '#C9D2D6', zd = 2.2;
+  let s = deckShadow(zd);
+  const pier = x => box(x - 0.5, BW / 2 - 0.9, 0, 1, 1.8, 0.9, '#B9B2A6', { noSh: true }).s + line([[x, BW / 2, 0.9], [x, -1.2, zd + 1.1]], STEEL, 1.6) + line([[x, BW / 2, 0.9], [x, BW + 1.2, zd + 1.1]], STEEL, 1.6);
+  const cable = y => line([[0, y, zd + 0.3], [7, y, zd - 0.1], [14, y, zd + 1.1], [22, y, zd - 0.2], [30, y, zd + 1.1], [37, y, zd - 0.1], [BL, y, zd + 0.3]], '#EEF3F4', 0.7);
+  s += pier(14) + pier(30) + cable(-1.2) + box(0, 0.7, zd, BL, BW - 1.4, 0.25, STEEL, { top: '#DDE4E6', noSh: true }).s;
+  s += walkers(zd + 0.25, [[5, '#C87474'], [12, '#3D5068'], [20, '#C8973E'], [28, '#7D9763'], [36, '#8670A6']]) + cable(BW + 1.2);
+  return [G(box(0, 0, 0, 0.01, 0.01, 0.01, STEEL, { noSh: true }), s)];
+}
+function towerBridgeRiver() {
+  const ST = '#C9B594', BLUE = '#6FA3C4', CAP = '#55636B', zd = 2.2, n = { noSh: true };
+  const tw = x => box(x - 1, -1, 0, 5.6, BW + 2, zd, '#AFA79A', n).s + bl(x, -0.3, 3.6, BW + 0.6, 11, ST, { z: zd, fl: 5, per: 2, perR: 2, ws: 'tall', door: false }).s + archesR(x + 3.6, 0.2, zd, BW - 0.4, 1, 3.2, '#3A3F48', 0.85)
+    + box(x - 0.2, -0.5, zd + 11, 4, BW + 1, 0.5, shade(ST, 1.06), n).s + (h => h.s || h)(hip(x, -0.3, zd + 11.5, 3.6, BW + 0.6, 2.4, CAP, 0.1))
+    + [[x, -0.3], [x + 3.6, -0.3], [x, BW + 0.3], [x + 3.6, BW + 0.3]].map(([a, b]) => cyl(a, b, zd + 9, 0.5, 3.2, ST).s + cone(a, b, zd + 12.2, 0.6, 2, CAP).s).join('') + ball(x + 1.8, BW / 2, zd + 14.2, 0.18, '#F0D08A').s;
+  const chain = (x0, z0, x1, z1, y) => line([[x0, y, z0], [(x0 + x1) / 2, y, Math.min(z0, z1) + Math.abs(z1 - z0) * 0.28], [x1, y, z1]], BLUE, 1.3);
+  const A1 = 11, A2 = 27;
+  let s = deckShadow(zd) + box(0, 0, 0, 2.4, BW, zd + 0.6, ST, n).s + chain(1.2, zd + 0.8, A1, zd + 9, 0.4)
+    + box(0, 0, zd, A1, BW, 0.4, BLUE, { top: '#A39C96', noSh: true }).s + chain(1.2, zd + 0.8, A1, zd + 9, BW - 0.4) + tw(A1);
+  s += box(A1 + 3.6, 0.3, zd + 8.2, A2 - A1 - 3.6, 1, 0.9, BLUE, n).s + box(A1 + 3.6, 0, zd, A2 - A1 - 3.6, BW, 0.4, BLUE, { top: '#A39C96', noSh: true }).s + box(A1 + 3.6, BW - 1.3, zd + 8.2, A2 - A1 - 3.6, 1, 0.9, BLUE, n).s;
+  s += walkers(zd + 0.4, [[6, '#C87474'], [20, '#3D5068']]) + tw(A2) + chain(A2 + 3.6, zd + 9, BL - 1.2, zd + 0.8, 0.4) + box(A2 + 3.6, 0, zd, BL - A2 - 3.6, BW, 0.4, BLUE, { top: '#A39C96', noSh: true }).s + chain(A2 + 3.6, zd + 9, BL - 1.2, zd + 0.8, BW - 0.4);
+  return [G(box(0, 0, 0, 0.01, 0.01, 0.01, ST, n), s)];
+}
+// West to east, as on the Thames. `near` is the landmark each one stands beside and is built with.
+export const BRIDGES = [
+  ['albertbridge', 'Albert Bridge', albertBridge, "Opened in 1873 and nicknamed the Trembling Lady for the way it shook. A notice asks troops to break step when they cross.", 'battersea'],
+  ['westminsterbridge', 'Westminster Bridge', westminsterBridge, "A cast-iron bridge of seven arches, opened in 1862 and painted green, the colour of the seats in the House of Commons.", 'parliament'],
+  ['waterloobridge', 'Waterloo Bridge', waterlooBridge, "Designed by Giles Gilbert Scott and finished in 1945. So many of its builders were women that it was long called the Ladies' Bridge.", 'waterloo'],
+  ['millennium', 'Millennium Bridge', millenniumBridge, "A footbridge between St Paul's and Tate Modern. It opened in 2000, swayed under the crowd, and reopened steady in 2002.", 'tate'],
+  ['towerbridge', 'Tower Bridge', towerBridgeRiver, "A bridge of 1894 whose roadway lifts to let tall ships through.", 'tower'],
+];
+// The sailing ship of the first Clinical level, moored in the river (kit units, about 14 long).
+export const riverShip = () => [G(box(0, 0, 0, 0.01, 0.01, 0.01, M.wood, { noSh: true }), ship(0, 0, 14, 'sail').s, flag(4.2, 1.5, 1.6, '#C87474', 2.6).s)];
+
 export const LANDMARKS = {
   albert: ['Royal Albert Hall', albertHall, "A round concert hall in Kensington, opened in 1871 and named for Prince Albert. The Proms are held here every summer."], buckingham: ['Buckingham Palace', buckingham, "The monarch's London home since Queen Victoria moved in, in 1837."], museum: ['British Museum', museum, "Opened in 1759 as the world's first public national museum. It holds the Rosetta Stone."], stpauls: ["St Paul's Cathedral", stPauls, "Christopher Wren's cathedral, built between 1675 and 1710 after the Great Fire of London."], gherkin: ['The Gherkin', gherkin, "An office tower at 30 St Mary Axe, opened in 2004 and nicknamed for its shape."], shard: ['The Shard', shard, "The tallest building in the United Kingdom, about 310 metres, finished in 2012."],
   trafalgar: ['Trafalgar Square', trafalgar, "A square named for the sea battle of 1805, with Nelson on his column and four bronze lions."], stpancras: ['St Pancras Station', stPancras, "A red brick Gothic station opened in 1868. Trains leave here for Paris."],
-  battersea: ['Battersea Power Station', battersea, "A coal-fired power station with four chimneys, shut in 1983 and reopened in 2022 with shops and homes."], parliament: ['Big Ben and Parliament', parliament, "The Palace of Westminster. Big Ben is the Great Bell inside the clock tower, and it first chimed in 1859."], eye: ['The London Eye', eye, "A 135 metre observation wheel on the South Bank, turning since 2000."], waterloo: ['Waterloo Station', waterloo, "Opened in 1848 and, for sixteen years in a row until 2020, the busiest railway station in Britain."], tate: ['Tate Modern', tate, "A gallery of modern art inside the old Bankside power station, opened in 2000."], globe: ["Shakespeare's Globe", globe, "A 1997 rebuilding of Shakespeare's playhouse of 1599, under a thatched roof."], towerbridge: ['Tower Bridge', towerBridge, "A bridge of 1894 whose roadway lifts to let tall ships through."],
+  battersea: ['Battersea Power Station', battersea, "A coal-fired power station with four chimneys, shut in 1983 and reopened in 2022 with shops and homes."], parliament: ['Big Ben and Parliament', parliament, "The Palace of Westminster. Big Ben is the Great Bell inside the clock tower, and it first chimed in 1859."], eye: ['The London Eye', eye, "A 135 metre observation wheel on the South Bank, turning since 2000."], waterloo: ['Waterloo Station', waterloo, "Opened in 1848 and, for sixteen years in a row until 2020, the busiest railway station in Britain."], tate: ['Tate Modern', tate, "A gallery of modern art inside the old Bankside power station, opened in 2000."], globe: ["Shakespeare's Globe", globe, "A 1997 rebuilding of Shakespeare's playhouse of 1599, under a thatched roof."], tower: ['The Tower of London', towerOfLondon, "A castle begun by William the Conqueror. Its White Tower dates from 1078, and the Crown Jewels are kept here."],
 };
 
 /* ---------------------------- royal parks ---------------------------- */

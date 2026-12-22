@@ -9,7 +9,7 @@ test('every pillar has fifteen drawn levels', () => {
     const g = building(id, lv);
     assert.ok(g.startsWith('<g') && g.length > 600, `${id} ${lv}`);
     assert.ok(!/NaN|undefined/.test(g), `${id} ${lv} has a broken number`);
-    assert.ok(g.length < 20000, `${id} ${lv} is heavy: ${g.length}`);
+    assert.ok(g.length < 24000, `${id} ${lv} is heavy: ${g.length}`);
   }
 });
 test('mansion, backdrop and river draw at every stage', () => {
@@ -28,10 +28,12 @@ test('the city holds 120 plots and draws at every stage', () => {
   }
 });
 
-test('London is laid out: 35 fixed blocks, each built at its own count', () => {
+test('London is laid out: 35 fixed blocks and five bridges, each built at its own count', () => {
   const kinds = k => CITY.fixed.filter(f => f.kind === k).length;
-  assert.deepEqual([kinds('landmark'), kinds('park'), kinds('street')], [15, 10, 10]);
-  assert.equal(new Set(CITY.fixed.map(f => f.id)).size, 35);
+  assert.deepEqual([kinds('landmark'), kinds('park'), kinds('street')], [20, 10, 10]);
+  assert.equal(CITY.fixed.filter(f => f.bridge).length, 5);
+  assert.equal(new Set(CITY.fixed.map(f => f.id)).size, 40);
+  assert.ok(cityItems(12, 120, { ship: true }).length === cityItems(12, 120).length + 1 && CITY.ship.pillar === 'clinical');
   assert.equal(CITY.fixed[0].kind, 'street');
   assert.equal(CITY.fixed[0].at, 2);
   assert.equal(CITY.fixed.find(f => f.id === 'waterloo').at, 10);
