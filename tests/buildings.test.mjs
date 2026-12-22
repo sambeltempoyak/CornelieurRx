@@ -9,7 +9,7 @@ test('every pillar has fifteen drawn levels', () => {
     const g = building(id, lv);
     assert.ok(g.startsWith('<g') && g.length > 600, `${id} ${lv}`);
     assert.ok(!/NaN|undefined/.test(g), `${id} ${lv} has a broken number`);
-    assert.ok(g.length < 16000, `${id} ${lv} is heavy: ${g.length}`);
+    assert.ok(g.length < 20000, `${id} ${lv} is heavy: ${g.length}`);
   }
 });
 test('mansion, backdrop and river draw at every stage', () => {

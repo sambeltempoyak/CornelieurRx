@@ -24,6 +24,8 @@ export const line = (a, col, w = 1, ex = '') => `<polyline points="${pstr(a)}" f
 // Light comes from the right of the screen, warm; shade is a lifted warm
 // umber, never grey or black (the rule shared with her rooms).
 export const UMBER = '#3A2A22', LIGHT = '#FFE9C9';
+// A cast shadow is deep violet against the wall and thins to a warm orange at its edge, like the evening sky.
+export const DUSK = ['#43325F', '#7A557A', '#D08A5C'];
 const rgb = h => { const n = parseInt(h.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; };
 export function mix(a, b, t) { const A2 = rgb(a), B2 = rgb(b); return '#' + A2.map((c, i) => Math.max(0, Math.min(255, Math.round(c + (B2[i] - c) * t))).toString(16).padStart(2, '0')).join(''); }
 export function shade(hex, k) {
@@ -33,11 +35,23 @@ export function shade(hex, k) {
 // Cast shadows: every solid that stands on the ground leaves one, falling to
 // the left. They are gathered here and laid down by order(), over the ground
 // and under everything that stands.
-let SH = [];
-export const noShadows = () => { SH = []; };
+let SH = [], GR = new Map();
+export const noShadows = () => { SH = []; GR = new Map(); };
+// Big plain faces are never one flat colour. A lit wall is brighter at the
+// top and deeper where it meets the ground ('v'), a shaded wall the same but
+// quieter ('r'), and ground is brighter toward the light, on the right ('h').
+// The gradients are shared: one per colour, written once by order().
+function grad(col, kind) {
+  const id = 'q' + kind + col.slice(1);
+  if (!GR.has(id)) {
+    const [a, b] = kind === 'h' ? [shade(col, 0.9), shade(col, 1.1)] : kind === 'v' ? [shade(col, 1.08), shade(col, 0.9)] : [shade(col, 1.04), shade(col, 0.88)];
+    GR.set(id, `<linearGradient id="${id}" x1="0" y1="0" x2="${kind === 'h' ? 1 : 0}" y2="${kind === 'h' ? 0 : 1}"><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`);
+  }
+  return `url(#${id})`;
+}
 function cast(x, y, w, d, h) {
-  const s = Math.min(h, 8) * 0.3;
-  SH.push(pstr([[x, y + d, 0.03], [x, y, 0.03], [x + s, y - s, 0.03], [x + w + s, y - s, 0.03], [x + w + s, y + d - s, 0.03], [x + w, y + d, 0.03]]));
+  const s = Math.min(h, 8) * 0.36;
+  SH.push((h < 1.6 ? [1] : [1, 0.6, 0.28]).map(t => pstr([[x, y + d, 0.03], [x, y, 0.03], [x + s * t, y - s * t, 0.03], [x + w + s * t, y - s * t, 0.03], [x + w + s * t, y + d - s * t, 0.03], [x + w, y + d, 0.03]])));
 }
 
 const mk = (k, s, b) => ({ k, s, b });
@@ -112,8 +126,8 @@ export function band(x, y, z, w, d, col, t = 0.6) {
 /* ---------- solids ---------- */
 export function box(x, y, z, w, d, h, col, o = {}) {
   const top = o.top || shade(col, 1.07), L = col, R = shade(col, 0.86);
-  let s = poly([[x + w, y, z], [x + w, y + d, z], [x + w, y + d, z + h], [x + w, y, z + h]], R)
-    + poly([[x, y + d, z], [x + w, y + d, z], [x + w, y + d, z + h], [x, y + d, z + h]], L);
+  let s = poly([[x + w, y, z], [x + w, y + d, z], [x + w, y + d, z + h], [x + w, y, z + h]], d * h >= 9 && h >= 1.5 ? grad(R, 'r') : R)
+    + poly([[x, y + d, z], [x + w, y + d, z], [x + w, y + d, z + h], [x, y + d, z + h]], w * h >= 9 && h >= 1.5 ? grad(L, 'v') : L);
   if (!o.noTop) s += poly([[x, y, z + h], [x + w, y, z + h], [x + w, y + d, z + h], [x, y + d, z + h]], top);
   if (z < 0.06 && h >= 0.7 && !o.noSh) cast(x, y, w, d, h);
   return rcb(x, y, w, d, z, s);
@@ -214,9 +228,9 @@ function _ball(x, y, z, r, col) {
 }
 
 /* ---------- ground ---------- */
-export const flat = (x, y, w, d, col, z = 0.02, k = -5) => mk(k, poly([[x, y, z], [x + w, y, z], [x + w, y + d, z], [x, y + d, z]], col));
+export const flat = (x, y, w, d, col, z = 0.02, k = -5) => mk(k, poly([[x, y, z], [x + w, y, z], [x + w, y + d, z], [x, y + d, z]], w * d >= 16 ? grad(col, 'h') : col));
 export function water(x, y, w, d, k = -4) {
-  let s = poly([[x, y, 0.02], [x + w, y, 0.02], [x + w, y + d, 0.02], [x, y + d, 0.02]], M.water);
+  let s = poly([[x, y, 0.02], [x + w, y, 0.02], [x + w, y + d, 0.02], [x, y + d, 0.02]], w * d >= 16 ? grad(M.water, 'h') : M.water);
   for (let i = 0; i < 3; i++) { const a = x + w * (0.15 + i * 0.3), b = y + d * (0.3 + (i % 2) * 0.35); s += line(w > d ? [[a, b, 0.03], [a + w * 0.14, b, 0.03]] : [[b - y + x, a - x + y, 0.03], [b - y + x, a - x + y + d * 0.14, 0.03]], '#fff', 1, ' opacity=".7"'); }
   return mk(k, s);
 }
@@ -255,7 +269,7 @@ export function hill(x, y, r, h, col = M.grass) {
 }
 
 /* ---------- plants ---------- */
-const gsh = (bx, by, r) => `<ellipse cx="${q(bx - r * 0.7)}" cy="${q(by)}" rx="${q(r)}" ry="${q(r * 0.42)}" fill="${UMBER}" opacity=".2"/>`;
+const gsh = (bx, by, r) => `<ellipse cx="${q(bx - r * 0.9)}" cy="${q(by)}" rx="${q(r * 1.25)}" ry="${q(r * 0.44)}" fill="${DUSK[2]}" opacity=".12"/><ellipse cx="${q(bx - r * 0.5)}" cy="${q(by)}" rx="${q(r * 0.75)}" ry="${q(r * 0.32)}" fill="${DUSK[0]}" opacity=".2"/>`;
 export function tree(x, y, s = 1.2, col = M.leaf, z = 0) {
   const [bx, by] = P(x, y, z), ty = by - s * 2 * U, r = s * U * 0.95;
   return pt(x, y, z, (z ? '' : gsh(bx, by, r * 0.9)) + `<line x1="${q(bx)}" y1="${q(by)}" x2="${q(bx)}" y2="${q(ty)}" stroke="#6E4F3C" stroke-width="2.2"/>`
@@ -439,7 +453,8 @@ export function order(parts) {
     if (i < 0) i = 0;
     out.push(rest[i]); rest.splice(i, 1);
   }
-  const sh = SH.length ? `<g fill="${UMBER}" opacity=".2">${SH.map(p => `<polygon points="${p}"/>`).join('')}</g>` : '';
-  SH = [];
-  return g.filter(p => p.k < 50).map(p => p.s).join('') + sh + [...out, ...g.filter(p => p.k >= 50)].map(p => p.s).join('');
+  const sh = SH.length ? [0, 1, 2].map(i => `<g fill="${DUSK[2 - i]}" opacity="${[0.13, 0.15, 0.2][i]}">${SH.map(p => (p[i] ? `<polygon points="${p[i]}"/>` : '')).join('')}</g>`).join('') : '';
+  const defs = GR.size ? `<defs>${[...GR.values()].join('')}</defs>` : '';
+  SH = []; GR = new Map();
+  return defs + g.filter(p => p.k < 50).map(p => p.s).join('') + sh + [...out, ...g.filter(p => p.k >= 50)].map(p => p.s).join('');
 }
