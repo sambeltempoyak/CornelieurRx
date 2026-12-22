@@ -19,7 +19,7 @@
 //
 // Moving things are g.moving with CSS animations; the keyframes live in a
 // style element inside cityBase and stop under prefers-reduced-motion.
-import { M, G, order, noShadows, bl, box, cyl, cone, flat, beds, tree, pine, bush, fence, shade, poly, strip, stripR, P, UMBER } from './kit.js';
+import { M, G, order, noShadows, bl, box, cyl, cone, flat, beds, tree, pine, bush, fence, shade, poly, strip, stripR, P, UMBER, stack, onL, rect } from './kit.js';
 import { rng, tree2, house2, block2 } from './town.js';
 import { LANDMARKS, PARKS, VICTORIAN, meadow } from './london.js';
 
@@ -79,16 +79,20 @@ const clampN = (stage, n) => Math.max(0, Math.min(120, Math.round(n === undefine
 const WALLS = ['#BFA070', M.brick, '#E9DFCC', '#D9C7A6', M.pink, '#B4604A', '#C9BCA6'], ROOFS = [M.slate, M.slate, M.tile, '#55636B'];
 const lamp = (x, y) => G(cyl(x, y, 0, 0.1, 2.4, M.dark), cyl(x, y, 2.4, 0.28, 0.45, '#F0D08A'));
 const bench = (x, y) => G(box(x, y, 0.3, 1.4, 0.5, 0.12, M.woodD), box(x, y, 0.42, 1.4, 0.12, 0.5, M.woodD));
+const DOORS = ['#3D5068', '#B4453C', '#3F7F6A', '#2B3034', '#C8973E', '#6E5A8A'];
+const doors = (x, yf, len, n) => Array.from({ length: n }, (_, i) => onL(x, yf, 0, rect(i * len / n + 0.12, 0, 0.5, 1.25, DOORS[i % 6], ' rx=".08"'))).join('');
 function res(d, v) {
   const w = WALLS[v % WALLS.length], rc = ROOFS[v % ROOFS.length], w2 = WALLS[(v + 3) % WALLS.length];
   if (d <= 0) return [tree(3 + (v % 3) * 2, 4, 1.3), bush(8, 8, 0.7), v % 2 ? pine(9, 3, 1.2) : tree(4, 9, 1.1, M.leafD), bush(6, 6.4, 0.5, '#E6D38A')];
   if (d === 1) return [bl(1.4, 1.6, 4.2, 3.4, 2.4, w, { fl: 1, per: 2, roof: 'x', r: 1.7, rc, door: 0.5 }), bl(6.6, 6.4, 4.2, 3.4, 2.4, w2, { fl: 1, per: 2, roof: 'x', r: 1.7, rc: ROOFS[(v + 1) % 4], door: 0.5 }), tree(8.6, 2.6, 1.1), tree(3, 8.4, 1), beds(1.4, 6, 3, 1.4, 1, M.leaf), flat(5.6, 0, 0.9, 12, M.path)];
-  if (d === 2) return [bl(1, 1.2, 10, 3.6, 4.4, w, { fl: 2, per: 5, ws: 'tall', roof: 'x', r: 1.5, rc, base: shade(w, 0.9) }), bl(1, 7, 10, 3.4, 4.2, w2, { fl: 2, per: 5, ws: 'tall', roof: 'x', r: 1.5, rc: ROOFS[(v + 1) % 4], door: 0.25 }), tree(3, 5.6, 0.8), tree(8.6, 5.8, 0.8, M.leafD)];
-  if (d === 3) return [flat(0.4, 0.4, 11.2, 11.2, '#D2C4B2'), G(bl(1, 1, 10, 6.4, 7.6, w, { fl: 4, per: 6, ws: 'tall', base: shade(w, 0.86), band: shade(w, 1.06) }), box(2, 2, 7.6, 2, 1.6, 0.8, M.grey)), tree(2.4, 9.6, 1), tree(6, 10, 0.9, M.leafD), tree(9.6, 9.6, 1), lamp(4.2, 8.6)];
+  const pots = (x, y, len, z, c) => [0.18, 0.5, 0.82].map(t => stack(x + len * t, y, z, 0.5, 1.4, shade(c, 0.92)));
+  if (d === 2) return [G(bl(1, 1.2, 10, 3.6, 4.4, w, { fl: 2, per: 5, ws: 'tall', roof: 'x', r: 1.5, rc, base: shade(w, 1.1), door: false }), ...pots(1, 3, 10, 5.1, w), doors(1, 4.8, 10, 5)),
+    G(bl(1, 7, 10, 3.4, 4.2, w2, { fl: 2, per: 5, ws: 'tall', roof: 'x', r: 1.5, rc: ROOFS[(v + 1) % 4], door: false }), ...pots(1, 8.7, 10, 4.9, w2), doors(1, 10.4, 10, 5)), tree(3, 5.6, 0.8), tree(8.6, 5.8, 0.8, M.leafD)];
+  if (d === 3) return [G(bl(1, 1, 10, 6, 7.2, w, { fl: 4, per: 6, ws: 'tall', base: '#E9DFCC', band: '#E9DFCC', roof: 'hip', r: 1.6, rc, door: 0.5 }), stack(3, 4, 8, 0.6, 1.5, shade(w, 0.92)), stack(9, 4, 8, 0.6, 1.5, shade(w, 0.92))), ...fence(1, 7.4, 10, 3.6, '#2B3034'), tree(2.6, 9.4, 1.1), tree(9.4, 9.4, 1.1, M.leafD), bush(6, 9.6, 0.5, M.rose), lamp(4.4, 10.6)];
   return [flat(0.4, 0.4, 11.2, 11.2, '#D2C4B2'), G(bl(1.6, 1.6, 8.8, 7, 12 + (v % 3) * 2.5, v % 2 ? M.glass : M.glassD, { glassy: true, band: M.steel }), box(3, 3, 12.01 + (v % 3) * 2.5, 3, 2.4, 0.8, M.steel)), tree(2.4, 10.2, 0.9), tree(9.6, 10.2, 0.9)];
 }
 const garden = v => [tree(3, 3, 1.3), tree(8.6, 3.6, 1.1, M.leafD), tree(3.6, 8.6, 1.1), bush(7, 7, 0.7, v % 2 ? M.rose : M.leaf), bench(5.4, 5.6)];
-void cone; void fence;
+void cone;
 
 const tcache = new Map();
 // Art drawn about a tile's (or a block's) top corner, set down at x, y; k enlarges it about the middle of a block.
