@@ -1,0 +1,34 @@
+# The macaron counter (design, not yet released)
+
+- **Box, not cabinet.** The shelf is a sky-blue macaron gift box, its lid is the sign, each cell a pleated paper cup. `styles/counter.css`.
+- **Tiles.** Each formulary class keeps its letter and shape and becomes a macaron with its own sugar trim (`SHELL` and `macaron()` in `src/ui/sugar.js`). Four in a row: icing arrows. Five: a butterfly. Quarantined batches are tied gift boxes. Each picture is baked once into a small canvas at screen size.
+- **Hall.** `src/ui/hall-art.js` draws a glass-vaulted market arcade in one-point perspective, as one SVG string, `day` or `night` by the phone's clock. `setHall()` also takes the address of a picture.
+- **Moved.** Practice levels and the class names are in the "?" sheet. The game header is hidden at the counter; the sign and the plates carry it.
+- **Her picture** is not in this repository. `globalThis.CRX_ART.counter` gives its address; without it the drawn placeholder stands in.
+- **Preview.** `globalThis.CRX_PREVIEW = { screen, S }` opens one screen with a given game, with no sign-in and no server.
+- **Small motions.** Matched macarons hop to the slip (or contract) that asked for them; the box rattles on a refresh; at closing the box and signs fade so the hall and its tree show above the summary.
+- **Tried and dropped:** the shelf as a drawer at the bottom with the slips above it. The board belongs in the middle of the screen.
+- **Skins.** `SKINS` in `src/ui/sugar.js`: macaron box (velvet ground, macarons), apothecary drawer (felt compartments, glazed lids with paper labels), blister pack (foil ground, deep glossy pills). A skin sets the pill look, the cell, the parcel and the frame (`[data-skin]` in `styles/counter.css`); `setSkin(id)` switches it and `S.skin` keeps it. Rule for the eye: ground and pills sit at opposite ends of the value scale.
+- **Top of the screen.** A row of today's classes as pills (one lights up while someone waits for it; a tap names it), and an event stamp beside the shift number (`src/content/events.js`; scene only, no rules yet). Slips carry one mark for the buyer (`seal()`).
+- **Full screen.** No tabs or header at the counter; one round button leaves, giving up a shift already begun. Size rules are container queries on `main.full`, so the screen can be shown inside a scaled phone frame.
+- **Fewer words.** The top holds only the day's story (picture and name) and the formulary pills. Moves are a line of light on the lid of the box (`#light`); money and healthy years show at closing time only. No focus or refresh row; help and practice levels sit behind the round `?`. Slips show the buyer's full name, the request, one class pill and the price. Pill letters are the WHO ATC group letters, drawn in a deeper tone of the pill's own colour.
+
+## The real match-3 (22 Dec)
+
+- **Rules** (`src/sim/match3.js`): three in a line or four in a square clear. Four in a line leave a rocket (`h`/`v`), a square a butterfly (`fly`, flies to a pill somebody waits for), an L or T a bomb (`bomb`), five in a line a star (`jar`, clears a class). Specials go off when cleared or when swapped with a neighbour.
+- **Fairness** (`TUNE` in the same file): `luck` leans new pills toward what is waited for, `mercy` adds luck after each move that filled nothing, `cap` limits it.
+- **Difficulty** (`DIAL` in `src/sim/balance.js`): `shiftPlan(n)` gives moves, clients, pills per client, parcels, classes on the shelf, medicine tier and the mix of slip kinds for shift n. Investments do not change the shelf.
+- **Slips**: kind 0 shows medicine and class, kind 1 asks the class, kind 2 gives only the illness. A right answer pays `PAY.askBonus` more.
+- **Money** (`PAY` in `src/sim/economy.js`): a well-played shift earns `typicalPrice(levelsOwned) / PAY.shiftsPerLevel`. `clientOrder()` splits that among the clients and reads the buyer (patient, clinic, city, nation, country) from the order's size. One number, `shiftsPerLevel`, makes the whole game faster or slower.
+- **Tuning with numbers**: `node tools/balance.mjs 300` plays shifts with a simple bot and prints how often everyone is served at several points of the game, and what a shift earns against the next investment price.
+- **Stories**: an event in `src/content/events.js` names the classes on the shelf that day (`classes`).
+
+## Text sheets, real prices (22 Dec, later)
+
+- **Words from the sheet**: `src/content/text.js` reads Storylines, Conditions and Clients in the columns of the "CRX content" sheet (`useText(bundle)`); `tools/import_text.mjs <folder>` bundles a JSON copy of the rows (and Medicines) into `src/content/sheet-data.js`. A storyline names the 5 or 6 classes on the shelf and the medicines asked for first; a client is picked by scale (1 person to 5 world organisation) and by the classes it orders.
+- **Three slips**: 0 medicine and class shown; 1 medicine shown, she taps the class; 2 only the condition shown, she taps the class and the slip then names the medicine. A first right answer pays `PAY.askBonus` more (twice that for a condition).
+- **Money on the real ladder**: `LADDER` in `src/sim/economy.js` holds the 8 x 15 researched prices; `PATH` is all 120 sorted; `shiftIncome(L) = PATH[L] / PAY.shiftsPerLevel`. `investPrice(ladder, owned)` is what the home screen charges. `journey()` (printed by `tools/balance.mjs`) shows the whole road: 360 good shifts at 3 per level.
+- **Who orders**: `usualTier(L)` by levels owned (`TIER_FROM`), with some slips one size smaller or bigger (`PAY.smallerShare`, `biggerShare`, `sizeStep`).
+- **Two specials together**: `igniteFor()` returns one `combo` when both swapped tiles are special (cross, three-line cross, wide blast, three flights, a butterfly carrying a rocket or bomb, a star spreading a special over a class, two stars clearing the shelf). `step()` reports every special that went off in `burst`, which the screen draws.
+- **Story pictures**: `STORY_ART` in `src/content/events.js`, one per storyline id; `stampArt(stamp, id)`.
+- **Outfits**: `outfitPrice(i, n, L)` prices outfit i of n in shifts of work (`PAY.outfitShifts`, `outfitStep`, `outfitSpread`), never below a few shifts at her current level.

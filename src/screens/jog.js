@@ -11,9 +11,11 @@ import { OUTFITS } from '../content/outfits.js';
 import { GAP, LEAD, landmark, drawFromBag } from '../content/thames.js';
 import { focusBand, bandText, jogFocus } from '../sim/focus.js';
 import { rankOf, stagesBuilt } from '../sim/campus.js';
-import { gbp, reachOf, scaleOf, JOG_COIN } from '../sim/economy.js';
+import { gbp, jogCoinValue } from '../sim/economy.js';
 import { drawLandmark, makeFiller, drawFiller, drawFillerLights, drawBoat } from '../ui/thames-art.js';
 import { $, fmt, esc } from '../ui/dom.js';
+import { showOcha, hideOcha, ochaIs3d, ochaPlay } from '../ui/ocha.js';
+import { sfx } from '../ui/sound.js';
 
 // The world is measured in logical units; the canvas scales it to the screen.
 // W and H follow the screen's shape, so a phone held upright gets a tall sky.
@@ -26,7 +28,7 @@ const PAR_SKY = 0.25, PAR_RIVER = 0.5;
 const LIFT = 0.62;
 let cv, cx, dpr = 1, scale = 1, nav = null, raf = 0, last = 0, open = false;
 let run = null; // { state, t, speed, dist, y, vy, obs, coins, got, nextObs, nextCoin, step, scroll, marks, nextX, bag, lastId, seen }
-let clouds = [];
+let clouds = [], leaving = null;
 
 const OBSTACLES = [
   { id: 'cone', w: 14, h: 24, from: 0 },
@@ -37,7 +39,7 @@ const OBSTACLES = [
 ];
 
 // One coin is worth more as her campus grows, so a jog always helps a little.
-const coinValue = () => JOG_COIN * scaleOf(reachOf(rankOf(stagesBuilt(S.levels)).ix));
+const coinValue = () => jogCoinValue(stagesBuilt(S.levels));
 
 function fresh() {
   return { state: 'ready', t: 0, speed: 160, dist: 0, y: 0, vy: 0, obs: [], coins: [], got: 0, nextObs: 1.4, nextCoin: 0.8, step: 0, scroll: 0,
@@ -63,6 +65,17 @@ function placeMarks() {
 
 function makeClouds() {
   clouds = Array.from({ length: 6 }, (_, i) => ({ x: i * 90 + Math.random() * 40, y: 0.1 + Math.random() * 0.45, r: 10 + Math.random() * 10, warm: i % 2 }));
+}
+
+// Her real figure runs in a small window of its own, laid over the canvas and
+// moved with her jump. The window shows 2.29 m of height; her feet stand
+// 12.8% above its lower edge.
+const FIG_H = 101, FIG_W = 82; // headroom above her hair for the jump
+function placeOcha(cam) {
+  const el = $('jogOcha'); if (!el) return;
+  const h = FIG_H * scale, w = FIG_W * scale, feet = (GROUND - run.y + cam) * scale;
+  if (el.dataset.h !== String(Math.round(h))) { el.style.width = `${w}px`; el.style.height = `${h}px`; el.dataset.h = String(Math.round(h)); }
+  el.style.transform = `translate(${(OX * scale - w / 2).toFixed(1)}px, ${(feet - h * (1 - 0.128)).toFixed(1)}px)`;
 }
 
 function drawOcha(x, groundY, airborne, step) {
@@ -113,10 +126,19 @@ function drawObstacle(o) {
       cx.strokeStyle = '#D69B6B'; cx.lineWidth = 1; cx.beginPath(); cx.moveTo(x + 8, b - 1 - bob); cx.lineTo(x + 8, b); cx.moveTo(x + 11, b - 1 - bob); cx.lineTo(x + 11, b); cx.stroke();
       break;
     }
-    case 'board': // a café's A-board on the path
-      cx.fillStyle = '#34474A'; cx.beginPath(); cx.moveTo(x + 2, b); cx.lineTo(x + 6, b - o.h); cx.lineTo(x + o.w - 6, b - o.h); cx.lineTo(x + o.w - 2, b); cx.closePath(); cx.fill();
-      cx.fillStyle = '#F6F4EF'; cx.font = '700 5px Inter, system-ui, sans-serif'; cx.textAlign = 'center';
-      cx.fillText('COFFEE', x + o.w / 2, b - o.h + 9); cx.fillText('FLAT', x + o.w / 2, b - o.h + 16); cx.fillText('WHITE', x + o.w / 2, b - o.h + 21); break;
+    case 'board': { // a café's sandwich board: wooden frame, slate, a chalk cup with steam
+      const m = x + o.w / 2;
+      cx.strokeStyle = '#8A6A4E'; cx.lineWidth = 2; cx.lineCap = 'round';
+      cx.beginPath(); cx.moveTo(x + 1, b); cx.lineTo(x + 5, b - o.h + 1); cx.moveTo(x + o.w - 1, b); cx.lineTo(x + o.w - 5, b - o.h + 1); cx.stroke();
+      cx.fillStyle = '#B98A62'; cx.beginPath(); cx.roundRect(x + 3, b - o.h, o.w - 6, o.h - 5, 2); cx.fill();
+      cx.fillStyle = '#3B4A4C'; cx.beginPath(); cx.roundRect(x + 5, b - o.h + 2, o.w - 10, o.h - 9, 1.2); cx.fill();
+      cx.strokeStyle = '#F6F4EF'; cx.lineWidth = 1; cx.lineJoin = 'round';
+      cx.beginPath(); cx.moveTo(m - 3.5, b - 15); cx.lineTo(m - 2.6, b - 9.5); cx.lineTo(m + 2.2, b - 9.5); cx.lineTo(m + 3.1, b - 15); cx.closePath(); cx.stroke();
+      cx.beginPath(); cx.arc(m + 3.6, b - 12.6, 1.6, -1.2, 1.4); cx.stroke();
+      cx.lineWidth = 0.7; cx.beginPath(); cx.moveTo(m - 1.4, b - 17); cx.quadraticCurveTo(m - 2.6, b - 19, m - 1.4, b - 21); cx.moveTo(m + 1.2, b - 17); cx.quadraticCurveTo(m, b - 19, m + 1.2, b - 21); cx.stroke();
+      cx.fillStyle = '#F2A2A2'; cx.fillRect(m - 4, b - 7.6, 8, 1);
+      break;
+    }
     default: { // a hire bike left on the path
       cx.strokeStyle = '#34474A'; cx.lineWidth = 1.6;
       cx.beginPath(); cx.arc(x + 6, b - 6, 6, 0, Math.PI * 2); cx.arc(x + o.w - 6, b - 6, 6, 0, Math.PI * 2); cx.stroke();
@@ -268,6 +290,12 @@ function drawFarBank(cam) {
       m.img = layer((m.w + GAP) * k + 2, top + 2, () => {
         drawFiller(cx, m.fill, m.w * k, top, k);
         if (m.id !== 'eye') drawLandmark(cx, m.id, 0, top, k, 0);
+        // light from the right and above, a violet shade towards the water: nothing stays one flat colour
+        cx.globalCompositeOperation = 'source-atop';
+        const sh = cx.createLinearGradient((m.w + GAP) * k, 0, (m.w + GAP) * k - 60, top);
+        sh.addColorStop(0, 'rgba(255,233,201,.22)'); sh.addColorStop(0.55, 'rgba(255,233,201,0)'); sh.addColorStop(1, 'rgba(96,74,128,.26)');
+        cx.fillStyle = sh; cx.fillRect(0, 0, (m.w + GAP) * k + 2, top + 2);
+        cx.globalCompositeOperation = 'source-over';
       });
     }
     blit(m.img, x, base - top);
@@ -324,7 +352,8 @@ function drawWall() {
   const { WALLTOP, PATH } = L(), s = run.scroll;
   if (!cache.wall) cache.wall = layer(W + 18, PATH - WALLTOP, () => {
     const T = 0, PH = PATH - WALLTOP, w = W + 18;
-    cx.fillStyle = '#D4CBBE'; cx.fillRect(0, T + 17, w, PH - 17);
+    const wg = cx.createLinearGradient(0, T, 0, PH); wg.addColorStop(0, '#E6DDD0'); wg.addColorStop(0.6, '#D0C5B6'); wg.addColorStop(1, '#B9A9A6');
+    cx.fillStyle = wg; cx.fillRect(0, T + 17, w, PH - 17);
     cx.fillStyle = '#C3B9AA'; cx.fillRect(0, T + 17, w, 1.5);
     cx.fillStyle = '#DDD5C9';
     for (let x = 0; x < w; x += 9) { cx.beginPath(); cx.moveTo(x + 2, T + 17); cx.quadraticCurveTo(x, T + 11, x + 3, T + 5); cx.lineTo(x + 6, T + 5); cx.quadraticCurveTo(x + 9, T + 11, x + 7, T + 17); cx.fill(); }
@@ -340,6 +369,54 @@ function drawWall() {
   }
   blit(cache.lamps, -(s % gap) - 80, WALLTOP - 64);
 }
+// Life along the wall, one layer repeated: plane trees on the path side,
+// flower boxes on the coping. The cats are drawn live so a tail can move.
+const DECO = 480, DB = 96;
+function tree(x, base, h, r) {
+  cx.fillStyle = '#7A6652'; cx.beginPath(); cx.moveTo(x - 2.2, base); cx.lineTo(x - 1.4, base - h); cx.lineTo(x + 1.4, base - h); cx.lineTo(x + 2.2, base); cx.fill();
+  cx.strokeStyle = '#7A6652'; cx.lineWidth = 1.2; cx.beginPath(); cx.moveTo(x, base - h + 6); cx.lineTo(x - 7, base - h - 5); cx.moveTo(x, base - h + 3); cx.lineTo(x + 6, base - h - 7); cx.stroke();
+  for (const [dx, dy, rr, c, d] of [[-9, -2, 0.8, '#7FA98A', '#55806F'], [8, -4, 0.85, '#8DB592', '#5F8A74'], [0, -12, 1, '#A3C79F', '#6C9A80'], [-5, -9, 0.7, '#A6C8A8', '#7AA68A'], [6, -13, 0.6, '#C4DDB6', '#8DB592']]) {
+    const cxm = x + dx, cym = base - h - 6 + dy, g = cx.createRadialGradient(cxm + r * rr * 0.4, cym - r * rr * 0.45, 1, cxm, cym, r * rr);
+    g.addColorStop(0, c); g.addColorStop(1, d); cx.fillStyle = g; cx.beginPath(); cx.arc(cxm, cym, r * rr, 0, Math.PI * 2); cx.fill();
+  }
+}
+function flowerBox(x, base, w, seed) {
+  cx.fillStyle = '#6F8F7A'; for (let i = 0; i < w; i += 3) { cx.beginPath(); cx.ellipse(x + i + 1.5, base - 5.5 - ((i + seed) % 4) * 0.5, 2.6, 3, 0, 0, Math.PI * 2); cx.fill(); }
+  const cols = ['#F2A2A2', '#F7CBC3', '#F3D58A', '#FFFFFF', '#C9A6D8'];
+  for (let i = 0; i < w - 1; i += 2.4) { cx.fillStyle = cols[(Math.floor(i * 3) + seed) % cols.length]; cx.beginPath(); cx.arc(x + i + 1.2, base - 6.5 - ((i * 7 + seed) % 5) * 0.8, 1.25, 0, Math.PI * 2); cx.fill(); }
+  cx.fillStyle = '#9C6F55'; cx.beginPath(); cx.roundRect(x - 1, base - 4.5, w + 2, 4.5, 1); cx.fill(); cx.fillStyle = '#B98568'; cx.fillRect(x - 1, base - 4.5, w + 2, 1.2);
+}
+function cat(x, base, col, lying, t) {
+  cx.fillStyle = col; cx.strokeStyle = col; cx.lineCap = 'round'; cx.lineWidth = 1.5;
+  const sway = Math.sin(t * 1.6 + x) * 2.2;
+  if (lying) {
+    cx.beginPath(); cx.ellipse(x, base - 3, 8, 3.2, 0, 0, Math.PI * 2); cx.fill();
+    cx.beginPath(); cx.arc(x - 8, base - 4.4, 3.1, 0, Math.PI * 2); cx.fill();
+    cx.beginPath(); cx.moveTo(x - 10.6, base - 6); cx.lineTo(x - 10, base - 9.2); cx.lineTo(x - 8.4, base - 7); cx.moveTo(x - 7.4, base - 7); cx.lineTo(x - 6, base - 9.2); cx.lineTo(x - 5.4, base - 6); cx.fill();
+    cx.beginPath(); cx.moveTo(x + 7, base - 2.5); cx.quadraticCurveTo(x + 13, base - 2 + sway * 0.3, x + 12, base - 6 - sway * 0.6); cx.stroke();
+  } else {
+    cx.beginPath(); cx.ellipse(x, base - 5.5, 4.2, 5.5, 0, 0, Math.PI * 2); cx.fill();
+    cx.beginPath(); cx.arc(x - 0.6, base - 12.6, 3.2, 0, Math.PI * 2); cx.fill();
+    cx.beginPath(); cx.moveTo(x - 3.4, base - 14); cx.lineTo(x - 2.8, base - 17.6); cx.lineTo(x - 1, base - 15.2); cx.moveTo(x + 0.2, base - 15.2); cx.lineTo(x + 1.8, base - 17.6); cx.lineTo(x + 2.4, base - 14); cx.fill();
+    cx.beginPath(); cx.moveTo(x + 3.6, base - 1.2); cx.quadraticCurveTo(x + 9, base - 1 + sway * 0.2, x + 8.5 + sway * 0.5, base - 6); cx.stroke();
+  }
+}
+function drawDeco() {
+  const { WALLTOP, PATH } = L(), s = run.scroll;
+  if (!cache.deco) cache.deco = layer(W + 2 * DECO, DB + (PATH - WALLTOP) + 2, () => {
+    for (let x0 = 0; x0 < W + 2 * DECO; x0 += DECO) {
+      for (const tx of [60, 300]) { const by = DB + (PATH - WALLTOP); cx.fillStyle = shadow(x0 + tx, by, 26); cx.beginPath(); cx.ellipse(x0 + tx - 10, by - 0.5, 16, 2, 0, 0, Math.PI * 2); cx.fill(); }
+      tree(x0 + 60, DB + (PATH - WALLTOP), 78, 13); tree(x0 + 300, DB + (PATH - WALLTOP), 70, 11.500);
+      flowerBox(x0 + 150, DB, 26, 1); flowerBox(x0 + 392, DB, 20, 3); flowerBox(x0 + 16, DB, 16, 2);
+    }
+  });
+  blit(cache.deco, -(s % DECO) - DECO, WALLTOP - DB);
+  for (let x = -(s % DECO) - DECO; x < W + 20; x += DECO) {
+    if (x + 236 > -20 && x + 236 < W + 20) cat(x + 236, WALLTOP, '#E3A56B', false, run.t);
+    if (x + 452 > -20 && x + 452 < W + 20) cat(x + 452, WALLTOP, '#5E5A5C', true, run.t);
+  }
+}
+
 function paintLamps(w, gap, lamps) {
   const B = 64;   // the wall top, in the layer
   cx.strokeStyle = 'rgba(80,90,92,.5)'; cx.lineWidth = 0.5;
@@ -364,6 +441,12 @@ function paintLamps(w, gap, lamps) {
   }
 }
 
+// A cast shadow: violet and strong at the foot of the thing, warming and fading as it falls to the left.
+function shadow(x, y, len) {
+  const g = cx.createLinearGradient(x, y, x - len, y);
+  g.addColorStop(0, 'rgba(84,62,120,.34)'); g.addColorStop(0.6, 'rgba(150,96,110,.14)'); g.addColorStop(1, 'rgba(226,150,110,0)');
+  return g;
+}
 function drawPaving() {
   const { PATH } = L(), s = run.scroll;
   const top = GROUND + 9, bot = H + 80;
@@ -371,11 +454,12 @@ function drawPaving() {
   // slabs drawn in perspective; one layer, slid along by one slab at most
   if (!cache.paving) cache.paving = layer(W + 34, bot - PATH, () => {
     const w = W + 34, oy = PATH, t = top - oy, b = bot - oy;
-    cx.fillStyle = '#EDE5DA'; cx.fillRect(0, 0, w, GROUND + 6 - oy);
+    const pg = cx.createLinearGradient(0, 0, 0, GROUND + 6 - oy); pg.addColorStop(0, '#C9B8B4'); pg.addColorStop(0.35, '#E6DBCD'); pg.addColorStop(1, '#F3EADC');
+    cx.fillStyle = pg; cx.fillRect(0, 0, w, GROUND + 6 - oy);
     cx.fillStyle = '#DCD1C4'; for (let x = 0; x < w; x += 34) cx.fillRect(x, GROUND - 3 - oy, 16, 1.4);
     cx.fillStyle = '#CFC4B6'; cx.fillRect(0, GROUND + 6 - oy, w, 3);
     const g = cx.createLinearGradient(0, t, 0, H - oy);
-    g.addColorStop(0, '#E2D8CB'); g.addColorStop(1, '#D3C8BA');
+    g.addColorStop(0, '#EADFCF'); g.addColorStop(0.5, '#D9CAB8'); g.addColorStop(1, '#BFA9A6');
     cx.fillStyle = g; cx.fillRect(0, t, w, b - t);
     const vx = W * 0.5, vy = t - 160, f = (b - vy) / (t - vy);
     cx.strokeStyle = 'rgba(160,148,132,.35)'; cx.lineWidth = 0.8;
@@ -386,7 +470,7 @@ function drawPaving() {
   // plane trees stand just out of sight in front: their shade drifts by a bit
   // faster than the path, and a round iron grate now and then (one layer)
   const fs = s * 1.3, per = 260;
-  if (!cache.shade) cache.shade = layer(W + 2 * per + 100, 110, () => {
+  if (!cache.shade) cache.shade = layer(W + 2 * per + 100, 130, () => {
     for (let j = 0; j * per < W + 2 * per; j++) {
       const x = j * per + 60, y = 26;
       cx.fillStyle = 'rgba(120,128,110,.08)';
@@ -395,6 +479,19 @@ function drawPaving() {
       cx.beginPath(); cx.ellipse(x + 10, y + 60, 26, 8, 0, 0, Math.PI * 2); cx.stroke();
       cx.beginPath(); cx.ellipse(x + 10, y + 60, 17, 5, 0, 0, Math.PI * 2); cx.stroke();
       for (let r = 0; r < 12; r++) { const a = r * Math.PI / 6; cx.beginPath(); cx.moveTo(x + 10 + Math.cos(a) * 17, y + 60 + Math.sin(a) * 5); cx.lineTo(x + 10 + Math.cos(a) * 26, y + 60 + Math.sin(a) * 8); cx.stroke(); }
+      // nearer to us: a big flower tub, and a bench with someone's forgotten scarf
+      const tx = x + 120, ty = y + 44;
+      cx.fillStyle = shadow(tx, ty + 1, 30); cx.beginPath(); cx.ellipse(tx - 8, ty + 1, 28, 5.5, 0, 0, Math.PI * 2); cx.fill();
+      cx.fillStyle = '#B9A994'; cx.beginPath(); cx.moveTo(tx - 16, ty - 16); cx.lineTo(tx + 16, ty - 16); cx.lineTo(tx + 12, ty); cx.lineTo(tx - 12, ty); cx.closePath(); cx.fill();
+      cx.fillStyle = '#CDBFAB'; cx.fillRect(tx - 17, ty - 18, 34, 3.5);
+      cx.fillStyle = '#6F8F7A'; for (let i = -14; i <= 14; i += 4) { cx.beginPath(); cx.ellipse(tx + i, ty - 22 - Math.abs(i % 3), 5, 6, 0, 0, Math.PI * 2); cx.fill(); }
+      const fc = ['#F2A2A2', '#FFFFFF', '#F3D58A', '#F7CBC3', '#C9A6D8'];
+      for (let i = 0; i < 14; i++) { cx.fillStyle = fc[(i + j) % 5]; cx.beginPath(); cx.arc(tx - 14 + i * 2.1 + (i % 2), ty - 23 - ((i * 5 + j) % 7), 2, 0, Math.PI * 2); cx.fill(); }
+      const bx = x + 196, by = y + 78;
+      cx.fillStyle = shadow(bx + 24, by + 2, 40); cx.beginPath(); cx.ellipse(bx + 18, by + 2, 38, 5.5, 0, 0, Math.PI * 2); cx.fill();
+      cx.fillStyle = '#3F5A4E'; cx.fillRect(bx + 2, by - 12, 3, 12); cx.fillRect(bx + 43, by - 12, 3, 12); cx.fillRect(bx + 1, by - 26, 2.5, 14); cx.fillRect(bx + 44.500, by - 26, 2.500, 14);
+      cx.fillStyle = '#B7794B'; cx.fillRect(bx, by - 14, 48, 3.5); cx.fillRect(bx, by - 21, 48, 3); cx.fillRect(bx, by - 27, 48, 3);
+      cx.fillStyle = '#F2A2A2'; cx.beginPath(); cx.moveTo(bx + 30, by - 28); cx.lineTo(bx + 37, by - 28); cx.lineTo(bx + 36, by - 13); cx.lineTo(bx + 31, by - 15); cx.closePath(); cx.fill();
     }
   });
   blit(cache.shade, -(fs % per) - per, top + 20);
@@ -412,10 +509,11 @@ function draw() {
   drawRiver(cam);
   cx.save(); cx.translate(0, cam);
   drawWall();
+  drawDeco();
   drawPaving();
   run.coins.forEach(drawCoin);
   run.obs.forEach(drawObstacle);
-  drawOcha(OX, GROUND - run.y, run.y > 0.5, run.step);
+  if (ochaIs3d()) placeOcha(cam); else drawOcha(OX, GROUND - run.y, run.y > 0.5, run.step);
   cx.restore();
   // the same light, softer, on the wall, the path and Ocha
   const na = washAlpha(day.tint) * 0.6;
@@ -443,17 +541,24 @@ function caption() {
 }
 
 let hudMoney = { got: -1, text: '' };
+// the game's paper: blush at the top left running to lilac, as on every sheet
+const papers = new Map();
+function paperGrad(x, y, w, h, a) {
+  const k = [x | 0, y | 0, w | 0, h | 0, a].join();
+  if (!papers.has(k)) { if (papers.size > 40) papers.clear(); const g = cx.createLinearGradient(x, y, x + w, y + h); g.addColorStop(0, `rgba(255,248,244,${a})`); g.addColorStop(.5, `rgba(252,232,238,${a})`); g.addColorStop(1, `rgba(236,222,246,${a})`); papers.set(k, g); }
+  return papers.get(k);
+}
 const wrapped = new Map();   // caption lines per landmark and screen width
 function drawHud() {
   // a soft card behind the numbers, so they read at dawn and sunset too
-  cx.fillStyle = 'rgba(246,244,239,.72)';
+  cx.fillStyle = paperGrad(W - 92, 6, 84, 63, .84);
   cx.beginPath(); cx.roundRect ? cx.roundRect(W - 92, 6, 84, 63, 12) : cx.rect(W - 92, 6, 84, 63); cx.fill();
   cx.textAlign = 'right';
-  cx.fillStyle = '#34474A'; cx.font = '650 15px Inter, system-ui, sans-serif';
+  cx.fillStyle = '#3F3350'; cx.font = '650 15px Inter, system-ui, sans-serif';
   cx.fillText(`${Math.floor(run.dist)} m`, W - 12, 24);
   if (hudMoney.got !== run.got) hudMoney = { got: run.got, text: gbp(run.got * coinValue()) };   // formatting money is slow; only when it changes
-  cx.fillStyle = '#9A7424'; cx.fillText(hudMoney.text, W - 12, 44);
-  cx.fillStyle = '#4C7F55'; cx.font = '600 13px Inter, system-ui, sans-serif'; cx.fillText(`+${jogFocus(run.t)} focus`, W - 12, 62);
+  cx.fillStyle = '#8A5A14'; cx.fillText(hudMoney.text, W - 12, 44);
+  cx.fillStyle = '#6A4AA8'; cx.font = '600 13px Inter, system-ui, sans-serif'; cx.fillText(`+${jogFocus(run.t)} focus`, W - 12, 62);
   // the landmark going by
   const c = caption();
   if (c && run.state !== 'over') {
@@ -472,11 +577,11 @@ function drawHud() {
     }
     const { ls: lines, w: tw } = wrapped.get(wk);
     const bw = Math.min(W - 24, tw + 24), bx = (W - bw) / 2, bh = 24 + lines.length * 12;
-    cx.fillStyle = 'rgba(246,244,239,.88)';
+    cx.fillStyle = paperGrad(bx, y0 - 15, bw, bh, .92);
     cx.beginPath(); cx.roundRect ? cx.roundRect(bx, y0 - 15, bw, bh, 12) : cx.rect(bx, y0 - 15, bw, bh); cx.fill();
     cx.textAlign = 'center';
-    cx.fillStyle = '#34474A'; cx.font = '650 13px Fraunces, Georgia, serif'; cx.fillText(c.l.name, W / 2, y0 + 1);
-    cx.fillStyle = '#5E6E72'; cx.font = '500 9.5px Inter, system-ui, sans-serif';
+    cx.fillStyle = '#8A3A62'; cx.font = '650 13px Fraunces, Georgia, serif'; cx.fillText(c.l.name, W / 2, y0 + 1);
+    cx.fillStyle = '#5A4E70'; cx.font = '500 9.5px Inter, system-ui, sans-serif';
     lines.forEach((t, i) => cx.fillText(t, W / 2, y0 + 14 + i * 12));
     cx.globalAlpha = 1;
   }
@@ -484,9 +589,9 @@ function drawHud() {
 // The hint sits just above the Jump button, in the middle.
 function banner(text) {
   const bw = 180, bx = (W - bw) / 2, y = Math.max(GROUND + 24, jumpTopU - 18);
-  cx.fillStyle = 'rgba(52,71,74,.82)';
+  cx.fillStyle = paperGrad(bx, y - 17, bw, 28, .9);
   cx.beginPath(); cx.roundRect ? cx.roundRect(bx, y - 17, bw, 28, 14) : cx.rect(bx, y - 17, bw, 28); cx.fill();
-  cx.fillStyle = '#F8F4F1'; cx.font = '600 12px Inter, system-ui, sans-serif'; cx.textAlign = 'center'; cx.fillText(text, W / 2, y + 1.5);
+  cx.fillStyle = '#4A3A5C'; cx.font = '600 12px Inter, system-ui, sans-serif'; cx.textAlign = 'center'; cx.fillText(text, W / 2, y + 1.5);
 }
 
 /* ---------- the run ---------- */
@@ -509,7 +614,7 @@ function spawnCoins() {
 function jump() {
   if (!run || !open) return;
   if (run.state === 'ready' || run.state === 'paused') { run.state = 'running'; last = performance.now(); loop(); return; }
-  if (run.state === 'running' && run.y <= 0.5) run.vy = 560;
+  if (run.state === 'running' && run.y <= 0.5) { run.vy = 560; ochaPlay('E042'); sfx('jump'); }
 }
 function hit(o) {
   const ox = OX - 7, oy = GROUND - run.y - 44, ow = 16, oh = 42;
@@ -522,7 +627,9 @@ function update(dt) {
   run.speed = Math.min(300, 160 + run.t * 1.5);
   const dx = run.speed * dt;
   run.scroll += dx; run.dist += dx / 40; run.step += dt * run.speed / 40;
+  const air = run.y > 0;
   run.vy -= 1700 * dt; run.y = Math.max(0, run.y + run.vy * dt);
+  if (air && run.y === 0) sfx('land');
   if (run.y === 0) run.vy = Math.max(0, run.vy);
   if (run.t >= run.nextObs) spawnObstacle();
   if (run.t >= run.nextCoin) spawnCoins();
@@ -531,7 +638,7 @@ function update(dt) {
   run.obs = run.obs.filter(o => o.x + o.w > -10);
   const py = GROUND - run.y - 24;
   run.coins = run.coins.filter(c => {
-    if (Math.abs(c.x - OX) < 13 && Math.abs(c.y - py) < 26) { run.got++; return false; }
+    if (Math.abs(c.x - OX) < 13 && Math.abs(c.y - py) < 26) { run.got++; sfx('coin'); return false; }
     return c.x > -10;
   });
   if (run.obs.some(hit)) finish();
@@ -549,7 +656,8 @@ function loop() {
 }
 
 function finish() {
-  run.state = 'over';
+  run.state = 'over'; sfx('trip');
+  ochaPlay('E045', { loop: true });
   draw();
   const money = run.got * coinValue(), seconds = run.t, metres = run.dist;
   const best = metres > S.jogBest;
@@ -569,14 +677,14 @@ function finish() {
     <div class="boardfx"><b>${esc(band.name)} at the counter:</b> ${esc(bandText(band))}.</div>
     <div class="row" style="flex-wrap:wrap">
       <button class="btn" id="jogAgain" style="flex:1">Jog again</button>
-      <button class="btn ghost" id="jogCounter" style="flex:1">To the counter</button>
+      <button class="btn ghost" id="jogHome" style="flex:1">Home</button>
     </div></div>`;
   el.hidden = false;
   el.querySelector('#jogAgain').onclick = () => { el.hidden = true; reset(); };
-  el.querySelector('#jogCounter').onclick = () => { close(); nav('counter'); };
+  el.querySelector('#jogHome').onclick = close;
 }
 
-function reset() { run = fresh(); makeClouds(); draw(); renderPanel(); }
+function reset() { ochaPlay('E040', { loop: true }); run = fresh(); makeClouds(); draw(); renderPanel(); }
 
 function size() {
   if (!cv || !open) return;
@@ -604,7 +712,7 @@ function size() {
 let jumpTopU = 0;
 function placeJump(ch) {
   const btn = $('jogJump'); if (!btn) return;
-  const pathPx = (GROUND + 9) * scale, size = btn.offsetHeight || 96;
+  const pathPx = (GROUND + 9) * scale, size = btn.offsetHeight || 84;
   const want = pathPx + Math.max(24, (ch - pathPx - size) * 0.3);
   const topPx = Math.round(Math.min(want, ch - size - 24));
   btn.style.top = `${topPx}px`;
@@ -620,6 +728,7 @@ function openRun() {
   const full = $('jogFull');
   try { if (full.requestFullscreen && !document.fullscreenElement) full.requestFullscreen({ navigationUI: 'hide' }).catch(() => {}); } catch (e) { /* not offered here */ }
   if (run.state === 'over') { $('jogOver').hidden = true; reset(); }
+  showOcha($('jogOcha'), { scene: 'jog' });
   requestAnimationFrame(size);
 }
 function close() {
@@ -627,11 +736,13 @@ function close() {
   // Leaving mid-run banks the run first and shows what she gained.
   if (run && (run.state === 'running' || run.state === 'paused') && run.t > 1) { finish(); return; }
   open = false;
+  hideOcha($('jogOcha'));
   $('jogFull').hidden = true; $('jogOver').hidden = true;
   document.body.classList.remove('jogging');
   try { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); } catch (e) { /* ignore */ }
   if (run.state === 'over') reset();
   renderPanel();
+  const to = leaving || 'home'; leaving = null; nav(to);
 }
 
 function renderPanel() {
@@ -657,8 +768,9 @@ export function initJog(navigate) {
   full.id = 'jogFull'; full.className = 'jogfull'; full.hidden = true;
   full.innerHTML = `
     <canvas id="jogCv" aria-label="Jogging along the Thames. Tap anywhere or press Jump to jump over things on the path and collect coins."></canvas>
+    <div class="jogocha" id="jogOcha"></div>
     <button class="jogx" id="jogExit" aria-label="End the jog">✕</button>
-    <button class="jumpbtn" id="jogJump" aria-label="Jump"><span>▲</span>Jump</button>
+    <button class="jumpbtn" id="jogJump" aria-label="Jump">Jump<em>or tap anywhere</em></button>
     <div class="jogover" id="jogOver" hidden></div>`;
   document.body.appendChild(full);
   cv = $('jogCv');

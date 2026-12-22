@@ -9,10 +9,10 @@
  * publish(); SEED_URL overrides where importSeed() reads from.
  * setup() writes the rest (one FOLDER_* per folder, CONTENT_SHEET_ID, ...).
  *
- * Run from the editor:  setup()  importSeed()  publish()  showConfig()
+ * Run from the editor:  setup()  importSeed()  publish()  showConfig()  indexKit()
  *                       installAutoPublish()  removeAutoPublish()
  * Web app, POST {fn, args} (accounts and saves, see the PLAYERS section):
- *   register login logout me loadSave putSave
+ *   google me logout loadSave putSave kitInfo kitFiles admin adminApprove
  * Web app (GET, read only):
  *   ?action=ping
  *   ?action=content&have=<version>[&channel=draft&key=<DRAFT_KEY>]
@@ -130,6 +130,7 @@ function setup() {
   if (blank && ss.getSheets().length > 1 && blank.getLastRow() === 0) ss.deleteSheet(blank);
 
   setupPlayers_(store.FOLDER_PLAYERS);
+  indexKit();
   writeReadme_(root);
   Logger.log('Done. Folders and the sheet are ready: ' + ss.getUrl());
   Logger.log('Next: set GAME_URL if you have not, then run importSeed(), then publish().');
@@ -151,7 +152,7 @@ function writeReadme_(root) {
     '40 RELEASE        what publish() writes: content.json and manifest.json',
     '50 PLAYTEST       feedback, screen recordings, exported saves',
     '60 PLAYERS        the private players sheet and one save file per player. Never share',
-    '70 PRIVATE        files only approved players receive (her face texture). Never share',
+    '70 PRIVATE        files only approved players receive (her model, in the folder kit). Never share',
     '90 ARCHIVE        old versions. Nothing is deleted, it moves here',
     '',
     'Row letters: A face, B hair, C body, D accessories, E clips (from the 3D pipeline),',
@@ -196,6 +197,11 @@ function table_(ss, name) {
   });
 }
 
+/** A tab that may not exist yet: its rows, or an empty list. */
+function optional_(ss, name) {
+  try { return ss.getSheetByName(name) ? table_(ss, name) : []; } catch (e) { return []; }
+}
+
 function buildBundle_() {
   var ss = SpreadsheetApp.openById(prop_('CONTENT_SHEET_ID', true));
   var opts = {};
@@ -217,7 +223,7 @@ function buildBundle_() {
     built: new Date().toISOString(),
     classes: table_(ss, 'Classes'),
     medicines: table_(ss, 'Medicines').map(function (m) {
-      return { id: m.id, cls: m.cls, name: m.name, tier: m.tier, use: m.use, why: m.why, reviewed: m.reviewed === true || String(m.reviewed).toUpperCase() === 'TRUE' };
+      return { id: m.id, cls: m.cls, name: m.name, tier: m.tier, use: m.use, why: m.why, atc: m.atc || '', reviewed: m.reviewed === true || String(m.reviewed).toUpperCase() === 'TRUE' };
     }),
     patients: table_(ss, 'Patients').map(function (p) { return p.name; }),
     buyers: table_(ss, 'Buyers'),
@@ -225,7 +231,11 @@ function buildBundle_() {
       c.options = (opts[c.id] || []).sort(function (a, b) { return a.ix - b.ix; });
       return c;
     }),
-    stages: table_(ss, 'Stages'),
+    // text tabs added in v0.1.0; a sheet without them still publishes
+    lines: optional_(ss, 'Lines'),
+    storylines: optional_(ss, 'Storylines'),
+    conditions: optional_(ss, 'Conditions'),
+    clients: optional_(ss, 'Clients'),
     stories: table_(ss, 'Stories').filter(function (s) { return String(s.status).toLowerCase() === 'live'; }),
     strings: strings,
     assets: assets,
@@ -310,7 +320,7 @@ function doGet(e) {
   try {
     switch (p.action || 'ping') {
       case 'ping':
-        return out_({ ok: true, game: 'cornelieur-rx', version: prop_('CONTENT_VERSION') || null, time: new Date().toISOString() });
+        return out_({ ok: true, game: 'cornelieur-rx', version: prop_('CONTENT_VERSION') || null, google: !!clientId_(), time: new Date().toISOString() });
       case 'content': {
         // Straight from the sheet, for testing before publish(). Only with DRAFT_KEY.
         if (p.channel === 'draft') {
@@ -341,19 +351,23 @@ function doGet(e) {
 }
 
 /* ================= PLAYERS: accounts and saves =================
- * The rule from Belajar Bahasa Laboya: anyone can make an account with a name
- * (email optional) and a password. New accounts are `player`. You tick
- * `approved` on a row in CRX players > Players for people you know; only
- * approved accounts will receive private files (her face texture, phase 4).
- * Forgotten password: clear that row's `hash` cell, and the person signs up
- * again with the same name or email to choose a new one. There is no
- * self-service reset, so nobody can take over an approved account.
+ * People sign in with Google. The game sends Google's signed ID token; this
+ * script asks Google whether it is real and was made for this game, and only
+ * then trusts the email in it. No password is stored anywhere.
+ * New accounts are `player`. You tick `approved` on a row in CRX players >
+ * Players for people you know; only approved accounts receive the private
+ * files (her model, see HER FILES below). Untick to take it away again.
+ * You can also write a row yourself (email + tick) before the person has ever
+ * signed in: their first sign-in with that address takes the row.
  * Admins: ADMIN_EMAILS (comma separated), set to the script owner by setup().
+ * GOOGLE_CLIENT_ID: the "sign in with Google" client the game uses. It is a
+ * public value. A Script Property of that name wins over the line below.
  */
+var GOOGLE_CLIENT_ID = '104355065613-39hb9l3uknt749q8ca2nu4vjvf62pan2.apps.googleusercontent.com';
 var PLAYERS_SHEET = 'CRX players';
-var PLAYER_COLS = ['id', 'email', 'name', 'hash', 'salt', 'role', 'approved', 'token', 'token_expires', 'registered', 'last_login',
+var PLAYER_COLS = ['id', 'email', 'name', 'google_sub', 'role', 'approved', 'token', 'token_expires', 'registered', 'last_login', 'logins',
   'saved_at', 'save_kb', 'hy', 'stages', 'rank', 'shifts', 'last_played', 'note'];
-var TOKEN_DAYS = 180;
+var TOKEN_DAYS = 90;
 
 function setupPlayers_(folderId) {
   var ss = null, id = prop_('PLAYERS_SHEET_ID');
@@ -378,12 +392,23 @@ function setupPlayers_(folderId) {
   // A real checkbox for approving people.
   var col = colOf_(sh, 'approved');
   sh.getRange(2, col, Math.max(1, sh.getMaxRows() - 1), 1).insertCheckboxes();
+  // Password sign-in is gone: old sessions and password hashes are wiped, rows and saves stay.
+  ['hash', 'salt'].forEach(function (name) {
+    var c = colOf_(sh, name);
+    if (c && sh.getLastRow() > 1) sh.getRange(2, c, sh.getLastRow() - 1, 1).clearContent();
+  });
+  var tc = colOf_(sh, 'token'), gc = colOf_(sh, 'google_sub');
+  if (tc && gc && sh.getLastRow() > 1) {
+    var subs = sh.getRange(2, gc, sh.getLastRow() - 1, 1).getValues();
+    subs.forEach(function (r, i) { if (!r[0]) sh.getRange(i + 2, tc).clearContent(); });
+  }
   if (!prop_('ADMIN_EMAILS')) {
     var me = '';
     try { me = Session.getEffectiveUser().getEmail(); } catch (e) { /* scope missing: set ADMIN_EMAILS by hand */ }
     if (me) props_().setProperty('ADMIN_EMAILS', me);
     else Logger.log('Add a Script Property ADMIN_EMAILS with your email, so your account counts as the owner.');
   }
+  if (!clientId_()) Logger.log('Google sign-in is not set yet: add a Script Property GOOGLE_CLIENT_ID.');
 }
 
 function playersSheet_() {
@@ -419,12 +444,13 @@ function addRow_(o) {
 }
 
 var norm_ = function (s) { return String(s || '').trim().toLowerCase().replace(/\s+/g, ' '); };
-function hash_(salt, pw) {
-  return Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, salt + '|' + pw, Utilities.Charset.UTF_8));
+function sha_(text) {
+  return Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, String(text), Utilities.Charset.UTF_8));
 }
+function clientId_() { return (prop_('GOOGLE_CLIENT_ID') || GOOGLE_CLIENT_ID || '').trim(); }
 function isAdmin_(u) {
   var admins = prop_('ADMIN_EMAILS').toLowerCase().split(/[\s,;]+/).filter(String);
-  return u.role === 'admin' || (u.email && admins.indexOf(norm_(u.email)) >= 0);
+  return u.role === 'admin' || (!!u.email && admins.indexOf(norm_(u.email)) >= 0);
 }
 function approved_(u) { return u.approved === true || String(u.approved).toUpperCase() === 'TRUE' || isAdmin_(u); }
 // saved_at is kept as milliseconds (a plain number), so Sheets never turns it into a date.
@@ -433,21 +459,19 @@ function pub_(u) {
   return { name: String(u.name), email: String(u.email || ''), approved: approved_(u), admin: isAdmin_(u), savedAt: savedAt_(u) };
 }
 // One account can be signed in on a few devices: `token` holds up to five, newest first.
+// The sheet keeps only a fingerprint of each session key, so reading the sheet does not let anyone sign in.
 var tokens_ = function (u) { return String(u.token || '').split(/\s+/).filter(String); };
 function user_(token) {
   if (!token) throw new Error('SIGNED_OUT|Please sign in again.');
-  var u = players_().filter(function (r) { return tokens_(r).indexOf(token) >= 0; })[0];
-  if (!u || new Date(u.token_expires) < new Date()) throw new Error('SIGNED_OUT|Your session ended. Please sign in again.');
+  var print = sha_(token);
+  var u = players_().filter(function (r) { return tokens_(r).indexOf(print) >= 0; })[0];
+  // A row that Google has never vouched for cannot hold a session.
+  if (!u || !u.google_sub || !(new Date(u.token_expires) > new Date())) throw new Error('SIGNED_OUT|Your session ended. Please sign in again.');
   return u;
 }
-function find_(key) {
-  var k = norm_(key);
-  if (!k) return null;
-  return players_().filter(function (r) { return norm_(r.email) === k || norm_(r.name) === k; })[0] || null;
-}
 function newToken_(u) {
-  var token = Utilities.getUuid() + Utilities.getUuid().slice(0, 8);
-  setRow_(u._row, { token: [token].concat(tokens_(u)).slice(0, 5).join(' '), token_expires: new Date(Date.now() + TOKEN_DAYS * 864e5).toISOString(), last_login: new Date().toISOString() });
+  var token = Utilities.getUuid() + Utilities.getUuid() + Utilities.getUuid().slice(0, 8);
+  setRow_(u._row, { token: [sha_(token)].concat(tokens_(u)).slice(0, 5).join(' '), token_expires: new Date(Date.now() + TOKEN_DAYS * 864e5).toISOString(), last_login: new Date().toISOString(), logins: (Number(u.logins) || 0) + 1 });
   return token;
 }
 function locked_(fn) {
@@ -456,45 +480,60 @@ function locked_(fn) {
   try { return fn(); } finally { lock.releaseLock(); }
 }
 
-function apiRegister(o) {
-  o = o || {};
-  var name = String(o.name || '').trim().replace(/\s+/g, ' '), email = norm_(o.email), pw = String(o.password || '');
-  if (name.length < 2 || name.length > 40) throw new Error('BAD_NAME|Choose a name of 2 to 40 letters.');
-  if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new Error('BAD_EMAIL|That email does not look right.');
-  if (pw.length < 6) throw new Error('SHORT_PASSWORD|Use at least 6 characters.');
+/**
+ * Asks Google about an ID token and returns its claims, or throws.
+ * Google checks the signature and the expiry; this checks the rest: that the
+ * token was made for this game (aud), by Google (iss), is still in date, has
+ * not been used here before, and carries an email Google has verified.
+ */
+function verifyGoogle_(idToken) {
+  var want = clientId_();
+  if (!want) throw new Error('NOT_SET|Google sign-in is not set up on the server yet.');
+  idToken = String(idToken || '');
+  if (!/^[\w-]+\.[\w-]+\.[\w-]+$/.test(idToken) || idToken.length > 4096) throw new Error('BAD_TOKEN|That sign-in did not come through. Try again.');
+  var res = UrlFetchApp.fetch('https://oauth2.googleapis.com/tokeninfo?id_token=' + encodeURIComponent(idToken), { muteHttpExceptions: true });
+  if (res.getResponseCode() !== 200) throw new Error('BAD_TOKEN|Google did not confirm that sign-in. Try again.');
+  var c = JSON.parse(res.getContentText());
+  if (c.aud !== want) throw new Error('BAD_TOKEN|That sign-in was made for another app.');
+  if (c.iss !== 'https://accounts.google.com' && c.iss !== 'accounts.google.com') throw new Error('BAD_TOKEN|That sign-in is not from Google.');
+  if (!(Number(c.exp) * 1000 > Date.now())) throw new Error('BAD_TOKEN|That sign-in has expired. Try again.');
+  if (!c.sub || !c.email || String(c.email_verified) !== 'true') throw new Error('UNVERIFIED|Google has not verified that email address.');
+  // One token, one sign-in: a copied token is useless once it has been used.
+  var cache = CacheService.getScriptCache(), key = 'jti.' + sha_(c.jti || idToken);
+  if (cache.get(key)) throw new Error('BAD_TOKEN|That sign-in was already used. Try again.');
+  cache.put(key, '1', Math.min(21600, Math.max(60, Math.ceil(Number(c.exp) - Date.now() / 1000) + 60)));
+  return c;
+}
+
+/** Sign in (or make the account) with a Google ID token. */
+function apiGoogle(idToken) {
+  var c = verifyGoogle_(idToken), email = norm_(c.email), sub = String(c.sub);
+  var name = String(c.given_name || c.name || email.split('@')[0]).trim().replace(/\s+/g, ' ').slice(0, 40);
   return locked_(function () {
     var all = players_();
-    var byName = all.filter(function (r) { return norm_(r.name) === norm_(name); })[0];
-    var byEmail = email ? all.filter(function (r) { return norm_(r.email) === email; })[0] : null;
-    var ex = byEmail || byName;
-    // Taken, unless the admin cleared the password so the owner can choose a new one.
-    if (ex && ex.hash) throw new Error('TAKEN|That ' + (byEmail ? 'email' : 'name') + ' already has an account. Sign in instead.');
-    if (ex && byEmail && byName && byEmail._row !== byName._row) throw new Error('TAKEN|That name belongs to another account.');
-    var salt = Utilities.getUuid(), now = new Date().toISOString(), row;
-    if (ex) { row = ex._row; setRow_(row, { name: name, hash: hash_(salt, pw), salt: salt }); }
-    else row = addRow_({ id: Utilities.getUuid().slice(0, 13), email: email, name: name, hash: hash_(salt, pw), salt: salt, role: 'player', registered: now });
-    var u = players_().filter(function (r) { return r._row === row; })[0];
-    var token = newToken_(u);
+    // The Google account itself first; else a row waiting for this address (an older account, or one you wrote by hand).
+    var u = all.filter(function (r) { return String(r.google_sub) === sub; })[0]
+      || all.filter(function (r) { return !r.google_sub && norm_(r.email) === email; })[0];
+    var row;
+    if (u) {
+      row = u._row;
+      var patch = { google_sub: sub, email: email };
+      if (!u.name) patch.name = name;
+      if (!u.google_sub) patch.token = ''; // nothing from before Google vouched for it carries over
+      setRow_(row, patch);
+    } else {
+      row = addRow_({ id: Utilities.getUuid().slice(0, 13), email: email, name: name, google_sub: sub, role: 'player', registered: new Date().toISOString() });
+    }
+    var fresh = players_().filter(function (r) { return r._row === row; })[0];
+    var token = newToken_(fresh);
     return { token: token, user: pub_(user_(token)) };
   });
 }
 
-function apiLogin(o) {
-  o = o || {};
-  var u = find_(o.who);
-  if (!u || !u.hash) throw new Error('NO_ACCOUNT|No account with that name or email.');
-  if (hash_(u.salt, String(o.password || '')) !== u.hash) {
-    Utilities.sleep(800); // slows guessing
-    throw new Error('WRONG_PASSWORD|Wrong password.');
-  }
-  var token = newToken_(u);
-  return { token: token, user: pub_(user_(token)) };
-}
-
 function apiMe(token) { return pub_(user_(token)); }
 function apiLogout(token) {
-  var u = user_(token);
-  setRow_(u._row, { token: tokens_(u).filter(function (t) { return t !== token; }).join(' ') });
+  var u = user_(token), print = sha_(token);
+  setRow_(u._row, { token: tokens_(u).filter(function (t) { return t !== print; }).join(' ') });
   return true;
 }
 
@@ -532,7 +571,150 @@ function apiPutSave(token, json, stats, base, force) {
   return { savedAt: at };
 }
 
-var API_ = { register: apiRegister, login: apiLogin, me: apiMe, logout: apiLogout, loadSave: apiLoadSave, putSave: apiPutSave };
+/* ================= HER FILES: only for approved accounts =================
+ * Her model, pictures and clips live in 70 PRIVATE/kit in Drive. That folder
+ * is never shared and nothing in it has a link. The game asks for a file by
+ * its name with the player's session key; this script checks the tick box on
+ * every single request and hands the bytes over itself. A guest, a signed-in
+ * player without the tick, or anyone with a made-up name gets nothing.
+ * After adding or replacing files in the folder: run indexKit().
+ */
+var KIT_FOLDER = 'kit';
+var KIT_BUDGET = 3500000; // bytes of files in one answer; a bigger file travels alone
+var KIT_CACHE = 'crx-kit-index';
+
+/** Reads 70 PRIVATE/kit once and remembers what is in it. Run after every change to that folder. */
+function indexKit() {
+  var priv = DriveApp.getFolderById(prop_('FOLDER_PRIVATE', true));
+  child_(priv, KIT_FOLDER);
+  // Drive allows two folders of one name (an upload beside the one setup() made): read them all, the newest file of a name wins.
+  var files = {}, sig = [], dirs = priv.getFoldersByName(KIT_FOLDER);
+  while (dirs.hasNext()) {
+    var it = dirs.next().getFiles();
+    while (it.hasNext()) {
+      var f = it.next(), name = f.getName(), at = f.getLastUpdated().getTime();
+      if (files[name] && files[name].at >= at) continue;
+      files[name] = { id: f.getId(), size: f.getSize(), at: at };
+    }
+  }
+  Object.keys(files).sort().forEach(function (n) { sig.push(n + ':' + files[n].size + ':' + files[n].at); });
+  var index = { version: sha_(sig.join('|')).replace(/[^A-Za-z0-9]/g, '').slice(0, 12), files: files };
+  var json = JSON.stringify(index);
+  props_().setProperty('KIT_INDEX_ID', putFile_(priv, 'kit-index.json', json));
+  if (json.length < 95000) CacheService.getScriptCache().put(KIT_CACHE, json, CACHE_SECONDS);
+  Logger.log('Her kit: ' + sig.length + ' files, version ' + index.version + (sig.length ? '' : '. The folder 70 PRIVATE/kit is empty: put her files in it and run indexKit() again.'));
+  return index;
+}
+function kitIndex_() {
+  var cache = CacheService.getScriptCache(), json = cache.get(KIT_CACHE);
+  if (json) return JSON.parse(json);
+  var id = prop_('KIT_INDEX_ID');
+  if (!id) return indexKit();
+  json = DriveApp.getFileById(id).getBlob().getDataAsString();
+  if (json.length < 95000) cache.put(KIT_CACHE, json, CACHE_SECONDS);
+  return JSON.parse(json);
+}
+function kitUser_(token) {
+  var u = user_(token);
+  if (!approved_(u)) throw new Error('NOT_APPROVED|This account does not receive her files.');
+  return u;
+}
+
+/** What the kit holds: a version and each file's size. No Drive id leaves the script. */
+function apiKitInfo(token) {
+  kitUser_(token);
+  var index = kitIndex_(), sizes = {};
+  Object.keys(index.files).forEach(function (n) { sizes[n] = index.files[n].size; });
+  return { version: index.version, files: sizes };
+}
+
+/** A few files by name, as base64. `left` lists the names that did not fit in this answer. */
+function apiKitFiles(token, names) {
+  kitUser_(token);
+  var index = kitIndex_(), out = {}, left = [], used = 0;
+  (Array.isArray(names) ? names : []).slice(0, 60).forEach(function (n) {
+    n = String(n);
+    var f = Object.prototype.hasOwnProperty.call(index.files, n) ? index.files[n] : null;
+    if (!f) { out[n] = null; return; }
+    if (used > 0 && used + f.size > KIT_BUDGET) { left.push(n); return; }
+    var blob = DriveApp.getFileById(f.id).getBlob();
+    out[n] = { type: blob.getContentType() || '', b64: Utilities.base64Encode(blob.getBytes()) };
+    used += f.size;
+  });
+  return { version: index.version, files: out, left: left };
+}
+
+/* ================= OWNER'S PAGE =================
+ * The page at <game>/admin/ is public like the rest of the site, but it holds
+ * no data. These two calls answer only a signed-in Google account whose
+ * verified email is in ADMIN_EMAILS; everyone else gets NOT_OWNER.
+ */
+function adminUser_(token) {
+  var u = user_(token);
+  if (!isAdmin_(u)) throw new Error('NOT_OWNER|This page is for the game\'s owner.');
+  return u;
+}
+function iso_(v) {
+  if (!v) return '';
+  var d = v instanceof Date ? v : new Date(v);
+  return isNaN(d.getTime()) ? '' : d.toISOString();
+}
+function apiAdmin(token) {
+  adminUser_(token);
+  var all = players_().filter(function (r) { return r.id || r.email || r.name; });
+  var kit = { version: '', files: 0, kb: 0 };
+  try {
+    var index = kitIndex_();
+    kit.version = index.version;
+    Object.keys(index.files).forEach(function (n) { kit.files++; kit.kb += index.files[n].size / 1024; });
+    kit.kb = Math.round(kit.kb);
+  } catch (e) { kit.error = String(e && e.message || e); }
+  var content = {};
+  try {
+    var b = JSON.parse(liveJson_() || '{}');
+    content = { medicines: (b.medicines || []).length, cases: (b.cases || []).length, lines: (b.lines || []).length,
+      storylines: (b.storylines || []).length, conditions: (b.conditions || []).length, clients: (b.clients || []).length,
+      assets: Object.keys(b.assets || {}).length };
+  } catch (e) { content.error = String(e && e.message || e); }
+  var week = Date.now() - 7 * 864e5;
+  return {
+    time: new Date().toISOString(),
+    server: { google: !!clientId_(), contentVersion: prop_('CONTENT_VERSION') || '', publishedAt: iso_(Number(prop_('PUBLISHED_AT')) || ''), gameUrl: gameUrl_() },
+    content: content,
+    kit: kit,
+    counts: {
+      players: all.length,
+      google: all.filter(function (r) { return !!r.google_sub; }).length,
+      approved: all.filter(function (r) { return !!r.google_sub && approved_(r); }).length,
+      week: all.filter(function (r) { return r.last_login && new Date(r.last_login).getTime() > week; }).length,
+    },
+    players: all.map(function (r) {
+      return { id: String(r.id), name: String(r.name || ''), email: String(r.email || ''), google: !!r.google_sub, approved: approved_(r), admin: isAdmin_(r),
+        registered: iso_(r.registered), lastLogin: iso_(r.last_login), logins: Number(r.logins) || 0, devices: tokens_(r).length,
+        savedAt: savedAt_(r), shifts: Number(r.shifts) || 0, stages: Number(r.stages) || 0, rank: String(r.rank || ''), note: String(r.note || '') };
+    }),
+  };
+}
+/** Tick or untick `approved` for one player, by the id on their row. */
+function apiAdminApprove(token, id, yes) {
+  adminUser_(token);
+  return locked_(function () {
+    var u = players_().filter(function (r) { return r.id && String(r.id) === String(id); })[0];
+    if (!u) throw new Error('NO_ACCOUNT|No player with that id.');
+    setRow_(u._row, { approved: yes === true });
+    return { id: String(u.id), approved: yes === true || isAdmin_(u) };
+  });
+}
+
+/** After her files changed in Drive: read the folder again, so phones fetch the new version. */
+function apiAdminIndexKit(token) {
+  adminUser_(token);
+  var index = indexKit();
+  return { version: index.version, files: Object.keys(index.files).length };
+}
+
+var API_ = { google: apiGoogle, me: apiMe, logout: apiLogout, loadSave: apiLoadSave, putSave: apiPutSave, kitInfo: apiKitInfo, kitFiles: apiKitFiles,
+  admin: apiAdmin, adminApprove: apiAdminApprove, adminIndexKit: apiAdminIndexKit };
 
 function doPost(e) {
   var out;

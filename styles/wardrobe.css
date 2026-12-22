@@ -1,0 +1,96 @@
+/* Her dressing room and the boutique (src/screens/wardrobe.js) */
+.mbody.room { padding: 0; overflow: hidden; gap: 0; }
+.wr { flex: 1; min-height: 0; display: flex; flex-direction: column; position: relative; }
+.rm-stage { flex: 1; min-height: 0; position: relative; overflow: hidden; background: #B9A294; }
+.rm-set { position: absolute; bottom: 0; left: 50%; height: 100%; aspect-ratio: 600 / 520; transform: translateX(-50%); }
+.rm-art, .rm-art svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.rm-ocha { position: absolute; left: 20%; width: 60%; top: 6.7%; height: 90.4%; display: flex; align-items: flex-end; justify-content: center; }
+.rm-ocha .doll { height: 100%; display: flex; align-items: flex-end; }
+.rm-ocha .doll svg { height: 80%; margin-bottom: 7%; width: auto; filter: drop-shadow(0 6px 8px rgba(52,71,74,.18)); }
+.rm-veil { position: absolute; inset: 0; pointer-events: none; opacity: 0; background: radial-gradient(closest-side at 50% 55%, rgba(255,233,201,.9), rgba(255,233,201,0)); }
+.rm-veil.go { animation: rmVeil .7s ease-out; }
+@keyframes rmVeil { 0% { opacity: 0; } 25% { opacity: 1; } 100% { opacity: 0; } }
+.rm-ocha canvas { pointer-events: none !important; touch-action: pan-y !important; }   /* a swipe changes her clothes; the turn button turns her */
+.rm-stage[data-swipe] { touch-action: pan-y; outline: none; }
+.rm-purse { display: inline-flex; align-items: center; gap: 5px; background: rgba(255,250,243,.92); border-radius: 999px; padding: 6px 12px 6px 7px; box-shadow: 0 2px 10px rgba(30,20,15,.22); font-size: 14px; color: var(--forest); }
+.rm-purse svg { width: 20px; height: 20px; }
+
+/* what to change: two marks, top left */
+.rm-kinds { position: absolute; left: 12px; top: 12px; display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: rgba(40,28,22,.42); backdrop-filter: blur(8px); z-index: 2; }
+.rm-kinds button { border: 0; background: none; color: #F6E7D3; display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 12px; border-radius: 999px; font-weight: 650; font-size: 13px; }
+.rm-kinds button svg { width: 20px; height: 20px; }
+.rm-kinds button.on { background: #F6E7D3; color: #3A2A22; }
+.rm-kinds button:disabled { opacity: .4; }
+.rm-kinds button:not(.on) span { display: none; }
+/* purse and the way to the boutique, top right */
+.rm-side { position: absolute; right: 12px; top: 12px; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; z-index: 2; }
+.rm-pill { border: 0; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px 0 12px; border-radius: 999px; background: linear-gradient(135deg, #38554F, #233A36); color: #F6E7D3; font-weight: 650; font-size: 13.5px; box-shadow: 0 4px 12px rgba(30,20,15,.3); }
+.rm-pill svg { width: 20px; height: 20px; }
+.rm-pill i { font-style: normal; font-size: 11.5px; font-weight: 700; background: #F0D08A; color: #3A2A22; border-radius: 999px; min-width: 20px; height: 20px; display: grid; place-items: center; padding: 0 5px; }
+/* the two arrows beside her, and the turn button */
+.rm-arrow, .rm-round { position: absolute; border: 0; width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; background: rgba(255,250,243,.9); color: #3A2A22; box-shadow: 0 4px 14px rgba(30,20,15,.28); z-index: 2; transition: transform .12s; }
+.rm-arrow svg { width: 26px; height: 26px; } .rm-round svg { width: 22px; height: 22px; }
+.rm-arrow { top: 46%; margin-top: -26px; } .rm-arrow.l { left: 10px; } .rm-arrow.r { right: 10px; }
+.rm-arrow:active, .rm-round:active { transform: scale(.92); }
+.rm-round.turn { right: 14px; bottom: calc(var(--foot) + 14px); width: 44px; height: 44px; background: rgba(40,28,22,.42); color: #F6E7D3; backdrop-filter: blur(8px); box-shadow: none; }
+.rm-round[hidden] { display: none; }
+/* the one card under her feet: what she has on, or what it costs */
+.rm-stage { --foot: 92px; }
+.rm-stage[data-swipe] .rm-set { bottom: var(--foot); height: calc(100% - var(--foot)); }
+.rm-foot { position: absolute; left: 0; right: 0; bottom: 0; height: var(--foot); padding: 0 12px max(10px, env(safe-area-inset-bottom)); display: flex; align-items: center; justify-content: center; background: linear-gradient(#8F6C50, #6B4D3A); box-shadow: inset 0 10px 12px -8px rgba(30,20,15,.45); }
+.btq .rm-foot { background: linear-gradient(#B9A38D, #8E7662); }
+.rm-card { width: 100%; max-width: 420px; min-height: 64px; display: flex; align-items: center; gap: 10px; background: rgba(255,250,243,.95); border-radius: 18px; padding: 8px 12px; box-shadow: 0 6px 18px rgba(30,20,15,.3); color: var(--forest); }
+.rm-card .thumb { flex: none; width: 46px; height: 50px; display: grid; place-items: center; }
+.rm-card .thumb svg { filter: drop-shadow(0 2px 3px rgba(52,71,74,.2)); }
+.rm-card .txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.rm-card .txt b { font-family: var(--display); font-size: 17px; line-height: 1.15; }
+.rm-card .txt small { font-size: 12px; color: #8A6417; }
+.rm-card .eyebrow { font-size: 10.5px; }
+.rm-card .btn { flex: none; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; padding: 6px 16px; min-width: 92px; min-height: 48px; line-height: 1.15; font-size: 15px; }
+.rm-card .btn span { font-size: 11px; font-weight: 500; opacity: .85; }
+.rm-card .btn svg { width: 18px; height: 18px; }
+.rm-card .btn.ghost { font-size: 13px; min-width: 0; padding: 6px 12px; }
+.rm-foot[data-from] .rm-card .txt b { animation: nameIn .28s ease-out; }
+.rm-foot[data-from="l"] .rm-card .txt b { animation-name: nameInL; }
+@keyframes nameIn { from { transform: translateX(14px); opacity: 0; } } @keyframes nameInL { from { transform: translateX(-14px); opacity: 0; } }
+.rm-dots { display: flex; gap: 4px; margin-top: 4px; } .rm-dots i { width: 5px; height: 5px; border-radius: 50%; background: var(--rain); } .rm-dots i.on { background: #B9797A; width: 14px; border-radius: 3px; }
+
+/* the boutique lies over the mansion while she shops */
+.btq { position: absolute; inset: 0; z-index: 5; display: flex; flex-direction: column; background: #2A433F; opacity: 0; transition: opacity .25s; }
+#scr-mansion { position: relative; }
+#scr-mansion .btq { position: fixed; inset: 0; max-width: 460px; margin: 0 auto; }
+.btq.on { opacity: 1; }
+.btq[hidden] { display: none; }
+.btq-head { display: flex; align-items: center; gap: 8px; padding: max(8px, env(safe-area-inset-top)) 12px 8px; }
+.btq-head h1 { font-size: 21px; color: #fff; flex: 1; }
+.btq .rm-stage { background: #2A433F; }
+.cur { position: absolute; left: 32.4%; width: 35.2%; top: 7.6%; height: 84.8%; border-radius: 50% 50% 0 0 / 24% 24% 0 0; overflow: hidden; pointer-events: none; }
+.cur i { position: absolute; top: 0; bottom: 0; width: 12%; transition: width .38s cubic-bezier(.6,.05,.3,1); box-shadow: 0 0 14px rgba(52,71,74,.25);
+  background: linear-gradient(rgba(58,42,34,.38), rgba(58,42,34,0) 22%, rgba(58,42,34,0) 80%, rgba(58,42,34,.3)),
+    repeating-linear-gradient(90deg, #8E4F55 0 3px, #B26D72 3px 9px, #C98489 9px 13px, #A96368 13px 19px, #8E4F55 19px 22px); }
+.cur .l { left: 0; } .cur .r { right: 0; }
+.cur.shut i { width: 50.5%; }
+.rm-set.step .rm-ocha { animation: stepOut .6s cubic-bezier(.2,.8,.3,1); transform-origin: 50% 100%; }
+@keyframes stepOut { from { transform: scale(.94); filter: brightness(.78); } to { transform: none; filter: none; } }
+.tagwrap { position: absolute; left: auto; right: 132px; top: 25%; z-index: 1; width: 0; height: 0; pointer-events: none; opacity: 0; }
+.tagwrap.in { opacity: 1; animation: tagDrop .5s cubic-bezier(.3,1.4,.5,1); }
+.tagwrap::before { content: ""; position: absolute; left: 0; top: -34px; width: 1.5px; height: 40px; background: #8B6A55; transform: rotate(14deg); transform-origin: 0 0; }
+.tag2 { position: absolute; left: -6px; top: 4px; width: 118px; background: #FBF3E6; border-radius: 4px 12px 12px 12px; padding: 12px 10px 9px; display: flex; flex-direction: column; gap: 1px; box-shadow: 0 6px 16px rgba(30,45,45,.28); transform-origin: 8px 0; animation: tagSwing 3.2s ease-in-out infinite; }
+.tag2::before { content: ""; position: absolute; left: 6px; top: 5px; width: 6px; height: 6px; border-radius: 50%; background: #3C5552; opacity: .55; }
+.tag2 .eyebrow { font-size: 10px; } .tag2 b { font-family: var(--display); font-size: 14px; line-height: 1.12; } .tag2 em { font-style: normal; font-weight: 700; font-size: 17px; color: #8A6417; margin-top: 3px; }
+@keyframes tagSwing { 0%, 100% { transform: rotate(4deg); } 50% { transform: rotate(-3deg); } }
+@keyframes tagDrop { from { transform: translateY(-26px); opacity: 0; } to { transform: none; opacity: 1; } }
+.tagwrap.snip { animation: tagFall .7s ease-in forwards; }
+@keyframes tagFall { to { transform: translateY(160px) rotate(40deg); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .tag2, .rm-foot .rm-card .txt b, .rm-veil.go, .rm-set.step .rm-ocha { animation: none !important; } .cur i { transition: none; } }
+
+/* While the dressing room is open, the mansion's header takes the room's own walnut and warm light,
+   so the pale page does not sit above a darker room. Other rooms of the mansion keep their header. */
+#scr-mansion:has(.mbody.room) { background: linear-gradient(90deg, #4A3429, #6E4F3C 60%, #7F5E49); }
+#scr-mansion:has(.mbody.room) .mhead h1 { color: #F6E7D3; }
+#scr-mansion:has(.mbody.room) .back { background: #F6E7D3; box-shadow: 0 2px 8px rgba(30,20,15,.3); }
+#scr-mansion:has(.mbody.room) .mtabs button { background: rgba(58,42,34,.42); color: #F6E7D3; }
+#scr-mansion:has(.mbody.room) .mtabs button.on { background: #F6E7D3; color: #3A2A22; }
+#scr-mansion:has(.mbody.room) .rm-stage { box-shadow: inset 0 10px 14px -8px rgba(30,20,15,.45); }
+.btq-head .back { background: #F6E7D3; }
+.btq-head h1 { color: #F6E7D3; }

@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cornelieur Rx sounds</title>
+<style>
+  :root { --forest: #34474A; --indigo: #4D7B90; --paper: #F8F4F1; --soft: #7d8a8c; --line: rgba(52,71,74,.14); }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--forest); font: 15px/1.5 Inter, system-ui, sans-serif; }
+  main { max-width: 560px; margin: 0 auto; padding: 22px 16px 60px; }
+  h1 { font: 650 26px/1.15 Fraunces, Georgia, serif; margin: 0 0 6px; text-wrap: balance; }
+  h2 { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--soft); margin: 26px 0 8px; }
+  p { margin: 0 0 10px; color: var(--soft); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+  button.pad { border: 1px solid var(--line); background: #fff; border-radius: 14px; padding: 11px 13px; text-align: left; font: inherit; color: inherit; cursor: pointer; display: flex; flex-direction: column; gap: 1px; }
+  button.pad b { font-weight: 650; } button.pad span { font-size: 12.5px; color: var(--soft); }
+  button.pad:active { transform: scale(.97); } button.pad.on { background: var(--forest); color: #fff; border-color: var(--forest); } button.pad.on span { color: #cfdcda; }
+  .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+</style>
+</head>
+<body>
+<main>
+  <div class="top"><h1>Every sound in the game</h1><span id="mute"></span></div>
+  <p>All of it is made in code as it plays: no audio files, nothing to download, no rights to clear. Tap to listen.</p>
+  <h2>Music</h2>
+  <p>A recorded lo-fi piece plays on the calm screens, quieter at the counter. On the jog, and whenever the recording cannot be had, a small band written in code plays instead.</p>
+  <div class="grid" id="music"></div>
+  <h2>The recordings</h2>
+  <p>In the game the four take turns: each plays twice through, then crosses over into the next. Tap Home and mansion above first. "Next one now" lets you hear a cross-over without waiting. All are CC0 (public domain) from opengameart.org.</p>
+  <div class="grid" id="tracks"></div>
+  <div id="sets"></div>
+  <h2>Switches, as in her study</h2>
+  <div id="toggles"></div>
+</main>
+<script type="module">
+import { initSound, sfx, music, setTracks, nextTrack, soundButton, soundToggles } from '../src/ui/sound.js';
+const MUSIC = '../assets/music/';
+initSound();
+const SETS = [
+  ['Touch', [['tap', 'Any button'], ['open', 'A sheet opens'], ['close', 'A sheet closes'], ['page', 'A page or card turns']]],
+  ['The shelf', [['swap', 'Two pills swap'], ['nope', 'A swap that does nothing'], ['match', 'A match (tap again: it climbs)'], ['dose', 'A dose reaches a slip'], ['rocket', 'Rocket'], ['bomb', 'Bomb'], ['fly', 'Butterfly'], ['jar', 'Star'], ['right', 'Right class'], ['wrong', 'Not that class'], ['served', 'A client is served'], ['shuffle', 'The shelf restocks'], ['shift', 'The shift closes']]],
+  ['Money and the town', [['coin', 'One coin'], ['coins', 'A handful'], ['buy', 'Something bought'], ['build', 'A new level stands'], ['title', 'A new title'], ['pick', 'A plot is lifted'], ['drop', 'A plot is set down']]],
+  ['Wardrobe and jog', [['wear', 'She changes'], ['jump', 'Jump'], ['land', 'Landing'], ['trip', 'The jog ends']]],
+];
+let n = 0, nt = 0;
+document.getElementById('sets').innerHTML = SETS.map(([name, list]) => `<h2>${name}</h2><div class="grid">${list.map(([k, what]) => `<button class="pad" data-quiet data-fx="${k}"><b>${k}</b><span>${what}</span></button>`).join('')}</div>`).join('');
+document.getElementById('sets').addEventListener('click', e => { const b = e.target.closest('[data-fx]'); if (!b) return; const k = b.dataset.fx; if (k === 'match') { n = Date.now() - nt < 1200 ? n + 1 : 1; nt = Date.now(); } sfx(k, { n }); });
+const MOODS = [['home', 'Home and mansion', 'the recording'], ['counter', 'At the counter', 'the same, turned down'], ['jog', 'On the jog', 'the code band, a quicker step'], ['', 'Silence', '']];
+const mEl = document.getElementById('music');
+mEl.innerHTML = MOODS.map(([k, name, what]) => `<button class="pad" data-quiet data-mood="${k}"><b>${name}</b><span>${what}</span></button>`).join('');
+mEl.addEventListener('click', e => { const b = e.target.closest('[data-mood]'); if (!b) return; mEl.querySelectorAll('.pad').forEach(x => x.classList.toggle('on', x === b && b.dataset.mood)); setTimeout(() => music(b.dataset.mood || null), 0); });
+const TRACKS = [['florist.mp3', 'Florist', 'TAD · 1:51'], ['cat-caffe.mp3', 'Cat caffe', 'TAD · 2:12'], ['a-cup-of-tea.mp3', 'A cup of tea', 'TAD · 2:48'], ['chill-lofi-inspired.mp3', 'Chill lofi inspired', 'omfgdude · 1:59']];
+const ALL = TRACKS.map(t => MUSIC + t[0]);
+const tEl = document.getElementById('tracks');
+tEl.innerHTML = `<button class="pad on" data-quiet data-track="all"><b>All four, in turn</b><span>as in the game</span></button><button class="pad" data-quiet data-track="next"><b>Next one now</b><span>hear the cross-over</span></button>`
+  + TRACKS.map(([f, name, by]) => `<button class="pad" data-quiet data-track="${f}"><b>Only ${name}</b><span>${by}</span></button>`).join('')
+  + `<button class="pad" data-quiet data-track=""><b>No recording</b><span>the code band everywhere</span></button>`;
+tEl.addEventListener('click', e => {
+  const b = e.target.closest('[data-track]'); if (!b) return; const k = b.dataset.track;
+  if (k === 'next') { nextTrack(); return; }
+  tEl.querySelectorAll('.pad').forEach(x => x.classList.toggle('on', x === b));
+  setTimeout(() => setTracks(k === 'all' ? ALL : k ? [MUSIC + k] : []), 0);
+});
+setTracks(ALL);
+document.getElementById('mute').appendChild(soundButton());
+document.getElementById('toggles').appendChild(soundToggles());
+</script>
+</body>
+</html>

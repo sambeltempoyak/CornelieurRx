@@ -1,12 +1,15 @@
 // One saved state, one place that changes it.
 // Screens read `S`, call the actions below, and listen with `on()`.
-import { PILLARS, MAX_STAGE } from '../content/pillars.js';
+import { PILLARS, MAX_LEVEL } from '../content/pillars.js';
+import { OUTFITS, HAIR } from '../content/outfits.js';
 import { FOCUS_START, FOCUS_PER_SHIFT, FOCUS_DECAY_PER_DAY, OFFLINE_DECAY_CAP, clampFocus, jogFocus } from '../sim/focus.js';
 import { START_MONEY } from '../sim/economy.js';
-import { stageCost, advance, rankOf, stagesBuilt, DAY_SECONDS, OFFLINE_CAP_DAYS } from '../sim/campus.js';
+import { levelCost, advance, rankOf, stagesBuilt, titlesEarned, DAY_SECONDS, OFFLINE_CAP_DAYS } from '../sim/campus.js';
 
-const KEY = 'crx-save-04';
-const VERSION = 3;
+const KEY = 'crx-save-05';
+const VERSION = 4;
+export const MANSION = 'mansion';
+export const LOTS = PILLARS.length * MAX_LEVEL; // one plot for every level of every pillar
 
 function fresh() {
   return {
@@ -17,12 +20,17 @@ function fresh() {
     jogBest: 0, jogs: 0,
     jogBag: [], jogLast: null, // landmarks still to come on the Thames jog, and the last one seen
     levels: Object.fromEntries(PILLARS.map(p => [p.id, 0])),
+    lots: Array(LOTS).fill(null), // what stands on each plot of the Quarter: 'pillar:level' or nothing
+    titles: 0,              // titles she has been told about
+    lineIx: 0,              // where she is in her lines
     mode: 0,                // how prescriptions read at the counter
+    skin: 'macaron',        // the board's skin at the counter
     order: null,            // the current big-batch order: { cls, need, got, pay, buyer }
     fresh: null,            // the building just upgraded, for the campus animation
     shifts: 0,
     caseIx: 0, caseReady: false, decided: {},   // committee
-    owned: ['coat'], wear: 'coat',
+    owned: [OUTFITS[0].id], wear: OUTFITS[0].id,
+    hairs: [HAIR[0].id], hair: HAIR[0].id,
     seenMeds: {},
     intro: false,
     last: Date.now(),
@@ -34,11 +42,36 @@ const listeners = new Set();
 export const on = fn => { listeners.add(fn); return () => listeners.delete(fn); };
 const emit = what => listeners.forEach(fn => fn(what));
 
+// Every built level stands on exactly one plot. Keep what is validly placed,
+// then find a free plot (nearest her house first) for anything left over.
+export function settle(lots, levels) {
+  const out = Array(LOTS).fill(null), seen = new Set();
+  if (Array.isArray(lots)) lots.slice(0, LOTS).forEach((v, i) => {
+    const [id, n] = String(v || '').split(':');
+    if (id in levels && +n >= 1 && +n <= levels[id] && !seen.has(v)) { out[i] = v; seen.add(v); }
+  });
+  let free = 0;
+  for (let n = 1; n <= MAX_LEVEL; n++) for (const id of Object.keys(levels)) {
+    const key = id + ':' + n;
+    if (n > levels[id] || seen.has(key)) continue;
+    while (out[free] !== null) free++;
+    out[free] = key;
+  }
+  return out;
+}
+
 function migrate(raw) {
   if (!raw || typeof raw !== 'object') return fresh();
   const s = Object.assign(fresh(), raw);
-  s.levels = Object.assign(fresh().levels, raw.levels || {});
-  delete s.thames;   // v0.0.5 kept a place on a fixed route
+  const f = fresh();
+  s.levels = Object.fromEntries(Object.keys(f.levels).map(k => [k, Math.max(0, Math.min(MAX_LEVEL, Math.floor(+(raw.levels || {})[k] || 0)))]));
+  s.lots = settle(raw.lots, s.levels);
+  delete s.plots;
+  if (!OUTFITS.some(o => o.id === s.wear)) s.wear = OUTFITS[0].id;
+  s.owned = [...new Set([OUTFITS[0].id, ...(Array.isArray(raw.owned) ? raw.owned : [])])].filter(id => OUTFITS.some(o => o.id === id));
+  if (!HAIR.some(h => h.id === s.hair)) s.hair = HAIR[0].id;
+  s.hairs = [...new Set([HAIR[0].id, ...(Array.isArray(raw.hairs) ? raw.hairs : [])])].filter(id => HAIR.some(h => h.id === id));
+  s.titles = Math.min(+s.titles || 0, titlesEarned(s.levels).length);
   s.v = VERSION;
   return s;
 }
@@ -109,18 +142,43 @@ export function jogged({ coins, seconds, metres, bag, last }) {
   return S.focus - before;
 }
 
-export function upgrade(id) {
+// Buy the next level of a pillar and stand it on a plot (the one asked for, or
+// the free one nearest her house). Tells listeners 'title' when it brings one,
+// 'rank' when her reach grows, otherwise 'upgrade'.
+export function upgrade(id, lot) {
   const lv = S.levels[id];
-  const cost = stageCost(id, lv);
-  if (lv >= MAX_STAGE || S.coins < cost) return false;
-  const before = rankOf(stagesBuilt(S.levels)).ix;
+  const cost = levelCost(id, lv);
+  if (lv === undefined || lv >= MAX_LEVEL || S.coins < cost) return false;
+  if (!(lot >= 0 && lot < LOTS && S.lots[lot] === null)) lot = S.lots.indexOf(null);
+  if (lot < 0) return false;
+  const before = rankOf(stagesBuilt(S.levels)).ix, titles = titlesEarned(S.levels).length;
   S.coins -= cost;
   S.levels[id] = lv + 1;
-  S.fresh = id;
-  if (id === 'value' && lv === 0) S.caseReady = true;
+  S.lots[lot] = id + ':' + (lv + 1);
+  S.fresh = lot;
   save();
-  emit(rankOf(stagesBuilt(S.levels)).ix > before ? 'rank' : 'upgrade');
+  emit('upgrade');
+  if (rankOf(stagesBuilt(S.levels)).ix > before) emit('rank');
+  if (titlesEarned(S.levels).length > titles) emit('title');
   return true;
+}
+
+// Long press on the home screen: two plots change places (one may be empty).
+export function swapLots(i, j) {
+  if (i === j || !(i in S.lots) || !(j in S.lots)) return;
+  [S.lots[i], S.lots[j]] = [S.lots[j], S.lots[i]];
+  save(); emit('plots');
+}
+
+export function buyHair(h) {
+  if (S.hairs.includes(h.id) || S.coins < h.price) return false;
+  S.coins -= h.price; S.hairs.push(h.id); S.hair = h.id;
+  save(); emit('wardrobe');
+  return true;
+}
+export function wearHair(id) {
+  if (!S.hairs.includes(id)) return;
+  S.hair = id; save(); emit('wardrobe');
 }
 
 export function buyOutfit(o) {

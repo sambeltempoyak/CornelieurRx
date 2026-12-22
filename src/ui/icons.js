@@ -13,6 +13,7 @@ export const ICON = {
   focus: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2L4.5 13.5H11L10 22l8.5-11.5H12z" fill="#8FC3A0"/></svg>`,
   coin: `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="#C9983B"/><circle cx="12" cy="12" r="6" fill="none" stroke="#F8F4F1" stroke-width="1.5" opacity=".8"/><path d="M12 8.5v7M10 10.3h3a1.2 1.2 0 0 1 0 2.4h-2a1.2 1.2 0 0 0 0 2.4h3" stroke="#F8F4F1" stroke-width="1.4" fill="none" stroke-linecap="round"/></svg>`,
   health: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5C6 16.5 3 13 3 9.3A4.8 4.8 0 0 1 12 7a4.8 4.8 0 0 1 9 2.3c0 3.7-3 7.2-9 11.2z" fill="#5F8F71"/><path d="M12 9.5v5M9.5 12h5" stroke="#F8F4F1" stroke-width="1.8" stroke-linecap="round"/></svg>`,
+  back: svg('<path d="M14.5 5.5L8 12l6.5 6.5"/>'),
   lock: svg('<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>'),
   flag: svg('<path d="M5 21V4M5 5h11l-2 3.5 2 3.5H5"/>'),
   star: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6-5.4-3-5.4 3 1.2-6L3.3 9.3l6.1-.7z" fill="currentColor"/></svg>`,
@@ -43,6 +44,10 @@ export function classIcon(c) {
     case 'tri': shape = '<path d="M12 2.5l10.5 18.5H1.5z" stroke-linejoin="round"/>'; break;
     case 'heart': shape = '<path d="M12 21.5C5 16.5 1.5 12.5 1.5 8.5A5.2 5.2 0 0 1 12 6a5.2 5.2 0 0 1 10.5 2.5c0 4-3.5 8-10.5 13z"/>'; break;
     case 'star': shape = '<path d="M12 1.5l3.1 6.6 7.2.8-5.4 4.9 1.5 7.1L12 17.3l-6.4 3.6 1.5-7.1-5.4-4.9 7.2-.8z"/>'; break;
+    case 'oval': shape = '<ellipse cx="12" cy="12" rx="7.5" ry="10"/>'; break;
+    case 'eye': shape = '<path d="M1 12Q12 1.500 23 12 12 22.500 1 12z"/>'; break;
+    case 'cross': shape = '<path d="M8 2h8v6h6v8h-6v6H8v-6H2V8h6z"/>'; break;
+    case 'pent': shape = '<path d="M12 1.500l10.500 7.700-4 12.300h-13l-4-12.300z"/>'; break;
     default: shape = '<rect x="3" y="3" width="18" height="18" rx="4"/>';
   }
   const ty = c.shape === 'tri' || c.shape === 'drop' ? 17.5 : c.shape === 'heart' ? 14.5 : 15.5;
