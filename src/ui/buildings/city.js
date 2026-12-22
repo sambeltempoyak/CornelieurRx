@@ -193,10 +193,10 @@ export function cityItems(stage = 0) {
         if (b.type === 'back' && st >= 9 && h % 5 === 0) d = 4;
         key = 'rs' + d + v; fn = () => res(d, v);
       }
-      out.push({ y: f1((t.y + 50) * S), svg: tileSvg(key, fn, t.x, t.y) });
+      out.push({ x: f1(t.x * S), y: f1((t.y + 50) * S), svg: tileSvg(key, fn, t.x, t.y) });
     }
   }
-  for (let k = 0; k < COLS; k++) { const x = XO + (2 * k + 1) * 250, y = YO + 375; out.push({ y: f1((y + 50) * S), svg: tileSvg('gd' + (k % 2), () => garden(k), x, y) }); }
+  for (let k = 0; k < COLS; k++) { const x = XO + (2 * k + 1) * 250, y = YO + 375; out.push({ x: f1(x * S), y: f1((y + 50) * S), svg: tileSvg('gd' + (k % 2), () => garden(k), x, y) }); }
   // cars run down the streets, under every building
   if (!carArt) carArt = CARC.map(c => `<g transform="translate(-100 -170)">${order([van(5, 5.4, c)])}</g>`);
   const lines = [...new Set(BLOCKS.map(b => b.x - 25 + 2 * (b.y - 12.5)))].sort((a, b) => a - b);
