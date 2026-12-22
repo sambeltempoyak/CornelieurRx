@@ -44,6 +44,7 @@ test('tokens that must be refused', () => {
 
 test('with no client id on the server nobody signs in', () => {
   const s = server({ GOOGLE_CLIENT_ID: '' });
+  s.ctx.GOOGLE_CLIENT_ID = ''; // the line in Code.gs too
   assert.equal(s.signIn().code, 'NOT_SET');
 });
 
