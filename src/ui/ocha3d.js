@@ -12,17 +12,17 @@ import { MeshoptDecoder } from '../../vendor/three/meshopt_decoder.module.js';
 // faces = what crosses her face while she simply stands. Everything here is slow and small on purpose:
 // a light model looks best when it barely moves.
 const SCENES = {
-  home: { cam: [0.5, 1.38, 3.2, 1.22], loop: 'E080', rest: [['E082', 'soft'], ['E083', 'cool'], ['E084', 'cool'], ['E086', 'curious'], ['E093', 'soft'], ['E085', 'pout'], ['E083', 'soft'], ['E087', 'shy']], faces: ['cool', 'soft', 'pout', 'curious', 'cool', 'smile', 'wink'] },
-  wardrobe: { cam: [0.3, 1.42, 4.5, 0.955], loop: 'E081', rest: [['E084', 'cool'], ['E083', 'cool'], ['E082', 'soft'], ['E093', 'soft'], ['E086', 'curious']], faces: ['cool', 'soft', 'pout', 'cool'], turn: true },
-  boutique: { cam: [0.15, 1.42, 4.5, 0.955], loop: 'E081', rest: [['E084', 'cool'], ['E082', 'soft'], ['E083', 'cool']], faces: ['cool', 'soft', 'curious'], turn: true },
+  home: { cam: [0.5, 1.38, 3.2, 1.22], loop: 'E080', rest: [['E082', 'soft'], ['E083', 'cool'], ['E084', 'cool'], ['E086', 'curious'], ['E093', 'soft'], ['E085', 'pout'], ['E094', 'shy'], ['E087', 'soft'], ['E083', 'soft'], ['E095', 'smile']], faces: ['cool', 'soft', 'pout', 'curious', 'cool', 'smile', 'wink'] },
+  wardrobe: { cam: [0.3, 1.42, 4.5, 0.955], loop: 'E081', rest: [['E084', 'cool'], ['E083', 'cool'], ['E082', 'soft'], ['E087', 'soft'], ['E094', 'shy'], ['E093', 'soft'], ['E086', 'curious']], faces: ['cool', 'soft', 'pout', 'cool'], turn: true },
+  boutique: { cam: [0.15, 1.42, 4.5, 0.955], loop: 'E081', rest: [['E084', 'cool'], ['E087', 'soft'], ['E082', 'soft'], ['E094', 'shy'], ['E083', 'cool']], faces: ['cool', 'soft', 'curious'], turn: true },
   cards: { cam: [0.5, 1.38, 3.3, 1.24], loop: 'E080', rest: [['E086', 'hmm'], ['E085', 'hmm'], ['E082', 'soft']], faces: ['hmm', 'cool', 'curious', 'pout'] },
   counter: { cam: [0.4, 1.4, 2.9, 1.3], loop: 'E080', rest: [['E082', 'soft'], ['E086', 'hmm'], ['E083', 'cool']], faces: ['cool', 'hmm', 'soft', 'curious'], gap: [16, 12] },
   jog: { cam: [-5.4, 1.0, 0, 1.0], loop: 'E040', rest: [], faces: [], mirror: true },
 };
 // what she does when a screen asks for a mood: always the face, and now and then a small gesture with it
 const MOODS = {
-  smile: { face: 'smile', clips: ['E082', 'E089'] }, wink: { face: 'wink', clips: ['E082', 'E088'] }, think: { face: 'hmm', clips: ['E086', 'E085'] },
-  proud: { face: 'beam', clips: ['E092', 'E084'] }, soft: { face: 'shy', clips: ['E087', 'E082'] }, cheer: { face: 'beam', clips: ['E090', 'E091'] }, back: { face: 'beam', clips: ['E088'] },
+  smile: { face: 'smile', clips: ['E082', 'E089'] }, wink: { face: 'wink', clips: ['E082', 'E088'] }, think: { face: 'hmm', clips: ['E096', 'E086', 'E085'] },
+  proud: { face: 'beam', clips: ['E092', 'E084'] }, soft: { face: 'shy', clips: ['E094', 'E087', 'E082'] }, cheer: { face: 'beam', clips: ['E090', 'E095', 'E091'] }, back: { face: 'beam', clips: ['E088'] },
 };
 // Faces with her lips together. Her resting face already carries a small smile, so these only move her lips and lids a
 // little: nothing wide. Keys are the light head's sixteen; `lids` lowers both eyelids, `wink` closes her left eye.
