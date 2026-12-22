@@ -10,31 +10,50 @@
 .rm-veil { position: absolute; inset: 0; pointer-events: none; opacity: 0; background: radial-gradient(closest-side at 50% 55%, rgba(255,233,201,.9), rgba(255,233,201,0)); }
 .rm-veil.go { animation: rmVeil .7s ease-out; }
 @keyframes rmVeil { 0% { opacity: 0; } 25% { opacity: 1; } 100% { opacity: 0; } }
-.rm-plate { position: absolute; left: 12px; top: 10px; display: flex; flex-direction: column; gap: 1px; background: rgba(255,255,255,.82); backdrop-filter: blur(6px); border-radius: 14px; padding: 8px 12px; box-shadow: var(--shadow); max-width: 56%; pointer-events: none; }
-.rm-plate b { font-family: var(--display); font-size: 17px; line-height: 1.15; }
-.rm-plate small { font-size: 12px; color: var(--soft); }
-.rm-purse { display: inline-flex; align-items: center; gap: 5px; background: rgba(255,255,255,.9); border-radius: 999px; padding: 6px 12px 6px 7px; box-shadow: var(--shadow); font-size: 14px; }
+.rm-ocha canvas { pointer-events: none !important; touch-action: pan-y !important; }   /* a swipe changes her clothes; the turn button turns her */
+.rm-stage[data-swipe] { touch-action: pan-y; outline: none; }
+.rm-purse { display: inline-flex; align-items: center; gap: 5px; background: rgba(255,250,243,.92); border-radius: 999px; padding: 6px 12px 6px 7px; box-shadow: 0 2px 10px rgba(30,20,15,.22); font-size: 14px; color: var(--forest); }
 .rm-purse svg { width: 20px; height: 20px; }
-.rm-stage > .rm-purse { position: absolute; right: 12px; top: 10px; }
 
-.rm-tray { flex: none; background: #FBF7F3; box-shadow: 0 -6px 18px rgba(94,127,105,.10); padding: 8px 0 max(10px, env(safe-area-inset-bottom)); position: relative; z-index: 1; }
-.rm-drawers { display: flex; gap: 6px; padding: 0 14px 2px; }
-.rm-drawers button { border: 0; background: none; font-weight: 650; font-size: 13.5px; color: var(--soft); padding: 6px 10px; min-height: 36px; border-radius: 999px; }
-.rm-drawers button.on { background: var(--vapor); color: var(--forest); }
-.rm-drawers i { font-style: normal; font-weight: 500; opacity: .7; margin-left: 2px; }
-.rm-rail { display: flex; gap: 4px; overflow-x: auto; padding: 14px 14px 4px; position: relative; scroll-snap-type: x proximity; scrollbar-width: none; align-items: flex-start; }
-.rm-rail::-webkit-scrollbar { display: none; }
-.rm-bar { position: absolute; left: 0; top: 19px; height: 4px; width: 400%; background: linear-gradient(#DDB45C, #A87C2C); border-radius: 2px; pointer-events: none; }
-.hang { flex: none; width: 84px; border: 0; background: none; padding: 0 2px 4px; display: flex; flex-direction: column; align-items: center; gap: 2px; color: var(--forest); position: relative; scroll-snap-align: start; border-radius: 12px; transform-origin: 50% 6px; }
-.hang svg { display: block; filter: drop-shadow(0 3px 4px rgba(52,71,74,.16)); }
-.hang b { font-size: 11.5px; font-weight: 600; line-height: 1.15; text-align: center; min-height: 27px; display: flex; flex-direction: column; justify-content: flex-start; }
-.hang b small { font-weight: 500; color: var(--soft); font-size: 11px; }
-.hang.on b { color: #A8545C; }
-.hang.on::after { content: ""; position: absolute; bottom: 0; left: 50%; width: 22px; height: 3px; margin-left: -11px; border-radius: 2px; background: var(--blush); }
-.hang:active svg, .hang.on svg.garment { animation: hangSway 1.1s ease-in-out; }
-@keyframes hangSway { 0%, 100% { transform: rotate(0); } 30% { transform: rotate(5deg); } 65% { transform: rotate(-3deg); } }
-.hang svg { transform-origin: 50% 4px; }
-.hang.door .doorart svg { filter: none; }
+/* what to change: two marks, top left */
+.rm-kinds { position: absolute; left: 12px; top: 12px; display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: rgba(40,28,22,.42); backdrop-filter: blur(8px); z-index: 2; }
+.rm-kinds button { border: 0; background: none; color: #F6E7D3; display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 12px; border-radius: 999px; font-weight: 650; font-size: 13px; }
+.rm-kinds button svg { width: 20px; height: 20px; }
+.rm-kinds button.on { background: #F6E7D3; color: #3A2A22; }
+.rm-kinds button:disabled { opacity: .4; }
+.rm-kinds button:not(.on) span { display: none; }
+/* purse and the way to the boutique, top right */
+.rm-side { position: absolute; right: 12px; top: 12px; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; z-index: 2; }
+.rm-pill { border: 0; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px 0 12px; border-radius: 999px; background: linear-gradient(135deg, #38554F, #233A36); color: #F6E7D3; font-weight: 650; font-size: 13.5px; box-shadow: 0 4px 12px rgba(30,20,15,.3); }
+.rm-pill svg { width: 20px; height: 20px; }
+.rm-pill i { font-style: normal; font-size: 11.5px; font-weight: 700; background: #F0D08A; color: #3A2A22; border-radius: 999px; min-width: 20px; height: 20px; display: grid; place-items: center; padding: 0 5px; }
+/* the two arrows beside her, and the turn button */
+.rm-arrow, .rm-round { position: absolute; border: 0; width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; background: rgba(255,250,243,.9); color: #3A2A22; box-shadow: 0 4px 14px rgba(30,20,15,.28); z-index: 2; transition: transform .12s; }
+.rm-arrow svg { width: 26px; height: 26px; } .rm-round svg { width: 22px; height: 22px; }
+.rm-arrow { top: 46%; margin-top: -26px; } .rm-arrow.l { left: 10px; } .rm-arrow.r { right: 10px; }
+.rm-arrow:active, .rm-round:active { transform: scale(.92); }
+.rm-round.turn { right: 14px; bottom: calc(var(--foot) + 14px); width: 44px; height: 44px; background: rgba(40,28,22,.42); color: #F6E7D3; backdrop-filter: blur(8px); box-shadow: none; }
+.rm-round[hidden] { display: none; }
+/* the one card under her feet: what she has on, or what it costs */
+.rm-stage { --foot: 92px; }
+.rm-stage[data-swipe] .rm-set { bottom: var(--foot); height: calc(100% - var(--foot)); }
+.rm-foot { position: absolute; left: 0; right: 0; bottom: 0; height: var(--foot); padding: 0 12px max(10px, env(safe-area-inset-bottom)); display: flex; align-items: center; justify-content: center; background: linear-gradient(#8F6C50, #6B4D3A); box-shadow: inset 0 10px 12px -8px rgba(30,20,15,.45); }
+.btq .rm-foot { background: linear-gradient(#B9A38D, #8E7662); }
+.rm-card { width: 100%; max-width: 420px; min-height: 64px; display: flex; align-items: center; gap: 10px; background: rgba(255,250,243,.95); border-radius: 18px; padding: 8px 12px; box-shadow: 0 6px 18px rgba(30,20,15,.3); color: var(--forest); }
+.rm-card .thumb { flex: none; width: 46px; height: 50px; display: grid; place-items: center; }
+.rm-card .thumb svg { filter: drop-shadow(0 2px 3px rgba(52,71,74,.2)); }
+.rm-card .txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.rm-card .txt b { font-family: var(--display); font-size: 17px; line-height: 1.15; }
+.rm-card .txt small { font-size: 12px; color: #8A6417; }
+.rm-card .eyebrow { font-size: 10.5px; }
+.rm-card .btn { flex: none; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; padding: 6px 16px; min-width: 92px; min-height: 48px; line-height: 1.15; font-size: 15px; }
+.rm-card .btn span { font-size: 11px; font-weight: 500; opacity: .85; }
+.rm-card .btn svg { width: 18px; height: 18px; }
+.rm-card .btn.ghost { font-size: 13px; min-width: 0; padding: 6px 12px; }
+.rm-foot[data-from] .rm-card .txt b { animation: nameIn .28s ease-out; }
+.rm-foot[data-from="l"] .rm-card .txt b { animation-name: nameInL; }
+@keyframes nameIn { from { transform: translateX(14px); opacity: 0; } } @keyframes nameInL { from { transform: translateX(-14px); opacity: 0; } }
+.rm-dots { display: flex; gap: 4px; margin-top: 4px; } .rm-dots i { width: 5px; height: 5px; border-radius: 50%; background: var(--rain); } .rm-dots i.on { background: #B9797A; width: 14px; border-radius: 3px; }
 
 /* the boutique lies over the mansion while she shops */
 .btq { position: absolute; inset: 0; z-index: 5; display: flex; flex-direction: column; background: #2A433F; opacity: 0; transition: opacity .25s; }
@@ -46,14 +65,14 @@
 .btq-head h1 { font-size: 21px; color: #fff; flex: 1; }
 .btq .rm-stage { background: #2A433F; }
 .cur { position: absolute; left: 32.4%; width: 35.2%; top: 7.6%; height: 84.8%; border-radius: 50% 50% 0 0 / 24% 24% 0 0; overflow: hidden; pointer-events: none; }
-.cur i { position: absolute; top: 0; bottom: 0; width: 12%; transition: width .5s cubic-bezier(.6,.05,.3,1); box-shadow: 0 0 14px rgba(52,71,74,.25);
+.cur i { position: absolute; top: 0; bottom: 0; width: 12%; transition: width .38s cubic-bezier(.6,.05,.3,1); box-shadow: 0 0 14px rgba(52,71,74,.25);
   background: linear-gradient(rgba(58,42,34,.38), rgba(58,42,34,0) 22%, rgba(58,42,34,0) 80%, rgba(58,42,34,.3)),
     repeating-linear-gradient(90deg, #8E4F55 0 3px, #B26D72 3px 9px, #C98489 9px 13px, #A96368 13px 19px, #8E4F55 19px 22px); }
 .cur .l { left: 0; } .cur .r { right: 0; }
 .cur.shut i { width: 50.5%; }
 .rm-set.step .rm-ocha { animation: stepOut .6s cubic-bezier(.2,.8,.3,1); transform-origin: 50% 100%; }
 @keyframes stepOut { from { transform: scale(.94); filter: brightness(.78); } to { transform: none; filter: none; } }
-.tagwrap { position: absolute; left: 63%; top: 24%; width: 0; height: 0; pointer-events: none; opacity: 0; }
+.tagwrap { position: absolute; left: auto; right: 132px; top: 25%; z-index: 1; width: 0; height: 0; pointer-events: none; opacity: 0; }
 .tagwrap.in { opacity: 1; animation: tagDrop .5s cubic-bezier(.3,1.4,.5,1); }
 .tagwrap::before { content: ""; position: absolute; left: 0; top: -34px; width: 1.5px; height: 40px; background: #8B6A55; transform: rotate(14deg); transform-origin: 0 0; }
 .tag2 { position: absolute; left: -6px; top: 4px; width: 118px; background: #FBF3E6; border-radius: 4px 12px 12px 12px; padding: 12px 10px 9px; display: flex; flex-direction: column; gap: 1px; box-shadow: 0 6px 16px rgba(30,45,45,.28); transform-origin: 8px 0; animation: tagSwing 3.2s ease-in-out infinite; }
@@ -63,18 +82,7 @@
 @keyframes tagDrop { from { transform: translateY(-26px); opacity: 0; } to { transform: none; opacity: 1; } }
 .tagwrap.snip { animation: tagFall .7s ease-in forwards; }
 @keyframes tagFall { to { transform: translateY(160px) rotate(40deg); opacity: 0; } }
-.btq-counter { flex: none; background: #FBF7F3; padding: 10px 14px 6px; border-radius: 18px 18px 0 0; min-height: 62px; display: flex; flex-direction: column; justify-content: center; gap: 6px; margin-top: -14px; position: relative; z-index: 1; }
-.btq-counter .say { margin: 0; font-size: 13.5px; color: var(--soft); text-align: center; }
-.btq-counter .row { display: flex; gap: 8px; } .btq-counter .btn { flex: 1; } .btq-counter .btn:not(.ghost) { flex: 1.5; }
-.rm-rail.shop { flex: none; background: #FBF7F3; padding-bottom: max(12px, env(safe-area-inset-bottom)); gap: 2px; }
-.rm-rail.shop .grp { display: flex; gap: 2px; position: relative; padding: 0 6px 16px 0; margin-right: 6px; border-right: 1px dashed var(--rain); }
-.rm-rail.shop .grp:last-child { border-right: 0; }
-.rm-rail.shop .lab { position: absolute; left: 4px; bottom: 0; font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; font-weight: 700; color: var(--soft); white-space: nowrap; }
-.ptag { font-style: normal; font-size: 11.5px; font-weight: 700; background: #FBF3E6; color: #8A6417; border-radius: 3px 8px 8px 8px; padding: 2px 7px; box-shadow: 0 1px 3px rgba(52,71,74,.18); margin-top: -8px; position: relative; white-space: nowrap; }
-.rm-rail.shop .hang.on { background: var(--dew); }
-.rm-rail.shop .hang.on::after { display: none; }
-.rm-rail .empty { padding: 18px 4px; margin: 0; }
-@media (prefers-reduced-motion: reduce) { .tag2, .hang svg, .rm-veil.go, .rm-set.step .rm-ocha { animation: none !important; } .cur i { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .tag2, .rm-foot .rm-card .txt b, .rm-veil.go, .rm-set.step .rm-ocha { animation: none !important; } .cur i { transition: none; } }
 
 /* While the dressing room is open, the mansion's header takes the room's own walnut and warm light,
    so the pale page does not sit above a darker room. Other rooms of the mansion keep their header. */

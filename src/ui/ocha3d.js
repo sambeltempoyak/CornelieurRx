@@ -240,6 +240,7 @@ export async function openKit(base, from = null) {
     if (!host || document.hidden || now - last < 30) return;   // about thirty pictures a second is plenty for her
     const dt = Math.min(0.06, (now - last) / 1000); last = now;
     tick(dt);
+    if (yawTo !== null) { yaw += (yawTo - yaw) * Math.min(1, dt * 2.4); if (Math.abs(yawTo - yaw) < 0.004) { yaw = yawTo; yawTo = null; } figure.rotation.y = yaw; }   // a slow turn asked for by a button
     R.render(scene, cam);
     if (globalThis.CRX_LIGHT_METER) globalThis.CRX_LIGHT_METER(now);   // the test switch times her pictures
   }
@@ -260,12 +261,12 @@ export async function openKit(base, from = null) {
   function setScene(name) {
     on = SCENES[name] || SCENES.home; loopCode = on.loop; st = ''; chain = 0; talkLeft = 0; nextStep = rnd(...STAY['']); nextRest = rnd(8, 6); nextLook = rnd(2, 3); look = LOOKS.rest;
     const [x, y, z, ty] = on.cam; cam.position.set(x, y, z); cam.lookAt(0, ty, 0);
-    yaw = 0; figure.rotation.y = 0; figure.scale.x = on.mirror ? -1 : 1;
+    yaw = 0; yawTo = null; figure.rotation.y = 0; figure.scale.x = on.mirror ? -1 : 1;
     shadow.visible = !on.mirror;
     if (body) start(loopCode, { fade: 0.4 });
   }
   // drag to turn her, in the wardrobe
-  let dragX = null;
+  let dragX = null, yawTo = null;
   cv.addEventListener('pointerdown', e => { if (on && on.turn) { dragX = e.clientX; cv.setPointerCapture(e.pointerId); } });
   cv.addEventListener('pointermove', e => { if (dragX !== null) { yaw += (e.clientX - dragX) * 0.012; dragX = e.clientX; figure.rotation.y = yaw; } });
   cv.addEventListener('pointerup', () => { dragX = null; }); cv.addEventListener('pointercancel', () => { dragX = null; });
@@ -287,6 +288,8 @@ export async function openKit(base, from = null) {
     // she is saying something (a line in her bubble): true holds the talking pose until false, a number holds it that many seconds
     talk(v = true) { if (v === false) talkLeft = 0; else talk(v === true ? 600 : +v || TALK); },
     play(code, { loop = false, face: f } = {}) { if (!body) return; const calm = !loop && CALM[code]; if (calm) { code = calm[0]; f = f || calm[1]; } if (loop) loopCode = code; start(code, { loop }); if (f) setLook(f, 4.5); },
+    // a quarter turn (or any part of one), eased; turn(0) brings her to face front again
+    turn(quarters = 1) { yawTo = quarters ? (yawTo === null ? yaw : yawTo) + quarters * Math.PI / 2 : Math.round(yaw / (2 * Math.PI)) * 2 * Math.PI; },
     has: id => sheet.outfits.some(o => o.id === id) || sheet.hair.some(h => h.id === id),
     // for checks: put a clip at a time and draw one picture
     shot(code, t = 0, lookName) { if (body) restPose(); const a = start(code, { fade: 0 }); if (a) { a.timeScale = 1; body.mix.setTime(t); if (lookName) { look = LOOKS[lookName] || JSON.parse(lookName); lookFor = 9; } faceTick(); } fit(); R.render(scene, cam); },
