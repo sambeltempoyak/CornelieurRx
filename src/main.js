@@ -13,10 +13,11 @@ import { loadConfig } from './core/config.js';
 import { bootContent, refreshContent } from './core/remote.js';
 import { initAccount, onAccount } from './core/account.js';
 import { watchKit } from './core/kit.js';
-import { chooseSave, gateOnOpen } from './screens/account.js';
+import { chooseSave } from './screens/account.js';
+import { door } from './screens/door.js';
 import { wireSound, screenSound } from './ui/sound-wire.js';
 
-const VERSION = 'v0.3.1';
+const VERSION = 'v0.3.2';
 document.documentElement.dataset.ver = VERSION;
 let current = 'home', shiftsSeen = 0;
 const screens = {};
@@ -102,9 +103,10 @@ function start(hot) {
 
   const accountOpen = initAccount(); // reads the saved sign-in before the gate looks at it
   watchKit();
-  // First the sign-in (or guest), then the welcome for a new game.
-  gateOnOpen(() => {
-    if (!S.intro) intro();
+  // First the door (sign in, be let in, her files onto the phone), then the welcome for a new game.
+  door(r => {
+    if (r && r.choice) chooseSave(r.choice);
+    else if (!S.intro) intro();
     else if (navigator.onLine === false) offerJog();
   });
 

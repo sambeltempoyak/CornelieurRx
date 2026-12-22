@@ -13,7 +13,7 @@ const badge = u => (u.admin ? 'Owner' : u.approved ? 'Approved friend' : 'Player
 
 export function accountCard() {
   if (!signedIn()) {
-    return `<div class="servercard"><div><span class="eyebrow">Account</span><b>Guest</b>
+    return `<div class="servercard"><div><span class="eyebrow">Account</span><b>Not signed in</b>
       <span class="muted">Your game is saved on this phone only.</span></div>
       <button class="btn small" id="accBtn">Sign in</button></div>`;
   }
@@ -38,29 +38,22 @@ export function chooseSave(c) {
   };
 }
 
-let gateDone = null; // set while the sign-in is the game's first screen
-const GUEST = 'crx-guest';
-function leaveGate() { const fn = gateDone; gateDone = null; if (fn) fn(); }
-
 function after(r) {
   closeSheet();
-  const wasGate = !!gateDone; leaveGate();
-  if (wasGate && !(r && r.choice)) { toast(r && r.done === 'downloaded' ? `Welcome back, ${ACC.user.name}. Your campus is here.` : `Welcome, ${ACC.user.name}. Your game saves to your account.`, 3800); return; }
   if (r && r.choice) chooseSave(r.choice);
   else toast(r && r.done === 'downloaded' ? `Welcome back, ${ACC.user.name}. Your campus is here.` : `Signed in as ${ACC.user.name}. Your game now saves to your account.`, 3800);
 }
 
+// Used where the game has no door (a private build that carries her files).
 function signForm() {
-  const gate = !!gateDone, ready = googleReady();
+  const ready = googleReady();
   const el = sheet(`
-    <span class="eyebrow">${gate ? 'Cornelieur Rx' : 'Account'}</span>
-    <h2>${gate ? 'Welcome to her pharmacy' : 'Sign in'}</h2>
+    <span class="eyebrow">Account</span>
+    <h2>Sign in</h2>
     <p class="muted">${ready ? 'Sign in with your Google account and your game is saved to it, on any phone. The game receives your name and email address, nothing else, and keeps no password.'
-      : 'Signing in is being set up. Until then the game plays as a guest.'}</p>
+      : 'Signing in is not set up on this copy of the game.'}</p>
     <div class="gbtn" id="gBtn" style="display:flex;justify-content:center;min-height:44px;margin:14px 0 6px"></div>
-    <div class="servstat" id="fMsg" hidden></div>
-    ${gate ? '<button class="btn' + (ready ? ' ghost' : '') + '" id="fGuest">Play as a guest</button><p class="muted" style="text-align:center">A guest’s game stays on this phone. You can sign in later in Ocha’s room.</p>' : ''}`, { closable: !gate });
-  if (gate) el.querySelector('#fGuest').onclick = () => { try { localStorage.setItem(GUEST, '1'); } catch (e) { /* fine */ } closeSheet(); leaveGate(); };
+    <div class="servstat" id="fMsg" hidden></div>`);
   const msg = t => { const m = el.querySelector('#fMsg'); m.hidden = !t; m.textContent = t || ''; };
   if (!ready) return;
   let busy = false;
@@ -80,29 +73,16 @@ export async function openAccount() {
     <span class="eyebrow">Account · ${esc(badge(u))}</span>
     <h2>${esc(u.name)}</h2>
     ${u.email ? `<p class="muted">${esc(u.email)}</p>` : ''}
-    <div class="servstat">${u.approved ? 'Approved: this account sees her as she is.' : 'You play the full game. The owner approves people he knows.'}</div>
+    <div class="servstat">${u.approved ? 'Approved: this account sees her as she is.' : 'The owner approves people he knows.'}</div>
     <div class="servstat" id="aMsg">Cloud save: ${esc(ACC.dirty ? 'changes waiting' : ago(ACC.syncedAt))}</div>
     <div class="row"><button class="btn" id="aSave" style="flex:1">Save now</button><button class="btn ghost" id="aOut" style="flex:1">Sign out</button></div>
-    <p class="muted">Signing out keeps the game on this phone too.</p>`);
+    <p class="muted">Signing out takes you back to the door. Your game stays in your account.</p>`);
   el.querySelector('#aSave').onclick = async () => {
     const m = el.querySelector('#aMsg'); m.textContent = 'Saving…';
     try { await push(true); m.textContent = 'Saved just now.'; } catch (e) { m.textContent = e.message; }
   };
   el.querySelector('#aOut').onclick = async () => {
     closeSheet(); await logout(); googleForget();
-    try { localStorage.setItem(GUEST, '1'); } catch (e) { /* fine */ }
-    toast('Signed out. This phone keeps playing as a guest.');
+    toast('Signed out.');
   };
-}
-
-// The first screen when the game opens: sign in with Google, or play as a guest.
-// Skipped when already signed in, after choosing guest once, or with no server to reach.
-export async function gateOnOpen(done) {
-  let guest = false;
-  try { guest = localStorage.getItem(GUEST) === '1'; } catch (e) { /* fine */ }
-  if (signedIn() || guest) { done(); return; }
-  if (!CFG.api) await loadConfig();
-  if (!CFG.api || navigator.onLine === false) { done(); return; }
-  gateDone = done;
-  signForm();
 }

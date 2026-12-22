@@ -366,7 +366,7 @@ function doGet(e) {
 var GOOGLE_CLIENT_ID = '104355065613-39hb9l3uknt749q8ca2nu4vjvf62pan2.apps.googleusercontent.com';
 var PLAYERS_SHEET = 'CRX players';
 var PLAYER_COLS = ['id', 'email', 'name', 'google_sub', 'role', 'approved', 'token', 'token_expires', 'registered', 'last_login', 'logins',
-  'saved_at', 'save_kb', 'hy', 'stages', 'rank', 'shifts', 'last_played', 'note'];
+  'saved_at', 'save_kb', 'hy', 'stages', 'rank', 'shifts', 'last_played', 'note', 'screen_tries'];
 var TOKEN_DAYS = 90;
 
 function setupPlayers_(folderId) {
@@ -389,9 +389,24 @@ function setupPlayers_(folderId) {
     var head = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0];
     PLAYER_COLS.forEach(function (c) { if (head.indexOf(c) < 0) { sh.getRange(1, sh.getLastColumn() + 1).setValue(c).setFontWeight('bold'); } });
   }
-  // A real checkbox for approving people.
-  var col = colOf_(sh, 'approved');
-  sh.getRange(2, col, Math.max(1, sh.getMaxRows() - 1), 1).insertCheckboxes();
+  // A real checkbox for approving people, on the rows that hold a player and nowhere else:
+  // a column of empty checkboxes makes Sheets add new players below row 1000.
+  // insertCheckboxes() unticks whatever it touches, so the ticks are read first and written back.
+  var col = colOf_(sh, 'approved'), idc = colOf_(sh, 'id'), last = sh.getLastRow();
+  if (last > 1) {
+    var width = sh.getLastColumn(), all = sh.getRange(2, 1, last - 1, width).getValues();
+    var kept = all.filter(function (r) { return r[idc - 1] || r[colOf_(sh, 'email') - 1]; });
+    if (kept.length < all.length) {
+      sh.getRange(2, 1, sh.getMaxRows() - 1, width).clearContent().clearDataValidations();
+      var gcol = colOf_(sh, 'google_sub');
+      if (gcol) kept.forEach(function (r) { var g = r[gcol - 1]; if (typeof g === 'string' && /^\d+$/.test(g)) r[gcol - 1] = 'g:' + g; });
+      if (kept.length) sh.getRange(2, 1, kept.length, width).setValues(kept);
+    }
+    if (kept.length) {
+      var ticks = kept.map(function (r) { return [r[col - 1] === true || String(r[col - 1]).toUpperCase() === 'TRUE']; });
+      sh.getRange(2, col, kept.length, 1).insertCheckboxes().setValues(ticks);
+    }
+  }
   // Password sign-in is gone: old sessions and password hashes are wiped, rows and saves stay.
   ['hash', 'salt'].forEach(function (name) {
     var c = colOf_(sh, name);
@@ -470,7 +485,9 @@ function user_(token) {
   return u;
 }
 function newToken_(u) {
-  var token = Utilities.getUuid() + Utilities.getUuid() + Utilities.getUuid().slice(0, 8);
+  // Sheets reads a cell that starts with + or = as a formula, so the fingerprint written first must not.
+  var token;
+  do { token = Utilities.getUuid() + Utilities.getUuid() + Utilities.getUuid().slice(0, 8); } while (!/^[A-Za-z0-9]/.test(sha_(token)));
   setRow_(u._row, { token: [sha_(token)].concat(tokens_(u)).slice(0, 5).join(' '), token_expires: new Date(Date.now() + TOKEN_DAYS * 864e5).toISOString(), last_login: new Date().toISOString(), logins: (Number(u.logins) || 0) + 1 });
   return token;
 }
@@ -505,6 +522,14 @@ function verifyGoogle_(idToken) {
   return c;
 }
 
+// Google's id for an account is 21 digits: written bare, Sheets keeps it as a number and rounds it.
+// So it is stored as text, 'g:' in front. An older bare or rounded cell is still recognised, and rewritten.
+function sameSub_(cell, sub) {
+  if (typeof cell === 'number') return cell === Number(sub);
+  var s = String(cell || '');
+  return s === 'g:' + sub || s === sub;
+}
+
 /** Sign in (or make the account) with a Google ID token. */
 function apiGoogle(idToken) {
   var c = verifyGoogle_(idToken), email = norm_(c.email), sub = String(c.sub);
@@ -512,21 +537,67 @@ function apiGoogle(idToken) {
   return locked_(function () {
     var all = players_();
     // The Google account itself first; else a row waiting for this address (an older account, or one you wrote by hand).
-    var u = all.filter(function (r) { return String(r.google_sub) === sub; })[0]
+    var u = all.filter(function (r) { return sameSub_(r.google_sub, sub); })[0]
       || all.filter(function (r) { return !r.google_sub && norm_(r.email) === email; })[0];
     var row;
     if (u) {
       row = u._row;
-      var patch = { google_sub: sub, email: email };
+      var patch = { google_sub: 'g:' + sub, email: email };
       if (!u.name) patch.name = name;
       if (!u.google_sub) patch.token = ''; // nothing from before Google vouched for it carries over
       setRow_(row, patch);
     } else {
-      row = addRow_({ id: Utilities.getUuid().slice(0, 13), email: email, name: name, google_sub: sub, role: 'player', registered: new Date().toISOString() });
+      row = addRow_({ id: Utilities.getUuid().slice(0, 13), email: email, name: name, google_sub: 'g:' + sub, role: 'player', registered: new Date().toISOString() });
     }
     var fresh = players_().filter(function (r) { return r._row === row; })[0];
     var token = newToken_(fresh);
     return { token: token, user: pub_(user_(token)) };
+  });
+}
+
+/* ---- The friends' question (a few days only) ----
+ * While SCREEN_ON is 1, a signed-in account that is not approved yet may answer
+ * one question. It is approved by itself only if the answer is right AND its
+ * Google name or address contains one of SCREEN_NAMES. The question, its
+ * choices, the right one and the names live in Script Properties, never in the
+ * code: SCREEN_QUESTION, SCREEN_OPTIONS (a|b|c), SCREEN_ANSWER, SCREEN_NAMES
+ * (comma separated). Each account gets SCREEN_TRIES answers (2), and is never
+ * told which half failed. This is a weak lock: a Google name is whatever its
+ * owner typed. Turn it off on the owner's page when the friends are in.
+ */
+var SCREEN_TRIES = 2;
+function screenSet_() {
+  var opts = prop_('SCREEN_OPTIONS').split('|').map(function (x) { return x.trim(); }).filter(String);
+  var names = prop_('SCREEN_NAMES').toLowerCase().split(/[\s,;]+/).filter(function (x) { return x.length >= 3; });
+  var ok = !!prop_('SCREEN_QUESTION') && opts.length >= 2 && !!prop_('SCREEN_ANSWER') && names.length > 0;
+  return { on: prop_('SCREEN_ON') === '1', ready: ok, question: prop_('SCREEN_QUESTION'), options: opts, answer: norm_(prop_('SCREEN_ANSWER')), names: names };
+}
+function triesLeft_(u) { return Math.max(0, SCREEN_TRIES - (Number(u.screen_tries) || 0)); }
+function apiScreen(token) {
+  var u = user_(token), set = screenSet_();
+  if (approved_(u)) return { approved: true };
+  if (!set.on || !set.ready || !triesLeft_(u)) return { closed: true };
+  // The choices come in a new order each time.
+  var opts = set.options.slice();
+  for (var i = opts.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = opts[i]; opts[i] = opts[j]; opts[j] = t; }
+  return { question: set.question, options: opts, left: triesLeft_(u) };
+}
+function apiScreenAnswer(token, choice) {
+  return locked_(function () {
+    var u = user_(token), set = screenSet_();
+    if (approved_(u)) return { approved: true, user: pub_(u) };
+    if (!set.on || !set.ready || !triesLeft_(u)) return { approved: false, left: 0 };
+    var who = norm_(u.name) + ' ' + norm_(u.email).split('@')[0];
+    var known = set.names.some(function (n) { return who.indexOf(n) >= 0; });
+    var right = norm_(choice) === set.answer;
+    var tries = (Number(u.screen_tries) || 0) + 1;
+    if (right && known) {
+      setRow_(u._row, { approved: true, screen_tries: tries, note: ((u.note ? u.note + ' · ' : '') + 'let in by the friends\' question ' + new Date().toISOString().slice(0, 10)).slice(0, 200) });
+      u.approved = true;
+      return { approved: true, user: pub_(u) };
+    }
+    setRow_(u._row, { screen_tries: tries });
+    return { approved: false, left: Math.max(0, SCREEN_TRIES - tries) };
   });
 }
 
@@ -679,6 +750,8 @@ function apiAdmin(token) {
   var week = Date.now() - 7 * 864e5;
   return {
     time: new Date().toISOString(),
+    screen: (function () { var x = screenSet_(); return { on: x.on, ready: x.ready, names: x.names.length,
+      letIn: all.filter(function (r) { return /friends' question/.test(String(r.note || '')); }).length }; })(),
     server: { google: !!clientId_(), contentVersion: prop_('CONTENT_VERSION') || '', publishedAt: iso_(Number(prop_('PUBLISHED_AT')) || ''), gameUrl: gameUrl_() },
     content: content,
     kit: kit,
@@ -706,6 +779,14 @@ function apiAdminApprove(token, id, yes) {
   });
 }
 
+/** The friends' question: on or off. Off, nobody is approved without your tick. */
+function apiAdminScreen(token, on) {
+  adminUser_(token);
+  props_().setProperty('SCREEN_ON', on === true ? '1' : '0');
+  var x = screenSet_();
+  return { on: x.on, ready: x.ready };
+}
+
 /** After her files changed in Drive: read the folder again, so phones fetch the new version. */
 function apiAdminIndexKit(token) {
   adminUser_(token);
@@ -714,7 +795,8 @@ function apiAdminIndexKit(token) {
 }
 
 var API_ = { google: apiGoogle, me: apiMe, logout: apiLogout, loadSave: apiLoadSave, putSave: apiPutSave, kitInfo: apiKitInfo, kitFiles: apiKitFiles,
-  admin: apiAdmin, adminApprove: apiAdminApprove, adminIndexKit: apiAdminIndexKit };
+  admin: apiAdmin, adminApprove: apiAdminApprove, adminIndexKit: apiAdminIndexKit,
+  screen: apiScreen, screenAnswer: apiScreenAnswer, adminScreen: apiAdminScreen };
 
 function doPost(e) {
   var out;

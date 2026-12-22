@@ -65,6 +65,20 @@ function draw(d) {
   b.append(f);
   if (!d.kit.files) b.append(el('p', 'Her kit folder is empty or not indexed: put her files in 70 PRIVATE/kit and run indexKit() in the script.', 'msg'));
 
+  // The friends' question: a weak lock for a few days, with its switch here.
+  const sc = d.screen || {};
+  b.append(el('h2', "Friends' question"));
+  const sbox = el('div', null, 'bar'), sw = el('button', sc.on ? 'Turn it off' : 'Turn it on', sc.on ? '' : 'ghost');
+  b.append(el('p', !sc.ready ? 'Not filled in on the server, so nobody is let in without your tick.'
+    : sc.on ? `On. A signed-in account whose Google name or address contains one of ${sc.names} names, and that picks the right answer, is approved by itself. ${sc.letIn || 0} let in this way so far. Anyone can type any name into a Google account, so this is a weak lock: turn it off once your friends are in.`
+      : `Off. Only your tick lets someone in. ${sc.letIn || 0} were let in by the question while it was on; untick them below if you wish.`, sc.on ? 'msg' : 'muted'));
+  sw.disabled = !sc.ready;
+  sw.onclick = async () => {
+    sw.disabled = true;
+    try { await post('adminScreen', token, !sc.on); show(); } catch (e) { sw.textContent = e.message; sw.disabled = false; }
+  };
+  sbox.append(sw); b.append(sbox);
+
   b.append(el('h2', 'Players'));
   const wrap = el('div', null, 'wrap'), table = el('table'), head = el('tr');
   ['Her model', 'Name', 'Last sign-in', 'Sign-ins', 'Joined', 'Game', 'Saved'].forEach(h => head.append(el('th', h)));
@@ -82,6 +96,7 @@ function draw(d) {
     const c1 = el('td'); c1.append(el('span', p.name || '(no name)'));
     if (!p.google) c1.append(el('span', 'old account', 'tag old'));
     c1.append(el('small', p.email || 'no email'));
+    if (/friends' question/.test(p.note || '')) c1.append(el('span', 'by the question', 'tag old'));
     const c2 = el('td', ago(p.lastLogin)); if (p.devices) c2.append(el('small', `${p.devices} ${p.devices === 1 ? 'device' : 'devices'} signed in`));
     const c5 = el('td', p.rank || ''); c5.append(el('small', `${p.shifts} shifts, ${p.stages} levels`));
     tr.append(c0, c1, c2, el('td', String(p.logins)), el('td', day(p.registered)), c5, el('td', p.savedAt ? ago(p.savedAt) : 'no save'));

@@ -99,6 +99,41 @@ export async function openPrivateKit() {
       setTimeout(() => URL.revokeObjectURL(u), 120000);
       return u;
     },
+    // Everything of hers onto this phone now, so no screen waits for a file later.
+    // What is already kept is not asked for again. `first` names go in the first requests.
+    // onProgress(doneBytes, totalBytes). Three requests travel at a time.
+    async all(onProgress = () => {}, first = []) {
+      const size = n => +info.sizes[n] || 0, names = Object.keys(info.sizes);
+      const total = names.reduce((a, n) => a + size(n), 0);
+      let done = 0; const lack = [];
+      for (const n of names) { if (await kept(info.version, n)) done += size(n); else lack.push(n); }
+      onProgress(done, total);
+      lack.sort((a, b) => first.includes(b) - first.includes(a));
+      // parcels of about 2 MB: small enough for one answer, large enough to keep the round trips few
+      const parcels = []; let cur = [], w = 0;
+      for (const n of lack) { if (cur.length && (w + size(n) > 2e6 || cur.length >= 12)) { parcels.push(cur); cur = []; w = 0; } cur.push(n); w += size(n); }
+      if (cur.length) parcels.push(cur);
+      const one = async parcel => {
+        let ask = parcel, tries = 0;
+        while (ask.length) {
+          let got;
+          try { got = await post('kitFiles', ACC.token, ask); }
+          catch (e) { if (e.code === 'NOT_APPROVED' || e.code === 'SIGNED_OUT' || ++tries > 2) throw e; continue; }
+          for (const [name, f] of Object.entries(got.files || {})) {
+            if (!f) continue;
+            await keep(info.version, name, new Blob([bytes(f.b64)], { type: typeOf(name) }));
+            done += size(name); onProgress(done, total);
+          }
+          const left = (got.left || []).filter(n => ask.includes(n));
+          if (left.length >= ask.length) throw new Error('The server sent nothing. Try again.');
+          ask = left;
+        }
+      };
+      let next = 0;
+      const lane = async () => { while (next < parcels.length) await one(parcels[next++]); };
+      await Promise.all([lane(), lane(), lane()]);
+      onProgress(total, total);
+    },
   };
 }
 
