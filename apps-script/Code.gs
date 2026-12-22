@@ -706,8 +706,15 @@ function apiAdminApprove(token, id, yes) {
   });
 }
 
+/** After her files changed in Drive: read the folder again, so phones fetch the new version. */
+function apiAdminIndexKit(token) {
+  adminUser_(token);
+  var index = indexKit();
+  return { version: index.version, files: Object.keys(index.files).length };
+}
+
 var API_ = { google: apiGoogle, me: apiMe, logout: apiLogout, loadSave: apiLoadSave, putSave: apiPutSave, kitInfo: apiKitInfo, kitFiles: apiKitFiles,
-  admin: apiAdmin, adminApprove: apiAdminApprove };
+  admin: apiAdmin, adminApprove: apiAdminApprove, adminIndexKit: apiAdminIndexKit };
 
 function doPost(e) {
   var out;

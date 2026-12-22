@@ -122,5 +122,8 @@ test('the owner page answers the owner only', () => {
   assert.equal(s.call('adminApprove', owner, p.id, true).result.approved, true);
   assert.equal(s.call('kitInfo', friend).ok, true);
   assert.equal(s.call('adminApprove', owner, p.id, false).result.approved, false);
+  assert.equal(s.call('adminIndexKit', friend).code, 'NOT_OWNER');
+  s.putKit('new.glb', 'abc');
+  assert.equal(s.call('adminIndexKit', owner).result.files, 1);
   assert.equal(s.call('kitInfo', friend).code, 'NOT_APPROVED');
 });

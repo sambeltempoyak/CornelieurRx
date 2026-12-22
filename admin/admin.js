@@ -93,7 +93,14 @@ function draw(d) {
   const bar = el('div', null, 'bar'), again = el('button', 'Read again'), out = el('button', 'Sign out', 'ghost');
   again.onclick = () => show();
   out.onclick = async () => { try { await post('logout', token); } catch (e) { /* ends on its own */ } token = ''; localStorage.removeItem(KEY); door(''); };
-  bar.append(again, out); b.append(bar);
+  const kit = el('button', 'Her files changed', 'ghost');
+  kit.title = 'Reads 70 PRIVATE/kit again after files were added or replaced';
+  kit.onclick = async () => {
+    kit.disabled = true; kit.textContent = 'Reading the folder…';
+    try { const r = await post('adminIndexKit', token); kit.textContent = `${r.files} files, version ${r.version}`; setTimeout(show, 1500); }
+    catch (e) { kit.textContent = e.message; kit.disabled = false; }
+  };
+  bar.append(again, kit, out); b.append(bar);
 }
 
 async function show() {
