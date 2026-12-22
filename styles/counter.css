@@ -205,3 +205,5 @@ main.full #scr-counter.on { height: 100%; padding: 0 8px max(10px, env(safe-area
 .front { background: repeating-linear-gradient(90deg, #F6C4CB 0 12px, #F3D3E6 12px 24px); }
 .front span { border-color: var(--hair); color: #5A4470; }
 @container counter (max-height: 690px) { .story { margin-top: 8px; } }
+/* the lesson note is a pale panel too, and sits under the sign instead of over it */
+#app.at-counter .toast { top: 112px; background: linear-gradient(172deg, #FFF8F4, #FCEBEE 55%, #F1E4F5); color: #3F3350; box-shadow: 0 1px 0 #fff inset, 0 8px 22px rgba(110,80,150,.3); border-radius: 14px; }
