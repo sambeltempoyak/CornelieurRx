@@ -103,7 +103,7 @@ function openPillar(id) {
     <h2>${esc(p.full)}</h2>
     <p class="muted">${esc(p.summary)}</p>
     ${now ? `<div class="lvnow">${pic(now, lv)}<div><span class="eyebrow">Level ${lv} of ${MAX_LEVEL}</span><b>${esc(now.building)}</b><span class="muted">${esc(p.measure.name)}: ${esc(now.stage)}</span></div></div>` : ''}
-    ${nx ? `<div class="lvnext"><div class="row" style="align-items:flex-start">${pic(nx, lv + 1)}<div class="col"><span class="eyebrow">${lv ? 'Next' : 'First'} · level ${lv + 1}</span><b>${esc(nx.building)}</b><span class="muted">After ${esc(nx.example.charAt(0).toLowerCase() + nx.example.slice(1))}</span><span class="reach">${esc(p.measure.name)}: ${esc(nx.stage)}</span></div></div>
+    ${nx ? `<div class="lvnext"><div class="row" style="align-items:flex-start">${pic(nx, lv + 1)}<div class="col"><span class="eyebrow">${lv ? 'Next' : 'First'} · level ${lv + 1}</span><b>${esc(nx.building)}</b><span class="muted">Modelled on: ${esc(nx.example)}</span><span class="reach">${esc(p.measure.name)}: ${esc(nx.stage)}</span></div></div>
       <button class="btn" id="lvBuy" ${S.coins < cost ? 'disabled' : ''}>${gbp(cost)} · ${lv ? 'Invest' : 'Break ground'}</button>
       ${S.coins < cost ? `<span class="muted center">${gbp(cost - S.coins)} more to go. A shift at the counter or a jog will help.</span>` : ''}
       <details><summary>Why it costs that</summary><p class="muted">${esc(nx.basis)}</p></details></div>` : '<p class="learn">All fifteen levels stand.</p>'}
