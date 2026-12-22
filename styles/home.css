@@ -200,3 +200,9 @@ details summary { cursor: pointer; font-weight: 650; font-size: 13.5px; color: v
 .city svg .moving { display: none; }
 /* nothing in the city's drawing runs a CSS animation: street-life.js steps the river, the people and the traffic in one pass */
 .city svg .cq-flow, .city svg .cq-glint, .city svg .cq-bob, .city svg .cq-spin { animation: none !important; }
+
+/* her bubble can be closed */
+.homesay { padding-right: 24px; }
+.homesay .sayx { position: absolute; right: 2px; top: 1px; width: 24px; height: 24px; border: 0; background: none; color: #B58A9E; font: 500 16px/1 var(--body); padding: 0; border-radius: 50%; }
+.homesay .sayx:active { background: rgba(178,78,110,.12); }
+.homesay:not(.in) { pointer-events: none; }

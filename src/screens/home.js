@@ -185,13 +185,23 @@ function pickLine(when) {
   const ix = Math.floor(Math.random() * pool.length);
   return pool[ix];
 }
-function say(line, ms = 9000) {
+// She speaks, then the bubble goes away by itself. The small cross closes it at once, and each time it is
+// closed she waits longer before her next idle word (things that just happened are still said).
+let quiet = 0, hideTimer = 0;
+const idleGap = () => (quiet ? Math.min(360, 90 * 2 ** (quiet - 1)) : 40) * 1000;
+function hush(closed) {
+  const el = $('homeSay'); if (el) el.classList.remove('in');
+  clearTimeout(hideTimer); clearTimeout(lineTimer);
+  if (closed) quiet++;
+  lineTimer = setTimeout(() => { if ($('scr-home').classList.contains('on')) say(pickLine()); }, idleGap());
+}
+function say(line, ms) {
   const el = $('homeSay'); if (!el || !line) return;
-  el.innerHTML = `${line.kind === 'fact' ? '<span class="eyebrow">Did you know</span>' : ''}<span>${esc(line.text)}</span>${line.src && /\s/.test(line.src) ? `<em>${esc(line.src)}</em>` : ''}`;
+  el.innerHTML = `${line.kind === 'fact' ? '<span class="eyebrow">Did you know</span>' : ''}<span>${esc(line.text)}</span>${line.src && /\s/.test(line.src) ? `<em>${esc(line.src)}</em>` : ''}<button class="sayx" id="homeSayX" aria-label="Close">×</button>`;
   el.classList.remove('in'); void el.offsetWidth; el.classList.add('in');
   ochaSay(line.mood || (line.kind === 'fact' ? 'think' : 'smile'));
-  clearTimeout(lineTimer);
-  lineTimer = setTimeout(() => { if ($('scr-home').classList.contains('on')) say(pickLine()); }, ms + 9000);
+  clearTimeout(lineTimer); clearTimeout(hideTimer);
+  hideTimer = setTimeout(() => hush(false), ms || Math.max(6000, 3500 + String(line.text).length * 70));
 }
 
 /* ---------- drag the street, tap a plot, long press to move a building ---------- */
@@ -301,7 +311,7 @@ export function initHome(navigate) {
   $('homePlay').onclick = () => nav('counter');
   $('homeJog').onclick = () => nav('jog');
   $('homeOcha').onclick = () => nav('mansion', 'wardrobe');
-  $('homeSay').onclick = () => say(pickLine());
+  $('homeSay').onclick = e => { if (e.target.closest('#homeSayX')) return hush(true); quiet = 0; say(pickLine()); };
   window.addEventListener('resize', () => { if ($('scr-home').classList.contains('on')) scene(); else drawn = null; });
   on(what => {
     if (what === 'tick') return;
@@ -321,7 +331,7 @@ export function initHome(navigate) {
       const got = titlesEarned(S.levels);
       if (got.length > (S.titles || 0)) announce(got[got.length - 1], got.length);
     },
-    hide() { clearTimeout(lineTimer); },
+    hide() { clearTimeout(lineTimer); clearTimeout(hideTimer); },
     announce: () => { const got = titlesEarned(S.levels); if (got.length > (S.titles || 0)) announce(got[got.length - 1], got.length); },
   };
 }
