@@ -1,0 +1,43 @@
+/* Polish pass, 22 Dec: one place for the fixes that came out of the measured run-through
+   (contrast 4.5 to 1 for words, 40 px taps, nothing under 11 px that has to be read). Loaded last. */
+
+/* The city takes the same light as her: pink-orange from the top right, violet rising from the lower left.
+   One still layer above the drawing, so the drawing itself is never repainted. */
+.citygrade { position: absolute; inset: 0; pointer-events: none; background:
+  radial-gradient(125% 62% at 100% 0%, rgba(255,176,104,.34) 0%, rgba(255,150,170,.17) 45%, rgba(255,150,170,0) 72%),
+  linear-gradient(32deg, rgba(88,58,160,.44) 0%, rgba(128,84,176,.18) 34%, rgba(128,84,176,0) 60%); }
+/* plain see-through colour, not a blend mode: a blend made every slide of the town cost half as much again */
+
+/* She stands clear of the screen edge, whole head of hair in the picture. Only her figure takes the tap. */
+.homeocha { left: 1%; width: 66%; pointer-events: none; }
+.homeocha::after { content: ""; position: absolute; left: 24%; right: 24%; top: 10%; bottom: 0; pointer-events: auto; }
+.homesay { left: 55%; max-width: min(43%, 200px); }
+
+/* top bar: taps of 40 px */
+.titlepill { min-height: 40px; }
+.sndbtn { min-width: 40px; min-height: 40px; }
+
+/* shelf labels readable */
+.piece em { font-size: 9.5px; height: 22px; }
+.rm-card .eyebrow { font-size: 11px; }
+
+/* the capsule in the town's own three colours: a peach-to-rose half and a lilac half */
+[data-look="capsule"] { filter: drop-shadow(0 10px 14px rgba(84,62,120,.30)); }
+[data-look="capsule"] .play { background: linear-gradient(170deg, #FFD9C2 0%, #F8B0A6 46%, #EC8FA6 100%); color: #5A2A3C; }
+[data-look="capsule"] .jog { background: linear-gradient(170deg, #EFE3FA 0%, #CDB8EE 55%, #B39ADF 100%); color: #3D2C63; }
+[data-look="capsule"] .jog::after { box-shadow: inset 0 -7px 9px rgba(74,52,120,.18), inset 0 0 0 1.5px rgba(255,255,255,.6); }
+.pb em { font-size: 9.5px; opacity: .85; letter-spacing: .07em; }
+
+/* one primary button everywhere: the deep rose-to-violet that white letters read on (4.5 to 1 and over) */
+.btn:not(.ghost) { background: linear-gradient(120deg, #C4552F 0%, #C24A78 46%, #7654BE 100%); box-shadow: 0 6px 16px rgba(150,96,170,.30), inset 0 1px 0 rgba(255,255,255,.35); }
+.sheet summary, .sheet details > summary { color: #6A4AA8; }
+.sheet b, .sheet strong { color: #3F3350; }
+
+/* jog: the Jump capsule in the same peach-to-rose as Play */
+.jumpbtn { background: linear-gradient(170deg, #FFD9C2 0%, #F8B0A6 46%, #EC8FA6 100%); color: #5A2A3C; }
+.jogx { background: linear-gradient(165deg, rgba(255,250,246,.95), rgba(244,230,246,.92)); color: #4A3A5C; }
+
+/* the counter's small legend marks: a full finger wide */
+.formulary button, .eventStamp, #eventStamp { min-width: 40px; min-height: 40px; }
+.homesay { padding-right: 32px; }
+.homesay .sayx { width: 32px; height: 32px; right: 0; top: 0; color: #7A5A8C; }

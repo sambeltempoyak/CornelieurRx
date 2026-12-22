@@ -59,7 +59,7 @@ function signForm() {
       : 'Signing in is being set up. Until then the game plays as a guest.'}</p>
     <div class="gbtn" id="gBtn" style="display:flex;justify-content:center;min-height:44px;margin:14px 0 6px"></div>
     <div class="servstat" id="fMsg" hidden></div>
-    ${gate ? '<button class="btn ghost" id="fGuest">Play as a guest</button><p class="muted" style="text-align:center">A guest’s game stays on this phone. You can sign in later in Ocha’s room.</p>' : ''}`, { closable: !gate });
+    ${gate ? '<button class="btn' + (ready ? ' ghost' : '') + '" id="fGuest">Play as a guest</button><p class="muted" style="text-align:center">A guest’s game stays on this phone. You can sign in later in Ocha’s room.</p>' : ''}`, { closable: !gate });
   if (gate) el.querySelector('#fGuest').onclick = () => { try { localStorage.setItem(GUEST, '1'); } catch (e) { /* fine */ } closeSheet(); leaveGate(); };
   const msg = t => { const m = el.querySelector('#fMsg'); m.hidden = !t; m.textContent = t || ''; };
   if (!ready) return;
