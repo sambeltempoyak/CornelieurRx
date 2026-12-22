@@ -32,14 +32,15 @@ function parliament() {
     ...trees([[6, 19.6, 1.3], [10, 20.4, 1.3], [14, 19.6, 1.3], [18, 20.4, 1.3]]), lamp(8, 17.6), lamp(16, 17.6)];
 }
 function towerBridge() {
-  const tw = y => G(bl(9.6, y, 4.8, 3.4, 10.5, '#C9B594', { fl: 5, per: 2, perR: 2, ws: 'tall', door: false, base: '#9FA7A8' }), hip(9.4, y - 0.2, 10.5, 5.2, 3.8, 2.6, '#55636B', 0.1),
-    ...[[9.6, y], [14.4, y], [9.6, y + 3.4], [14.4, y + 3.4]].map(([a, b]) => G(cyl(a, b, 8, 0.42, 3.2, '#C9B594'), cone(a, b, 11.2, 0.5, 1.7, '#55636B'))), ball(12, y + 1.7, 13.2, 0.16, '#F0D08A'));
-  const BLUE = '#6FA3C4';
-  return [flat(1, 8.4, 22, 7.2, M.water, 0.02, -5), flat(10.2, 1, 3.6, 22, '#A9A29B', 0.04, -3),
-    line([[10.2, 1, 1.2], [10.2, 5, 8.5]], BLUE, 1.2), line([[13.8, 1, 1.2], [13.8, 5, 8.5]], BLUE, 1.2),
-    tw(5), G(box(10.2, 8.4, 1.1, 3.6, 7.2, 0.5, BLUE), box(10.7, 8.4, 8.2, 2.6, 7.2, 0.9, BLUE), strip(10.7, 8.4, 8.2, 0.01, 0.01, BLUE)), tw(15.6),
-    { k: 60, s: line([[10.2, 19, 8.5], [10.2, 23, 1.2]], BLUE, 1.2) + line([[13.8, 19, 8.5], [13.8, 23, 1.2]], BLUE, 1.2) },
-    ship(3, 10.6, 4.6, 'boat', M.wood), ...trees([[3, 3, 1.4], [20, 4, 1.4], [4, 20, 1.4], [20.6, 20, 1.4]]), lamp(7, 6), lamp(17, 18)];
+  const ST = '#C9B594', BLUE = '#6FA3C4', CAP = '#55636B';
+  const tw = y => G(box(9, y - 0.5, 0, 6, 4, 1.6, '#AFA79A'), bl(9.5, y, 5, 3, 12, ST, { z: 1.6, fl: 5, per: 2, perR: 2, ws: 'tall', door: false }), archesL(9.5, y + 3, 1.6, 5, 1, 3.4, '#3A3F48', 0.85), box(9.3, y - 0.2, 13.6, 5.4, 3.4, 0.5, shade(ST, 1.06)), hip(9.5, y, 14.1, 5, 3, 2.4, CAP, 0.1),
+    ...[[9.5, y], [14.5, y], [9.5, y + 3], [14.5, y + 3]].map(([a, b]) => G(cyl(a, b, 11.5, 0.5, 3.2, ST), cone(a, b, 14.7, 0.6, 2, CAP))), ball(12, y + 1.5, 16.7, 0.18, '#F0D08A'));
+  const chain = (y0, z0, y1, z1) => [10, 14].map(x => line([[x, y0, z0], [x, (y0 + y1) / 2, Math.min(z0, z1) + Math.abs(z1 - z0) * 0.28], [x, y1, z1]], BLUE, 1.3)).join('');
+  return [flat(0.6, 8, 22.8, 8, M.water, 0.02, -5), flat(10, 0.6, 4, 7.4, '#A39C96', 0.04, -3), flat(10, 16, 4, 7.4, '#A39C96', 0.04, -3),
+    G(box(9.6, 1, 0, 4.8, 1.4, 3, ST), chain(2.4, 3, 5.6, 11.5)), tw(5.6),
+    G(box(10, 8.6, 1.5, 4, 6.8, 0.5, BLUE, { top: '#A39C96' }), box(10.2, 8.6, 9.6, 1, 6.8, 0.9, BLUE), box(12.8, 8.6, 9.6, 1, 6.8, 0.9, BLUE)), ship(3.4, 11.4, 4.4, 'boat', M.wood), ship(17, 12.6, 3.4, 'boat', '#C87474'),
+    tw(15.4), G(box(9.6, 21.6, 0, 4.8, 1.4, 3, ST), chain(18.4, 11.5, 21.6, 3)),
+    ...trees([[3, 3, 1.5], [6, 5, 1.3], [20, 4, 1.5], [4, 20, 1.5], [20.6, 20, 1.5], [18, 21.6, 1.3]]), lamp(7.6, 6.6), lamp(16.4, 17.4), person(12, 19.6, '#C87474'), person(11, 3.6, '#3D5068')];
 }
 function stPauls() {
   const ring = []; for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; ring.push(cyl(12 + 3.5 * Math.cos(a), 11 + 3.5 * Math.sin(a), 6.4, 0.2, 2.6, '#FFFFFF')); }
@@ -133,13 +134,15 @@ function tate() {
     ...[4, 6.4, 8.8, 15.2, 17.6, 20].map((x, i) => tree(x, 19.4 + (i % 2) * 1.6, 1.2, '#9DBB78')), person(12, 21, '#C87474'), person(8.6, 22, '#C8973E'), lamp(15, 21.6), bench(5, 21.6)];
 }
 function globe() {
-  const W = '#EFE4D0', T = '#BF9E66';
-  let tim = ''; const [cx, cy] = px(12, 12, 0);
-  for (let i = 0; i < 9; i++) { const u = -1 + i * 0.25, x = cx + u * 6.2 * 8.33 * 1.414, k = Math.sqrt(Math.max(0, 1 - u * u)) * 6.2 * 4.17 * 1.414; tim += `M${x.toFixed(1)} ${(cy + k).toFixed(1)}v-41`; }
+  const W = '#EFE4D0', T = '#BF9E66', TD = '#6E4F3C';
+  const [cx, cy] = px(12, 11.6, 0), rx = 6.2 * 8.333 * 1.4142, ry = rx / 2; let tim = '';
+  for (let i = 0; i <= 12; i++) { const u = -1 + i / 6, k = Math.sqrt(Math.max(0, 1 - u * u)) * ry, x = (cx + u * rx).toFixed(1); tim += `M${x} ${(cy + k).toFixed(1)}v-42`; if (i < 12) tim += `M${x} ${(cy + k - 21).toFixed(1)}L${(cx + (u + 1 / 6) * rx).toFixed(1)} ${(cy + Math.sqrt(Math.max(0, 1 - (u + 1 / 6) ** 2)) * ry - 21).toFixed(1)}`; }
+  const stair = (x, y) => G(box(x, y, 0, 2.2, 2.2, 6.2, W), strip(x + 0.2, y + 2.2, 0, 0.16, 6.2, TD, 0.7), strip(x + 1.84, y + 2.2, 0, 0.16, 6.2, TD, 0.7), strip(x + 0.2, y + 2.2, 3, 1.8, 0.16, TD, 0.7), hip(x - 0.2, y - 0.2, 6.2, 2.6, 2.6, 1.6, T, 0.1));
   return [flat(2, 2, 20, 20, '#D2C4B2', 0.02, -5),
-    G(cyl(12, 12, 0, 6.2, 5.6, W, { ring: 2, rc: '#6E4F3C', rw: 1.6 }), `<path d="${tim}" stroke="#6E4F3C" stroke-width="1.6" opacity=".7"/>`, cyl(12, 12, 5.6, 6.7, 1.5, T, { top: '#5B4636' }), cyl(12, 12, 6.4, 3.9, 0.1, '#D9C8A8', { top: '#D9C8A8' }), box(9.6, 8.6, 5.8, 4.8, 2.2, 2.6, W, { noSh: true }), hip(9.4, 8.4, 8.4, 5.2, 2.6, 1.6, T, 0.2), flag(12, 9.6, 10, '#C4453C', 2.4)),
-    bl(10.6, 18, 2.8, 1.6, 3.4, W, { roof: 'y', r: 1.4, rc: T, door: 0.5, dc: '#6E4F3C' }), bl(17.4, 16.4, 4, 4.6, 3.4, W, { fl: 2, per: 2, perR: 3, roof: 'x', r: 1.6, rc: M.tile, door: 0.5 }),
-    ...trees([[3.6, 20.4, 1.3], [20.6, 4.4, 1.3], [4, 4, 1.2]]), person(9, 20.4, '#C87474'), person(14.6, 20.8, '#7DA3BA'), lamp(7, 21), lamp(15.6, 21.8)];
+    G(cyl(12, 11.6, 0, 6.2, 5.6, W), `<path d="${tim}" stroke="${TD}" stroke-width="1.5" opacity=".7" fill="none"/>`, cyl(12, 11.6, 5.6, 6.8, 0.5, shade(T, 0.9)), cone(12, 11.6, 6.1, 6.8, 2.2, T),
+      cyl(12, 11.6, 7.2, 3.3, 0.05, '#4A3B30', { top: '#4A3B30' }), cyl(12, 12.3, 7.2, 2.2, 0.05, '#C9B594', { top: '#C9B594' }), flag(12, 7, 7.6, '#C4453C', 2.6)),
+    stair(7, 16), stair(15.4, 16.4), G(bl(10.8, 17.6, 2.6, 1.6, 3.2, W, { roof: 'y', r: 1.3, rc: T, door: 0.5, dc: TD })), bl(17.6, 3.4, 4, 4, 3.2, W, { fl: 2, per: 2, perR: 2, roof: 'x', r: 1.6, rc: M.tile, door: 0.5 }),
+    ...trees([[3.6, 20.4, 1.4], [20.6, 12, 1.4], [4, 4, 1.4], [20.6, 20.6, 1.3]]), person(9.4, 20.8, '#C87474'), person(14.6, 21, '#7DA3BA'), person(12.4, 20, '#C8973E'), lamp(6.4, 21.4), lamp(17, 21.6)];
 }
 function trafalgar() {
   const ft = (x, y) => G(cyl(x, y, 0, 2, 0.4, '#D6CAB8', { top: M.water }), cyl(x, y, 0.4, 0.2, 1.2, '#D6CAB8'), cyl(x, y, 1.6, 0.8, 0.15, '#D6CAB8', { top: M.water }));
