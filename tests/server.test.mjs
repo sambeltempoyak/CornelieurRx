@@ -127,3 +127,75 @@ test('the owner page answers the owner only', () => {
   assert.equal(s.call('adminIndexKit', owner).result.files, 1);
   assert.equal(s.call('kitInfo', friend).code, 'NOT_APPROVED');
 });
+
+const SCREEN = { SCREEN_ON: '1', SCREEN_QUESTION: 'Which one?', SCREEN_OPTIONS: 'red|green|blue|grey', SCREEN_ANSWER: 'Green', SCREEN_NAMES: 'maple, birch' };
+test('the friends\' question lets in a known name with the right answer, and nobody else', () => {
+  const s = server(SCREEN);
+  const known = s.signIn({ sub: '21', email: 'someone@gmail.com', given_name: 'Maple Tree' }).result.token;
+  const q = s.call('screen', known).result;
+  assert.equal(q.question, 'Which one?'); assert.deepEqual([...q.options].sort(), ['blue', 'green', 'grey', 'red']);
+  assert.ok(!JSON.stringify(q).toLowerCase().includes('maple'));
+  assert.equal(s.call('kitInfo', known).code, 'NOT_APPROVED');
+  const yes = s.call('screenAnswer', known, 'green').result;
+  assert.equal(yes.approved, true); assert.equal(yes.user.approved, true);
+  assert.equal(s.call('kitInfo', known).ok, true);
+  // the address counts too
+  const byMail = s.signIn({ sub: '22', email: 'old.birch88@gmail.com', given_name: 'Q' }).result.token;
+  assert.equal(s.call('screenAnswer', byMail, 'green').result.approved, true);
+  // right answer, unknown name: no, and not told why
+  const other = s.signIn({ sub: '23', email: 'x@gmail.com', given_name: 'Rowan' }).result.token;
+  assert.deepEqual(s.call('screenAnswer', other, 'green').result, { approved: false, left: 1 });
+  assert.deepEqual(s.call('screenAnswer', other, 'green').result, { approved: false, left: 0 });
+  assert.equal(s.call('screen', other).result.closed, true);
+  assert.equal(s.call('kitInfo', other).code, 'NOT_APPROVED');
+  assert.equal(s.call('screen', '').code, 'SIGNED_OUT');
+});
+test('two wrong answers close the question, even for a known name', () => {
+  const s = server(SCREEN);
+  const t = s.signIn({ sub: '31', given_name: 'Birch' }).result.token;
+  assert.equal(s.call('screenAnswer', t, 'red').result.left, 1);
+  assert.equal(s.call('screenAnswer', t, 'blue').result.left, 0);
+  assert.deepEqual(s.call('screenAnswer', t, 'green').result, { approved: false, left: 0 });
+  assert.equal(s.call('kitInfo', t).code, 'NOT_APPROVED');
+});
+test('the question is off unless switched on and filled in; the owner holds the switch', () => {
+  const off = server({ ...SCREEN, SCREEN_ON: '0' });
+  const t = off.signIn({ sub: '41', given_name: 'Maple' }).result.token;
+  assert.equal(off.call('screen', t).result.closed, true);
+  assert.equal(off.call('screenAnswer', t, 'green').result.approved, false);
+  assert.equal(off.call('adminScreen', t, true).code, 'NOT_OWNER');
+  const owner = off.signIn({ sub: '1', email: 'owner@gmail.com' }).result.token;
+  assert.deepEqual(off.call('adminScreen', owner, true).result, { on: true, ready: true });
+  assert.equal(off.call('screenAnswer', t, 'green').result.approved, true);
+  const d = off.call('admin', owner).result.screen;
+  assert.deepEqual(d, { on: true, ready: true, names: 2, letIn: 1 });
+  assert.equal(off.call('adminScreen', owner, false).result.on, false);
+  // nothing filled in: on does nothing
+  const bare = server({ SCREEN_ON: '1' });
+  assert.equal(bare.call('screen', bare.signIn({ sub: '51', given_name: 'Maple' }).result.token).result.closed, true);
+});
+test('running setup again keeps the ticks and packs players at the top', () => {
+  const s = server();
+  const owner = s.signIn({ sub: '1', email: 'owner@gmail.com' }).result.token;
+  const friend = s.signIn().result.token;
+  const id = s.call('admin', owner).result.players.find(p => p.email === 'friend@gmail.com').id;
+  s.call('adminApprove', owner, id, true);
+  const sh = s.players(); sh.rows.splice(1, 0, [], []); // blank rows above, as the old checkbox column left them
+  s.ctx.setup();
+  assert.equal(sh.rows[1].length > 0 && !!sh.rows[1][0], true);
+  assert.equal(s.call('kitInfo', friend).ok, true);
+  assert.equal(s.call('me', owner).ok, true);
+});
+test('an account whose Google id was stored bare or rounded is still the same account', () => {
+  const s = server(), big = '117257547297024564494';
+  s.signIn({ sub: big, email: 'a@gmail.com' });
+  const sh = s.players(), g = sh.rows[0].indexOf('google_sub');
+  assert.equal(sh.rows[1][g], 'g:' + big);
+  sh.rows[1][g] = Number(big); // what Sheets did to a bare id
+  assert.equal(s.signIn({ sub: big, email: 'a@gmail.com' }).ok, true);
+  assert.equal(sh.rows.length, 2); assert.equal(sh.rows[1][g], 'g:' + big);
+  sh.rows[1][g] = big;
+  s.signIn({ sub: big, email: 'a@gmail.com' }); assert.equal(sh.rows.length, 2);
+  // another Google account is another row
+  s.signIn({ sub: '117257547297024564495', email: 'b@gmail.com' }); assert.equal(sh.rows.length, 3);
+});

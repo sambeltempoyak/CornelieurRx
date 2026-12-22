@@ -20,7 +20,7 @@ class Sheet {
       setValues: v => { v.forEach((row, i) => row.forEach((x, j) => { cell(r + i, c + j)[c + j - 1] = x; })); return api; },
       setValue: v => { cell(r, c)[c - 1] = v; return api; },
       clearContent: () => { for (let i = 0; i < nr; i++) for (let j = 0; j < nc; j++) if (sh.rows[r - 1 + i]) cell(r + i, c + j)[c + j - 1] = ''; return api; },
-      setFontWeight: () => api, insertCheckboxes: () => api,
+      setFontWeight: () => api, insertCheckboxes: () => api, clearDataValidations: () => api,
     };
     return api;
   }

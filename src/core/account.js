@@ -74,6 +74,19 @@ export async function logout() {
   keep(); emit('user');
 }
 
+// Ask the server who this session is (the owner's tick may have changed). A dead session signs this phone out.
+export async function refreshMe() {
+  if (!signedIn()) return null;
+  try {
+    const me = await post('me', ACC.token);
+    if (me && me.name) { ACC.user = me; keep(); emit('user'); }
+    return ACC.user;
+  } catch (e) {
+    if (e.code === 'SIGNED_OUT') { Object.assign(ACC, { token: '', user: null }); keep(); emit('user'); }
+    throw e;
+  }
+}
+
 // After signing in. Returns { choice } when both sides have a real game and the player must pick.
 async function firstSync() {
   const got = await post('loadSave', ACC.token);
