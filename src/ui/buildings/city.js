@@ -91,6 +91,9 @@ export const CITY = {
   plots: PLOTS.map((p, i) => ({ id: 'p' + String(i + 1).padStart(3, '0'), x: f1(p.x * S), y: f1(p.y * S) })),
   focusX: f1(MB.x * S),
   fixed: [...FIX, ...SPANS].sort((a, b) => a.at - b.at).map(f => ({ id: f.id, kind: f.kind, name: f.name, note: f.note, at: f.at, x: f1(f.b.x * S), y: f1((f.b.y + 100) * S), ...(f.bridge ? { bridge: true } : {}) })),
+  // The street grid in city units, for anything that moves on it: block centres (and the street corners between them) stand at
+  // x0 + u * dx, y0 + v * dy; then the y of the riverside road, of its promenade, and the band of river that boats use.
+  grid: { x0: f1(XO * S), y0: f1((YO + 100) * S), dx: 250 * S, dy: 125 * S, uMin: 0, uMax: 2 * COLS - 1, vMin: -1, vMax: 3, road: f1((EMB + 41) * S), prom: f1((EMB + 18) * S), river: [f1((RIV + 31) * S), f1((HI - 30) * S)] },
   // The sailing ship of Clinical level 1 lies in the river, not on a plot: pass { ship: true } to cityItems once she owns it.
   ship: { pillar: 'clinical', level: 1, name: 'HMS Salisbury', x: f1(SHIP.x * S), y: f1((SHIP.y + 20) * S) },
 };

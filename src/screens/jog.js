@@ -541,17 +541,24 @@ function caption() {
 }
 
 let hudMoney = { got: -1, text: '' };
+// the game's paper: blush at the top left running to lilac, as on every sheet
+const papers = new Map();
+function paperGrad(x, y, w, h, a) {
+  const k = [x | 0, y | 0, w | 0, h | 0, a].join();
+  if (!papers.has(k)) { if (papers.size > 40) papers.clear(); const g = cx.createLinearGradient(x, y, x + w, y + h); g.addColorStop(0, `rgba(255,248,244,${a})`); g.addColorStop(.5, `rgba(252,232,238,${a})`); g.addColorStop(1, `rgba(236,222,246,${a})`); papers.set(k, g); }
+  return papers.get(k);
+}
 const wrapped = new Map();   // caption lines per landmark and screen width
 function drawHud() {
   // a soft card behind the numbers, so they read at dawn and sunset too
-  cx.fillStyle = 'rgba(246,244,239,.72)';
+  cx.fillStyle = paperGrad(W - 92, 6, 84, 63, .84);
   cx.beginPath(); cx.roundRect ? cx.roundRect(W - 92, 6, 84, 63, 12) : cx.rect(W - 92, 6, 84, 63); cx.fill();
   cx.textAlign = 'right';
-  cx.fillStyle = '#34474A'; cx.font = '650 15px Inter, system-ui, sans-serif';
+  cx.fillStyle = '#3F3350'; cx.font = '650 15px Inter, system-ui, sans-serif';
   cx.fillText(`${Math.floor(run.dist)} m`, W - 12, 24);
   if (hudMoney.got !== run.got) hudMoney = { got: run.got, text: gbp(run.got * coinValue()) };   // formatting money is slow; only when it changes
-  cx.fillStyle = '#9A7424'; cx.fillText(hudMoney.text, W - 12, 44);
-  cx.fillStyle = '#4C7F55'; cx.font = '600 13px Inter, system-ui, sans-serif'; cx.fillText(`+${jogFocus(run.t)} focus`, W - 12, 62);
+  cx.fillStyle = '#8A5A14'; cx.fillText(hudMoney.text, W - 12, 44);
+  cx.fillStyle = '#6A4AA8'; cx.font = '600 13px Inter, system-ui, sans-serif'; cx.fillText(`+${jogFocus(run.t)} focus`, W - 12, 62);
   // the landmark going by
   const c = caption();
   if (c && run.state !== 'over') {
@@ -570,11 +577,11 @@ function drawHud() {
     }
     const { ls: lines, w: tw } = wrapped.get(wk);
     const bw = Math.min(W - 24, tw + 24), bx = (W - bw) / 2, bh = 24 + lines.length * 12;
-    cx.fillStyle = 'rgba(246,244,239,.88)';
+    cx.fillStyle = paperGrad(bx, y0 - 15, bw, bh, .92);
     cx.beginPath(); cx.roundRect ? cx.roundRect(bx, y0 - 15, bw, bh, 12) : cx.rect(bx, y0 - 15, bw, bh); cx.fill();
     cx.textAlign = 'center';
-    cx.fillStyle = '#34474A'; cx.font = '650 13px Fraunces, Georgia, serif'; cx.fillText(c.l.name, W / 2, y0 + 1);
-    cx.fillStyle = '#5E6E72'; cx.font = '500 9.5px Inter, system-ui, sans-serif';
+    cx.fillStyle = '#8A3A62'; cx.font = '650 13px Fraunces, Georgia, serif'; cx.fillText(c.l.name, W / 2, y0 + 1);
+    cx.fillStyle = '#5A4E70'; cx.font = '500 9.5px Inter, system-ui, sans-serif';
     lines.forEach((t, i) => cx.fillText(t, W / 2, y0 + 14 + i * 12));
     cx.globalAlpha = 1;
   }
@@ -582,9 +589,9 @@ function drawHud() {
 // The hint sits just above the Jump button, in the middle.
 function banner(text) {
   const bw = 180, bx = (W - bw) / 2, y = Math.max(GROUND + 24, jumpTopU - 18);
-  cx.fillStyle = 'rgba(52,71,74,.82)';
+  cx.fillStyle = paperGrad(bx, y - 17, bw, 28, .9);
   cx.beginPath(); cx.roundRect ? cx.roundRect(bx, y - 17, bw, 28, 14) : cx.rect(bx, y - 17, bw, 28); cx.fill();
-  cx.fillStyle = '#F8F4F1'; cx.font = '600 12px Inter, system-ui, sans-serif'; cx.textAlign = 'center'; cx.fillText(text, W / 2, y + 1.5);
+  cx.fillStyle = '#4A3A5C'; cx.font = '600 12px Inter, system-ui, sans-serif'; cx.textAlign = 'center'; cx.fillText(text, W / 2, y + 1.5);
 }
 
 /* ---------- the run ---------- */

@@ -12,23 +12,30 @@ import { softLight, addNormals, lightOn } from './ocha-light.js';
 // loop = the stance she holds; rest = small things she does now and then, each with the face that goes with it;
 // faces = what crosses her face while she simply stands. Everything here is slow and small on purpose:
 // a light model looks best when it barely moves.
-const R7 = [['E082', 'soft'], ['E083', 'cool'], ['E084', 'cool'], ['E086', 'curious'], ['E087', 'soft'], ['E094', 'shy'], ['E095', 'smile']];   // her seven random moves
+// Her moves. Each row: clip, the face that goes with it, the pose it starts in and the pose it lands in ('' idle, 'u' hand up,
+// 'o' legs open; '*' = from any pose, and she comes back to the one she was in), then the face she changes to partway and when. Seven for the city, seven for the match-3,
+// and in the wardrobe the seven older full-body ones (turns, a curtsy, smoothing her skirt).
+const CITY = [['E101', 'curious', '', 'u', ['soft', 3.3]], ['E102', 'smile', 'u', '', ['wink', 1.5]], ['E103', 'cool', '', 'o', ['soft', 2.9]], ['E104', 'smile', 'o', '', ['beam', 1.3]],
+  ['E105', 'shy', '', '', ['smile', 1.1]], ['E106', 'curious', 'u', 'o', ['soft', 3.6]], ['E107', 'cool', 'o', 'u', ['pout', 2.3]]];
+const BOARD = [['E111', 'hmm', '', '', ['pout', 2.6]], ['E112', 'hmm', '', '', ['curious', 1.5]], ['E113', 'curious', '', 'u', ['beam', 0.9]], ['E114', 'soft', 'u', '', ['pout', 2.6]],
+  ['E115', 'curious', '', 'o', ['hmm', 2.4]], ['E116', 'beam', 'o', '', ['smile', 2.8]], ['E117', 'hmm', 'u', 'o', ['soft', 3.4]]];
+const ROOM = [['E052', 'cool', '*'], ['E053', 'cool', '*'], ['E054', 'smile', '*'], ['E059', 'soft', '*'], ['E058', 'shy', '*'], ['E051', 'cool', '*'], ['E038', 'smile', '*']];
 const SCENES = {
-  home: { cam: [0.5, 1.38, 3.2, 1.22], loop: 'E080', rest: R7, faces: ['cool', 'soft', 'pout', 'curious', 'cool', 'smile', 'wink'] },
-  wardrobe: { cam: [0.3, 1.42, 4.5, 0.955], loop: 'E080', rest: R7, faces: ['cool', 'soft', 'pout', 'cool'], turn: true },
-  boutique: { cam: [0.15, 1.42, 4.5, 0.955], loop: 'E080', rest: R7.slice(0, 6), faces: ['cool', 'soft', 'curious'], turn: true },
-  cards: { cam: [0.5, 1.38, 3.3, 1.24], loop: 'E080', rest: [['E086', 'hmm'], ['E085', 'hmm'], ['E082', 'soft'], ['E094', 'hmm']], faces: ['hmm', 'cool', 'curious', 'pout'] },
-  counter: { cam: [0.4, 1.4, 2.9, 1.3], loop: 'E080', rest: [['E082', 'soft'], ['E086', 'hmm'], ['E083', 'cool'], ['E094', 'soft']], faces: ['cool', 'hmm', 'soft', 'curious'], gap: [16, 12] },
+  home: { cam: [0, 1.4, 2.45, 1.38], loop: 'E080', rest: CITY, faces: ['rest', 'soft', 'rest', 'curious', 'rest', 'smile', 'wink'] },
+  wardrobe: { cam: [0.3, 1.42, 4.5, 0.955], loop: 'E080', rest: ROOM, faces: ['cool', 'soft', 'pout', 'cool'], turn: true, gap: [11, 9] },
+  boutique: { cam: [0.15, 1.42, 4.5, 0.955], loop: 'E080', rest: ROOM, faces: ['cool', 'soft', 'curious'], turn: true, gap: [11, 9] },
+  cards: { cam: [0.5, 1.38, 3.3, 1.24], loop: 'E080', rest: BOARD, faces: ['hmm', 'cool', 'curious', 'pout'] },
+  counter: { cam: [0.4, 1.4, 2.9, 1.3], loop: 'E080', rest: BOARD, faces: ['cool', 'hmm', 'soft', 'curious'], gap: [12, 10] },
   jog: { cam: [-5.4, 1.0, 0, 1.0], loop: 'E040', rest: [], faces: [], mirror: true },
 };
-// She has three ways of standing: '' her default, 'b' hand on her hip, 'c' turned three-quarters. Every calm clip exists
-// once per stance (E082, E082b, E082c); a stepping clip takes her to the next one, and she stays longest in her default.
-const STEP = { '': ['E097', 'b'], b: ['E098', 'c'], c: ['E099', ''] }, STAY = { '': [35, 25], b: [22, 14], c: [18, 12] };
+// She stands in poses Ejak set himself in Pawon's pose editor: '' her idle (left leg crossed), 'u' left hand up, 'o' legs open,
+// and the two she talks in: 't' (left hand mid, legs crossed) and 'x' (legs open, explaining). They are where a move starts and
+// lands; in the wardrobe, where the older moves come back to the pose she left, a stepping clip changes her pose now and then.
+const STEP = { '': [['E099', 'u'], ['E077', 'o']], u: [['E079', '']], o: [['E076', '']] }, STAY = { '': [36, 26], u: [18, 12], o: [22, 14] }, TALK = 7,
+  SAY = { '': ['E097', 't'], u: ['E078', 't'], o: ['E075', 'x'] }, SAID = { t: ['E098', ''], x: ['E074', 'o'] },   // into the pose she talks in, and back out of it
+  QUIET = [];
 // what she does when a screen asks for a mood: always the face, and now and then a small gesture with it
-const MOODS = {
-  smile: { face: 'smile', clips: ['E082', 'E089'] }, wink: { face: 'wink', clips: ['E082', 'E088'] }, think: { face: 'hmm', clips: ['E096', 'E086', 'E085'] },
-  proud: { face: 'beam', clips: ['E092', 'E084'] }, soft: { face: 'shy', clips: ['E094', 'E087', 'E082'] }, cheer: { face: 'beam', clips: ['E090', 'E095', 'E091'] }, back: { face: 'beam', clips: ['E088'] },
-};
+const MOODS = { smile: { face: 'smile' }, wink: { face: 'wink' }, think: { face: 'hmm' }, proud: { face: 'beam' }, soft: { face: 'shy' }, cheer: { face: 'beam' }, back: { face: 'beam' } };
 // Faces with her lips together. Her resting face already carries a small smile, so these only move her lips and lids a
 // little: nothing wide. Keys are the light head's sixteen; `lids` lowers both eyelids, `wink` closes her left eye.
 const LOOKS = {
@@ -39,11 +46,10 @@ const LOOKS = {
 // Her teeth are not ready to be seen. These keys part her lips; they stay shut except in the few clips named here.
 const PARTS = ['jawOpen', 'viseme_aa', 'viseme_E', 'viseme_I', 'viseme_O'], OPEN = { E015: 0.5, E046: 0.5, E055: 0.5, E045: 0.6, E047: 0.6 };
 // Screens still ask for the first, livelier gestures by name. Each is answered with a calm one and the face that carries the feeling.
-const CALM = { E059: ['E083', 'soft'], E054: ['E084', 'smile'], E052: ['E084', 'cool'], E053: ['E084', 'cool'], E038: ['E084', 'smile'], E058: ['E082', 'shy'], E056: ['E085', 'sulk'],
-  E055: ['E090', 'beam'], E071: ['E082', 'kiss'], E014: ['E090', 'beam'], E015: ['E090', 'beam'], E013: ['E091', 'beam'], E037: ['E092', 'smile'], E012: ['E089', 'smile'], E020: ['E088', 'smile'], E004: ['E088', 'beam'],
-  E051: ['E084', 'cool'], E057: ['E083', 'cool'] };
+// faces for the older clips a screen may ask for by name (they play as they are; her mouth stays shut all the same)
+const CALM = { E059: 'soft', E054: 'smile', E052: 'cool', E053: 'cool', E038: 'smile', E058: 'shy', E056: 'sulk', E055: 'beam', E071: 'kiss', E014: 'beam', E015: 'beam', E013: 'beam', E037: 'smile', E012: 'smile', E020: 'smile', E004: 'beam', E051: 'cool', E057: 'cool' };
 // The older gestures were keyed brisk; played a little slower they read as smooth instead of busy.
-const PACE = { E040: 1, E041: 1, E042: 1, E043: 1, E045: 0.8, E047: 1, E010: 0.8, E001: 0.8, E050: 0.8 }, paceOf = code => PACE[code] || (code >= 'E080' ? 1 : 0.72);
+const PACE = { E040: 1, E041: 1, E042: 1, E043: 1, E045: 0.8, E047: 1, E010: 0.8, E001: 0.8, E050: 0.8 }, paceOf = code => PACE[code] || (code >= 'E074' ? 1 : 0.8);
 // The jog is the one quick scene: the leap must last exactly as long as she is in the air (0.66 s in jog.js), and cut in and out at once.
 const FIT = { E042: 0.66 }, QUICK = 0.1;
 
@@ -144,10 +150,10 @@ export async function openKit(base, from = null) {
   })();
 
   /* playing: one stance for the scene, and now and then a small gesture that melts back into it */
-  let st = '', nextStep = 60, chain = 0, lastRest = '', on = null, act = null, loopCode = 'E080', once = null, face = null, nextRest = 9, sinceGesture = 99, want = { outfit: null, hair: null }, raf = 0, last = 0, yaw = 0, host = null, ro = null;
+  let st = '', moving = false, after = null, nod = 0, turnTo = 0, nextStep = 60, chain = 0, lastRest = '', talkLeft = 0, on = null, act = null, loopCode = 'E080', once = null, face = null, nextRest = 9, sinceGesture = 99, want = { outfit: null, hair: null }, raf = 0, last = 0, yaw = 0, host = null, ro = null;
   const rnd = (a, b) => a + Math.random() * b, pick = l => l[Math.floor(Math.random() * l.length)];
   function start(code, { loop = true, fade = 0.6 } = {}) {
-    const a = (st && code.length === 4 && code >= 'E080' && clipBy(code + st)) || clipBy(code) || (loop && clipBy('E001')); if (!a || !body) return null;
+    const a = (code === 'E080' && clipBy(code + st)) || clipBy(code) || (loop && clipBy('E001')); if (!a || !body) return null;
     const next = body.mix.clipAction(clipFor(body, a));
     next.reset(); next.setLoop(loop ? T.LoopRepeat : T.LoopOnce, loop ? Infinity : 1); next.clampWhenFinished = !loop; const code4 = a.name.slice(0, 4); next.timeScale = FIT[code4] ? a.duration / FIT[code4] : paceOf(code4); if (on && on.mirror) fade = Math.min(fade, loop ? 0.12 : QUICK);
     if (act && act !== next) { next.crossFadeFrom(act, fade, false); } next.play();
@@ -155,6 +161,14 @@ export async function openKit(base, from = null) {
     if (!loop) sinceGesture = 0;
     return next;
   }
+  // into the pose she talks in (his "left hand mid, leg crossed"), by the stepping clip from wherever she stands
+  function talk(sec) {
+    if (!body || !on || on.mirror || !on.rest.length) return; talkLeft = sec; if (SAID[st]) return;
+    const [c, to] = SAY[st]; if (start(c, { loop: false, fade: 0.4 })) st = to;
+  }
+  // Her head is keyed level. A page's camera sits below her face (most on the city page, where she is close), which reads as chin up;
+  // so she nods by the angle the camera looks up at her. Measured against the concept image with face landmarks (tools: meas/measure.py).
+  function aim() { if (body && (nod || turnTo)) { body.hb.rotateY(turnTo); body.hb.rotateX(nod); } }   // and turns a little to a camera that stands to one side
   function restPose() { body.mix.stopAllAction(); act = null; body.rest.forEach(([o, p, q]) => { o.position.copy(p); o.quaternion.copy(q); }); if (hairOn) hairOn.bones.forEach(([o, q]) => o.quaternion.copy(q)); }
 
   /* her face: what the clip asks, with her lips kept together, a passing look laid over it, and eyes that find the player */
@@ -213,15 +227,17 @@ export async function openKit(base, from = null) {
   }
   function tick(dt) {
     if (!body) return;
-    body.mix.update(dt); sinceGesture += dt;
-    const rest = () => { let g, f, n = 0; do [g, f] = pick(on.rest); while (g === lastRest && ++n < 6); lastRest = g; if (start(g, { loop: false, fade: 0.6 })) setLook(f, 4); };
+    body.mix.update(dt); aim(); sinceGesture += dt; talkLeft -= dt;
+    if (after && (after[1] -= dt) < 0) { setLook(after[0], 3.6); after = null; }   // the face that belongs to the second half of a move
+    const rest = () => { const l = on.rest.filter(r => r[2] === '*' || r[2] === st), m = l.filter(r => r[0] !== lastRest), r = pick(m.length ? m : l); if (!r) return; lastRest = r[0]; if (start(r[0], { loop: false, fade: r[2] === '*' ? 0.7 : 0.5 })) { setLook(r[1], 4); after = r[4] ? [...r[4]] : null; moving = true; if (r[3] !== undefined) st = r[3]; } };
     if (once && act && !act.isRunning()) {
-      if (on && on.rest.length && chain < 2 && once >= 'E080' && once < 'E097' && Math.random() < 0.45) { chain++; rest(); }   // now and then one move flows into another
-      else { chain = 0; const was = act.getClip().duration, nx = start(loopCode, { fade: 0.8 }); if (nx && on && on.mirror) nx.time = was % nx.getClip().duration; }   // the jog picks up on the step the leap landed on
+      if (on && on.rest.length && moving && chain < 2 && !SAID[st] && Math.random() < 0.4) { chain++; rest(); }   // now and then one move flows into another
+      else { chain = 0; moving = false; const was = act.getClip().duration, nx = start(loopCode, { fade: 0.8 }); if (nx && on && on.mirror) nx.time = was % nx.getClip().duration; }   // the jog picks up on the step the leap landed on
     }
     else if (!once && on) {
-      if (on.rest.length && (nextStep -= dt) < 0) { const [c, to] = STEP[st]; st = ''; if (start(c, { loop: false, fade: 0.4 })) st = to; nextStep = rnd(...STAY[st]); nextRest = Math.max(nextRest, 5); }
-      else if (on.rest.length && (nextRest -= dt) < 0) { nextRest = rnd(...(on.gap || [9, 8])); rest(); }
+      if (SAID[st] && talkLeft <= 0) { const [c, to] = SAID[st]; start(c, { loop: false, fade: 0.4 }); st = to; nextStep = rnd(...STAY[st]); nextRest = Math.max(nextRest, 6); }   // she has said it: back to her idle
+      else if (!SAID[st] && on.rest.length && on.rest[0][2] === '*' && (nextStep -= dt) < 0) { const [c, to] = pick(STEP[st]); if (start(c, { loop: false, fade: 0.4 })) st = to; nextStep = rnd(...STAY[st]); nextRest = Math.max(nextRest, 5); }
+      else if (on.rest.length && (nextRest -= dt) < 0 && !SAID[st]) { nextRest = rnd(...(on.gap || [9, 8])); rest(); }
       else if (on.faces.length && (nextLook -= dt) < 0) setLook(pick(on.faces), rnd(2.4, 2));
     }
     faceTick(dt);
@@ -231,6 +247,7 @@ export async function openKit(base, from = null) {
     if (!host || document.hidden || now - last < 30) return;   // about thirty pictures a second is plenty for her
     const dt = Math.min(0.06, (now - last) / 1000); last = now;
     tick(dt);
+    if (yawTo !== null) { yaw += (yawTo - yaw) * Math.min(1, dt * 2.4); if (Math.abs(yawTo - yaw) < 0.004) { yaw = yawTo; yawTo = null; } figure.rotation.y = yaw; }   // a slow turn asked for by a button
     R.render(scene, cam);
     if (globalThis.CRX_LIGHT_METER) globalThis.CRX_LIGHT_METER(now);   // the test switch times her pictures
   }
@@ -249,14 +266,14 @@ export async function openKit(base, from = null) {
     restPose(); const a = start(loopCode, { fade: 0 }); if (a) a.time = t;
   }
   function setScene(name) {
-    on = SCENES[name] || SCENES.home; loopCode = on.loop; st = ''; chain = 0; nextStep = rnd(...STAY['']); nextRest = rnd(8, 6); nextLook = rnd(2, 3); look = LOOKS.rest;
-    const [x, y, z, ty] = on.cam; cam.position.set(x, y, z); cam.lookAt(0, ty, 0);
-    yaw = 0; figure.rotation.y = 0; figure.scale.x = on.mirror ? -1 : 1;
+    on = SCENES[name] || SCENES.home; loopCode = on.loop; st = ''; chain = 0; talkLeft = 0; nextStep = rnd(...STAY['']); nextRest = rnd(8, 6); nextLook = rnd(2, 3); look = LOOKS.rest;
+    const [x, y, z, ty] = on.cam; cam.position.set(x, y, z); cam.lookAt(0, ty, 0); nod = on.mirror ? 0 : Math.atan2(1.6 - y, Math.hypot(x, z)); turnTo = on.mirror ? 0 : 0.6 * Math.atan2(x, z);
+    yaw = 0; yawTo = null; figure.rotation.y = 0; figure.scale.x = on.mirror ? -1 : 1;
     shadow.visible = !on.mirror;
     if (body) start(loopCode, { fade: 0.4 });
   }
   // drag to turn her, in the wardrobe
-  let dragX = null;
+  let dragX = null, yawTo = null;
   cv.addEventListener('pointerdown', e => { if (on && on.turn) { dragX = e.clientX; cv.setPointerCapture(e.pointerId); } });
   cv.addEventListener('pointermove', e => { if (dragX !== null) { yaw += (e.clientX - dragX) * 0.012; dragX = e.clientX; figure.rotation.y = yaw; } });
   cv.addEventListener('pointerup', () => { dragX = null; }); cv.addEventListener('pointercancel', () => { dragX = null; });
@@ -274,11 +291,15 @@ export async function openKit(base, from = null) {
     unmount() { host = null; cancelAnimationFrame(raf); raf = 0; if (ro) ro.disconnect(); cv.remove(); },
     dress,
     // a mood always shows on her face; a gesture joins it only when she has been still for a while
-    mood(m) { const d = MOODS[m]; if (!d || !body || (on && on.mirror)) return; setLook(d.face, 4); if (!once && sinceGesture > 10 && Math.random() < 0.6) start(pick(d.clips), { loop: false, fade: 0.7 }); },
-    play(code, { loop = false, face: f } = {}) { if (!body) return; const calm = !loop && CALM[code]; if (calm) { code = calm[0]; f = f || calm[1]; } if (loop) loopCode = code; start(code, { loop }); if (f) setLook(f, 4.5); },
+    mood(m) { const d = MOODS[m]; if (!d || !body || (on && on.mirror)) return; setLook(d.face, 4); if (!SAID[st]) return talk(TALK); talkLeft = Math.max(talkLeft, TALK); },
+    // she is saying something (a line in her bubble): true holds the talking pose until false, a number holds it that many seconds
+    talk(v = true) { if (v === false) talkLeft = 0; else talk(v === true ? 600 : +v || TALK); },
+    play(code, { loop = false, face: f } = {}) { if (!body) return; f = f || (!loop && CALM[code]); if (loop) loopCode = code; else if (SAID[st]) { const to = SAID[st][1]; st = to; talkLeft = 0; } if (start(code, { loop, fade: 0.7 })) moving = false; if (f) setLook(f, 4.5); },
+    // a quarter turn (or any part of one), eased; turn(0) brings her to face front again
+    turn(quarters = 1) { yawTo = quarters ? (yawTo === null ? yaw : yawTo) + quarters * Math.PI / 2 : Math.round(yaw / (2 * Math.PI)) * 2 * Math.PI; },
     has: id => sheet.outfits.some(o => o.id === id) || sheet.hair.some(h => h.id === id),
     // for checks: put a clip at a time and draw one picture
-    shot(code, t = 0, lookName) { if (body) restPose(); const a = start(code, { fade: 0 }); if (a) { a.timeScale = 1; body.mix.setTime(t); if (lookName) { look = LOOKS[lookName] || JSON.parse(lookName); lookFor = 9; } faceTick(); } fit(); R.render(scene, cam); },
+    shot(code, t = 0, lookName) { if (body) restPose(); const a = start(code, { fade: 0 }); if (a) { a.timeScale = 1; body.mix.setTime(t); aim(); if (lookName) { look = LOOKS[lookName] || JSON.parse(lookName); lookFor = 9; } faceTick(); } fit(); R.render(scene, cam); },
     // for checks: move her own clock on by dt seconds and draw (the page's clock is not used)
     step(dt) { tick(dt); fit(); R.render(scene, cam); },
     cam, canvas: cv, clips: () => game.clips.map(a => a.name),

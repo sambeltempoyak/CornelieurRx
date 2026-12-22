@@ -59,5 +59,9 @@ export const ochaHas = id => !three || three.has(id);
 export function ochaSay(mood) { if (three) three.mood(mood); else if (host && hostOpts && hostOpts.scene !== 'jog') doll(host, { ...hostOpts, mood }); }
 // A named clip (E code), for screens that direct her themselves.
 export function ochaPlay(clip, opts) { if (three) three.play(clip, opts); }
+// she is saying a line: true holds her talking pose until false (the bubble closed); ochaSay already holds it a few seconds
+export function ochaTalk(on = true) { if (three) three.talk(on); }
+// Turn her by quarter turns, slowly (0 = face front again). Only her real figure can turn.
+export function ochaTurn(quarters = 1) { if (three) three.turn(quarters); }
 export const ochaIs3d = () => !!three;
 export function hideOcha(el) { if (host === el) { if (three) three.unmount(); host = null; } }
