@@ -19,7 +19,7 @@
 //
 // Moving things are g.moving with CSS animations; the keyframes live in a
 // style element inside cityBase and stop under prefers-reduced-motion.
-import { M, G, order, noShadows, bl, box, cyl, cone, flat, beds, tree, pine, bush, fence, shade, poly, strip, stripR, P, UMBER, stack, onL, rect } from './kit.js';
+import { DUSK, M, G, order, noShadows, bl, box, cyl, cone, flat, beds, tree, pine, bush, fence, shade, poly, strip, stripR, P, UMBER, stack, onL, rect } from './kit.js';
 import { rng, tree2, house2, block2 } from './town.js';
 import { LANDMARKS, PARKS, VICTORIAN, meadow } from './london.js';
 
@@ -135,7 +135,7 @@ export function cityFar(stage = 0) {
 
 /* ------------------------------- base ------------------------------- */
 const STYLE = `<style>@keyframes cq-go{from{transform:translate(var(--x0),var(--y0))}to{transform:translate(var(--x1),var(--y1))}}.moving{animation:cq-go var(--d,30s) linear var(--w,0s) infinite}.moving.back{animation-direction:alternate;animation-timing-function:ease-in-out}@keyframes cq-spin{to{transform:rotate(360deg)}}.cq-spin{animation:cq-spin 120s linear infinite}@keyframes cq-flow{to{transform:translateX(var(--p))}}.cq-flow{animation:cq-flow var(--d) linear infinite}@keyframes cq-bob{0%,100%{transform:translateY(0) rotate(-1.5deg)}50%{transform:translateY(2.4px) rotate(1.5deg)}}.cq-bob{animation:cq-bob 3.6s ease-in-out infinite}@keyframes cq-glint{0%,100%{opacity:.25}50%{opacity:.6}}.cq-glint{animation:cq-glint 5s ease-in-out infinite}@media (prefers-reduced-motion:reduce){.moving{animation:none;transform:translate(var(--x0),var(--y0))}.cq-spin,.cq-flow,.cq-bob,.cq-glint{animation:none}}</style>`;
-const ROAD = '#A39C96', KERB = '#B5A898', PAVE = '#D2C4B2', GRASS = '#A3BF8A', WILD = '#9BB984';
+const ROAD = '#A39C96', KERB = '#B5A898', PAVE = 'url(#cqgP)', GRASS = 'url(#cqgG)', WILD = 'url(#cqgW)';
 function octagon(b, f, t, dx = 0, dy = 0) {
   const cx = b.x + dx, cy = b.y + 100 + dy, c = [[0, -100], [200, 0], [0, 100], [-200, 0]].map(([x, y]) => [cx + x * f, cy + y * f]);
   let d = '';
@@ -146,7 +146,7 @@ const groundOf = (b, n) => b.type === 'plots' ? PAVE : b.type === 'mansion' ? GR
 export function cityBase(stage = 0, o = {}) {
   const st = Math.max(0, Math.min(12, Math.round(stage) || 0)), n = clampN(stage, o.built);
   let s = `<g class="city-base">${STYLE}` + (o.far === false ? '' : cityFar(st)) + `<g transform="scale(${S})">`;
-  s += `<defs>${WOODS.map((t, i) => `<g id="cqw${i}">${t}</g>`).join('')}</defs><rect y="${HZ}" width="${WI}" height="${HI - HZ}" fill="${ROAD}"/>`;
+  s += `<defs><linearGradient id="cqgG" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#86AB72"/><stop offset="1" stop-color="#BAD39C"/></linearGradient><linearGradient id="cqgW" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#7FA56C"/><stop offset="1" stop-color="#AECB92"/></linearGradient><linearGradient id="cqgP" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#BFAF9B"/><stop offset="1" stop-color="#E2D6C3"/></linearGradient><linearGradient id="cqgR" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#B3ABA3"/><stop offset="1" stop-color="#8E8782"/></linearGradient><linearGradient id="cqgT" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#3F7896"/><stop offset="1" stop-color="#A6D0DC"/></linearGradient><linearGradient id="cqgF" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#6F9A62"/><stop offset="1" stop-color="#9DBD84"/></linearGradient><linearGradient id="cqgE" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#E6DAC6"/><stop offset="1" stop-color="#CBBBA4"/></linearGradient>${WOODS.map((t, i) => `<g id="cqw${i}">${t}</g>`).join('')}</defs><rect y="${HZ}" width="${WI}" height="${HI - HZ}" fill="url(#cqgR)"/>`;
   // the green ends of the town
   for (const [x0, x1] of [[0, XO - 330], [WI - 300, WI]]) {
     s += `<rect x="${x0}" y="${HZ}" width="${x1 - x0}" height="${EMB - HZ}" fill="${WILD}"/>`;
@@ -157,7 +157,7 @@ export function cityBase(stage = 0, o = {}) {
   // streets: a soft shadow to the left of every block, kerb, pavement with cut corners, lane marks
   let sh = '', kb = '';
   for (const b of BLOCKS) { sh += octagon(b, 1.13, 0.13, -9, 5); kb += octagon(b, 1.13, 0.13); }
-  s += `<path d="${sh}" fill="${UMBER}" opacity=".13"/><path d="${kb}" fill="${KERB}"/>`;
+  s += `<path d="${sh}" fill="${DUSK[1]}" opacity=".16"/><path d="${kb}" fill="${KERB}"/>`;
   s += `<clipPath id="cqclip"><rect x="${XO - 330}" y="${HZ}" width="${WI - 300 - XO + 330}" height="${EMB - HZ}"/></clipPath><g clip-path="url(#cqclip)" stroke="#F3EBDD" stroke-width="2" stroke-dasharray="10 14" opacity=".55">`;
   const la = new Set(), lb = new Set();
   for (const b of BLOCKS) { la.add(b.x - 25 + 2 * (b.y - 12.5)); lb.add(b.x + 25 - 2 * (b.y - 12.5)); la.add(b.x + 200 + 25 + 2 * (b.y + 100 + 12.5)); lb.add(b.x - 200 - 25 - 2 * (b.y + 100 + 12.5)); }
@@ -167,23 +167,23 @@ export function cityBase(stage = 0, o = {}) {
   // the woods along the top: every gap behind the first row of blocks is forest floor
   let wood = '';
   for (const gx of GAPS) wood += `M${gx - 262} ${HZ}H${gx + 262}V244L${gx + 34} 336Q${gx} 352 ${gx - 34} 336L${gx - 262} 244z`;
-  s += `<path d="${wood}" fill="#8FB07A"/><rect y="${HZ}" width="${WI}" height="10" fill="#7FA36E"/>`;
+  s += `<path d="${wood}" fill="url(#cqgF)"/><rect y="${HZ}" width="${WI}" height="10" fill="#7FA36E"/>`;
   let pads = '';
   for (const b of BLOCKS) {
     s += `<path d="${octagon(b, 1.09, 0.13)}" fill="${PAVE}"/><path d="${octagon(b, 1.0, 0.1)}" fill="${groundOf(b, n)}"/>`;
-    if (b.type === 'plots') for (const t of tilesOf(b)) pads += `M${t.x} ${t.y + 5}l90 45l-90 45l-90 -45z`;
+    if (b.type === 'plots') for (const t of tilesOf(b)) pads += `<path d="M${t.x} ${t.y + 5}l90 45l-90 45l-90 -45z" fill="${GRASS}"/>`;
     if (b.type === 'mansion') s += `<path d="${octagon(b, 0.96, 0.1)}" fill="none" stroke="#6E9E62" stroke-width="7" stroke-linejoin="round"/><path d="M${b.x} ${b.y + 150}v70" stroke="${M.path}" stroke-width="26"/>`;
   }
-  s += `<path d="${pads}" fill="${GRASS}"/>`;
+  s += pads;
   // riverside gardens in the gaps of the last row
   for (let k = 0; k < COLS; k++) { const x = XO + (2 * k + 1) * 250, y = YO + 375; s += `<path d="M${x} ${y - 14}l228 114h-456z" fill="${PAVE}"/><path d="M${x} ${y - 4}l208 104h-416z" fill="${GRASS}"/>`; }
   // the embankment: promenade, road with rails, river wall
-  s += `<rect y="${EMB - 8}" width="${WI}" height="30" fill="#DACDB8"/><rect y="${EMB + 22}" width="${WI}" height="34" fill="${ROAD}"/><path d="M0 ${EMB + 39}H${WI}" stroke="#F3EBDD" stroke-width="1.6" stroke-dasharray="14 14" opacity=".6"/>`;
+  s += `<rect y="${EMB - 8}" width="${WI}" height="30" fill="url(#cqgE)"/><rect y="${EMB + 22}" width="${WI}" height="34" fill="#948D88"/><path d="M0 ${EMB + 39}H${WI}" stroke="#F3EBDD" stroke-width="1.6" stroke-dasharray="14 14" opacity=".6"/>`;
   if (n >= 30) s += `<path d="M0 ${EMB + 44}H${WI}M0 ${EMB + 51}H${WI}" stroke="#6F767B" stroke-width="1.4"/>`;
   s += `<rect y="${EMB + 56}" width="${WI}" height="9" fill="#C9B9A2"/><rect y="${EMB + 65}" width="${WI}" height="14" fill="#8F8272"/>`;
   for (let x = 90; x < WI; x += 230) s += `<ellipse cx="${x - 12}" cy="${EMB + 11}" rx="17" ry="6" fill="${UMBER}" opacity=".16"/>` + tree2(x, EMB + 10, 2.1, false, false) + (n >= 12 ? `<path d="M${x + 115} ${EMB + 12}v-34" stroke="#2B3A3D" stroke-width="2.4"/><circle cx="${x + 115}" cy="${EMB - 25}" r="5" fill="#F0D08A"/>` : '');
   // the river
-  s += `<rect y="${RIV + 16}" width="${WI}" height="${HI - RIV}" fill="#7FB0C6"/><rect y="${RIV + 16}" width="${WI}" height="16" fill="#5C91AB" opacity=".75"/>`;
+  s += `<rect y="${RIV + 16}" width="${WI}" height="${HI - RIV - 16}" fill="url(#cqgT)"/><rect y="${RIV + 16}" width="${WI}" height="9" fill="${DUSK[0]}" opacity=".3"/><rect y="${RIV + 25}" width="${WI}" height="9" fill="${DUSK[1]}" opacity=".14"/>`;
   // moving water: two layers of small waves drift downstream at different speeds, and a band of light breathes
   const r = rng(99), waves = (per, cnt, top, bot, amp) => { let d = ''; const pts = Array.from({ length: cnt }, () => [r() * per, top + r() * (bot - top), 12 + r() * 16]); for (let x0 = -per; x0 < WI + per; x0 += per) for (const [x, y, l] of pts) d += `M${f1(x0 + x)} ${f1(y)}q${f1(l / 4)} ${-amp} ${f1(l / 2)} 0t${f1(l / 2)} 0`; return d; };
   s += `<rect class="cq-glint" y="${RIV + 34}" width="${WI}" height="26" fill="#BFE0EA"/>`;
