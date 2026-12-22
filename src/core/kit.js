@@ -1,0 +1,108 @@
+// Her private files (model, pictures, clips), for approved accounts only.
+// They are in a Drive folder that is never shared. The server hands them out
+// by name to a signed-in account its owner has ticked, checking the tick on
+// every request. This file asks for them, keeps them on this phone after the
+// first load, and removes them when the account signs out or loses the tick.
+// It protects who receives the files; it cannot stop someone who has
+// received them from keeping a copy.
+import { ACC, signedIn, post, onAccount } from './account.js';
+
+const NOTE = 'crx-kit';                 // { version, sizes } as last told by the server
+const CACHE = v => 'her-kit-' + v;      // Cache Storage, one per kit version
+const PATH = '/__her/';                 // names inside that cache (never fetched from the network)
+const memory = new Map();               // where Cache Storage is not available
+
+export const kitAllowed = () => signedIn() && !!ACC.user.approved;
+
+const note = () => { try { return JSON.parse(localStorage.getItem(NOTE) || 'null'); } catch (e) { return null; } };
+const hasCaches = () => typeof caches !== 'undefined';
+
+export async function forgetKit() {
+  memory.clear();
+  try { localStorage.removeItem(NOTE); } catch (e) { /* fine */ }
+  if (!hasCaches()) return;
+  try { for (const k of await caches.keys()) if (k.startsWith('her-kit-')) await caches.delete(k); } catch (e) { /* fine */ }
+}
+
+function bytes(b64) {
+  const bin = atob(b64), out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+const TYPES = { glb: 'model/gltf-binary', webp: 'image/webp', png: 'image/png', jpg: 'image/jpeg', json: 'application/json', js: 'text/javascript' };
+const typeOf = name => TYPES[name.split('.').pop().toLowerCase()] || 'application/octet-stream';
+
+async function kept(version, name) {
+  if (memory.has(name)) return memory.get(name);
+  if (!hasCaches()) return null;
+  try { const hit = await (await caches.open(CACHE(version))).match(PATH + encodeURIComponent(name)); return hit ? await hit.blob() : null; } catch (e) { return null; }
+}
+async function keep(version, name, blob) {
+  if (!hasCaches()) { memory.set(name, blob); return; }
+  try { await (await caches.open(CACHE(version))).put(PATH + encodeURIComponent(name), new Response(blob, { headers: { 'Content-Type': blob.type } })); }
+  catch (e) { memory.set(name, blob); }
+}
+
+// Opens the kit for this account. Resolves to null when the account may not have it
+// (or the server has none); otherwise to { version, has(name), url(name) }.
+export async function openPrivateKit() {
+  if (!kitAllowed()) return null;
+  let info = note();
+  try {
+    const fresh = await post('kitInfo', ACC.token);
+    if (info && info.version !== fresh.version) await forgetKit();
+    info = { version: fresh.version, sizes: fresh.files };
+    try { localStorage.setItem(NOTE, JSON.stringify(info)); } catch (e) { /* fine */ }
+  } catch (e) {
+    // A clear no from the server removes what this phone holds. With no signal, what is kept still works.
+    if (e.code === 'NOT_APPROVED' || e.code === 'SIGNED_OUT') { await forgetKit(); return null; }
+    if (!info) return null;
+  }
+  if (!info.sizes || !Object.keys(info.sizes).length) return null;
+
+  // Files asked for in the same moment travel in one request.
+  let waiting = new Map(), timer = 0;
+  async function flush() {
+    const batch = waiting; waiting = new Map(); timer = 0;
+    let names = [...batch.keys()];
+    try {
+      while (names.length) {
+        const got = await post('kitFiles', ACC.token, names);
+        for (const [name, f] of Object.entries(got.files || {})) {
+          const w = batch.get(name); if (!w) continue;
+          if (!f) { w.no(new Error('not in the kit: ' + name)); continue; }
+          const blob = new Blob([bytes(f.b64)], { type: typeOf(name) });
+          await keep(info.version, name, blob); w.ok(blob);
+        }
+        const left = (got.left || []).filter(n => batch.has(n));
+        if (left.length >= names.length) throw new Error('the server sent nothing');
+        names = left;
+      }
+    } catch (e) { for (const n of names) batch.get(n).no(e); }
+  }
+  const fetching = new Map();
+  function blobOf(name) {
+    if (!fetching.has(name)) {
+      fetching.set(name, kept(info.version, name).then(hit => hit || new Promise((ok, no) => {
+        waiting.set(name, { ok, no });
+        timer ||= setTimeout(flush, 30);
+      })).catch(e => { fetching.delete(name); throw e; }));
+    }
+    return fetching.get(name);
+  }
+  return {
+    version: info.version,
+    has: name => Object.prototype.hasOwnProperty.call(info.sizes, name),
+    // A short-lived address for a loader. The picture or model is read from it once.
+    async url(name) {
+      const u = URL.createObjectURL(await blobOf(name));
+      setTimeout(() => URL.revokeObjectURL(u), 120000);
+      return u;
+    },
+  };
+}
+
+// Sign-out, or the tick taken away: nothing of hers stays on this phone.
+export function watchKit() {
+  onAccount(what => { if (what === 'user' && !kitAllowed()) forgetKit(); });
+}

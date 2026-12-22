@@ -1,5 +1,6 @@
-// Ocha > Settings > Account: sign up, sign in, and what the account holds.
-import { ACC, signedIn, register, login, logout, push, take } from '../core/account.js';
+// Ocha > Settings > Account: sign in with Google, and what the account holds.
+import { ACC, signedIn, googleSignIn, logout, push, take } from '../core/account.js';
+import { googleButton, googleReady, googleForget } from '../core/google.js';
 import { CFG, loadConfig } from '../core/config.js';
 import { esc, toast, sheet, closeSheet } from '../ui/dom.js';
 
@@ -49,47 +50,37 @@ function after(r) {
   else toast(r && r.done === 'downloaded' ? `Welcome back, ${ACC.user.name}. Your campus is here.` : `Signed in as ${ACC.user.name}. Your game now saves to your account.`, 3800);
 }
 
-function signForm(mode) {
-  const up = mode === 'up', gate = !!gateDone;
+function signForm() {
+  const gate = !!gateDone, ready = googleReady();
   const el = sheet(`
     <span class="eyebrow">${gate ? 'Cornelieur Rx' : 'Account'}</span>
-    <h2>${gate ? (up ? 'Make your account' : 'Welcome to her pharmacy') : up ? 'Make an account' : 'Sign in'}</h2>
-    <div class="seg modes"><button id="mIn" class="${up ? '' : 'on'}">Sign in</button><button id="mUp" class="${up ? 'on' : ''}">New account</button></div>
-    ${up ? `
-      <label class="field"><span>Name <small>(shown to other players)</small></span><input id="fName" autocomplete="nickname" maxlength="40"></label>
-      <label class="field"><span>Email <small>(optional; friends use it so the owner knows them)</small></span><input id="fEmail" type="email" autocomplete="email"></label>`
-    : `<label class="field"><span>Name or email</span><input id="fWho" autocomplete="username"></label>`}
-    <label class="field"><span>Password <small>${up ? '(at least 6 characters)' : ''}</small></span><input id="fPw" type="password" autocomplete="${up ? 'new-password' : 'current-password'}"></label>
+    <h2>${gate ? 'Welcome to her pharmacy' : 'Sign in'}</h2>
+    <p class="muted">${ready ? 'Sign in with your Google account and your game is saved to it, on any phone. The game receives your name and email address, nothing else, and keeps no password.'
+      : 'Signing in is being set up. Until then the game plays as a guest.'}</p>
+    <div class="gbtn" id="gBtn" style="display:flex;justify-content:center;min-height:44px;margin:14px 0 6px"></div>
     <div class="servstat" id="fMsg" hidden></div>
-    <button class="btn" id="fGo">${up ? 'Make my account' : 'Sign in'}</button>
-    <p class="muted">${up ? 'Your game so far comes with you. The game’s owner may approve your account if he knows you.' : 'Forgot your password? Ask the game’s owner to clear it, then make the account again with the same name.'}</p>
-    ${gate ? '<button class="btn ghost" id="fGuest">Play as a guest</button><p class="muted" style="text-align:center">A guest’s game stays on this phone. You can make an account later in Ocha’s room.</p>' : ''}`, { closable: !gate });
+    ${gate ? '<button class="btn ghost" id="fGuest">Play as a guest</button><p class="muted" style="text-align:center">A guest’s game stays on this phone. You can sign in later in Ocha’s room.</p>' : ''}`, { closable: !gate });
   if (gate) el.querySelector('#fGuest').onclick = () => { try { localStorage.setItem(GUEST, '1'); } catch (e) { /* fine */ } closeSheet(); leaveGate(); };
   const msg = t => { const m = el.querySelector('#fMsg'); m.hidden = !t; m.textContent = t || ''; };
-  el.querySelector('#mIn').onclick = () => signForm('in');
-  el.querySelector('#mUp').onclick = () => signForm('up');
-  const go = el.querySelector('#fGo');
-  go.onclick = async () => {
-    const pw = el.querySelector('#fPw').value;
-    go.disabled = true; msg(up ? 'Making your account…' : 'Signing in…');
-    try {
-      after(up ? await register(el.querySelector('#fName').value, el.querySelector('#fEmail').value, pw)
-        : await login(el.querySelector('#fWho').value, pw));
-    } catch (e) { msg(e.message); go.disabled = false; }
-  };
-  el.querySelectorAll('input').forEach(i => i.addEventListener('keydown', e => { if (e.key === 'Enter') go.click(); }));
+  if (!ready) return;
+  let busy = false;
+  googleButton(el.querySelector('#gBtn'), async token => {
+    if (busy) return;
+    busy = true; msg('Signing in…');
+    try { after(await googleSignIn(token)); } catch (e) { msg(e.message); busy = false; }
+  }).catch(e => msg(e.message));
 }
 
 export async function openAccount() {
   if (!CFG.api) await loadConfig();
   if (!CFG.api) { toast('Set the game server first (Settings below).', 3200); return; }
-  if (!signedIn()) { signForm('in'); return; }
+  if (!signedIn()) { signForm(); return; }
   const u = ACC.user;
   const el = sheet(`
     <span class="eyebrow">Account · ${esc(badge(u))}</span>
     <h2>${esc(u.name)}</h2>
     ${u.email ? `<p class="muted">${esc(u.email)}</p>` : ''}
-    <div class="servstat">${u.approved ? 'Approved: this account receives the private files when they arrive.' : 'Not approved yet. You play the full game; the owner approves people he knows.'}</div>
+    <div class="servstat">${u.approved ? 'Approved: this account sees her as she is.' : 'You play the full game. The owner approves people he knows.'}</div>
     <div class="servstat" id="aMsg">Cloud save: ${esc(ACC.dirty ? 'changes waiting' : ago(ACC.syncedAt))}</div>
     <div class="row"><button class="btn" id="aSave" style="flex:1">Save now</button><button class="btn ghost" id="aOut" style="flex:1">Sign out</button></div>
     <p class="muted">Signing out keeps the game on this phone too.</p>`);
@@ -98,13 +89,13 @@ export async function openAccount() {
     try { await push(true); m.textContent = 'Saved just now.'; } catch (e) { m.textContent = e.message; }
   };
   el.querySelector('#aOut').onclick = async () => {
-    closeSheet(); await logout();
+    closeSheet(); await logout(); googleForget();
     try { localStorage.setItem(GUEST, '1'); } catch (e) { /* fine */ }
     toast('Signed out. This phone keeps playing as a guest.');
   };
 }
 
-// The first screen when the game opens: sign in, make an account, or play as a guest.
+// The first screen when the game opens: sign in with Google, or play as a guest.
 // Skipped when already signed in, after choosing guest once, or with no server to reach.
 export async function gateOnOpen(done) {
   let guest = false;
@@ -113,5 +104,5 @@ export async function gateOnOpen(done) {
   if (!CFG.api) await loadConfig();
   if (!CFG.api || navigator.onLine === false) { done(); return; }
   gateDone = done;
-  signForm('in');
+  signForm();
 }

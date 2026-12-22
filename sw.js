@@ -1,5 +1,6 @@
 // Offline shell. Bump CACHE whenever a file in SHELL changes.
-const CACHE = 'crx-v0.2.0';
+// Only caches named crx-v* are the shell's: her private files have their own (core/kit.js) and outlive an update.
+const CACHE = 'crx-v0.2.1';
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest', 'styles/app.css', 'styles/counter.css', 'styles/home.css', 'styles/wardrobe.css',
   'assets/icon.svg', 'assets/icon-192.png', 'assets/icon-512.png',
@@ -18,6 +19,8 @@ const SHELL = [
   'src/content/titles.js',
   'src/core/account.js',
   'src/core/config.js',
+  'src/core/google.js',
+  'src/core/kit.js',
   'src/core/remote.js',
   'src/core/store.js',
   'src/main.js',
@@ -65,7 +68,7 @@ const SHELL = [
 ];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k.startsWith('crx-v') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 // Network first, so a new version shows at once; the cache answers when offline.
 // Our own files are asked for with no-cache: the browser checks with the

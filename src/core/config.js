@@ -11,7 +11,10 @@
 const KEY = 'crx-config';
 const EXEC = /^https:\/\/script\.google(usercontent)?\.com\/macros\/s\/[\w-]+\/(exec|dev)(\?.*)?$/;
 
-export const CFG = { api: '', source: 'none', draftKey: '' };
+export const CFG = { api: '', source: 'none', draftKey: '', googleClientId: '' };
+
+// The "sign in with Google" client. A public value: it names the app, it does not unlock anything.
+export const validClientId = id => typeof id === 'string' && /^[\w-]+\.apps\.googleusercontent\.com$/.test(id.trim());
 
 export const validApi = url => typeof url === 'string' && EXEC.test(url.trim());
 
@@ -37,7 +40,10 @@ export async function loadConfig(ms = 1500) {
   }
   const saved = readSaved();
   if (saved.draftKey) CFG.draftKey = String(saved.draftKey);
-  if (saved.api && validApi(saved.api)) { Object.assign(CFG, saved); if (CFG.source === 'none') CFG.source = 'phone'; return CFG; }
+  if (validClientId(saved.googleClientId)) CFG.googleClientId = saved.googleClientId.trim(); // last one seen, for a slow start
+  const own = saved.api && validApi(saved.api);
+  if (own) { CFG.api = saved.api.trim(); if (CFG.source === 'none') CFG.source = 'phone'; }
+  // config.json is read even when this phone has its own server: the Google client comes only from it.
   try {
     const ctl = new AbortController();
     const t = setTimeout(() => ctl.abort(), ms);
@@ -45,7 +51,11 @@ export async function loadConfig(ms = 1500) {
     clearTimeout(t);
     if (res.ok) {
       const file = await res.json();
-      if (file && validApi(file.api)) Object.assign(CFG, { api: file.api.trim(), source: 'config.json' });
+      if (!own && file && validApi(file.api)) Object.assign(CFG, { api: file.api.trim(), source: 'config.json' });
+      if (file && validClientId(file.googleClientId) && file.googleClientId.trim() !== saved.googleClientId) {
+        CFG.googleClientId = file.googleClientId.trim();
+        try { localStorage.setItem(KEY, JSON.stringify(Object.assign(readSaved(), { googleClientId: CFG.googleClientId }))); } catch (e) { /* fine */ }
+      }
     }
   } catch (e) { /* offline, or no config.json: play on bundled content */ }
   return CFG;

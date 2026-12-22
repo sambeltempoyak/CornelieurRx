@@ -1,6 +1,7 @@
 // Accounts and cloud saves, on the game server (Apps Script doPost).
-// The rule is Belajar Bahasa Laboya's: sign up with a name (email optional)
-// and a password; new accounts are players; the game's owner ticks
+// People sign in with Google: the game hands Google's signed ID token to the
+// server, the server checks it with Google and answers with a session key.
+// No password exists. New accounts are players; the game's owner ticks
 // `approved` for people he knows. Guests play on this phone only.
 //
 // Saving: the phone always saves locally first. When signed in, the game
@@ -26,7 +27,7 @@ function restore() {
 
 export class ServerError extends Error { constructor(code, msg) { super(msg); this.code = code; } }
 
-async function post(fn, ...args) {
+export async function post(fn, ...args) {
   if (!CFG.api) throw new ServerError('NO_SERVER', 'The game server is not set yet (Ocha > Settings > Game server).');
   if (navigator.onLine === false) throw new ServerError('OFFLINE', 'No connection. Your game is safe on this phone.');
   const ctl = new AbortController();
@@ -61,12 +62,9 @@ function signedInAs(result) {
   keep(); emit('user');
 }
 
-export async function register(name, email, password) {
-  signedInAs(await post('register', { name, email, password }));
-  return firstSync();
-}
-export async function login(who, password) {
-  signedInAs(await post('login', { who, password }));
+// credential: the ID token Google's button hands over.
+export async function googleSignIn(credential) {
+  signedInAs(await post('google', credential));
   return firstSync();
 }
 export async function logout() {

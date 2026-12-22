@@ -63,12 +63,14 @@ const FACE16 = {
   viseme_O: c => Math.min(0.75, c.mouthFunnel || 0),
 };
 
-export async function openKit(base) {
-  const sheet = await fetch(base + 'kit.json').then(r => { if (!r.ok) throw new Error('no kit at ' + base); return r.json(); });
+// base: a folder address. from: instead of a folder, { url(name) } that resolves each file's address (the private kit, core/kit.js).
+export async function openKit(base, from = null) {
+  const at = f => (from ? from.url(f) : Promise.resolve(base + encodeURIComponent(f)));
+  const sheet = await at('kit.json').then(u => fetch(u)).then(r => { if (!r.ok) throw new Error('no kit at ' + base); return r.json(); });
   const L = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), TL = new T.TextureLoader();
   const plain = globalThis.CRX_LIGHT === 'none';   // for checks: build her without the soft light at all
-  const get = f => L.loadAsync(base + encodeURIComponent(f)).then(g => { if (!plain) g.scene.traverse(o => { if (o.isMesh) addNormals(o.geometry); }); return g; });
-  const tex = async (f, srgb) => { const t = await TL.loadAsync(base + encodeURIComponent(f)); t.flipY = false; if (srgb) t.colorSpace = T.SRGBColorSpace; return t; };
+  const get = f => at(f).then(u => L.loadAsync(u)).then(g => { if (!plain) g.scene.traverse(o => { if (o.isMesh) addNormals(o.geometry); }); return g; });
+  const tex = async (f, srgb) => { const t = await TL.loadAsync(await at(f)); t.flipY = false; if (srgb) t.colorSpace = T.SRGBColorSpace; return t; };
   // the light is already in every picture; ocha-light.js lays a soft coloured key and bounce over it
   const unlit = m => { const b = new T.MeshBasicMaterial({ name: m.name, map: m.emissiveMap || m.map, side: T.DoubleSide }); return plain ? b : softLight(b); };
 
@@ -81,7 +83,7 @@ export async function openKit(base) {
   shadow.rotation.x = -Math.PI / 2; shadow.scale.y = 0.6; scene.add(shadow);
 
   const [headG, clipsG, faceJ, shutFace, shutHead] = await Promise.all([
-    get(sheet.head.glb), get(sheet.game.clips), fetch(base + (sheet.game.faceXi || sheet.game.face)).then(r => r.json()),
+    get(sheet.head.glb), get(sheet.game.clips), at(sheet.game.faceXi || sheet.game.face).then(u => fetch(u)).then(r => r.json()),
     tex(sheet.head.closedFace, true), tex(sheet.head.closedHead, true)]);
   const xi = !!sheet.game.faceXi, KEYS16 = morphs => Object.keys(morphs[0]?.morphTargetDictionary || {});
   const game = { clips: clipsG.animations, face: faceJ.clips || {}, use: faceJ.use || {}, rest: sheet.game.rest, head: sheet.game.head };
