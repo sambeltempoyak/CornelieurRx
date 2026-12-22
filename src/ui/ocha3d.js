@@ -16,7 +16,7 @@ const SCENES = {
   wardrobe: { cam: [0.3, 1.42, 4.5, 0.955], loop: 'E081', rest: [['E082', 'soft'], ['E087', 'smile'], ['E083', 'shy'], ['E086', 'pout']], faces: ['soft', 'smile', 'shy', 'pout'], turn: true },
   boutique: { cam: [0.15, 1.42, 4.5, 0.955], loop: 'E081', rest: [['E082', 'soft'], ['E087', 'smile']], faces: ['soft', 'smile', 'curious'], turn: true },
   cards: { cam: [0.5, 1.38, 3.3, 1.24], loop: 'E080', rest: [['E082', 'hmm'], ['E086', 'curious']], faces: ['hmm', 'soft', 'curious', 'pout'] },
-  counter: { cam: [0.4, 1.4, 2.9, 1.3], loop: 'E010', rest: [['E011', 'hmm']], faces: ['soft', 'hmm', 'smile'], gap: [14, 12] },
+  counter: { cam: [0.4, 1.4, 2.9, 1.3], loop: 'E080', rest: [['E082', 'soft'], ['E086', 'hmm']], faces: ['soft', 'hmm', 'smile', 'curious'], gap: [16, 12] },
   jog: { cam: [-5.4, 1.0, 0, 1.0], loop: 'E040', rest: [], faces: [], mirror: true },
 };
 // what she does when a screen asks for a mood: always the face, and now and then a small gesture with it
