@@ -77,10 +77,10 @@ const ATS = [2, 4, 6, 8, 10, 13, 16, 19, 22, 25, 28, 31, 34, 37, 40, 43, 46, 49,
   [...seq, ...near, last].forEach((f, i) => { f.at = ATS[i]; });
 }
 // The bridges carry five of the streets on across the river, each built with the landmark beside it.
-const SPANS = BRIDGES.map(([id, name, fn, note, nearId]) => {
+const SPANS = BRIDGES.map(([id, name, fn, note, nearId, zt]) => {
   const nb = FIX.find(f => f.id === nearId), lines = [...new Set(BLOCKS.map(b => b.x + 2 * b.y - 50))];
   const want = nb.b.x + (id === 'towerbridge' ? -250 : 250) + BLAND, v = lines.reduce((a, c) => Math.abs(c - want) < Math.abs(a - want) ? c : a);
-  return { id, kind: 'landmark', bridge: true, name, fn, note, at: nb.at, v, b: { x: v - BLAND - 150, y: RIV - 20 } };
+  return { id, kind: 'landmark', bridge: true, name, fn, note, zt, at: nb.at, v, b: { x: v - BLAND - 150, y: RIV - 20 } };
 });
 const SHIP = { x: MB.x + 560, y: RIV + 58 };
 
@@ -287,8 +287,8 @@ export function cityItems(stage = 0, built, o = {}) {
     ts.sort((a, b) => a[1] - b[1]);
     out.push({ x: f1(x * S), r: 135, y: f1((y + 96) * S), svg: `<g transform="scale(${S})">${ts.map(([tx, ty, q, z]) => `<use href="#cqw${q}" transform="translate(${f1(tx)} ${f1(ty)}) scale(${f1(z)})"/>`).join('')}</g>` });
   }
-  // the bridges, once their landmark stands, and her ship when she owns it
-  for (const sp of SPANS) if (n >= sp.at) { const x = sp.v - BLAND - 62, y = EMB + 66; out.push({ x: f1((x - 170) * S), r: 150, y: 90000, svg: tileSvg(sp.id, sp.fn, x, y) }); }
+  // the bridges, once their landmark stands (the road of each deck starts on the embankment road's river edge, on its street's line), and her ship when she owns it
+  for (const sp of SPANS) if (n >= sp.at) { const y = EMB + 54 + sp.zt * 7.5, x = sp.v - 2 * (EMB + 54) - 18; out.push({ x: f1((x - 170) * S), r: 150, y: 90000, svg: tileSvg(sp.id, sp.fn, x, y) }); }
   if (o.ship) out.push({ x: f1(SHIP.x * S), r: 90, y: 90001, svg: `<g class="cq-bob" style="transform-origin:${f1(SHIP.x * S)}px ${f1(SHIP.y * S)}px">${tileSvg('ship', riverShip, SHIP.x, SHIP.y, 1)}</g>` });
 
   // the woods along the top, over the cars that come out of them
@@ -333,8 +333,8 @@ export function cityItems(stage = 0, built, o = {}) {
   const nbus = n >= 60 ? 4 : n >= 20 ? 3 : 2, ntram = n >= 90 ? 4 : n >= 30 ? 2 : 0;
   const r2 = rng(4242), np = Math.round(14 + n * 0.4);
   for (let i = 0; i < np; i++) {
-    const x = r2() * WI, y = EMB + 2 + r2() * 14, d = 14 + r2() * 16, span = 60 + r2() * 120;
-    e += `<g class="moving back" style="--x0:${f1(x)}px;--y0:${f1(y)}px;--x1:${f1(x + span)}px;--y1:${f1(y)}px;--d:${f1(d)}s;--w:-${f1(r2() * d)}s">${walker(COATS[i % 8], i % 3 ? '#4A3B36' : '#8E6A4C')}</g>`;
+    const x = r2() * WI, y = EMB + 2 + r2() * 14, d = 14 + r2() * 16, span = 60 + r2() * 120, it = go(x, y, x + span, y, d, r2() * d, walker(COATS[i % 8], i % 3 ? '#4A3B36' : '#8E6A4C'), ' back');
+    it.y = 99998; out.push(it);
   }
   for (let i = 0; i < nbus; i++) e += run(bus, EMB + 40, 210, f1(210 * (i + 0.2) / nbus), true);
   for (let i = 0; i < ntram; i++) e += run(tram, EMB + 56, 260, f1(260 * (i + 0.5) / ntram), false);
