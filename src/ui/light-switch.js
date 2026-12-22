@@ -11,7 +11,7 @@ export function lightSwitch() {
   if (document.getElementById('lightSwitch')) return;
   let at = 1; try { const s = +localStorage.getItem(KEY); if (s >= 0 && s < LEVELS.length && localStorage.getItem(KEY) !== null) at = s; } catch (e) { /* fine */ }
   const box = document.createElement('div'); box.id = 'lightSwitch';
-  box.style.cssText = 'position:fixed;right:8px;top:calc(env(safe-area-inset-top,0px) + 64px);z-index:9999;font:600 11px/1.2 system-ui,sans-serif;color:#4b3a4f;background:linear-gradient(135deg,#ffe9dcee,#ecdcffee);border-radius:14px;padding:6px 8px;box-shadow:0 2px 10px #5a3c6a33;text-align:center;user-select:none;-webkit-user-select:none';
+  box.style.cssText = 'position:fixed;right:8px;top:44%;z-index:9999;font:600 11px/1.2 system-ui,sans-serif;color:#4b3a4f;background:linear-gradient(135deg,#ffe9dcee,#ecdcffee);border-radius:14px;padding:6px 8px;box-shadow:0 2px 10px #5a3c6a33;text-align:center;user-select:none;-webkit-user-select:none';
   const row = document.createElement('div'); row.style.cssText = 'display:flex;gap:4px';
   const read = document.createElement('div'); read.style.cssText = 'margin-top:4px;font-weight:500;font-variant-numeric:tabular-nums;opacity:.8'; read.textContent = 'light';
   const times = []; let lastDraw = 0, shown = 0;
