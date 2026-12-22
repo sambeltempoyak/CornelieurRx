@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { CITY, cityBase, cityItems, lot } from '../src/ui/buildings/city.js';
+import { CITY, cityBase, cityItems, lot } from '../src/ui/buildings/art.js';
 import { settle, LOTS } from '../src/core/store.js';
 import { PILLARS, MAX_LEVEL } from '../src/content/pillars.js';
 

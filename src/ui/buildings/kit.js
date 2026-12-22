@@ -13,7 +13,9 @@ export const Z = 7.5;          // pixels per unit of height
 export const U = 7.5;          // size of things drawn straight on the screen (trees, people)
 const OX = 100, OY = 120;
 
-export const P = (x, y, z = 0) => [OX + (x - y) * A, OY + (x + y) * B - z * Z];
+// Buildings face right: x runs to the lower left and y to the lower right, so
+// the lit front (the y + d face, where the doors are) looks to the lower right.
+export const P = (x, y, z = 0) => [OX + (y - x) * A, OY + (x + y) * B - z * Z];
 const q = n => Math.round(n * 10) / 10;
 const pstr = a => a.map(([x, y, z]) => { const p = P(x, y, z); return q(p[0]) + ',' + q(p[1]); }).join(' ');
 export const poly = (a, fill, ex = '') => `<polygon points="${pstr(a)}" fill="${fill}"${ex}/>`;
@@ -48,9 +50,9 @@ export const M = {
 // Inside these groups one unit is one world unit, u runs along the face and v
 // runs up, so a window is just a small rectangle and a circle is a clock.
 const mat = (a, b, c, d, e, f, inner) => `<g transform="matrix(${q(a)} ${q(b)} ${q(c)} ${q(d)} ${q(e)} ${q(f)})">${inner}</g>`;
-export const onL = (x, yf, z, inner) => { const [e, f] = P(x, yf, z); return mat(A, B, 0, -Z, e, f, inner); };   // face looking lower left
-export const onR = (xf, y, z, inner) => { const [e, f] = P(xf, y, z); return mat(-A, B, 0, -Z, e, f, inner); }; // face looking lower right
-export const onT = (x, y, z, inner) => { const [e, f] = P(x, y, z); return mat(A, B, -A, B, e, f, inner); }; // lying flat
+export const onL = (x, yf, z, inner) => { const [e, f] = P(x, yf, z); return mat(-A, B, 0, -Z, e, f, inner); };  // the lit front
+export const onR = (xf, y, z, inner) => { const [e, f] = P(xf, y, z); return mat(A, B, 0, -Z, e, f, inner); };  // the shaded side
+export const onT = (x, y, z, inner) => { const [e, f] = P(x, y, z); return mat(-A, B, A, B, e, f, inner); }; // lying flat
 const r2 = n => Math.round(n * 100) / 100;
 export const rect = (u, v, w, h, fill, ex = '') => `<rect x="${r2(u)}" y="${r2(v)}" width="${r2(w)}" height="${r2(h)}" fill="${fill}"${ex}/>`;
 

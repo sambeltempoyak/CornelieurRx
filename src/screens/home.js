@@ -9,7 +9,7 @@ import { LINES } from '../content/lines.js';
 import { levelCost, stagesBuilt, titleOf, nextTitle, backdropStage, mansionStage, titlesEarned } from '../sim/campus.js';
 import { gbp } from '../sim/economy.js';
 import { buildingSvg, mansionSvg } from '../ui/buildings/index.js';
-import { CITY, cityBase, cityItems, lot as lotSvg } from '../ui/buildings/city.js';
+import { CITY, cityBase, cityItems, lot as lotSvg } from '../ui/buildings/art.js';
 import { showOcha, ochaSay } from '../ui/ocha.js';
 import { $, esc, sheet, closeSheet } from '../ui/dom.js';
 import { ICON } from '../ui/icons.js';
@@ -28,9 +28,7 @@ const canAny = () => PILLARS.some(p => (S.levels[p.id] || 0) < MAX_LEVEL && S.co
 function art(ix) {
   const b = built(ix);
   if (b) return buildingSvg(b.id, b.n);
-  // the three free plots nearest her house carry a small invitation
-  const free = []; for (let i = 0; i < S.lots.length && free.length < 3; i++) if (!S.lots[i]) free.push(i);
-  return lotSvg() + (free.includes(ix) ? `<g class="plus${canAny() ? ' can' : ''}"><circle cx="100" cy="168" r="15"/><path d="M100 160v16M92 168h16"/></g>` : '');
+  return lotSvg();
 }
 const place = (q, f = 1) => `translate(${(q.x - CITY.tile / 2 * f).toFixed(1)} ${(q.y - 170 * K * f).toFixed(1)}) scale(${K * f})`;
 function plotSvg(ix) {
