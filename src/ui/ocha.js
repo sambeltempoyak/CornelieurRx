@@ -61,10 +61,7 @@ export function ochaSay(mood) { if (three) three.mood(mood); else if (host && ho
 export function ochaPlay(clip, opts) { if (three) three.play(clip, opts); }
 // she is saying a line: true holds her talking pose until false (the bubble closed); ochaSay already holds it a few seconds
 export function ochaTalk(on = true) { if (three) three.talk(on); }
-<<<<<<< HEAD
-=======
 // Turn her by quarter turns, slowly (0 = face front again). Only her real figure can turn.
 export function ochaTurn(quarters = 1) { if (three) three.turn(quarters); }
->>>>>>> 854947179c1a4e32c28e673dc28efba780e412ac
 export const ochaIs3d = () => !!three;
 export function hideOcha(el) { if (host === el) { if (three) three.unmount(); host = null; } }
