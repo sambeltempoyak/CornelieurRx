@@ -14,6 +14,7 @@ import { showOcha, ochaSay, ochaTalk } from '../ui/ocha.js';
 import { $, esc, sheet, closeSheet } from '../ui/dom.js';
 import { ICON } from '../ui/icons.js';
 import { streetLife } from '../ui/street-life.js';
+import { townBake } from '../ui/town-bake.js';
 import { sfx, soundButton } from '../ui/sound.js';
 
 // The two ways to play. Three looks are kept so one can be chosen by eye:
@@ -27,7 +28,7 @@ const K = CITY.tile / 200; // plot art is drawn in a 200 x 220 box
 let life = null;
 let nav = null, ptr = null, lineTimer = 0, popIx = -1, scale = 1, drawn = null, drawnStage = -1, seen = false, glide = 0, cullRaf = 0;
 let sndBtn = null;
-let things = [];           // every element with a place along the street, for culling
+let bake = null, objs = [];  // the town painted into pictures, and what stands in it (the 120 plots first)
 
 const cityEl = () => $('homeCity');
 const built = ix => { const v = S.lots[ix]; if (!v) return null; const [id, n] = v.split(':'); return { id, n: +n }; };
@@ -37,14 +38,21 @@ const canAny = () => PILLARS.some(p => (S.levels[p.id] || 0) < MAX_LEVEL && S.co
 function art(ix) {
   const b = built(ix);
   if (b) return buildingSvg(b.id, b.n);
-  // the two free plots nearest her house glow softly when she can afford to build
-  let free = 0, near = false; for (let i = 0; i < S.lots.length && free < 2; i++) if (!S.lots[i]) { free++; if (i === ix) near = true; }
-  return lotSvg(ix) + (near && canAny() ? '<polygon class="invite" points="14,170 100,127 186,170 100,213"/>' : '');
+  return lotSvg(ix);
 }
 const place = (q, f = 1) => `translate(${(q.x - CITY.tile / 2 * f).toFixed(1)} ${(q.y - 170 * K * f).toFixed(1)}) scale(${K * f})`;
-function plotSvg(ix) {
-  const q = CITY.plots[ix], b = built(ix);
-  return { y: q.y, svg: `<g class="plot${b ? '' : ' empty'}${popIx === ix ? ' pop' : ''}" data-ix="${ix}" data-cx="${q.x}" data-y="${q.y}" transform="${place(q)}" role="button" tabindex="0" aria-label="${b ? esc(PILLAR[b.id].levels[b.n - 1].building) : 'Empty plot'}"><polygon class="hit" points="0,170 100,120 200,170 100,220" fill="transparent"/><g class="in"><g class="art">${art(ix)}</g></g></g>` };
+const plotObj = ix => { const q = CITY.plots[ix]; return { x: q.x, r: 70, y: q.y, svg: `<g transform="${place(q)}">${art(ix)}</g>` }; };
+const NS = 'http://www.w3.org/2000/svg';
+// The few live things drawn over the painted town: the glow on plots she can build on, a plot in her hand, a new building arriving.
+function over(cls, ix, inner, f = 1) {
+  const g = document.createElementNS(NS, 'g'), q = ix < 0 ? CITY.mansion : CITY.plots[ix];
+  g.setAttribute('class', cls); g.setAttribute('transform', place(q, f)); g.innerHTML = inner;
+  $('homeScene').appendChild(g); return g;
+}
+function invites() {
+  const sv = $('homeScene'); sv.querySelectorAll('.inv').forEach(e => e.remove());
+  if (!canAny()) return;
+  let free = 0; for (let i = 0; i < S.lots.length && free < 2; i++) if (!S.lots[i]) { free++; over('inv', i, '<polygon class="invite" points="14,170 100,127 186,170 100,213"/>'); }
 }
 // What the fixed city looks like now: the far skyline, her house, and how many
 // of London's own blocks have opened. When this changes the whole city is redrawn.
@@ -52,47 +60,46 @@ const opened = () => { const n = stagesBuilt(S.levels); return (CITY.fixed || []
 const hasShip = () => (S.levels.clinical || 0) >= 1;
 const look = () => `${backdropStage(S.levels)}.${mansionStage(S.levels)}.${opened()}.${hasShip() ? 1 : 0}`;
 function scene() {
-  const box = cityEl(), sv = $('homeScene'); if (!box) return;
+  const box = cityEl(), town = $('homeTown'); if (!box) return;
   const keep = box.scrollLeft / (scale || 1);
   scale = (box.clientHeight || 844) / CITY.h;
-  sv.setAttribute('viewBox', `0 0 ${CITY.w} ${CITY.h}`);
-  sv.style.width = `${Math.round(CITY.w * scale)}px`; sv.style.height = `${Math.round(CITY.h * scale)}px`;
+  town.style.width = `${Math.round(CITY.w * scale)}px`; town.style.height = `${Math.round(CITY.h * scale)}px`;
+  for (const id of ['homeScene', 'homeLife']) $(id).setAttribute('viewBox', `0 0 ${CITY.w} ${CITY.h}`);
   const stage = backdropStage(S.levels), m = CITY.mansion, n = stagesBuilt(S.levels);
-  const all = [
-    ...CITY.plots.map((q, ix) => plotSvg(ix)),
-    { y: m.y, svg: `<g class="plot house" data-ix="-1" data-cx="${m.x}" data-y="${m.y}" transform="${place(m, m.scale || 1)}" role="button" tabindex="0" aria-label="Her house"><polygon class="hit" points="0,170 100,120 200,170 100,220" fill="transparent"/><g class="in"><g class="art">${mansionSvg(mansionStage(S.levels))}</g></g></g>` },
-    ...cityItems(stage, n, { ship: (S.levels.clinical || 0) >= 1 }).map(it => ({ y: it.y, svg: it.x === undefined ? `<g data-y="${it.y}">${it.svg}</g>` : `<g data-y="${it.y}" data-cx="${it.x}" data-r="${it.r || 0}">${it.svg}</g>` })),
-  ].sort((a, b) => a.y - b.y);
-  sv.innerHTML = `${cityBase(stage, { built: n })}<g id="plots">${all.map(t => t.svg).join('')}</g>`;
-  drawn = S.lots.slice(); drawnStage = look(); popIx = -1;
-  things = [...sv.querySelectorAll('[data-cx]')].map(el => ({ el, x: +el.dataset.cx, r: +el.dataset.r || 0, on: true }));
+  objs = [
+    ...CITY.plots.map((q, ix) => plotObj(ix)),
+    { x: m.x, r: 130, y: m.y, svg: `<g transform="${place(m, m.scale || 1)}">${mansionSvg(mansionStage(S.levels))}</g>` },
+    ...cityItems(stage, n, { ship: (S.levels.clinical || 0) >= 1 }).map(it => ({ x: it.x, r: it.r || 0, y: it.y, svg: it.svg })),
+  ];
+  if (!bake) bake = townBake({ ground: $('townGround'), objects: $('townObjects'), W: CITY.w, H: CITY.h });
   box.scrollLeft = seen ? keep * scale : m.x * scale - box.clientWidth / 2;
-  seen = true; cull();
+  seen = true;
+  bake.look((box.scrollLeft + box.clientWidth / 2) / scale);
+  bake.size(scale * Math.min(window.devicePixelRatio || 1, 2));
+  bake.ground(cityBase(stage, { built: n }));
+  bake.objects(objs);
+  drawn = S.lots.slice(); drawnStage = look(); popIx = -1;
+  $('homeScene').textContent = ''; invites();
   if (life) life.stop();
-  life = streetLife({ box, layer: sv.querySelector('#plots'), scale, lively: n / LOTS });
+  $('homeLife').innerHTML = '<g id="life"></g>';
+  life = streetLife({ box, layer: $('homeLife').firstChild, scale, lively: n / LOTS });
 }
-// Only what is near the screen is drawn; the rest of the street waits.
-function cull() {
-  const box = cityEl(); if (!box) return;
-  const a = (box.scrollLeft - 220) / scale, b = (box.scrollLeft + box.clientWidth + 220) / scale;
-  for (const t of things) { const on_ = t.x + t.r >= a && t.x - t.r <= b || t.el === (ptr && ptr.el); if (on_ !== t.on) { t.on = on_; t.el.style.display = on_ ? '' : 'none'; } }
-}
-// While the street slides under a finger its small animations hold still, so the slide stays smooth.
-let stillT = 0;
-const moving = () => { const box = cityEl(); if (!box) return; box.classList.add('moving'); clearTimeout(stillT); stillT = setTimeout(() => box.classList.remove('moving'), 240); };
+// The pictures nearest to where she looks are painted first.
+function cull() { const box = cityEl(); if (box && bake) bake.look((box.scrollLeft + box.clientWidth / 2) / scale); }
+const moving = () => {};
 const cullSoon = () => { if (!cullRaf) cullRaf = requestAnimationFrame(() => { cullRaf = 0; cull(); }); };
 // After a purchase or a move: redraw only the plots that changed.
 function sync() {
   if (!drawn || look() !== drawnStage) return scene();
-  const sv = $('homeScene');
   CITY.plots.forEach((q, ix) => {
-    if (drawn[ix] === S.lots[ix] && S.lots[ix]) return;
-    const el = sv.querySelector(`.plot[data-ix="${ix}"]`); if (!el) return;
-    el.querySelector('.art').innerHTML = art(ix);
-    el.classList.toggle('empty', !S.lots[ix]);
-    if (popIx === ix) { el.classList.remove('pop'); void el.getBoundingClientRect(); el.classList.add('pop'); }
+    if (drawn[ix] === S.lots[ix]) return;
+    objs[ix] = plotObj(ix);
+    // the new one arrives live, on top, and steps aside once the picture under it has been repainted
+    const g = over('plot arrive' + (popIx === ix ? ' pop' : ''), ix, `<g class="in">${S.lots[ix] ? '' : '<polygon points="0,170 100,120 200,170 100,220" fill="#B9D3A4"/>'}<g class="art">${art(ix)}</g></g>`);
+    bake.set(objs);
+    bake.touch(q.x, 70).then(() => setTimeout(() => g.remove(), 80));
   });
-  drawn = S.lots.slice(); popIx = -1;
+  drawn = S.lots.slice(); popIx = -1; invites();
   if (life) life.set({ lively: stagesBuilt(S.levels) / LOTS });
 }
 // Where a plot should sit on the screen so she never stands in front of it: the lower rows go to her right.
@@ -222,9 +229,18 @@ function say(line, ms) {
 }
 
 /* ---------- drag the street, tap a plot, long press to move a building ---------- */
-function open(el) {
-  const ix = +el.dataset.ix, b = ix >= 0 && built(ix);
+function open(ix) {
+  const b = ix >= 0 && built(ix);
   if (ix < 0) nav('mansion'); else if (b) openBuilding(b.id, b.n); else openLot(ix);
+}
+// Which plot is under a point of the city (its own units): the diamond on the ground, or the body of what stands on it.
+// -1 is her house, -2 nothing. The nearest to the front wins.
+function plotAt(x, y) {
+  let best = -2, by = -1;
+  const hit = (q, f, tall) => { const dx = Math.abs(x - q.x) / (CITY.tile / 2 * f), dy = (y - q.y) / (CITY.tile / 4 * f); return dx + Math.abs(dy) <= 1 || (tall && dx < 0.72 && dy < 0 && dy > -tall); };
+  CITY.plots.forEach((q, i) => { if (q.y > by && hit(q, 1, S.lots[i] ? 2.6 : 0)) { best = i; by = q.y; } });
+  const m = CITY.mansion; if (m.y > by && hit(m, m.scale || 1, 1.6)) best = -1;
+  return best;
 }
 function nearest(x, y, not) {
   let best = -1, bd = (CITY.tile * 0.62) ** 2;
@@ -233,8 +249,10 @@ function nearest(x, y, not) {
 }
 function hold() {
   const d = ptr; if (!d || d.mode) return;
-  d.mode = 'drag'; d.next = d.el.nextSibling; d.el.classList.add('held'); d.el.parentNode.appendChild(d.el);
-  $('scr-home').classList.add('moving'); sfx('pick');
+  d.mode = 'drag';
+  d.ghost = over('plot ghost', d.ix, '<polygon points="0,170 100,120 200,170 100,220"/>');
+  d.el = over('plot held', d.ix, `<g class="in"><g class="art">${art(d.ix)}</g></g>`);
+  sfx('pick');
   try { navigator.vibrate && navigator.vibrate(12); } catch (x) { /* no buzz here */ }
   const edge = () => {
     if (ptr !== d) return;
@@ -248,19 +266,21 @@ function carry() {
   const d = ptr, box = cityEl(), q = CITY.plots[d.ix];
   const dx = (d.cx - d.x0 + box.scrollLeft - d.sx) / scale, dy = (d.cy - d.y0) / scale;
   d.el.setAttribute('transform', `translate(${q.x - CITY.tile / 2 + dx} ${q.y - 170 * K + dy - 12}) scale(${K * 1.06})`);
-  const over = nearest(q.x + dx, q.y + dy, d.ix);
-  if (over !== d.over) {
-    d.over = over;
-    $('homeScene').querySelectorAll('.plot.target').forEach(t => t.classList.remove('target'));
-    if (over >= 0) $('homeScene').querySelector(`.plot[data-ix="${over}"]`)?.classList.add('target');
+  const to = nearest(q.x + dx, q.y + dy, d.ix);
+  if (to !== d.over) {
+    d.over = to;
+    if (d.mark) d.mark.remove();
+    d.mark = to >= 0 ? over('plot target', to, '<polygon class="hit" points="0,170 100,120 200,170 100,220"/>') : null;
+    if (d.mark) $('homeScene').insertBefore(d.mark, d.el);
   }
 }
+const cityPoint = e => { const box = cityEl(), r = box.getBoundingClientRect(); return [(e.clientX - r.left + box.scrollLeft) / scale, (e.clientY - r.top) / scale]; };
 function down(e) {
   if (ptr) return;
   cancelAnimationFrame(glide);
-  const box = cityEl(), el = e.target.closest('.plot');
-  ptr = { id: e.pointerId, el, ix: el ? +el.dataset.ix : -2, x0: e.clientX, y0: e.clientY, cx: e.clientX, cy: e.clientY, sx: box.scrollLeft, mode: '', over: -1, vx: 0, t: e.timeStamp };
-  if (el && ptr.ix >= 0 && built(ptr.ix)) ptr.timer = setTimeout(hold, HOLD_MS);
+  const box = cityEl(), [x, y] = cityPoint(e);
+  ptr = { id: e.pointerId, el: null, ix: plotAt(x, y), x0: e.clientX, y0: e.clientY, cx: e.clientX, cy: e.clientY, sx: box.scrollLeft, mode: '', over: -1, vx: 0, t: e.timeStamp };
+  if (ptr.ix >= 0 && built(ptr.ix)) ptr.timer = setTimeout(hold, HOLD_MS);
   try { box.setPointerCapture(e.pointerId); } catch (x) { /* fine */ }
 }
 function move(e) {
@@ -275,12 +295,8 @@ function up(e) {
   const d = ptr; if (!d || e.pointerId !== d.id) return;
   clearTimeout(d.timer); ptr = null;
   if (d.mode === 'drag') {
-    $('scr-home').classList.remove('moving');
-    d.el.classList.remove('held'); d.el.setAttribute('transform', place(CITY.plots[d.ix]));
-    d.el.parentNode.insertBefore(d.el, d.next);
-    $('homeScene').querySelectorAll('.plot.target').forEach(t => t.classList.remove('target'));
+    for (const g of [d.el, d.ghost, d.mark]) if (g) g.remove();
     if (d.over >= 0) { popIx = d.over; swapLots(d.ix, d.over); }
-    cull();
     return;
   }
   if (d.mode === 'pan') {
@@ -291,7 +307,7 @@ function up(e) {
     return;
   }
   if (e.type === 'pointercancel') return;
-  if (d.el) return open(d.el);
+  if (d.ix > -2) return open(d.ix);
   // not a plot: perhaps one of London's own blocks
   const box = cityEl(), r = box.getBoundingClientRect(), x = (e.clientX - r.left + box.scrollLeft) / scale, y = (e.clientY - r.top) / scale;
   const sh = CITY.ship; if (sh && hasShip() && Math.abs(x - sh.x) < CITY.tile * 0.9 && Math.abs(y - sh.y) < CITY.tile * 0.5) return openBuilding(sh.pillar, sh.level);
@@ -305,7 +321,7 @@ function render() { top(); scene(); }
 export function initHome(navigate) {
   nav = navigate;
   $('scr-home').innerHTML = `
-    <div class="city" id="homeCity"><svg id="homeScene" class="scene" aria-label="The Cornelieur Quarter"></svg></div>
+    <div class="city" id="homeCity"><div class="town" id="homeTown" role="img" aria-label="The Cornelieur Quarter"><div class="tl" id="townGround"></div><svg id="homeLife" class="lifesvg" preserveAspectRatio="none"></svg><div class="tl" id="townObjects"></div><svg id="homeScene" class="scene" preserveAspectRatio="none"></svg></div></div>
     <div class="citygrade" aria-hidden="true"></div>
     <div class="hometop" id="homeTop"></div>
     <div class="homeocha" id="homeOcha" role="button" aria-label="Ocha. Tap to open her wardrobe."></div>
@@ -319,8 +335,6 @@ export function initHome(navigate) {
   box.addEventListener('pointerup', up); box.addEventListener('pointercancel', up);
   box.addEventListener('contextmenu', e => e.preventDefault());
   box.addEventListener('wheel', e => { box.scrollLeft += e.deltaY + e.deltaX; cullSoon(); e.preventDefault(); }, { passive: false });
-  box.addEventListener('keydown', e => { const el = e.target.closest('.plot'); if (el && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); open(el); } });
-  box.addEventListener('focusin', e => { const el = e.target.closest('.plot'); if (el && !ptr) centreOn(+el.dataset.ix); });
   $('homeTop').addEventListener('click', e => {
     const c = e.target.closest('[data-pillar]');
     if (c) openPillar(c.dataset.pillar);
