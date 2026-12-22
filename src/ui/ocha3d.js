@@ -14,7 +14,7 @@ import { softLight, addNormals, lightOn } from './ocha-light.js';
 // a light model looks best when it barely moves.
 const R7 = [['E082', 'soft'], ['E083', 'cool'], ['E084', 'cool'], ['E086', 'curious'], ['E087', 'soft'], ['E094', 'shy'], ['E095', 'smile']];   // her seven random moves
 const SCENES = {
-  home: { cam: [0.5, 1.38, 3.2, 1.22], loop: 'E080', rest: R7, faces: ['cool', 'soft', 'pout', 'curious', 'cool', 'smile', 'wink'] },
+  home: { cam: [0, 1.4, 2.45, 1.38], loop: 'E080', rest: R7, faces: ['cool', 'soft', 'pout', 'curious', 'cool', 'smile', 'wink'] },
   wardrobe: { cam: [0.3, 1.42, 4.5, 0.955], loop: 'E080', rest: R7, faces: ['cool', 'soft', 'pout', 'cool'], turn: true },
   boutique: { cam: [0.15, 1.42, 4.5, 0.955], loop: 'E080', rest: R7.slice(0, 6), faces: ['cool', 'soft', 'curious'], turn: true },
   cards: { cam: [0.5, 1.38, 3.3, 1.24], loop: 'E080', rest: [['E086', 'hmm'], ['E085', 'hmm'], ['E082', 'soft'], ['E094', 'hmm']], faces: ['hmm', 'cool', 'curious', 'pout'] },
@@ -24,7 +24,9 @@ const SCENES = {
 // She stands in poses Ejak set himself in Pawon's pose editor: '' her idle (left leg crossed), 't' while she talks (left
 // hand held mid, legs crossed), 'u' now and then (left hand up). Every calm clip exists once per stance (E082, E082t, E082u)
 // and stepping clips take her from one to another: E097 idle to talking, E098 back, E099 idle to hand up, E079 back, E078 hand up to talking.
-const STEP = { '': ['E099', 'u'], u: ['E079', ''] }, STAY = { '': [40, 30], u: [18, 12] }, TALK = 7, QUIET = ['E095', 'E087'];
+const STEP = { '': [['E099', 'u'], ['E077', 'o']], u: [['E079', '']], o: [['E076', '']] }, STAY = { '': [36, 26], u: [18, 12], o: [22, 14] }, TALK = 7,
+  SAY = { '': ['E097', 't'], u: ['E078', 't'], o: ['E075', 'x'] }, SAID = { t: ['E098', ''], x: ['E074', 'o'] },   // into the pose she talks in, and back out of it
+  QUIET = ['E095', 'E087'];
 // what she does when a screen asks for a mood: always the face, and now and then a small gesture with it
 const MOODS = {
   smile: { face: 'smile', clips: ['E082', 'E089'] }, wink: { face: 'wink', clips: ['E094', 'E088'] }, think: { face: 'hmm', clips: ['E082', 'E083'] },
@@ -148,7 +150,7 @@ export async function openKit(base, from = null) {
   let st = '', nextStep = 60, chain = 0, lastRest = '', talkLeft = 0, on = null, act = null, loopCode = 'E080', once = null, face = null, nextRest = 9, sinceGesture = 99, want = { outfit: null, hair: null }, raf = 0, last = 0, yaw = 0, host = null, ro = null;
   const rnd = (a, b) => a + Math.random() * b, pick = l => l[Math.floor(Math.random() * l.length)];
   function start(code, { loop = true, fade = 0.6 } = {}) {
-    const a = (st && code.length === 4 && code >= 'E080' && clipBy(code + st)) || clipBy(code) || (loop && clipBy('E001')); if (!a || !body) return null;
+    const a = (st && code.length === 4 && code >= 'E080' && clipBy(code + st)) || (!(st && code >= 'E080' && code < 'E097') && clipBy(code)) || (loop && clipBy('E001')); if (!a || !body) return null;
     const next = body.mix.clipAction(clipFor(body, a));
     next.reset(); next.setLoop(loop ? T.LoopRepeat : T.LoopOnce, loop ? Infinity : 1); next.clampWhenFinished = !loop; const code4 = a.name.slice(0, 4); next.timeScale = FIT[code4] ? a.duration / FIT[code4] : paceOf(code4); if (on && on.mirror) fade = Math.min(fade, loop ? 0.12 : QUICK);
     if (act && act !== next) { next.crossFadeFrom(act, fade, false); } next.play();
@@ -158,8 +160,8 @@ export async function openKit(base, from = null) {
   }
   // into the pose she talks in (his "left hand mid, leg crossed"), by the stepping clip from wherever she stands
   function talk(sec) {
-    if (!body || !on || on.mirror || !on.rest.length) return; talkLeft = sec; if (st === 't') return;
-    const c = st === 'u' ? 'E078' : 'E097'; if (start(c, { loop: false, fade: 0.4 })) st = 't';
+    if (!body || !on || on.mirror || !on.rest.length) return; talkLeft = sec; if (SAID[st]) return;
+    const [c, to] = SAY[st]; if (start(c, { loop: false, fade: 0.4 })) st = to;
   }
   function restPose() { body.mix.stopAllAction(); act = null; body.rest.forEach(([o, p, q]) => { o.position.copy(p); o.quaternion.copy(q); }); if (hairOn) hairOn.bones.forEach(([o, q]) => o.quaternion.copy(q)); }
 
@@ -220,15 +222,15 @@ export async function openKit(base, from = null) {
   function tick(dt) {
     if (!body) return;
     body.mix.update(dt); sinceGesture += dt; talkLeft -= dt;
-    const rest = () => { let g, f, n = 0; do [g, f] = pick(on.rest); while ((g === lastRest || (st === 't' && QUIET.includes(g))) && ++n < 8); lastRest = g; if (start(g, { loop: false, fade: 0.6 })) setLook(f, 4); };
+    const rest = () => { let g, f, n = 0; do [g, f] = pick(on.rest); while ((g === lastRest || (SAID[st] && QUIET.includes(g))) && ++n < 8); lastRest = g; if (start(g, { loop: false, fade: 0.6 })) setLook(f, 4); };
     if (once && act && !act.isRunning()) {
-      if (on && on.rest.length && chain < 2 && once >= 'E080' && once < 'E097' && !(st === 't' && talkLeft < 4) && Math.random() < 0.45) { chain++; rest(); }   // now and then one move flows into another
+      if (on && on.rest.length && chain < 2 && once >= 'E080' && once < 'E097' && !(SAID[st] && talkLeft < 4) && Math.random() < 0.45) { chain++; rest(); }   // now and then one move flows into another
       else { chain = 0; const was = act.getClip().duration, nx = start(loopCode, { fade: 0.8 }); if (nx && on && on.mirror) nx.time = was % nx.getClip().duration; }   // the jog picks up on the step the leap landed on
     }
     else if (!once && on) {
-      if (st === 't' && talkLeft <= 0) { start('E098', { loop: false, fade: 0.4 }); st = ''; nextStep = rnd(...STAY['']); nextRest = Math.max(nextRest, 6); }   // she has said it: back to her idle
-      else if (st !== 't' && on.rest.length && (nextStep -= dt) < 0) { const [c, to] = STEP[st]; if (start(c, { loop: false, fade: 0.4 })) st = to; nextStep = rnd(...STAY[st]); nextRest = Math.max(nextRest, 5); }
-      else if (on.rest.length && (nextRest -= dt) < 0 && !(st === 't' && talkLeft < 4)) { nextRest = rnd(...(on.gap || [9, 8])); rest(); }
+      if (SAID[st] && talkLeft <= 0) { const [c, to] = SAID[st]; start(c, { loop: false, fade: 0.4 }); st = to; nextStep = rnd(...STAY[st]); nextRest = Math.max(nextRest, 6); }   // she has said it: back to her idle
+      else if (!SAID[st] && on.rest.length && (nextStep -= dt) < 0) { const [c, to] = pick(STEP[st]); if (start(c, { loop: false, fade: 0.4 })) st = to; nextStep = rnd(...STAY[st]); nextRest = Math.max(nextRest, 5); }
+      else if (on.rest.length && (nextRest -= dt) < 0 && !(SAID[st] && talkLeft < 4)) { nextRest = rnd(...(on.gap || [9, 8])); rest(); }
       else if (on.faces.length && (nextLook -= dt) < 0) setLook(pick(on.faces), rnd(2.4, 2));
     }
     faceTick(dt);
@@ -281,7 +283,7 @@ export async function openKit(base, from = null) {
     unmount() { host = null; cancelAnimationFrame(raf); raf = 0; if (ro) ro.disconnect(); cv.remove(); },
     dress,
     // a mood always shows on her face; a gesture joins it only when she has been still for a while
-    mood(m) { const d = MOODS[m]; if (!d || !body || (on && on.mirror)) return; setLook(d.face, 4); if (st !== 't') return talk(TALK); talkLeft = Math.max(talkLeft, TALK); if (!once && sinceGesture > 10 && Math.random() < 0.6) start(pick(d.clips), { loop: false, fade: 0.7 }); },
+    mood(m) { const d = MOODS[m]; if (!d || !body || (on && on.mirror)) return; setLook(d.face, 4); if (!SAID[st]) return talk(TALK); talkLeft = Math.max(talkLeft, TALK); if (!once && sinceGesture > 10 && Math.random() < 0.6) start(pick(d.clips), { loop: false, fade: 0.7 }); },
     // she is saying something (a line in her bubble): true holds the talking pose until false, a number holds it that many seconds
     talk(v = true) { if (v === false) talkLeft = 0; else talk(v === true ? 600 : +v || TALK); },
     play(code, { loop = false, face: f } = {}) { if (!body) return; const calm = !loop && CALM[code]; if (calm) { code = calm[0]; f = f || calm[1]; } if (loop) loopCode = code; start(code, { loop }); if (f) setLook(f, 4.5); },
