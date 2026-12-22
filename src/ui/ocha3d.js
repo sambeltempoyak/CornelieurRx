@@ -11,14 +11,18 @@ import { MeshoptDecoder } from '../../vendor/three/meshopt_decoder.module.js';
 // loop = the stance she holds; rest = small things she does now and then, each with the face that goes with it;
 // faces = what crosses her face while she simply stands. Everything here is slow and small on purpose:
 // a light model looks best when it barely moves.
+const R7 = [['E082', 'soft'], ['E083', 'cool'], ['E084', 'cool'], ['E086', 'curious'], ['E087', 'soft'], ['E094', 'shy'], ['E095', 'smile']];   // her seven random moves
 const SCENES = {
-  home: { cam: [0.5, 1.38, 3.2, 1.22], loop: 'E080', rest: [['E082', 'soft'], ['E083', 'cool'], ['E084', 'cool'], ['E086', 'curious'], ['E093', 'soft'], ['E085', 'pout'], ['E094', 'shy'], ['E087', 'soft'], ['E083', 'soft'], ['E095', 'smile']], faces: ['cool', 'soft', 'pout', 'curious', 'cool', 'smile', 'wink'] },
-  wardrobe: { cam: [0.3, 1.42, 4.5, 0.955], loop: 'E081', rest: [['E084', 'cool'], ['E083', 'cool'], ['E082', 'soft'], ['E087', 'soft'], ['E094', 'shy'], ['E093', 'soft'], ['E086', 'curious']], faces: ['cool', 'soft', 'pout', 'cool'], turn: true },
-  boutique: { cam: [0.15, 1.42, 4.5, 0.955], loop: 'E081', rest: [['E084', 'cool'], ['E087', 'soft'], ['E082', 'soft'], ['E094', 'shy'], ['E083', 'cool']], faces: ['cool', 'soft', 'curious'], turn: true },
-  cards: { cam: [0.5, 1.38, 3.3, 1.24], loop: 'E080', rest: [['E086', 'hmm'], ['E085', 'hmm'], ['E082', 'soft']], faces: ['hmm', 'cool', 'curious', 'pout'] },
-  counter: { cam: [0.4, 1.4, 2.9, 1.3], loop: 'E080', rest: [['E082', 'soft'], ['E086', 'hmm'], ['E083', 'cool']], faces: ['cool', 'hmm', 'soft', 'curious'], gap: [16, 12] },
+  home: { cam: [0.5, 1.38, 3.2, 1.22], loop: 'E080', rest: R7, faces: ['cool', 'soft', 'pout', 'curious', 'cool', 'smile', 'wink'] },
+  wardrobe: { cam: [0.3, 1.42, 4.5, 0.955], loop: 'E080', rest: R7, faces: ['cool', 'soft', 'pout', 'cool'], turn: true },
+  boutique: { cam: [0.15, 1.42, 4.5, 0.955], loop: 'E080', rest: R7.slice(0, 6), faces: ['cool', 'soft', 'curious'], turn: true },
+  cards: { cam: [0.5, 1.38, 3.3, 1.24], loop: 'E080', rest: [['E086', 'hmm'], ['E085', 'hmm'], ['E082', 'soft'], ['E094', 'hmm']], faces: ['hmm', 'cool', 'curious', 'pout'] },
+  counter: { cam: [0.4, 1.4, 2.9, 1.3], loop: 'E080', rest: [['E082', 'soft'], ['E086', 'hmm'], ['E083', 'cool'], ['E094', 'soft']], faces: ['cool', 'hmm', 'soft', 'curious'], gap: [16, 12] },
   jog: { cam: [-5.4, 1.0, 0, 1.0], loop: 'E040', rest: [], faces: [], mirror: true },
 };
+// She has three ways of standing: '' her default, 'b' hand on her hip, 'c' turned three-quarters. Every calm clip exists
+// once per stance (E082, E082b, E082c); a stepping clip takes her to the next one, and she stays longest in her default.
+const STEP = { '': ['E097', 'b'], b: ['E098', 'c'], c: ['E099', ''] }, STAY = { '': [35, 25], b: [22, 14], c: [18, 12] };
 // what she does when a screen asks for a mood: always the face, and now and then a small gesture with it
 const MOODS = {
   smile: { face: 'smile', clips: ['E082', 'E089'] }, wink: { face: 'wink', clips: ['E082', 'E088'] }, think: { face: 'hmm', clips: ['E096', 'E086', 'E085'] },
@@ -80,7 +84,7 @@ export async function openKit(base) {
   const game = { clips: clipsG.animations, face: faceJ.clips || {}, use: faceJ.use || {}, rest: sheet.game.rest, head: sheet.game.head };
   // later sets of clips (the calm stances) come as extra files beside the first
   for (const x of sheet.game.more || []) { try { game.clips.push(...(await get(x.clips)).animations); } catch (e) { console.warn('clips missing:', x.clips); } }
-  const clipBy = code => game.clips.find(a => a.name.startsWith(code));
+  const clipBy = code => game.clips.find(a => a.name.split(' ')[0] === code) || game.clips.find(a => a.name.startsWith(code));
 
   /* the head: closed-lid paint by blink, the worn hair's shadow, dark scalp and hidden parts */
   const white = new T.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1), black = new T.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); white.needsUpdate = black.needsUpdate = true;
@@ -133,10 +137,10 @@ export async function openKit(base) {
   })();
 
   /* playing: one stance for the scene, and now and then a small gesture that melts back into it */
-  let on = null, act = null, loopCode = 'E080', once = null, face = null, nextRest = 9, sinceGesture = 99, want = { outfit: null, hair: null }, raf = 0, last = 0, yaw = 0, host = null, ro = null;
+  let st = '', nextStep = 60, chain = 0, lastRest = '', on = null, act = null, loopCode = 'E080', once = null, face = null, nextRest = 9, sinceGesture = 99, want = { outfit: null, hair: null }, raf = 0, last = 0, yaw = 0, host = null, ro = null;
   const rnd = (a, b) => a + Math.random() * b, pick = l => l[Math.floor(Math.random() * l.length)];
   function start(code, { loop = true, fade = 0.6 } = {}) {
-    const a = clipBy(code) || (loop && clipBy('E001')); if (!a || !body) return null;
+    const a = (st && code.length === 4 && code >= 'E080' && clipBy(code + st)) || clipBy(code) || (loop && clipBy('E001')); if (!a || !body) return null;
     const next = body.mix.clipAction(clipFor(body, a));
     next.reset(); next.setLoop(loop ? T.LoopRepeat : T.LoopOnce, loop ? Infinity : 1); next.clampWhenFinished = !loop; const code4 = a.name.slice(0, 4); next.timeScale = FIT[code4] ? a.duration / FIT[code4] : paceOf(code4); if (on && on.mirror) fade = Math.min(fade, loop ? 0.12 : QUICK);
     if (act && act !== next) { next.crossFadeFrom(act, fade, false); } next.play();
@@ -203,9 +207,14 @@ export async function openKit(base) {
   function tick(dt) {
     if (!body) return;
     body.mix.update(dt); sinceGesture += dt;
-    if (once && act && !act.isRunning()) { const was = act.getClip().duration, nx = start(loopCode, { fade: 0.8 }); if (nx && on && on.mirror) nx.time = was % nx.getClip().duration; }   // the jog picks up on the step the leap landed on
+    const rest = () => { let g, f, n = 0; do [g, f] = pick(on.rest); while (g === lastRest && ++n < 6); lastRest = g; if (start(g, { loop: false, fade: 0.6 })) setLook(f, 4); };
+    if (once && act && !act.isRunning()) {
+      if (on && on.rest.length && chain < 2 && once >= 'E080' && once < 'E097' && Math.random() < 0.45) { chain++; rest(); }   // now and then one move flows into another
+      else { chain = 0; const was = act.getClip().duration, nx = start(loopCode, { fade: 0.8 }); if (nx && on && on.mirror) nx.time = was % nx.getClip().duration; }   // the jog picks up on the step the leap landed on
+    }
     else if (!once && on) {
-      if (on.rest.length && (nextRest -= dt) < 0) { const [g, f] = pick(on.rest); nextRest = rnd(...(on.gap || [10, 9])); if (start(g, { loop: false, fade: 0.7 })) setLook(f, 4); }
+      if (on.rest.length && (nextStep -= dt) < 0) { const [c, to] = STEP[st]; st = ''; if (start(c, { loop: false, fade: 0.4 })) st = to; nextStep = rnd(...STAY[st]); nextRest = Math.max(nextRest, 5); }
+      else if (on.rest.length && (nextRest -= dt) < 0) { nextRest = rnd(...(on.gap || [9, 8])); rest(); }
       else if (on.faces.length && (nextLook -= dt) < 0) setLook(pick(on.faces), rnd(2.4, 2));
     }
     faceTick(dt);
@@ -232,7 +241,7 @@ export async function openKit(base) {
     restPose(); const a = start(loopCode, { fade: 0 }); if (a) a.time = t;
   }
   function setScene(name) {
-    on = SCENES[name] || SCENES.home; loopCode = on.loop; nextRest = rnd(8, 6); nextLook = rnd(2, 3); look = LOOKS.rest;
+    on = SCENES[name] || SCENES.home; loopCode = on.loop; st = ''; chain = 0; nextStep = rnd(...STAY['']); nextRest = rnd(8, 6); nextLook = rnd(2, 3); look = LOOKS.rest;
     const [x, y, z, ty] = on.cam; cam.position.set(x, y, z); cam.lookAt(0, ty, 0);
     yaw = 0; figure.rotation.y = 0; figure.scale.x = on.mirror ? -1 : 1;
     shadow.visible = !on.mirror;
