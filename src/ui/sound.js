@@ -18,7 +18,13 @@ const prefs = { sfx: true, music: true };
 try { Object.assign(prefs, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { /* no storage here */ }
 const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(prefs)); } catch (e) { /* fine */ } };
 
-let ac = null, master = null, sfxBus = null, musicBus = null, band = null, mood = null, pump = 0;
+let ac = null, master = null, sfxBus = null, musicBus = null, bandBus = null, tuneBus = null, band = null, mood = null, pump = 0;
+// A recorded piece for the calm screens (author and licence: docs/sound.md). It
+// is fetched only after her first touch; until it arrives, when it cannot be
+// had (offline before it was ever heard), and on the jog, the band plays.
+let TRACK = 'assets/music/florist.mp3';
+const CALM = { home: 1, mansion: 1, counter: 1 };
+let tune = null; // { url, state: 'loading' | 'ready' | 'failed', buf, src }
 const listeners = new Set();
 const lastAt = {};
 
@@ -206,16 +212,40 @@ function ensure() {
   master = ac.createGain(); master.gain.value = 0.9; master.connect(comp).connect(ac.destination);
   sfxBus = ac.createGain(); sfxBus.gain.value = 0.7; sfxBus.connect(master);
   musicBus = ac.createGain(); musicBus.gain.value = 0; musicBus.connect(master);
+  bandBus = ac.createGain(); bandBus.gain.value = 0; bandBus.connect(musicBus);
+  tuneBus = ac.createGain(); tuneBus.gain.value = 0; tuneBus.connect(musicBus);
   return ac;
 }
 function musicLevel() { return prefs.music && mood && MOODS[mood] ? 0.75 * MOODS[mood].level : 0; }
+function loadTune() {
+  const t = tune = { url: TRACK, state: 'loading' };
+  fetch(t.url).then(r => (r.ok ? r.arrayBuffer() : Promise.reject(r.status)))
+    // decoded at the file's own rate and in mono, so two minutes stay near 14 MB of memory
+    .then(a => new (globalThis.OfflineAudioContext || globalThis.webkitOfflineAudioContext)(1, 2, 32000).decodeAudioData(a))
+    .then(buf => { t.buf = buf; t.state = 'ready'; })
+    .catch(() => { t.state = 'failed'; })
+    .then(() => { if (tune === t) syncMusic(); });
+}
 function syncMusic() {
   if (!ac || ac.state !== 'running') return;
-  const want = prefs.music && mood && MOODS[mood], t = ac.currentTime;
-  musicBus.gain.cancelScheduledValues(t); musicBus.gain.setTargetAtTime(musicLevel(), t, want ? (band ? 0.25 : 0.9) : 0.12);
-  if (want && !band) { band = new Lofi(ac, musicBus, t + 0.15); pump = setInterval(() => { if (band && ac.state === 'running') band.fill(ac.currentTime + 0.6); }, 150); }
-  if (want) { band.setMood(mood); band.fill(t + 0.6); }
-  if (!want && band) { const old = band; band = null; clearInterval(pump); setTimeout(() => old.stop(), 700); }
+  const on = prefs.music && mood && MOODS[mood], t = ac.currentTime;
+  if (on && TRACK && CALM[mood] && (!tune || tune.url !== TRACK)) loadTune();
+  const useTune = on && CALM[mood] && tune && tune.url === TRACK && tune.state === 'ready';
+  const wait = on && CALM[mood] && tune && tune.state === 'loading' && !band; // a moment of quiet beats two pieces in a row
+  const useBand = on && !useTune && !wait;
+  musicBus.gain.cancelScheduledValues(t); musicBus.gain.setTargetAtTime(musicLevel(), t, on ? 0.25 : 0.12);
+  bandBus.gain.cancelScheduledValues(t); bandBus.gain.setTargetAtTime(useBand ? 0.6 : 0, t, useBand ? 0.5 : 0.15);
+  tuneBus.gain.cancelScheduledValues(t); tuneBus.gain.setTargetAtTime(useTune ? 1.5 : 0, t, useTune ? 0.6 : 0.15);
+  if (useBand && !band) { band = new Lofi(ac, bandBus, t + 0.15); pump = setInterval(() => { if (band && ac.state === 'running') band.fill(ac.currentTime + 0.6); }, 150); }
+  if (useBand) { band.setMood(mood); band.fill(t + 0.6); }
+  if (!useBand && band) { const old = band; band = null; clearInterval(pump); setTimeout(() => old.stop(), 800); }
+  if (useTune && !tune.src) { const src = ac.createBufferSource(); src.buffer = tune.buf; src.loop = true; src.connect(tuneBus); src.start(t + 0.05, tune.at || 0); tune.src = src; tune.t0 = t - (tune.at || 0); }
+  if (!useTune && tune && tune.src) { const old = tune.src; tune.at = (t - tune.t0) % tune.buf.duration; tune.src = null; setTimeout(() => { try { old.stop(); } catch (e) { /* gone */ } }, 800); } // it picks up where it left off
+}
+// Another recorded piece (or none: the band plays everywhere).
+export function setTrack(url) {
+  if (tune && tune.src) { try { tune.src.stop(); } catch (e) { /* gone */ } }
+  TRACK = url || ''; tune = null; syncMusic();
 }
 function wake() {
   if (!prefs.sfx && !prefs.music) return;
