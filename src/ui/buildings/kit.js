@@ -40,15 +40,18 @@ export const noShadows = () => { SH = []; GR = new Map(); };
 // Big plain faces are never one flat colour. A lit wall is brighter at the
 // top and deeper where it meets the ground ('v'), a shaded wall the same but
 // quieter ('r'), and ground is brighter toward the light, on the right ('h').
+// A roof or a rooftop runs from dark at its bottom left to light at its top
+// right, toward the sun ('d'), and roof() applies it to any plain colour.
 // The gradients are shared: one per colour, written once by order().
 function grad(col, kind) {
   const id = 'q' + kind + col.slice(1);
   if (!GR.has(id)) {
-    const [a, b] = kind === 'h' ? [shade(col, 0.9), shade(col, 1.1)] : kind === 'v' ? [shade(col, 1.08), shade(col, 0.9)] : [shade(col, 1.04), shade(col, 0.88)];
-    GR.set(id, `<linearGradient id="${id}" x1="0" y1="0" x2="${kind === 'h' ? 1 : 0}" y2="${kind === 'h' ? 0 : 1}"><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`);
+    const [a, b] = kind === 'd' ? [shade(col, 0.84), shade(col, 1.13)] : kind === 'h' ? [shade(col, 0.9), shade(col, 1.1)] : kind === 'v' ? [shade(col, 1.08), shade(col, 0.9)] : [shade(col, 1.04), shade(col, 0.88)];
+    GR.set(id, `<linearGradient id="${id}" x1="0" y1="${kind === 'd' ? 1 : 0}" x2="${kind === 'h' || kind === 'd' ? 1 : 0}" y2="${kind === 'h' || kind === 'd' ? 0 : 1}"><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`);
   }
   return `url(#${id})`;
 }
+export const roof = col => /^#[0-9a-fA-F]{6}$/.test(col) ? grad(col, 'd') : col;
 function cast(x, y, w, d, h) {
   const s = Math.min(h, 8) * 0.36;
   SH.push((h < 1.6 ? [1] : [1, 0.6, 0.28]).map(t => pstr([[x, y + d, 0.03], [x, y, 0.03], [x + s * t, y - s * t, 0.03], [x + w + s * t, y - s * t, 0.03], [x + w + s * t, y + d - s * t, 0.03], [x + w, y + d, 0.03]])));
@@ -130,38 +133,38 @@ export function box(x, y, z, w, d, h, col, o = {}) {
   const top = o.top || shade(col, 1.07), L = col, R = shade(col, 0.86);
   let s = poly([[x + w, y, z], [x + w, y + d, z], [x + w, y + d, z + h], [x + w, y, z + h]], d * h >= 9 && h >= 1.5 ? grad(R, 'r') : R)
     + poly([[x, y + d, z], [x + w, y + d, z], [x + w, y + d, z + h], [x, y + d, z + h]], w * h >= 9 && h >= 1.5 ? grad(L, 'v') : L);
-  if (!o.noTop) s += poly([[x, y, z + h], [x + w, y, z + h], [x + w, y + d, z + h], [x, y + d, z + h]], top);
+  if (!o.noTop) s += poly([[x, y, z + h], [x + w, y, z + h], [x + w, y + d, z + h], [x, y + d, z + h]], o.flatTop || w * d < 0.8 ? top : roof(top));
   if (z < 0.06 && h >= 0.7 && !o.noSh) cast(x, y, w, d, h);
   return rcb(x, y, w, d, z, s);
 }
 export function roofX(x, y, z, w, d, r, col, wall, ov = 0.3) {   // ridge along x, gable to the lower right
   const a = y - ov, b = y + d + ov, m = y + d / 2;
-  return poly([[x, a, z], [x + w, a, z], [x + w, m, z + r], [x, m, z + r]], shade(col, 0.82))
+  return poly([[x, a, z], [x + w, a, z], [x + w, m, z + r], [x, m, z + r]], roof(shade(col, 0.82)))
     + poly([[x + w, y, z], [x + w, y + d, z], [x + w, m, z + r]], shade(wall, 0.86))
-    + poly([[x - ov, b, z - ov * 0.4], [x + w + ov, b, z - ov * 0.4], [x + w + ov, m, z + r], [x - ov, m, z + r]], col);
+    + poly([[x - ov, b, z - ov * 0.4], [x + w + ov, b, z - ov * 0.4], [x + w + ov, m, z + r], [x - ov, m, z + r]], roof(col));
 }
 export function roofY(x, y, z, w, d, r, col, wall, ov = 0.3) {   // ridge along y, gable to the lower left
   const a = x - ov, b = x + w + ov, m = x + w / 2;
-  return poly([[a, y, z], [a, y + d, z], [m, y + d, z + r], [m, y, z + r]], shade(col, 1.08))
+  return poly([[a, y, z], [a, y + d, z], [m, y + d, z + r], [m, y, z + r]], roof(shade(col, 1.08)))
     + poly([[x, y + d, z], [x + w, y + d, z], [m, y + d, z + r]], wall)
-    + poly([[b, y - ov, z - ov * 0.4], [b, y + d + ov, z - ov * 0.4], [m, y + d + ov, z + r], [m, y - ov, z + r]], shade(col, 0.82));
+    + poly([[b, y - ov, z - ov * 0.4], [b, y + d + ov, z - ov * 0.4], [m, y + d + ov, z + r], [m, y - ov, z + r]], roof(shade(col, 0.82)));
 }
 export function hip(x, y, z, w, d, r, col, ov = 0.3) {
   const cx = x + w / 2, cy = y + d / 2, k = Math.min(w, d) * 0.3;
   const rx0 = w > d ? cx - (w - d) / 2 : cx, rx1 = w > d ? cx + (w - d) / 2 : cx;
   const ry0 = d > w ? cy - (d - w) / 2 : cy, ry1 = d > w ? cy + (d - w) / 2 : cy;
   void k;
-  return poly([[x - ov, y + d + ov, z], [x + w + ov, y + d + ov, z], [rx1, ry1, z + r], [rx0, ry1, z + r]], col)
-    + poly([[x + w + ov, y - ov, z], [x + w + ov, y + d + ov, z], [rx1, ry1, z + r], [rx1, ry0, z + r]], shade(col, 0.82));
+  return poly([[x - ov, y + d + ov, z], [x + w + ov, y + d + ov, z], [rx1, ry1, z + r], [rx0, ry1, z + r]], roof(col))
+    + poly([[x + w + ov, y - ov, z], [x + w + ov, y + d + ov, z], [rx1, ry1, z + r], [rx1, ry0, z + r]], roof(shade(col, 0.82)));
 }
 export function saw(x, y, z, w, d, n, r, col, wall) {
   let s = ''; const t = w / n;
   for (let i = 0; i < n; i++) {
     const a = x + i * t;
     s += poly([[a, y + d, z], [a + t, y + d, z], [a, y + d, z + r]], wall)
-      + poly([[a, y, z + r], [a, y + d, z + r], [a + t, y + d, z], [a + t, y, z]], i % 2 ? col : shade(col, 1.06));
+      + poly([[a, y, z + r], [a, y + d, z + r], [a + t, y + d, z], [a + t, y, z]], roof(i % 2 ? col : shade(col, 1.06)));
   }
-  return s + poly([[x + w, y, z], [x + w, y + d, z], [x + w, y + d, z + 0.01]], col);
+  return s + poly([[x + w, y, z], [x + w, y + d, z], [x + w, y + d, z + 0.01]], roof(col));
 }
 // Two-tier Javanese or Sundanese roof: a wide low skirt and a steep crown.
 export function tier(x, y, z, w, d, r, col, horns = false) {
@@ -211,16 +214,16 @@ function _cyl(x, y, z, r, h, col, o = {}) {
     + `<path d="M${q(cx - rx)} ${q(ty)}V${q(cy)}A${q(rx)} ${q(ry)} 0 0 0 ${q(cx)} ${q(cy + ry)}V${q(ty + ry)}z" fill="${shade(col, 0.86)}"/>`;
   if (z < 0.06 && h >= 0.7 && r >= 0.3) cast(x - r * 0.8, y - r * 0.8, r * 1.6, r * 1.6, h);
   if (o.ring) for (let i = 1; i <= o.ring; i++) { const yy = cy - (h * Z * i) / (o.ring + 1); s += `<path d="M${q(cx - rx)} ${q(yy)}A${q(rx)} ${q(ry)} 0 0 0 ${q(cx + rx)} ${q(yy)}" fill="none" stroke="${o.rc || '#fff'}" stroke-width="${o.rw || 1.4}" opacity=".7"/>`; }
-  if (!o.noTop) s += `<ellipse cx="${q(cx)}" cy="${q(ty)}" rx="${q(rx)}" ry="${q(ry)}" fill="${o.top || shade(col, 1.08)}"/>`;
+  if (!o.noTop) s += `<ellipse cx="${q(cx)}" cy="${q(ty)}" rx="${q(rx)}" ry="${q(ry)}" fill="${r >= 0.6 ? roof(o.top || shade(col, 1.08)) : o.top || shade(col, 1.08)}"/>`;
   return pt(x, y, z, s);
 }
 function _cone(x, y, z, r, h, col) {
   const [cx, cy] = P(x, y, z), rx = r * A * 1.4142, ry = r * B * 1.4142;
-  return pt(x, y, z, `<path d="M${q(cx - rx)} ${q(cy)}A${q(rx)} ${q(ry)} 0 0 0 ${q(cx + rx)} ${q(cy)}L${q(cx)} ${q(cy - h * Z)}z" fill="${col}"/><path d="M${q(cx - rx)} ${q(cy)}A${q(rx)} ${q(ry)} 0 0 0 ${q(cx)} ${q(cy + ry)}L${q(cx)} ${q(cy - h * Z)}z" fill="${shade(col, 0.84)}"/>`);
+  return pt(x, y, z, `<path d="M${q(cx - rx)} ${q(cy)}A${q(rx)} ${q(ry)} 0 0 0 ${q(cx + rx)} ${q(cy)}L${q(cx)} ${q(cy - h * Z)}z" fill="${r >= 0.5 ? roof(col) : col}"/><path d="M${q(cx - rx)} ${q(cy)}A${q(rx)} ${q(ry)} 0 0 0 ${q(cx)} ${q(cy + ry)}L${q(cx)} ${q(cy - h * Z)}z" fill="${shade(col, 0.84)}"/>`);
 }
 function _dome(x, y, z, r, col, hh = 1) {
   const [cx, cy] = P(x, y, z), rx = r * A * 1.4142, ry = r * B * 1.4142;
-  return pt(x, y, z, `<path d="M${q(cx - rx)} ${q(cy)}A${q(rx)} ${q(r * Z * 1.25 * hh)} 0 0 1 ${q(cx + rx)} ${q(cy)}A${q(rx)} ${q(ry)} 0 0 1 ${q(cx - rx)} ${q(cy)}z" fill="${col}"/>`
+  return pt(x, y, z, `<path d="M${q(cx - rx)} ${q(cy)}A${q(rx)} ${q(r * Z * 1.25 * hh)} 0 0 1 ${q(cx + rx)} ${q(cy)}A${q(rx)} ${q(ry)} 0 0 1 ${q(cx - rx)} ${q(cy)}z" fill="${r >= 0.5 ? roof(col) : col}"/>`
     + `<path d="M${q(cx)} ${q(cy - r * Z * 1.25 * hh)}A${q(rx)} ${q(r * Z * 1.25 * hh)} 0 0 0 ${q(cx - rx)} ${q(cy)}A${q(rx)} ${q(ry)} 0 0 0 ${q(cx)} ${q(cy + ry)}z" fill="${shade(col, 0.86)}"/>`
     + `<path d="M${q(cx + rx * 0.55)} ${q(cy - r * Z * 0.5 * hh)}q${q(-rx * 0.12)} ${q(-r * Z * 0.4 * hh)} ${q(-rx * 0.4)} ${q(-r * Z * 0.5 * hh)}" stroke="#fff" stroke-width="1" fill="none" opacity=".5" stroke-linecap="round"/>`);
 }
