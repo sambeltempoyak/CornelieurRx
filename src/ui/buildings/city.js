@@ -24,7 +24,7 @@
 // style element inside cityBase and stop under prefers-reduced-motion.
 import { DUSK, M, G, order, noShadows, bl, box, cyl, cone, dome, flat, beds, tree, pine, bush, fence, shade, poly, strip, stripR, P, UMBER, stack, onL, rect } from './kit.js';
 import { rng, tree2, house2, block2 } from './town.js';
-import { LANDMARKS, PARKS, VICTORIAN, BRIDGES, riverShip, meadow } from './london.js';
+import { LANDMARKS, PARKS, VICTORIAN, BRIDGES, riverShip, meadow, vicPiece } from './london.js';
 
 const S = 0.6;                       // city units per drawing pixel (a plot box is 200 px, a tile 120 units)
 const XO = 520, YO = 375;            // top corner of block row 0, column 0 (drawing pixels)
@@ -276,7 +276,9 @@ export function cityItems(stage = 0, built, o = {}) {
         let d = st < off ? 0 : Math.min(h % 3 === 0 ? 3 : 2, 1 + Math.floor((st - off) / 2.5));
         if (b.k % 5 === 3) d = 0;
         if (st >= 9 && h % 11 === 0 && d) d = 4;
-        out.push({ x: f1(t.x * S), r: 75, y: f1((t.y + 50) * S), svg: tileSvg('rs' + d + v, () => res(d, v), t.x, t.y) });
+        // two homes in three are one of the Victorian pieces, so the back of the town is as mixed as its streets
+        const pc = (h >>> 8) % 9, mixed = (d === 2 || d === 3) && (h >>> 6) % 3 !== 0;
+        out.push({ x: f1(t.x * S), r: 75, y: f1((t.y + 50) * S), svg: mixed ? tileSvg('vp' + pc + '-' + v, () => vicPiece(pc, v), t.x, t.y) : tileSvg('rs' + d + v, () => res(d, v), t.x, t.y) });
       }
     }
   }
