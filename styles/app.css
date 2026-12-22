@@ -13,11 +13,11 @@
   --leaf: #4C7F55;     /* health */
   --amber: #C9983B;    /* money */
   --rose: #B24E57;     /* caution */
-  --soft: #657575;     /* secondary text */
+  --soft: #566666;     /* secondary text */
   --g-main: linear-gradient(135deg, #8FA876 0%, #93B5C8 100%);
   --g-warm: linear-gradient(135deg, #F2A2A2 0%, #F7CBC3 48%, #C5E3DE 100%);
-  --g-deep: linear-gradient(160deg, #5E7F69 0%, #52809A 100%);
-  --g-page: linear-gradient(165deg, #EAF4F1 0%, #F8F4F1 45%, #FDEBE8 100%);
+  --g-deep: linear-gradient(160deg, #4F7059 0%, #47728A 100%);
+  --g-page: linear-gradient(165deg, #FFF8F4 0%, #FCEEF0 45%, #F1E6F6 100%);
   --display: "Fraunces", Georgia, serif;
   --body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
   --r: 16px;
@@ -284,9 +284,9 @@ body.jogging { overflow: hidden; }
 .sheet { background: linear-gradient(172deg, #FFF8F4 0%, #FCEBEE 42%, #F1E4F5 100%); box-shadow: 0 -10px 40px rgba(84,62,120,.22), inset 0 1px 0 #fff; color: #3F3350; }
 .sheet::before { background: linear-gradient(90deg, #F2A2B4, #B79AE0); opacity: .7; }
 .sheet h2 { background: linear-gradient(100deg, #B24E6E 0%, #7A57B8 100%); -webkit-background-clip: text; background-clip: text; color: transparent; padding-bottom: 2px; }
-.sheet .eyebrow { color: #9A6C9A; }
-.sheet .muted { color: #6E6280; }
-.sheet .btn:not(.ghost) { background: linear-gradient(120deg, #EE8FA8 0%, #C58BD0 55%, #9C86DE 100%); box-shadow: 0 6px 16px rgba(150,96,170,.32), inset 0 1px 0 rgba(255,255,255,.45); }
+.sheet .eyebrow { color: #855785; }
+.sheet .muted { color: #62567A; }
+.sheet .btn:not(.ghost) { background: linear-gradient(120deg, #C4552F 0%, #C24A78 46%, #7654BE 100%); box-shadow: 0 6px 16px rgba(150,96,170,.32), inset 0 1px 0 rgba(255,255,255,.45); }
 .sheet .btn.ghost { background: rgba(255,255,255,.75); color: #5A4470; box-shadow: inset 0 0 0 1px rgba(122,87,184,.25); }
 .sheet .real { border-left-color: #B79AE0; background: rgba(255,255,255,.82); }
 .sheet .lvnow, .sheet .lotrow { background: rgba(255,255,255,.86); box-shadow: 0 1px 2px rgba(84,62,120,.08), 0 8px 20px rgba(150,96,170,.12); }
@@ -303,6 +303,6 @@ body.jogging { overflow: hidden; }
 .jogover { background: linear-gradient(200deg, rgba(240,154,108,.22), rgba(90,62,130,.5)); }
 .jogcard { background: linear-gradient(170deg, #FFF8F4 0%, #FCEBEE 52%, #F1E4F5 100%); border-radius: 26px; padding: 22px 20px; box-shadow: 0 16px 44px rgba(84,62,120,.38), inset 0 0 0 1px rgba(255,255,255,.8); color: #3F3350; }
 .jogcard h2 { background: linear-gradient(100deg, #B24E6E, #7A57B8); -webkit-background-clip: text; background-clip: text; color: transparent; }
-.jogcard .btn:not(.ghost) { background: linear-gradient(120deg, #F09A6C 0%, #E57F9C 48%, #8E72D2 100%); color: #fff; border: 0; box-shadow: 0 6px 16px rgba(150,96,170,.35); }
+.jogcard .btn:not(.ghost) { background: linear-gradient(120deg, #C4552F 0%, #C24A78 46%, #7654BE 100%); color: #fff; border: 0; box-shadow: 0 6px 16px rgba(150,96,170,.35); }
 .jogcard .btn.ghost { background: rgba(255,255,255,.75); color: #5A4470; border: 1px solid rgba(142,114,210,.35); }
 .jogcard .boardfx { background: linear-gradient(120deg, #FDE3E4, #EFE0F6); color: #4A3A5C; }

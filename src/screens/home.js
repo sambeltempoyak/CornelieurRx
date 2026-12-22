@@ -290,6 +290,7 @@ export function initHome(navigate) {
   nav = navigate;
   $('scr-home').innerHTML = `
     <div class="city" id="homeCity"><svg id="homeScene" class="scene" aria-label="The Cornelieur Quarter"></svg></div>
+    <div class="citygrade" aria-hidden="true"></div>
     <div class="hometop" id="homeTop"></div>
     <div class="homeocha" id="homeOcha" role="button" aria-label="Ocha. Tap to open her wardrobe."></div>
     <div class="homesay" id="homeSay" aria-live="polite" role="button" aria-label="Tap for another word"></div>
@@ -327,7 +328,9 @@ export function initHome(navigate) {
       cull();
       showOcha($('homeOcha'), { scene: 'home' });
       const back = Date.now() - lastSeen > 30 * 60e3; lastSeen = Date.now();
-      say(pickLine(why || (back ? 'back' : undefined)));
+      // she waits for a sheet to close before she speaks
+      const hello = () => { if (!$('scr-home').classList.contains('on')) return; if ($('scrim').classList.contains('on')) return void setTimeout(hello, 700); say(pickLine(why || (back ? 'back' : undefined))); };
+      hello();
       // a title she has not been told about yet
       const got = titlesEarned(S.levels);
       if (got.length > (S.titles || 0)) announce(got[got.length - 1], got.length);

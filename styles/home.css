@@ -181,17 +181,17 @@ details summary { cursor: pointer; font-weight: 650; font-size: 13.5px; color: v
 .chip::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 3px; background: linear-gradient(90deg, var(--c), #fff0); }
 .chip span { background: rgba(122,87,184,.12); }
 .chip span i { background: linear-gradient(90deg, #F6A27A 0%, #EE8FA8 50%, #9C86DE 100%); }
-.chip em { color: #7B6E8E; } .chip em u { color: #5A4470; }
+.chip em { color: #6A5C80; font-size: 11px; } .chip em u { color: #5A4470; }
 .titlepill { background: linear-gradient(120deg, rgba(255,250,246,.96), rgba(244,228,244,.95)); color: #4A3A5C; box-shadow: 0 4px 10px rgba(150,96,170,.16), inset 0 0 0 1px rgba(255,255,255,.7); }
-.titlepill svg { color: #F09A6C; } .titlepill em { color: #8C80A0; }
-.purse { background: linear-gradient(120deg, #F09A6C 0%, #E57F9C 48%, #8E72D2 100%); box-shadow: 0 4px 12px rgba(150,96,170,.32), inset 0 1px 0 rgba(255,255,255,.4); }
+.titlepill svg { color: #F09A6C; } .titlepill em { color: #6A5C80; }
+.purse { background: linear-gradient(120deg, #C4552F 0%, #C24A78 46%, #7654BE 100%); box-shadow: 0 4px 12px rgba(150,96,170,.32), inset 0 1px 0 rgba(255,255,255,.4); }
 .asks { display: flex; flex-direction: column; gap: 2px; }
 .reachline { display: flex; flex-direction: column; gap: 2px; background: linear-gradient(120deg, #FDE3E4, #EFE0F6); border-radius: 12px; padding: 8px 12px; font-weight: 600; font-size: 13.5px; }
 .honour .bpic { width: 104px; height: 114px; }
 
 /* the mansion's rooms, in the same blush and lilac */
-.mtabs button { background: linear-gradient(165deg, rgba(255,250,246,.95), rgba(244,230,246,.92)); color: #7B6E8E; box-shadow: inset 0 0 0 1px rgba(255,255,255,.7), 0 2px 6px rgba(150,96,170,.12); }
-.mtabs button.on { background: linear-gradient(120deg, #F09A6C 0%, #E57F9C 48%, #8E72D2 100%); color: #fff; box-shadow: 0 4px 12px rgba(150,96,170,.32), inset 0 1px 0 rgba(255,255,255,.4); }
+.mtabs button { background: linear-gradient(165deg, rgba(255,250,246,.95), rgba(244,230,246,.92)); color: #62567A; box-shadow: inset 0 0 0 1px rgba(255,255,255,.7), 0 2px 6px rgba(150,96,170,.12); }
+.mtabs button.on { background: linear-gradient(120deg, #C4552F 0%, #C24A78 46%, #7654BE 100%); color: #fff; box-shadow: 0 4px 12px rgba(150,96,170,.32), inset 0 1px 0 rgba(255,255,255,.4); }
 
 /* while the street slides, its small movers (cars, walkers, boats, ripples) rest: that is what keeps a full town smooth */
 .city.moving svg * { animation: none !important; }
