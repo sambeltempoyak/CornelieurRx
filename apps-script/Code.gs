@@ -586,12 +586,16 @@ var KIT_CACHE = 'crx-kit-index';
 /** Reads 70 PRIVATE/kit once and remembers what is in it. Run after every change to that folder. */
 function indexKit() {
   var priv = DriveApp.getFolderById(prop_('FOLDER_PRIVATE', true));
-  var folder = child_(priv, KIT_FOLDER);
-  var files = {}, it = folder.getFiles(), sig = [];
-  while (it.hasNext()) {
-    var f = it.next(), name = f.getName();
-    if (name === 'kit-index.json') continue;
-    files[name] = { id: f.getId(), size: f.getSize(), at: f.getLastUpdated().getTime() };
+  child_(priv, KIT_FOLDER);
+  // Drive allows two folders of one name (an upload beside the one setup() made): read them all, the newest file of a name wins.
+  var files = {}, sig = [], dirs = priv.getFoldersByName(KIT_FOLDER);
+  while (dirs.hasNext()) {
+    var it = dirs.next().getFiles();
+    while (it.hasNext()) {
+      var f = it.next(), name = f.getName(), at = f.getLastUpdated().getTime();
+      if (files[name] && files[name].at >= at) continue;
+      files[name] = { id: f.getId(), size: f.getSize(), at: at };
+    }
   }
   Object.keys(files).sort().forEach(function (n) { sig.push(n + ':' + files[n].size + ':' + files[n].at); });
   var index = { version: sha_(sig.join('|')).replace(/[^A-Za-z0-9]/g, '').slice(0, 12), files: files };
