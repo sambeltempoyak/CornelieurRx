@@ -80,9 +80,10 @@ export function letterStyle(cls, shape, special, look) {
   const dy = FORM[shape][1], c = SHELL[cls];
   const base = { x: 50, y: (special ? 55 : 58) + dy, size: special ? 32 : 42 };
   if (look === 'glaze') return { ...base, y: base.y - 1, size: special ? 30 : 33, fill: '#4A3A34', halo: null };
-  if (look === 'gel') return { ...base, size: special ? 28 : 34, y: base.y - 2, fill: shade(DEEP[cls], .62), halo: null };
-  // The letter is the class's own colour, a few steps deeper: there when she looks for it, quiet when she doesn't.
-  return { ...base, size: special ? 28 : 34, y: base.y - 2, fill: shade(c.shell, -.42), halo: null };
+  if (look === 'gel') return { ...base, size: special ? 28 : 34, y: base.y - 2, fill: shade(DEEP[cls], -.2), lite: shade(DEEP[cls], .34) };
+  // The letter is pressed into the pill like the imprint on a real tablet: the pill's
+  // own colour a step deeper, with a line of light caught on its lower edge.
+  return { ...base, size: special ? 28 : 34, y: base.y - 2, fill: shade(c.shell, -.2), lite: shade(c.shell, .6) };
 }
 
 // special: null | 'h' | 'v' (clears a line) | 'jar' (clears a class)
@@ -101,7 +102,7 @@ export function macaron(cls, shape, special = null, text = true, look = 'macaron
     const arrow = '<path d="M21 34l-9 9 9 9M31 36l-7 7 7 7M79 34l9 9-9 9M69 36l7 7-7 7" stroke-linejoin="round" stroke-linecap="round" fill="none"';
     top = `<g${special === 'v' ? ' transform="rotate(90 50 43)"' : ''}>${arrow} stroke="#2E2740" stroke-width="8" opacity=".4"/>${arrow} stroke="#FFF9EC" stroke-width="5"/></g>`;
   }
-  const txt = text && special !== 'jar' ? `<text x="${L.x}" y="${L.y}" font-family="Fraunces,Georgia,serif" font-size="${L.size}" font-weight="700" text-anchor="middle" fill="${L.fill}"${L.halo ? ` stroke="${L.halo}" stroke-width="${L.haloW}" paint-order="stroke" stroke-linejoin="round"` : ''}>${cls}</text>` : '';
+  const txt = text && special !== 'jar' ? `${L.lite ? `<text x="${L.x}" y="${L.y + 1.8}" font-family="Fraunces,Georgia,serif" font-size="${L.size}" font-weight="700" text-anchor="middle" fill="${L.lite}">${cls}</text>` : ''}<text x="${L.x}" y="${L.y}" font-family="Fraunces,Georgia,serif" font-size="${L.size}" font-weight="700" text-anchor="middle" fill="${L.fill}"${L.halo ? ` stroke="${L.halo}" stroke-width="${L.haloW}" paint-order="stroke" stroke-linejoin="round"` : ''}>${cls}</text>` : '';
   const ring = special === 'jar' ? layer(0, .84, form(shape, 'fill="none" stroke="#E2B765" stroke-width="3"')) : '';
   let defs, body;
   if (look === 'gel') { // a glossy pressed pill

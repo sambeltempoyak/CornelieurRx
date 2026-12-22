@@ -311,6 +311,7 @@ function tileSprite(t) {
     const L = letterStyle(m.id, m.shape, t.s || null, lk);
     g.font = `650 ${L.size}px Fraunces, Georgia, serif`; g.textAlign = 'center'; g.lineJoin = 'round';
     if (L.halo) { g.strokeStyle = L.halo; g.lineWidth = L.haloW; g.strokeText(m.id, L.x, L.y); }
+    if (L.lite) { g.fillStyle = L.lite; g.fillText(m.id, L.x, L.y + 1.8); }
     g.fillStyle = L.fill; g.fillText(m.id, L.x, L.y);
   });
 }
@@ -460,7 +461,7 @@ export function initCounter(navigate) {
     <div class="order" id="order" hidden></div>
     <div class="boardwrap" id="boardWrap"><div class="mbox"><span class="light" id="light" role="img"><i></i></span><canvas id="board" aria-label="Medicine shelf, coloured by formulary class. Swipe a tile into its neighbour to line up three."></canvas><svg class="charm bow" viewBox="-30 -16 60 50" aria-hidden="true">${bow(0, 0, 1, '#F4BFC0')}</svg><svg class="charm pull" viewBox="0 0 96 30" aria-hidden="true"><rect x="8" y="3" width="80" height="12" rx="3" fill="#E9CE96" stroke="#B48F4E" stroke-width="1"/><path d="M18 9C18 30 78 30 78 9" fill="none" stroke="#A8823F" stroke-width="6" stroke-linecap="round"/><path d="M18 8C18 28 78 28 78 8" fill="none" stroke="#E6C785" stroke-width="4.500" stroke-linecap="round"/><circle cx="18" cy="9" r="2.200" fill="#A8823F"/><circle cx="78" cy="9" r="2.200" fill="#A8823F"/></svg></div></div>
     <div class="desk"><div class="booth"><div class="who" id="deskWho"></div><div class="top-slab"></div><div class="front"><span>Pharmacist</span></div></div><div class="slips" id="slips"></div></div>`;
-  setHall('day'); // always the pale morning hall: the board is where the colour is
+  setHall('night'); // always the lilac dawn hall
   skin = SKINS[S.skin] ? S.skin : 'macaron'; $('scr-counter').dataset.skin = skin;
   // The letters are written in Fraunces; bake them again once it has arrived.
   if (document.fonts) document.fonts.load('650 40px Fraunces').then(() => { sprites.clear(); draw(); }).catch(() => { /* Georgia will do */ });
