@@ -73,6 +73,9 @@ function cull() {
   const a = (box.scrollLeft - 220) / scale, b = (box.scrollLeft + box.clientWidth + 220) / scale;
   for (const t of things) { const on_ = t.x + t.r >= a && t.x - t.r <= b || t.el === (ptr && ptr.el); if (on_ !== t.on) { t.on = on_; t.el.style.display = on_ ? '' : 'none'; } }
 }
+// While the street slides under a finger its small animations hold still, so the slide stays smooth.
+let stillT = 0;
+const moving = () => { const box = cityEl(); if (!box) return; box.classList.add('moving'); clearTimeout(stillT); stillT = setTimeout(() => box.classList.remove('moving'), 240); };
 const cullSoon = () => { if (!cullRaf) cullRaf = requestAnimationFrame(() => { cullRaf = 0; cull(); }); };
 // After a purchase or a move: redraw only the plots that changed.
 function sync() {
@@ -92,7 +95,7 @@ function centreOn(ix) {
   if (Math.abs(to - box.scrollLeft) < box.clientWidth * 0.3) return;
   cancelAnimationFrame(glide);
   const from = box.scrollLeft, t0 = performance.now();
-  const step = t => { const u = Math.min(1, (t - t0) / 450), e = 1 - (1 - u) ** 3; box.scrollLeft = from + (to - from) * e; cull(); if (u < 1) glide = requestAnimationFrame(step); };
+  const step = t => { const u = Math.min(1, (t - t0) / 450), e = 1 - (1 - u) ** 3; box.scrollLeft = from + (to - from) * e; moving(); cull(); if (u < 1) glide = requestAnimationFrame(step); };
   glide = requestAnimationFrame(step);
 }
 
@@ -233,7 +236,7 @@ function move(e) {
   const box = cityEl(), dt = Math.max(1, e.timeStamp - d.t);
   d.vx = 0.7 * d.vx + 0.3 * (e.clientX - d.cx) / dt; d.t = e.timeStamp; d.cx = e.clientX; d.cy = e.clientY;
   if (!d.mode && (d.cx - d.x0) ** 2 + (d.cy - d.y0) ** 2 > 100) { clearTimeout(d.timer); d.mode = 'pan'; }
-  if (d.mode === 'pan') { box.scrollLeft = d.sx - (d.cx - d.x0); cullSoon(); }
+  if (d.mode === 'pan') { box.scrollLeft = d.sx - (d.cx - d.x0); moving(); cullSoon(); }
   else if (d.mode === 'drag') { e.preventDefault(); carry(); }
 }
 function up(e) {
@@ -251,7 +254,7 @@ function up(e) {
   if (d.mode === 'pan') {
     // let the street coast a little
     const box = cityEl(); let v = e.timeStamp - d.t > 80 ? 0 : d.vx * 16, last = 0;
-    const coast = t => { if (ptr || Math.abs(v) < 0.4) return; box.scrollLeft -= v; v *= 0.94; if (t - last > 60) { last = t; cull(); } glide = requestAnimationFrame(coast); };
+    const coast = t => { if (ptr || Math.abs(v) < 0.4) return; box.scrollLeft -= v; v *= 0.94; moving(); if (t - last > 60) { last = t; cull(); } glide = requestAnimationFrame(coast); };
     glide = requestAnimationFrame(coast);
     return;
   }
