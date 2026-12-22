@@ -15,6 +15,11 @@ import { $, esc, sheet, closeSheet } from '../ui/dom.js';
 import { ICON } from '../ui/icons.js';
 import { sfx, soundButton } from '../ui/sound.js';
 
+// The two ways to play. Three looks are kept so one can be chosen by eye:
+// capsule (one medicine capsule, two halves), signs (enamel street plates),
+// macaron (two shells and a filling). ?look=signs tries one.
+const LOOK = (() => { try { const q = new URLSearchParams(location.search).get('look'); if (q) localStorage.setItem('crx-look', q); return localStorage.getItem('crx-look') || 'capsule'; } catch (e) { return 'capsule'; } })();
+const PILLS = '<svg viewBox="0 0 32 32"><g transform="rotate(-38 16 16)"><rect x="4" y="10.500" width="24" height="11" rx="5.500" fill="#fff" opacity=".95"/><path d="M16 10.500h6.500a5.500 5.500 0 0 1 0 11H16z" fill="currentColor" opacity=".55"/><rect x="7" y="12.500" width="8" height="2.200" rx="1.100" fill="#fff"/></g></svg>';
 const HOLD_MS = 380;       // long press
 const TAG = { medaffairs: 'Medical' };
 const K = CITY.tile / 200; // plot art is drawn in a 200 x 220 box
@@ -235,9 +240,9 @@ export function initHome(navigate) {
     <div class="hometop" id="homeTop"></div>
     <div class="homeocha" id="homeOcha" role="button" aria-label="Ocha. Tap for another word."></div>
     <div class="homesay" id="homeSay" aria-live="polite"></div>
-    <div class="homeplay">
-      <button class="playbtn" id="homePlay"><span>Play</span><em>match 3</em></button>
-      <button class="playbtn jog" id="homeJog">${ICON.jog}<span>Jog</span></button>
+    <div class="homeplay" data-look="${LOOK}">
+      <button class="pb play" id="homePlay" aria-label="Play: a shift at the counter"><i class="art" aria-hidden="true">${PILLS}</i><span>Play</span><em>the counter</em></button>
+      <button class="pb jog" id="homeJog" aria-label="Jog along the river"><i class="art" aria-hidden="true">${ICON.jog}</i><span>Jog</span><em>the river</em></button>
     </div>`;
   const box = $('homeCity');
   box.addEventListener('pointerdown', down); box.addEventListener('pointermove', move);
