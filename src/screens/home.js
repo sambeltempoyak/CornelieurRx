@@ -42,21 +42,25 @@ function plotSvg(ix) {
   const q = CITY.plots[ix], b = built(ix);
   return { y: q.y, svg: `<g class="plot${b ? '' : ' empty'}${popIx === ix ? ' pop' : ''}" data-ix="${ix}" data-cx="${q.x}" transform="${place(q)}" role="button" tabindex="0" aria-label="${b ? esc(PILLAR[b.id].levels[b.n - 1].building) : 'Empty plot'}"><polygon class="hit" points="0,170 100,120 200,170 100,220" fill="transparent"/><g class="in"><g class="art">${art(ix)}</g></g></g>` };
 }
+// What the fixed city looks like now: the far skyline, her house, and how many
+// of London's own blocks have opened. When this changes the whole city is redrawn.
+const opened = () => { const n = stagesBuilt(S.levels); return (CITY.fixed || []).filter(f => f.at <= n).length; };
+const look = () => `${backdropStage(S.levels)}.${mansionStage(S.levels)}.${opened()}`;
 function scene() {
   const box = cityEl(), sv = $('homeScene'); if (!box) return;
   const keep = box.scrollLeft / (scale || 1);
   scale = (box.clientHeight || 844) / CITY.h;
   sv.setAttribute('viewBox', `0 0 ${CITY.w} ${CITY.h}`);
   sv.style.width = `${Math.round(CITY.w * scale)}px`; sv.style.height = `${Math.round(CITY.h * scale)}px`;
-  const stage = backdropStage(S.levels), m = CITY.mansion;
+  const stage = backdropStage(S.levels), m = CITY.mansion, n = stagesBuilt(S.levels);
   const all = [
     ...CITY.plots.map((q, ix) => plotSvg(ix)),
     { y: m.y, svg: `<g class="plot house" data-ix="-1" data-cx="${m.x}" transform="${place(m, m.scale || 1)}" role="button" tabindex="0" aria-label="Her house"><polygon class="hit" points="0,170 100,120 200,170 100,220" fill="transparent"/><g class="in"><g class="art">${mansionSvg(mansionStage(S.levels))}</g></g></g>` },
-    ...cityItems(stage).map(it => ({ y: it.y, svg: it.x === undefined ? it.svg : `<g data-cx="${it.x}">${it.svg}</g>` })),
+    ...cityItems(stage, n).map(it => ({ y: it.y, svg: it.x === undefined ? it.svg : `<g data-cx="${it.x}" data-r="${it.r || 0}">${it.svg}</g>` })),
   ].sort((a, b) => a.y - b.y);
-  sv.innerHTML = `${cityBase(stage)}<g id="plots">${all.map(t => t.svg).join('')}</g>`;
-  drawn = S.lots.slice(); drawnStage = stage * 10 + mansionStage(S.levels); popIx = -1;
-  things = [...sv.querySelectorAll('[data-cx]')].map(el => ({ el, x: +el.dataset.cx, on: true }));
+  sv.innerHTML = `${cityBase(stage, { built: n })}<g id="plots">${all.map(t => t.svg).join('')}</g>`;
+  drawn = S.lots.slice(); drawnStage = look(); popIx = -1;
+  things = [...sv.querySelectorAll('[data-cx]')].map(el => ({ el, x: +el.dataset.cx, r: +el.dataset.r || 0, on: true }));
   box.scrollLeft = seen ? keep * scale : m.x * scale - box.clientWidth / 2;
   seen = true; cull();
 }
@@ -64,13 +68,12 @@ function scene() {
 function cull() {
   const box = cityEl(); if (!box) return;
   const a = (box.scrollLeft - 220) / scale, b = (box.scrollLeft + box.clientWidth + 220) / scale;
-  for (const t of things) { const on_ = t.x >= a && t.x <= b || t.el === (ptr && ptr.el); if (on_ !== t.on) { t.on = on_; t.el.style.display = on_ ? '' : 'none'; } }
+  for (const t of things) { const on_ = t.x + t.r >= a && t.x - t.r <= b || t.el === (ptr && ptr.el); if (on_ !== t.on) { t.on = on_; t.el.style.display = on_ ? '' : 'none'; } }
 }
 const cullSoon = () => { if (!cullRaf) cullRaf = requestAnimationFrame(() => { cullRaf = 0; cull(); }); };
 // After a purchase or a move: redraw only the plots that changed.
 function sync() {
-  const stage = backdropStage(S.levels) * 10 + mansionStage(S.levels);
-  if (!drawn || stage !== drawnStage) return scene();
+  if (!drawn || look() !== drawnStage) return scene();
   const sv = $('homeScene');
   CITY.plots.forEach((q, ix) => {
     if (drawn[ix] === S.lots[ix] && S.lots[ix]) return;
@@ -107,8 +110,10 @@ const pic = (id, n) => `<svg class="bpic" viewBox="0 0 200 220" aria-hidden="tru
 function buy(id, lotIx) {
   if (!upgrade(id, lotIx)) return;
   const at = S.fresh, p = PILLAR[id], l = p.levels[S.levels[id] - 1];
+  const was = drawnStage;
   closeSheet(); popIx = at; sync(); centreOn(at);
-  say({ text: `${l.building}. ${p.measure.name}: ${l.stage.charAt(0).toLowerCase() + l.stage.slice(1)}.`, mood: 'proud' }, 7000);
+  const n = stagesBuilt(S.levels), neu = was !== drawnStage && (CITY.fixed || []).filter(f => f.at === n && f.name)[0];
+  say({ text: `${l.building}. ${p.measure.name}: ${l.stage.charAt(0).toLowerCase() + l.stage.slice(1)}.${neu ? ` And look: ${neu.name} has joined the Quarter.` : ''}`, mood: 'proud' }, 7000);
 }
 // Opened from a measure on top (her newest level) or from a building (that level).
 function openPillar(id, { level, lot } = {}) {

@@ -38,6 +38,7 @@ const SHELL = [
   'src/ui/buildings/city.js',
   'src/ui/buildings/index.js',
   'src/ui/buildings/kit.js',
+  'src/ui/buildings/london.js',
   'src/ui/buildings/pillars-a.js',
   'src/ui/buildings/pillars-b.js',
   'src/ui/buildings/placeholder.js',

@@ -27,3 +27,17 @@ test('the city holds 120 plots and draws at every stage', () => {
     for (const it of cityItems(s)) assert.ok(typeof it.y === 'number' && !/NaN|undefined/.test(it.svg));
   }
 });
+
+test('London is laid out: 35 fixed blocks, each built at its own count', () => {
+  const kinds = k => CITY.fixed.filter(f => f.kind === k).length;
+  assert.deepEqual([kinds('landmark'), kinds('park'), kinds('street')], [15, 10, 10]);
+  assert.equal(new Set(CITY.fixed.map(f => f.id)).size, 35);
+  assert.equal(CITY.fixed[0].kind, 'street');
+  assert.equal(CITY.fixed[0].at, 2);
+  assert.equal(CITY.fixed.find(f => f.id === 'waterloo').at, 10);
+  for (const n of [0, 2, 10, 57, 120]) {
+    assert.ok(!/NaN|undefined/.test(cityBase(Math.floor(n / 10), { built: n })));
+    for (const it of cityItems(Math.floor(n / 10), n)) assert.ok(typeof it.y === 'number' && !/NaN|undefined/.test(it.svg));
+  }
+  assert.ok(cityItems(0, 0).length < cityItems(12, 120).length);
+});
