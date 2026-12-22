@@ -8,7 +8,7 @@ for (let lv = 1; lv <= 15; lv++) for (const id of ids) all.push([id, lv]);
 let a = 12345; const rnd = () => (a = (a * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
 const mixed = all.slice(0, +built).sort(() => rnd() - 0.5);
 const k = CITY.tile / 200, items = cityItems(stage, +built);
-CITY.plots.forEach((p, i) => { const b = mixed[i]; items.push({ y: p.y, svg: `<g transform="translate(${p.x - 100 * k} ${p.y - 170 * k}) scale(${k})">${b ? building(b[0], b[1]) : lot()}</g>` }); });
+CITY.plots.forEach((p, i) => { const b = mixed[i]; items.push({ y: p.y, svg: `<g transform="translate(${p.x - 100 * k} ${p.y - 170 * k}) scale(${k})">${b ? building(b[0], b[1]) : lot(i)}</g>` }); });
 const m = CITY.mansion, mk = k * m.scale;
 items.push({ y: m.y, svg: `<g transform="translate(${m.x - 100 * mk} ${m.y - 170 * mk}) scale(${mk})">${mansion(Math.min(4, Math.floor(stage / 2.5)))}</g>` });
 items.sort((x, y) => x.y - y.y);
