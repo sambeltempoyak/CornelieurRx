@@ -66,6 +66,9 @@ test('the art seam always returns something to draw', () => {
 test('money is pounds, and the buyers cascade so each stage can be paid for', () => {
   assert.equal(gbp(850), '£850'); assert.equal(gbp(1234), '£1,234'); assert.equal(gbp(12300), '£12.3k');
   assert.equal(gbp(4.5e6), '£4.5m'); assert.equal(gbp(1.2e9), '£1.2bn');
+  // The starting money buys one first investment, not all of them.
+  const firsts = Object.values(LADDER).map(p => p[0]);
+  assert.ok(START_MONEY >= Math.max(...firsts) && START_MONEY < firsts.reduce((x, y) => x + y, 0));
   // Client pay follows the investment prices: a good shift is a fixed share of the next level.
   for (const L of [0, 16, 40, 80, 119]) {
     assert.ok(Math.abs(shiftIncome(L) * PAY.shiftsPerLevel / typicalPrice(L) - 1) < 1e-9);
@@ -249,4 +252,28 @@ test('text sheets: seeds are playable, and rows in the sheet shape replace them'
   assert.equal(STORIES.length, 1); assert.deepEqual(STORIES[0].meds, ['amox', 'para']); assert.equal(STORIES[0].tierFrom, 1);
   assert.deepEqual(CONDITIONS[0].meds, ['cetir', 'lorat']); assert.equal(CLIENTS[0].scale, 3); assert.equal(CLIENTS[0].real, true);
   useText(SHEET);
+});
+
+test('two specials swapped together go off as one bigger thing', () => {
+  // A 7x7 shelf with no matches: kind = (r * 2 + c) % 5 never lines up or squares.
+  const flat = () => Array.from({ length: 7 }, (_, r) => Array.from({ length: 7 }, (_, c) => ({ id: r * 7 + c + 1, k: (r * 2 + c) % 5, s: null, fall: 0 })));
+  const go = (sa, sb) => { const g = flat(); g[3][3].s = sa; g[3][4].s = sb; const ig = igniteFor(g, { r: 3, c: 3 }, { r: 3, c: 4 }); return step3(g, 5, () => 0.5, [], { ignite: ig }); };
+  const n = res => res.cleared.length;
+  assert.equal(n(go('h', 'h')), 13);                 // a cross: row 3 and column 4
+  assert.equal(n(go('h', 'bomb')), 33);              // three rows and three columns
+  assert.ok(n(go('bomb', 'bomb')) > n(go('bomb', null)) + 10);
+  assert.equal(n(go('jar', 'jar')), 49);             // the whole shelf
+  assert.equal(go('fly', 'fly').flights.length, 3);
+  const carried = go('fly', 'v'); assert.equal(carried.flights.length, 1); assert.ok(n(carried) >= 7 + 4);
+  const spread = go('jar', 'bomb'); assert.ok(n(spread) > 30, `star + bomb cleared ${n(spread)}`);
+  assert.ok(spread.burst.filter(b => b.s === 'bomb').length >= 8);
+});
+
+import { outfitPrice } from '../src/sim/economy.js';
+test('outfits: dearer one by one, never pocket change, and priced in shifts of work', () => {
+  const n = 19;
+  assert.equal(outfitPrice(0, n, 0), 0);
+  for (let i = 2; i < n; i++) assert.ok(outfitPrice(i, n, 0) > outfitPrice(i - 1, n, 0), `outfit ${i}`);
+  for (const L of [0, 30, 60, 119]) for (let i = 1; i < n; i++) assert.ok(outfitPrice(i, n, L) >= 0.95 * PAY.outfitShifts * shiftIncome(L), `outfit ${i} at ${L}`);
+  assert.ok(outfitPrice(1, n, 0) <= 4 * shiftIncome(0)); // the first one is within reach on day one
 });

@@ -23,7 +23,7 @@ const pick = arr => arr[Math.floor(rng() * arr.length)];
 const shuffled = arr => arr.map(v => [rng(), v]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
-let cv, cx, CELL = 46, grid = null, shift = null, busy = false, sel = null, ghosts = [], hint = null, hintTimer = 0, mood = 'idle', nav = null;
+let cv, cx, CELL = 46, grid = null, shift = null, busy = false, sel = null, ghosts = [], sparks = [], hint = null, hintTimer = 0, mood = 'idle', nav = null;
 
 // A class as a small macaron, for slips and the contract.
 let skin = 'macaron';
@@ -189,7 +189,7 @@ function renderLegend() {
 }
 function renderEvent() {
   const st = shift.story;
-  $('eventStamp').innerHTML = `<svg viewBox="0 0 40 40" aria-hidden="true">${stampArt(st.stamp)}</svg><b>${esc(st.name)}</b>`;
+  $('eventStamp').innerHTML = `<svg viewBox="0 0 40 40" aria-hidden="true">${stampArt(st.stamp, st.id)}</svg><b>${esc(st.name)}</b>`;
   $('eventStamp').setAttribute('aria-label', `${st.name}. Tap for the story.`);
 }
 function renderDesk() {
@@ -310,6 +310,35 @@ function draw() {
     drawTile(t, (c + (t.ox || 0)) * CELL + CELL / 2, (r + (t.oy || 0)) * CELL + CELL / 2);
   }
   ghosts.forEach(g => drawTile(g, g.c * CELL + CELL / 2, g.r * CELL + CELL / 2, g.sc, g.a));
+  sparks.forEach(drawSpark);
+}
+// What a special does, shown for a moment: a rocket's streak, a bomb's ring,
+// a star's rays to every pill it takes, a butterfly's flight.
+function drawSpark(f) {
+  const k = f.k || 0, x = (f.c + .5) * CELL, y = (f.r + .5) * CELL, W = CELL * COLS, H = CELL * ROWS;
+  cx.save(); cx.lineCap = 'round';
+  if (f.s === 'h' || f.s === 'v') {
+    const reach = Math.max(W, H) * Math.min(1, k * 1.6);
+    cx.globalAlpha = 1 - k * k; cx.strokeStyle = '#FFF6D8'; cx.lineWidth = CELL * .42 * (1 - k * .6);
+    cx.shadowColor = '#FFD779'; cx.shadowBlur = 10;
+    cx.beginPath();
+    if (f.s === 'h') { cx.moveTo(Math.max(0, x - reach), y); cx.lineTo(Math.min(W, x + reach), y); }
+    else { cx.moveTo(x, Math.max(0, y - reach)); cx.lineTo(x, Math.min(H, y + reach)); }
+    cx.stroke();
+  } else if (f.s === 'bomb') {
+    const R = ((f.size || 2) + .6) * CELL * (.25 + .75 * k);
+    cx.globalAlpha = (1 - k) * .8; cx.fillStyle = '#FFF1C9'; cx.beginPath(); cx.arc(x, y, R, 0, 7); cx.fill();
+    cx.globalAlpha = 1 - k * k; cx.strokeStyle = '#F3A9B5'; cx.lineWidth = 4; cx.beginPath(); cx.arc(x, y, R, 0, 7); cx.stroke();
+  } else if (f.s === 'jar') {
+    cx.globalAlpha = (1 - k) * .9; cx.strokeStyle = '#FFE08A'; cx.lineWidth = 2.5;
+    (f.hits || []).forEach(h => { cx.beginPath(); cx.moveTo(x, y); cx.lineTo(x + ((h.c + .5) * CELL - x) * Math.min(1, k * 2), y + ((h.r + .5) * CELL - y) * Math.min(1, k * 2)); cx.stroke(); });
+  } else if (f.s === 'flight') {
+    const x1 = (f.to[1] + .5) * CELL, y1 = (f.to[0] + .5) * CELL, e = ease(k);
+    const bx = x + (x1 - x) * e, by = y + (y1 - y) * e - Math.sin(Math.PI * e) * CELL * .8;
+    const pic = sprite('courier', () => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">${butterfly(50, 54, 2.5, 0, '#FFF9EC', '#FFD9A0')}</svg>`);
+    if (pic) { const w = CELL * (.75 + .2 * Math.sin(k * 28)); cx.drawImage(pic, bx - w / 2, by - CELL * .38, w, CELL * .75); }
+  }
+  cx.restore();
 }
 function tween(ms, fn) {
   if (reducedMotion()) { fn(1); draw(); return Promise.resolve(); }
@@ -354,8 +383,16 @@ async function tryMove(a, b) {
     if (giveDoses(res.counts)) hit = true;
     renderDesk(); hop(res.cleared, to);
     if (res.cleared.some(g => g.s)) rattle();
-    await tween(170, k => ghosts.forEach(g => { g.a = 1 - k; g.sc = g.s ? 1 + .5 * k : 1 - .5 * k; }));
-    ghosts = [];
+    // Each special that went off shows what it did; a butterfly is seen flying before its pill goes.
+    sparks = reducedMotion() ? [] : [
+      ...res.burst.filter(f => f.s !== 'fly').map(f => ({ ...f, k: 0, hits: f.s === 'jar' ? res.cleared.slice(0, 60) : null })),
+      ...res.flights.map(f => ({ s: 'flight', r: f.from[0], c: f.from[1], to: f.to, k: 0 }))];
+    const landing = g => res.flights.some(f => f.to[0] === g.r && f.to[1] === g.c);
+    await tween(sparks.length ? (res.flights.length ? 330 : 260) : 170, k => {
+      sparks.forEach(f => { f.k = k; });
+      ghosts.forEach(g => { const q = landing(g) ? Math.max(0, k * 4 - 3) : Math.min(1, k * 1.5); g.a = 1 - q; g.sc = g.s ? 1 + .5 * q : 1 - .5 * q; });
+    });
+    ghosts = []; sparks = [];
     await tween(230, k => grid.flat().forEach(t => { t.oy = -t.fall * (1 - ease(k)); }));
     grid.flat().forEach(t => { t.oy = 0; t.fall = 0; });
   }
@@ -453,7 +490,7 @@ export function initCounter(navigate) {
         <div><i>3</i><span>Three in a line, or four in a square, fill the slips waiting on that class.</span></div>
         <div><i>4</i><span>Four in a line leave a <b>rocket</b> that clears its whole row or column. A square leaves a <b>butterfly</b> that flies to a pill somebody needs.</span></div>
         <div><i>5</i><span>An L or a T leaves a <b>bomb</b>. Five in a line leave a <b>star</b> that clears every pill of one class.</span></div>
-        <div><i>+</i><span>Swap a special with any neighbour to set it off. Tied parcels open when something clears beside them.</span></div>
+        <div><i>+</i><span>Swap a special with any neighbour to set it off. Swap two specials into each other and they go off as one bigger thing. Tied parcels open when something clears beside them.</span></div>
       </div>
       <span class="eyebrow">On today’s shelf</span><div class="legend shelf">${shift.kinds.map(k => `<span>${chip(CLASS[k])}${k} · ${esc(CLASS[k].name)}</span>`).join('')}</div>
       <button class="btn" id="tipsOk">Back to the counter</button>`);
@@ -468,7 +505,7 @@ export function initCounter(navigate) {
   $('eventStamp').onclick = () => {
     const st = shift.story;
     const el = sheet(`<span class="eyebrow">This week</span><h2>${esc(st.name)}</h2>
-      <div class="eventart"><svg viewBox="0 0 40 40" aria-hidden="true">${stampArt(st.stamp)}</svg></div>
+      <div class="eventart"><svg viewBox="0 0 40 40" aria-hidden="true">${stampArt(st.stamp, st.id)}</svg></div>
       <p>${esc(st.why)}</p><div class="legend shelf">${shift.kinds.map(k => `<span>${chip(CLASS[k])}${esc(CLASS[k].name)}</span>`).join('')}</div>
       <button class="btn" id="evOk">Back to the counter</button>`);
     el.querySelector('#evOk').onclick = closeSheet;

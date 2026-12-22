@@ -1,7 +1,7 @@
 // Her mansion: the wardrobe, her titles, the card room where real dilemmas
 // are decided, and her study (notebook, reading list, settings).
 import { S, on, buyOutfit, wear, buyHair, wearHair, reset } from '../core/store.js';
-import { OUTFITS, HAIR, HEROINE } from '../content/outfits.js';
+import { OUTFITS, HAIR, HEROINE, outfitCost, hairCost } from '../content/outfits.js';
 import { MEDS, CLASSES } from '../content/formulary.js';
 import { SOURCES } from '../content/sources.js';
 import { TITLES } from '../content/titles.js';
@@ -22,10 +22,11 @@ const TABS = [['wardrobe', 'Wardrobe'], ['titles', 'Titles'], ['cards', 'Cards']
 let tab = 'wardrobe', nav = null;
 
 function wardrobe() {
-  const item = (o, own, wearing, kind) => `<div class="wfit ${wearing ? 'on' : ''}">
+  const L = stagesBuilt(S.levels);
+  const item = (o, own, wearing, kind) => { const price = kind === 'hair' ? hairCost(o.id, L) : outfitCost(o.id, L); return `<div class="wfit ${wearing ? 'on' : ''}">
       <div class="sw">${kind === 'hair' ? `<i class="hairdot"></i>` : avatar(o.id, 64)}</div><b>${esc(o.name)}</b>
       ${own ? `<button class="btn small ${wearing ? 'ghost' : ''}" data-${kind}-wear="${o.id}" ${wearing ? 'disabled' : ''}>${wearing ? 'On her' : 'Wear'}</button>`
-        : `<button class="btn small" data-${kind}-buy="${o.id}" ${S.coins < o.price ? 'disabled' : ''}>${gbp(o.price)}</button>`}</div>`;
+        : `<button class="btn small" data-${kind}-buy="${o.id}" ${S.coins < price ? 'disabled' : ''}>${gbp(price)}</button>`}</div>`; };
   return `<div class="wstage"><div class="wocha" id="wardOcha"></div><div class="wside">
       <span class="eyebrow">${HEROINE}'s wardrobe</span>
       <p class="muted">${ochaIs3d() ? 'Drag her to turn her round.' : ''} What she wears here, she wears everywhere.</p>
@@ -87,9 +88,9 @@ export function initMansion(navigate) {
     const d = e.target.closest('button'); if (!d) return;
     const ds = d.dataset;
     if (ds.fitWear) { wear(ds.fitWear); ochaSay('proud'); }
-    if (ds.fitBuy) { const o = OUTFITS.find(x => x.id === ds.fitBuy); if (buyOutfit(o)) { toast(`${o.name} is hers now.`); ochaSay('cheer'); } }
+    if (ds.fitBuy) { const o = OUTFITS.find(x => x.id === ds.fitBuy); if (buyOutfit({ ...o, price: outfitCost(o.id, stagesBuilt(S.levels)) })) { toast(`${o.name} is hers now.`); ochaSay('cheer'); } }
     if (ds.hairWear) wearHair(ds.hairWear);
-    if (ds.hairBuy) { const h = HAIR.find(x => x.id === ds.hairBuy); if (buyHair(h)) toast(`${h.name} hair, done.`); }
+    if (ds.hairBuy) { const h = HAIR.find(x => x.id === ds.hairBuy); if (buyHair({ ...h, price: hairCost(h.id, stagesBuilt(S.levels)) })) toast(`${h.name} hair, done.`); }
     if (d.id === 'serverBtn') openServer();
     if (d.id === 'accBtn') openAccount();
     if (d.id === 'resetBtn') {

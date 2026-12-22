@@ -7,7 +7,7 @@
 // the one before, so each new stage price (also about ten times the last) can
 // be paid from the tier it opens.
 
-export const START_MONEY = 15000;
+export const START_MONEY = 4000;   // a little more than a level 1 investment, so the first plot is a real choice
 
 // Pounds, written the short way: £850, £1,234, £12.3k, £4.5m, £1.2bn.
 export function gbp(n) {
@@ -86,6 +86,9 @@ export const PAY = {
   biggerShare: 0.15,   // share of slips from a client one size above her usual
   smallerShare: 0.3,   // share of slips from a client one size below
   sizeStep: 1.25,      // a bigger client pays this many times more, a smaller one that much less
+  outfitShifts: 3,     // good shifts of work the first paid outfit costs
+  outfitStep: 0.5,     // each later outfit costs this many shifts more
+  outfitSpread: 0.85,  // the last outfit is priced as if she were this far along the ladder (0 to 1)
   discount: 0.6,       // share of list price a bulk buyer pays (only sets the pack count shown)
 };
 // Levels she owns across every ladder (works for any shape of the levels map).
@@ -99,6 +102,18 @@ export const jogCoinValue = (L, P = PAY) => Math.max(1, Math.round(shiftIncome(L
 // A price for something else bought with the same money (an outfit, a treat):
 // `share` of the way along the ladder (0 to 1), worth `shifts` good shifts there.
 export const priceAlong = (share, shifts = 2, P = PAY) => nice(shiftIncome(share * (PATH.length - 1), P) * shifts);
+// Outfits are bought with the same money, so their price follows the ladder too.
+// Outfit i of n (0 is the free one she starts with) is priced in shifts of
+// work: PAY.outfitShifts for the first, a little more for each later one.
+// Those shifts are counted at the later of two points on the ladder: where
+// the outfit sits (spread along it up to PAY.outfitSpread) and where she
+// stands now (L). So a late outfit is a real goal early on, and no outfit
+// ever becomes pocket change: it always costs at least a few shifts.
+export function outfitPrice(i, n, L = 0, P = PAY) {
+  if (i <= 0) return 0;
+  const sitsAt = (PATH.length - 1) * P.outfitSpread * (n > 2 ? (i - 1) / (n - 2) : 0);
+  return nice(shiftIncome(Math.max(L, sitsAt), P) * (P.outfitShifts + P.outfitStep * (i - 1)));
+}
 // The whole journey, for tuning: good shifts to own everything, with marks on the way.
 export function journey(P = PAY) {
   const marks = [];
