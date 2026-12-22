@@ -95,9 +95,13 @@ function sync() {
   drawn = S.lots.slice(); popIx = -1;
   if (life) life.set({ lively: stagesBuilt(S.levels) / LOTS });
 }
+// Where a plot should sit on the screen so she never stands in front of it: the lower rows go to her right.
+const hidden = (q, box) => q.y * scale > box.clientHeight * 0.5;
 function centreOn(ix) {
-  const box = cityEl(), q = ix < 0 ? CITY.mansion : CITY.plots[ix], to = Math.max(0, Math.min(box.scrollWidth - box.clientWidth, q.x * scale - box.clientWidth / 2));
-  if (Math.abs(to - box.scrollLeft) < box.clientWidth * 0.3) return;
+  const box = cityEl(), q = ix < 0 ? CITY.mansion : CITY.plots[ix], aim = hidden(q, box) ? 0.82 : 0.5;
+  const to = Math.max(0, Math.min(box.scrollWidth - box.clientWidth, q.x * scale - box.clientWidth * aim));
+  const sx = q.x * scale - box.scrollLeft, clear = sx > box.clientWidth * (hidden(q, box) ? 0.7 : 0.12) && sx < box.clientWidth * 0.92;
+  if (clear) return;
   cancelAnimationFrame(glide);
   const from = box.scrollLeft, t0 = performance.now();
   const step = t => { const u = Math.min(1, (t - t0) / 450), e = 1 - (1 - u) ** 3; box.scrollLeft = from + (to - from) * e; moving(); cull(); if (u < 1) glide = requestAnimationFrame(step); };
@@ -118,7 +122,19 @@ function purse() { const el = $('homePurse'); if (el) el.querySelector('b').text
 
 /* ---------- a building's sheet, and an empty plot's ---------- */
 const pic = (id, n) => `<svg class="bpic" viewBox="0 0 200 220" aria-hidden="true"><polygon points="0,170 100,120 200,170 100,220" fill="#DDEBCF"/>${buildingSvg(id, n)}</svg>`;
+// Bought from the top, with no plot chosen: the free plot she can see best, never one behind her.
+function bestLot() {
+  const box = cityEl(), W = box.clientWidth, x0 = box.scrollLeft; let best = -1, bd = Infinity;
+  CITY.plots.forEach((q, ix) => {
+    if (S.lots[ix]) return;
+    const sx = q.x * scale - x0, low = hidden(q, box);
+    const d = Math.abs(sx - W * (low ? 0.82 : 0.55)) + (low ? W * 4 : 0) + (sx < W * 0.1 || sx > W * 0.92 ? W * 0.5 : 0);
+    if (d < bd) { bd = d; best = ix; }
+  });
+  return best;
+}
 function buy(id, lotIx) {
+  if (!(lotIx >= 0)) lotIx = bestLot();
   if (!upgrade(id, lotIx)) return;
   const at = S.fresh, p = PILLAR[id], l = p.levels[S.levels[id] - 1];
   const was = drawnStage;
