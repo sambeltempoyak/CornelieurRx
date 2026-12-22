@@ -2,11 +2,9 @@
 // perspective after a photograph of a glass-vaulted arcade by the Thames.
 // Units are metres; P() turns a point in the hall into a point on the screen,
 // so bays, ribs and columns line up by themselves. Returns one SVG string.
-// The counter covers the right and the lower half, so the tree stands forward
-// on the left, in the column the counter leaves open.
 import { flower, butterfly, bow, asUrl } from './sugar.js';
 
-const W = 390, H = 844, VX = 195, VY = 236, F = 152, EYE = 2.6;
+const W = 390, H = 844, VX = 195, VY = 344, F = 152, EYE = 2.6;
 const P = (x, y, z) => [VX + F * x / z, VY - F * (y - EYE) / z];
 const n1 = v => Math.round(v * 10) / 10;
 const path = (pts, close = true) => 'M' + pts.map(p => n1(p[0]) + ' ' + n1(p[1])).join('L') + (close ? 'z' : '');
@@ -67,7 +65,7 @@ export function hallSvg(mode = 'day') {
   for (let x = -14; x <= 14; x += 1.1) fl += path([P(x, 0, FAR), P(x, 0, .6)], false);
   for (let z = .7; z < 24; z *= 1.17) fl += path([[0, P(0, 0, z)[1]], [W, P(0, 0, z)[1]]], false);
   o += `<path d="${fl}" stroke="${c.line}" stroke-width=".9" opacity=".42" fill="none"/>`;
-  o += `<ellipse cx="195" cy="470" rx="130" ry="210" fill="url(#pool)" opacity="${night ? .5 : 1}"/>`;
+  o += `<ellipse cx="195" cy="560" rx="120" ry="210" fill="url(#pool)" opacity="${night ? .5 : 1}"/>`;
 
   /* the two brick fronts */
   const BAY = 3.4, X = 6.1;
@@ -144,7 +142,6 @@ export function hallSvg(mode = 'day') {
 
   /* the tree, hung with macarons, standing in a ribboned box */
   const TX = 195, TY = 408, TT = 206;
-  o += '<g transform="translate(-187 -214) scale(1.25)">';
   o += `<ellipse cx="${TX}" cy="${TY - 85}" rx="105" ry="140" fill="url(#lamp)" opacity="${.5 * c.glow + .2}"/>`;
   const tiers = 6;
   for (let i = tiers - 1; i >= 0; i--) {
@@ -166,11 +163,10 @@ export function hallSvg(mode = 'day') {
   o += star(TX, TT, 15) + bow(TX, TY - 40, .5, '#F4B3B6');
   const gift = (x, y, w, h, col, rib) => `<ellipse cx="${x}" cy="${y}" rx="${w * .6}" ry="${h * .12}" fill="#7a5563" opacity=".2"/><rect x="${x - w / 2}" y="${y - h}" width="${w}" height="${h}" rx="3" fill="${col}"/><rect x="${x - w / 2 - 2}" y="${y - h - 2}" width="${w + 4}" height="${h * .28}" rx="3" fill="${col}"/><rect x="${x - w / 2 - 2}" y="${y - h - 2}" width="${w + 4}" height="${h * .28}" rx="3" fill="#fff" opacity=".35"/><rect x="${x - w * .07}" y="${y - h - 2}" width="${w * .14}" height="${h + 2}" fill="${rib}"/>${bow(x, y - h - 3, w / 74, rib)}`;
   o += gift(TX, TY + 30, 62, 36, '#B5CBE6', '#F6C3C2') + gift(TX - 46, TY + 36, 34, 24, '#F9C7C6', '#FFF4E4') + gift(TX + 47, TY + 37, 36, 22, '#CFE0BE', '#F4AEB4') + gift(TX + 24, TY + 46, 26, 16, '#FBE7CF', '#C3AEE4') + gift(TX - 20, TY + 47, 24, 18, '#D9CBEF', '#FFF4E4');
-  o += '</g>';
 
   /* petals on the floor, butterflies in the air */
-  for (let i = 0; i < 26; i++) { const y = 380 + rnd() * 450, k = (y - 320) / 70; o += flower(n1(rnd() * W), n1(y), n1(1.6 + k * .9), tones[i % 5]); }
-  o += butterfly(122, 96, .5, -18) + butterfly(322, 262, .5, 20, '#C9B6EE', '#FBD3B0') + butterfly(258, 176, .42, 30, '#A9CBEE', '#F9C9D0') + butterfly(20, 60, .45, -30, '#FBD79B', '#F9C9D0');
+  for (let i = 0; i < 26; i++) { const y = 470 + rnd() * 360, k = (y - 400) / 60; o += flower(n1(rnd() * W), n1(y), n1(1.6 + k * .9), tones[i % 5]); }
+  o += butterfly(60, 236, .62, -18) + butterfly(322, 262, .5, 20, '#C9B6EE', '#FBD3B0') + butterfly(258, 176, .42, 30, '#A9CBEE', '#F9C9D0') + butterfly(112, 150, .36, -30, '#FBD79B', '#F9C9D0');
   o += `<rect width="${W}" height="${H}" fill="url(#haze)"/>`;
 
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMin slice"><defs>

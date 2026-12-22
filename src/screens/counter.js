@@ -71,7 +71,8 @@ function newShift() {
   fillSlots();
   grid = createBoard(ROWS, COLS, kinds.length, rng, fx.crates + band.crates);
   busy = false; sel = null; ghosts = []; mood = 'idle';
-  renderAll(); size(); openDrawer(true); armHint();
+  $('scr-counter').classList.remove('closed');
+  renderAll(); size(); armHint();
 }
 function fillSlots() {
   shift.slots = shift.slots.map(p => (p && !p.done ? p : shift.queue.shift() || null));
@@ -120,6 +121,7 @@ function choose(slot, val) {
 
 function endShift() {
   shift.over = true;
+  $('scr-counter').classList.add('closed'); // the box steps aside: the hall and its tree are seen
   const waiting = active().length + shift.queue.length;
   const spare = Math.round((shift.movesLeft + shift.tidy / 6) * SPARE_MOVE * scaleOf(shift.reach));
   let coins = shift.coins + spare, orderLine = '';
@@ -164,7 +166,7 @@ function slipHtml(p, slot) {
   const line = p.tier
     ? (shift.mode === 2 ? `${packs(REACH[p.tier].packs)} packs of a medicine for ${med.use}.` : `${packs(REACH[p.tier].packs)} packs of ${med.name}.`)
     : (shift.mode === 2 ? `“It’s for ${med.use}.”` : `“${med.name}, please.”`);
-  const r = REACH[p.tier], price = `<span class="num">${gbp(p.pay * shift.fx.coinMult * shift.fx.evidenceMult * (1 + 0.25 * shift.mode))}</span>`;
+  const r = REACH[p.tier], lot = `<div class="lot"><span class="buyer t${p.tier}">${esc(r.badge)}</span><span class="num">${gbp(p.pay * shift.fx.coinMult * shift.fx.evidenceMult * (1 + 0.25 * shift.mode))}</span></div>`;
   let body;
   if (p.known) {
     body = `<div class="need">${chip(c)}<span>${esc(shift.mode === 2 ? med.name : c.name)}</span></div><div class="pips" style="--pc:${SHELL[c.id].shell};--pd:${SHELL[c.id].dark}">${Array.from({ length: p.need }, (_, i) => `<i class="${i < p.got ? 'on' : ''}"></i>`).join('')}</div>`;
@@ -173,14 +175,14 @@ function slipHtml(p, slot) {
   } else {
     body = `<div class="choices">${p.choices.map(id => `<button data-slot="${slot}" data-val="${id}" ${p.wrong.includes(id) ? 'disabled' : ''}>${esc(MED[id].name)}</button>`).join('')}</div>`;
   }
-  return `<div class="slip ${p.done ? 'done' : ''} t${p.tier}"><div class="nm"><span title="${esc(p.name)}">${p.tier ? '' : '<i class="rx">Rx</i> '}${esc(slipName(p.name))}</span>${price}</div><div class="say">${esc(line)}</div>${body}</div>`;
+  return `<div class="slip ${p.done ? 'done' : ''} t${p.tier}"><div class="nm"><span title="${esc(p.name)}">${esc(slipName(p.name))}</span><span class="rx">Rx</span></div>${lot}<div class="say">${esc(line)}</div>${body}</div>`;
 }
 function renderOrder() {
   const o = S.order, el = $('order');
   if (!o) { el.hidden = true; return; }
   const c = CLASS[o.cls];
   el.hidden = false;
-  el.innerHTML = `<span class="ic">${chip(c)}</span><span class="txt"><b>Contract: ${o.need} pallets</b> ${esc(c.name)}<span class="bar"><i style="width:${Math.min(100, 100 * o.got / o.need)}%;background:${SHELL[c.id].shell}"></i></span></span><span class="num pay">${o.got}/${o.need}<br><small>${gbp(o.pay)}</small></span>`;
+  el.innerHTML = `<span class="ic">${chip(c)}</span><span class="txt"><b>Plant contract</b> ${o.need} pallets of ${esc(c.name)}<span class="bar"><i style="width:${Math.min(100, 100 * o.got / o.need)}%;background:${SHELL[c.id].shell}"></i></span></span><span class="num pay">${o.got}/${o.need}<br><small>${gbp(o.pay)}</small></span>`;
 }
 // Her picture at the counter comes from outside the public repo (CRX_ART);
 // without it the drawn placeholder stands in.
@@ -197,10 +199,10 @@ function renderPurse() {
 }
 function renderDesk() {
   $('slips').style.gridTemplateColumns = `repeat(${shift.slots.length}, minmax(0, 1fr))`;
-  $('stageTop').classList.toggle('three', shift.slots.length > 2);
+  $('slips').parentElement.classList.toggle('three', shift.slots.length > 2);
   $('slips').innerHTML = shift.slots.map(slipHtml).join('');
   renderWho();
-  $('waiting').textContent = shift.queue.length ? `${shift.queue.length} more waiting` : 'Last patients';
+  $('waiting').textContent = shift.queue.length ? `${shift.queue.length} more waiting` : 'Last patients today';
   requestAnimationFrame(size); // the desk may have changed height
   renderOrder();
 }
@@ -234,12 +236,10 @@ function refreshShelf() {
   toast('Fresh shelf. Her focus found a better layout.');
   rattle(); draw(); armHint(); renderFocus();
 }
-// The drawer slides out from under the counter for a shift, and back at closing.
-const openDrawer = open => $('drawer').classList.toggle('shut', !open);
 function rattle() {
-  if (!reducedMotion()) $('drawer').animate([0, -5, 5, -3, 3, 0].map(x => ({ transform: `translateX(${x}px)` })), { duration: 340 });
+  if (!reducedMotion()) document.querySelector('.mbox').animate([0, -5, 5, -3, 3, 0].map(x => ({ transform: `translateX(${x}px)` })), { duration: 340 });
 }
-// Matched macarons hop out of the drawer to the slip (or the contract) that
+// Matched macarons hop out of the box to the slip (or the contract) that
 // asked for them. Called before the doses are counted, so the first patient
 // still waiting on the class is the one who gets them.
 function hopTargets(counts) {
@@ -265,7 +265,7 @@ function hop(cleared, to) {
     $('app').append(m);
     m.animate([
       { transform: `translate(${x0}px,${y0}px) scale(1)` },
-      { transform: `translate(${x0 * .55 + x1 * .45}px,${Math.min(y0, y1) + (y0 - y1) * .35 - 26}px) scale(1.12)`, offset: .45 },
+      { transform: `translate(${x0 * .55 + x1 * .45}px,${Math.min(y0, y1) - 26}px) scale(1.12)`, offset: .45 },
       { transform: `translate(${x1}px,${y1}px) scale(.5)`, opacity: .9 },
     ], { duration: 520, delay: (sent[g.k] - 1) * 55, easing: 'ease-in-out', fill: 'backwards' }).finished.catch(() => {}).then(() => m.remove());
   });
@@ -278,12 +278,11 @@ function size() {
   if (!wrap || !wrap.clientWidth) return;
   // The counter fills the screen without scrolling: the shelf takes whatever
   // room the slips leave, as a square, never wider than the column.
-  const h = wrap.clientHeight > 120 ? wrap.clientHeight - WALLS.y : Infinity;
-  const side = Math.min(420, wrap.clientWidth - WALLS.x, h);
-  CELL = Math.max(22, Math.floor(side / Math.max(COLS, ROWS)));
+  const h = wrap.clientHeight > 120 ? wrap.clientHeight : Infinity;
+  const side = Math.min(440, wrap.clientWidth, h);
+  CELL = Math.max(22, Math.floor((side - RIM) / Math.max(COLS, ROWS)));
   const dpr = Math.min(3, window.devicePixelRatio || 1);
   cv.width = CELL * COLS * dpr; cv.height = CELL * ROWS * dpr;
-  $('drawer').style.setProperty('--deep', CELL * ROWS + 16 + 'px');
   cv.style.width = CELL * COLS + 'px'; cv.style.height = CELL * ROWS + 'px';
   cx.setTransform(dpr, 0, 0, dpr, 0, 0);
   if (bakedAt !== CELL * dpr) { bakedAt = CELL * dpr; sprites.clear(); }
@@ -291,8 +290,7 @@ function size() {
 }
 // Each picture is baked once at screen size into its own small canvas: an SVG
 // drawn straight to the board would be re-rendered on every frame.
-// What the drawer's walls and front take from the space around the shelf.
-const WALLS = { x: 22, y: 82 };
+const RIM = 26; // the box's walls around the shelf, both sides together
 const sprites = new Map();
 let bakedAt = 0;
 function sprite(key, make, after) {
@@ -390,7 +388,7 @@ async function tryMove(a, b) {
     await sleep(reducedMotion() ? 200 : 800);
     fillSlots(); mood = 'idle'; renderDesk();
   }
-  if (!active().length || shift.movesLeft <= 0) { draw(); openDrawer(false); await sleep(reducedMotion() ? 0 : 750); busy = false; endShift(); return; }
+  if (!active().length || shift.movesLeft <= 0) { busy = false; draw(); endShift(); return; }
   if (!findMove(grid)) { toast('No moves left on the shelf. Restocking.'); reshuffle(grid, shift.kinds.length, rng); }
   busy = false; draw(); armHint();
 }
@@ -439,28 +437,18 @@ export function initCounter(navigate) {
   nav = navigate;
   $('scr-counter').innerHTML = `
     <div class="hall" aria-hidden="true"><img id="hall" alt="">${[[12, 8], [88, 6], [28, 15], [71, 12], [6, 27], [94, 24], [50, 3], [40, 21], [62, 25], [10, 60], [92, 57]].map(([x, y], i) => `<i style="left:${x}%;top:${y}%;animation-delay:${-i * .73}s"></i>`).join('')}</div>
-    <div class="stage-top" id="stageTop">
-      <div class="who" id="deskWho"></div>
-      <div class="panel">
-        <div class="lid"><h1>Cornelieur <i>Rx</i></h1><small id="lidRank"></small>
-          <svg class="sugar r" viewBox="0 0 70 50" aria-hidden="true">${leaf(46, 34, 1.1, 190)}${flower(56, 34, 9, '#FBD9A6')}${butterfly(42, 20, .95, 16, '#F7BCCB', '#FFF0CE')}</svg></div>
-        <div class="tray">
-          <div class="plate st"><h2 id="shiftTitle">Shift</h2><small id="waiting"></small></div>
-          <div class="plate purse"><span title="Healthy years gained">${ICON.health}<b class="num" id="purseHealth">0</b></span><span title="Money">${ICON.coin}<b class="num" id="purseCoins">0</b></span></div>
-          <div class="watch" aria-label="Moves left"><b class="num" id="movesLeft">0</b><small>moves</small></div>
-        </div>
-        <div class="order" id="order" hidden></div>
-        <div class="slips" id="slips"></div>
-      </div>
+    <div class="lid"><svg class="sugar l" viewBox="0 0 70 50" aria-hidden="true">${leaf(26, 30, 1.2, -20)}${leaf(18, 20, 1, -80)}${leaf(12, 36, 1, 60)}${flower(16, 27, 11, '#F7B9C2')}${flower(34, 36, 7, '#FFF6EE')}${flower(30, 17, 6, '#C9B6EA')}</svg>
+      <h1>Cornelieur <i>Rx</i></h1><small id="lidRank"></small>
+      <svg class="sugar r" viewBox="0 0 70 50" aria-hidden="true">${leaf(46, 34, 1.1, 190)}${flower(56, 34, 9, '#FBD9A6')}${butterfly(42, 20, .95, 16, '#F7BCCB', '#FFF0CE')}</svg></div>
+    <div class="tray">
+      <div class="plate st"><h2 id="shiftTitle">Shift</h2><small id="waiting"></small></div>
+      <div class="plate purse"><span title="Healthy years gained">${ICON.health}<b class="num" id="purseHealth">0</b></span><span title="Money">${ICON.coin}<b class="num" id="purseCoins">0</b></span></div>
+      <div class="watch" aria-label="Moves left"><b class="num" id="movesLeft">0</b><small>moves</small></div>
     </div>
-    <div class="slab"><span>Pharmacist</span></div>
-    <div class="boardwrap" id="boardWrap"><div class="drawer" id="drawer">
-      <div class="well"><canvas id="board" aria-label="Medicine drawer, coloured by formulary class. Swipe a tile into its neighbour to line up three."></canvas></div>
-      <div class="dfront"><div class="focusrow" id="focusRow"></div><svg class="cornerart" viewBox="0 0 44 34" aria-hidden="true">${leaf(20, 20, .9, -10)}${leaf(14, 14, .8, -80)}${flower(13, 20, 8.5, '#F7B9C2')}${flower(26, 24, 5.5, '#FFF6EE')}</svg>
-        <svg class="pull" viewBox="0 0 96 26" aria-hidden="true"><rect x="6" y="2" width="84" height="9" rx="4.500" fill="#F3DBA4" stroke="#C99F55" stroke-width="1"/><path d="M14 7C14 27 82 27 82 7" fill="none" stroke="#B98B45" stroke-width="6" stroke-linecap="round"/><path d="M14 6C14 25 82 25 82 6" fill="none" stroke="#EBCB8A" stroke-width="4.500" stroke-linecap="round"/><path d="M22 14Q48 24 74 14" fill="none" stroke="#FFF6DD" stroke-width="1.500" stroke-linecap="round"/><circle cx="14" cy="6.500" r="2" fill="#B98B45"/><circle cx="82" cy="6.500" r="2" fill="#B98B45"/></svg>
-        <svg class="cornerart rt" viewBox="0 0 44 34" aria-hidden="true">${leaf(24, 20, .9, 190)}${leaf(30, 14, .8, 260)}${flower(31, 20, 8.5, '#C9B6EA')}${flower(18, 24, 5.500, '#FBD9A6')}</svg></div>
-    </div></div>
-`;
+    <div class="order" id="order" hidden></div>
+    <div class="boardwrap" id="boardWrap"><div class="mbox"><canvas id="board" aria-label="Medicine shelf, coloured by formulary class. Swipe a tile into its neighbour to line up three."></canvas><svg class="bow" viewBox="-30 -16 60 50" aria-hidden="true">${bow(0, 0, 1, '#F4BFC0')}</svg></div></div>
+    <div class="desk"><div class="booth"><div class="who" id="deskWho"></div><div class="top-slab"></div><div class="front"><span>Pharmacist</span></div></div><div class="slips" id="slips"></div></div>
+    <div class="focusrow" id="focusRow"></div>`;
   setHall(new Date().getHours() >= 7 && new Date().getHours() < 17 ? 'day' : 'night');
   // The letters are written in Fraunces; bake them again once it has arrived.
   if (document.fonts) document.fonts.load('650 40px Fraunces').then(() => { sprites.clear(); draw(); }).catch(() => { /* Georgia will do */ });

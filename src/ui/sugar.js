@@ -110,16 +110,14 @@ export function giftBox() {
     <rect x="43" y="24" width="14" height="66" fill="#EFA9AE"/><rect x="43" y="24" width="4" height="66" fill="#F8CDCB"/>
     ${bow(50, 21, 1.02, '#EFA9AE')}</svg>`;
 }
-// One compartment of the drawer, with the pleated paper cup a macaron sits in.
+// The pleated paper cup a macaron sits in.
 export function paperCup() {
   let p = '';
   for (let i = 0; i < 40; i++) {
     const a = i * Math.PI / 20, c = Math.cos(a), s = Math.sin(a);
     p += `M${(50 + c * 34).toFixed(1)} ${(50 + s * 34).toFixed(1)}L${(50 + c * 47).toFixed(1)} ${(50 + s * 47).toFixed(1)}`;
   }
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><radialGradient id="c"><stop offset=".55" stop-color="#D9C6C4"/><stop offset=".78" stop-color="#F1E4DF"/><stop offset="1" stop-color="#FFFAF6"/></radialGradient>
-    <linearGradient id="w" x2="0" y2="1"><stop stop-color="#A97F93"/><stop offset=".22" stop-color="#CFA6B1"/><stop offset="1" stop-color="#E2C0C4"/></linearGradient></defs>
-    <rect width="100" height="100" fill="#C3D5EA"/><path d="M0 0H100V3H0zM0 0V100H3V0z" fill="#E6EFF8"/><path d="M97 0H100V100H97zM0 97H100V100H0z" fill="#93AECE"/>
-    <rect x="4" y="4" width="92" height="92" rx="9" fill="url(#w)"/><circle cx="50" cy="53" r="45" fill="#7d4f68" opacity=".28"/><g transform="translate(3.500 3.500) scale(.93)"><circle cx="50" cy="50" r="47" fill="url(#c)"/><path d="${p}" stroke="#CDB6B2" stroke-width="1.300" opacity=".75"/><circle cx="50" cy="50" r="46.500" fill="none" stroke="#fff" stroke-width="1.500" stroke-dasharray="4 3.300"/></g></svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><radialGradient id="c"><stop offset=".55" stop-color="#D9C6C4"/><stop offset=".78" stop-color="#F1E4DF"/><stop offset="1" stop-color="#FFFAF6"/></radialGradient></defs>
+    <circle cx="50" cy="51.500" r="48" fill="#5b7396" opacity=".22"/><circle cx="50" cy="50" r="47" fill="url(#c)"/><path d="${p}" stroke="#CDB6B2" stroke-width="1.300" opacity=".75"/><circle cx="50" cy="50" r="46.500" fill="none" stroke="#fff" stroke-width="1.500" stroke-dasharray="4 3.300"/></svg>`;
 }
 export const asUrl = svg => 'data:image/svg+xml,' + encodeURIComponent(svg);
