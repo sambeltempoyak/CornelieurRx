@@ -9,6 +9,7 @@ import { MeshoptDecoder } from '../../vendor/three/meshopt_decoder.module.js';
 import { softLight, addNormals, lightOn } from './ocha-light.js';
 import { dyeable } from './ocha-dye.js';
 import { legGuard } from './ocha-legs.js';
+import { openMoves, openFit } from './moves-pack.js';
 
 // camera [x, y, z, look-at height], field of view 28; +x is her left, the side the light falls on.
 // loop = the stance she holds; rest = small things she does now and then, each with the face that goes with it;
@@ -111,16 +112,20 @@ export async function openKit(base, from = null, first = {}) {
   const shadow = new T.Mesh(new T.CircleGeometry(0.34, 32), new T.MeshBasicMaterial({ color: 0x34474a, transparent: true, opacity: 0.1 }));
   shadow.rotation.x = -Math.PI / 2; shadow.scale.y = 0.6; scene.add(shadow);
 
-  const [headG, clipsG, faceJ, shutFace, shutHead] = await Promise.all([
-    get(sheet.head.glb), get(sheet.game.clips), at(sheet.game.faceXi || sheet.game.face).then(u => fetch(u)).then(r => r.json()),
+  // clips and sway: small packed files (.bin, moves-pack.js), or the older .glb ones
+  const file = f => at(f).then(u => fetch(u)).then(r => { if (!r.ok) throw new Error('not in the kit: ' + f); return r; });
+  const movesIn = f => (/\.bin$/.test(f) ? file(f).then(r => r.arrayBuffer()).then(openMoves) : get(f).then(g => g.animations));
+  const [headG, clips0, faceJ, shutFace, shutHead] = await Promise.all([
+    get(sheet.head.glb), movesIn(sheet.game.clips), at(sheet.game.faceXi || sheet.game.face).then(u => fetch(u)).then(r => r.json()),
     tex(sheet.head.closedFace, true), tex(sheet.head.closedHead, true)]);
   const xi = !!sheet.game.faceXi, KEYS16 = morphs => Object.keys(morphs[0]?.morphTargetDictionary || {});
-  const game = { clips: clipsG.animations, face: faceJ.clips || {}, use: faceJ.use || {}, rest: sheet.game.rest, head: sheet.game.head };
+  const game = { clips: clips0, face: faceJ.clips || {}, use: faceJ.use || {}, rest: sheet.game.rest, head: sheet.game.head };
   // later sets of clips (the calm stances) come as extra files beside the first
   // The clips are keyed once, on her first dress. Every other outfit is fuller here and thinner there, so each has a few small
   // turns of the upper arms per clip (fit.json, made by fitoutfit.py from that outfit's own mesh) that keep hands and sleeves out of the cloth.
-  if (sheet.game.fit) game.fit = await at(sheet.game.fit).then(u => fetch(u)).then(r => (r.ok ? r.json() : null)).catch(() => null);
-  for (const x of sheet.game.more || []) { try { game.clips.push(...(await get(x.clips)).animations); } catch (e) { console.warn('clips missing:', x.clips); } }
+  const fitting = sheet.game.fit ? file(sheet.game.fit).then(r => (/\.bin$/.test(sheet.game.fit) ? r.arrayBuffer().then(openFit) : r.json())).catch(() => null) : null;
+  for (const l of await Promise.all((sheet.game.more || []).map(x => movesIn(x.clips).catch(() => { console.warn('clips missing:', x.clips); return []; })))) game.clips.push(...l);
+  game.fit = await fitting;
   if (sheet.game.moves) { const m = sheet.game.moves; for (const [scene, l] of [['home', m.city], ['street', m.city], ['cards', m.board], ['counter', m.board], ['wardrobe', m.room], ['boutique', m.room]]) if (l && SCENES[scene]) SCENES[scene].rest = l; if (m.dance) DANCE.splice(0, DANCE.length, ...m.dance); }
   const clipBy = code => game.clips.find(a => a.name.split(' ')[0] === code) || game.clips.find(a => a.name.startsWith(code));
 
@@ -151,9 +156,9 @@ export async function openKit(base, from = null, first = {}) {
   /* hair: hangs on the head, brings its own shadow and mask for the head's skin */
   const hairs = {}; let hairOn = null;
   const swayFiles = h => [h.sway, ...(sheet.game.more || []).map(x => (x.sway || {})[h.id])].filter(Boolean);   // the first clips' sway, and each later set's
-  const loadHair = h => hairs[h.id] ||= Promise.all([get(h.rig || h.glb), tex(h.shadowFace, true), tex(h.shadowHead, true), tex(h.maskFace), tex(h.maskHead), Promise.all(swayFiles(h).map(f => get(f).catch(() => null)))]).then(([g, sf, sh, mf, mh, sws]) => {
+  const loadHair = h => hairs[h.id] ||= Promise.all([get(h.rig || h.glb), tex(h.shadowFace, true), tex(h.shadowHead, true), tex(h.maskFace), tex(h.maskHead), Promise.all(swayFiles(h).map(f => movesIn(f).catch(() => [])))]).then(([g, sf, sh, mf, mh, sws]) => {
     const bones = []; g.scene.traverse(o => { if (o.isMesh) { o.material = unlit(o.material); o.frustumCulled = false; } if (o.isBone) bones.push([o, o.quaternion.clone()]); });
-    const sway = {}; for (const sw of sws) if (sw) sw.animations.forEach(a => { sway[a.name] = a.tracks; });
+    const sway = {}; for (const l of sws) l.forEach(a => { sway[a.name] = a; });
     return { id: h.id, o: g.scene, sf, sh, mf, mh, bones, sway };
   }).catch(e => { delete hairs[h.id]; throw e; });   // a lost file is asked for again next time
   /* outfits: each brings its own skeleton; the head hangs on whichever one is worn */
@@ -175,19 +180,19 @@ export async function openKit(base, from = null, first = {}) {
   };
   // a game clip fitted to this outfit's skeleton: hips height, the shorter neck, soles on the floor, hair sway
   const clipFor = (b, a) => b.clips[a.name + '|' + (hairOn && hairOn.sway[a.name] ? hairOn.id : '')] ||= (() => {
-    const c = a.clone(), sw = hairOn && hairOn.sway[a.name]; if (sw) c.tracks.push(...sw);
+    const c = a.clone(), sw = hairOn && hairOn.sway[a.name]; if (sw) c.tracks.push(...sw.tracks);
     const lift = -((b.f.floor_mm || {})[a.name]?.[0] || 0) / 1000, k = b.hips.y / game.rest[1], old = game.rest, fit = ((game.fit && game.fit.outfits[b.f.id]) || {})[a.name.split(' ')[0]];
     for (const t of c.tracks) {
-      if (/Hips\.position$/.test(t.name)) { const v = t.values = t.values.slice(); for (let i = 0; i < v.length; i += 3) { v[i] = b.hips.x + (v[i] - old[0]) * k; v[i + 1] = b.hips.y + (v[i + 1] - old[1]) * k + lift; v[i + 2] = b.hips.z + (v[i + 2] - old[2]) * k; } }
+      if (/Hips\.position$/.test(t.name)) { const v = t.values; for (let i = 0; i < v.length; i += 3) { v[i] = b.hips.x + (v[i] - old[0]) * k; v[i + 1] = b.hips.y + (v[i + 1] - old[1]) * k + lift; v[i + 2] = b.hips.z + (v[i + 2] - old[2]) * k; } }
       else if (fit && /(Left|Right)Arm\.quaternion$/.test(t.name) && fit[/LeftArm/.test(t.name) ? 'L' : 'R']) {
-        const d = fit[/LeftArm/.test(t.name) ? 'L' : 'R'], n = d.length / 3, v = t.values = t.values.slice();
+        const d = fit[/LeftArm/.test(t.name) ? 'L' : 'R'], n = d.length / 3, v = t.values;
         for (let i = 0; i < t.times.length; i++) {
           const x = Math.min(n - 1, t.times[i] * game.fit.fps), j = Math.min(n - 2, Math.floor(x)), u = n > 1 ? x - j : 0, g = m => (n > 1 ? d[3 * j + m] * (1 - u) + d[3 * j + 3 + m] * u : d[m]) / 1000;
           const ax = g(0), ay = g(1), az = g(2), aw = Math.sqrt(Math.max(0, 1 - ax * ax - ay * ay - az * az)), bx = v[4 * i], by = v[4 * i + 1], bz = v[4 * i + 2], bw = v[4 * i + 3];
           v[4 * i] = aw * bx + ax * bw + ay * bz - az * by; v[4 * i + 1] = aw * by - ax * bz + ay * bw + az * bx; v[4 * i + 2] = aw * bz + ax * by - ay * bx + az * bw; v[4 * i + 3] = aw * bw - ax * bx - ay * by - az * bz;
         }
       }
-      else if (game.head && /Head\.position$/.test(t.name)) { const v = t.values = t.values.slice(), h = b.hb.userData.rest; for (let i = 0; i < v.length; i += 3) { v[i] += h.x - game.head[0]; v[i + 1] += h.y - game.head[1]; v[i + 2] += h.z - game.head[2]; } }
+      else if (game.head && /Head\.position$/.test(t.name)) { const v = t.values, h = b.hb.userData.rest; for (let i = 0; i < v.length; i += 3) { v[i] += h.x - game.head[0]; v[i + 1] += h.y - game.head[1]; v[i + 2] += h.z - game.head[2]; } }
     }
     return c;
   })();
@@ -205,7 +210,7 @@ export async function openKit(base, from = null, first = {}) {
     next.reset(); next.setLoop(loop ? T.LoopRepeat : T.LoopOnce, loop ? Infinity : 1); next.clampWhenFinished = !loop; const code4 = a.name.slice(0, 4); next.timeScale = FIT[code4] ? a.duration / FIT[code4] : paceOf(code4); if (on && on.mirror) fade = Math.min(fade, loop ? 0.12 : QUICK);
     else if (act && act !== next && body.legs && (settle || fade > 0.25)) {
       const { hips, feet } = body.legs.far(next); fade = Math.max(fade, Math.min(1, 0.45 + hips * 3));      // the further her weight has to come, the longer it takes
-      if (!loop && feet > 0.05) { next.time = body.legs.ready(a); settle = Math.max(+settle, 0.75 * fade); } else if (settle === true) settle = 0.75 * fade;
+      if (!loop && feet > 0.05) { next.time = body.legs.ready(next.getClip()); settle = Math.max(+settle, 0.75 * fade); } else if (settle === true) settle = 0.75 * fade;
     }
     settling = null; if (settle > 0) { settling = { a: next, wait: settle, pace: next.timeScale, soft: next.time > 0 ? 0.15 : 0.001 }; next.timeScale = 0.001; }
     if (act && act !== next) { next.crossFadeFrom(act, fade, false); if (body.legs && fade > 0 && on && !on.mirror) { const s = body.legs.begin(next, fade, act, haste ? settle + 0.12 : 9); if (settling) settling.wait = Math.max(settle, s - 0.1); } } next.play();

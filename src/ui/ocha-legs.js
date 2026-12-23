@@ -105,7 +105,7 @@ export function legGuard(body, hipName = 'Hips') {
   const live = () => stance(hips.position, hips.quaternion, legs.flat().map(b => b.quaternion));
   // the same out of a clip at a moment, without playing it
   function reader(clip) {
-    const get = (b, what) => { const t = clip.tracks.find(x => x.name === `${b.name}.${what}`); if (!t) return () => b[what].toArray(); const f = t.createInterpolant(); return at => f.evaluate(Math.min(at, clip.duration)); };
+    const tracks = clip.tracks, get = (b, what) => { const t = tracks.find(x => x.name === `${b.name}.${what}`); if (!t) return () => b[what].toArray(); const f = t.createInterpolant(); return at => f.evaluate(Math.min(at, clip.duration)); };
     const hp = get(hips, 'position'), qs = all.map(b => get(b, 'quaternion'));
     const go = at => { const [h, ...l] = qs.map(f => new Q().fromArray(f(at)).normalize()); return stance(new V().fromArray(hp(at)), h, l); }; go.hips = at => new V().fromArray(hp(at)); return go;
   }
