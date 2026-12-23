@@ -1,9 +1,9 @@
 /* One building from close by (src/ui/spot.js) */
-.city { transform-origin: 0 0; } #scr-home.spot { background: #2F1A54; } .hometop { transition: opacity .3s .12s; }
+.city { transform-origin: 0 0; } #scr-home.spot { background: #5C8FB4; } .hometop { transition: opacity .3s .12s; }
 .homespot { position: absolute; inset: 0; }   /* no layer of its own: she stands between the veil and the card */
 .homespot[hidden] { display: none; }
-.spotpic { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; opacity: 0; transition: opacity .28s ease-out; pointer-events: none; } .spotpic.in { opacity: 1; }
-.spotveil { position: absolute; inset: 0; z-index: 2; width: 100%; border: 0; padding: 0; background: linear-gradient(0deg, rgba(48,24,84,.92) 0%, rgba(66,34,104,.76) 34%, rgba(110,60,130,.2) 56%, rgba(255,180,140,0) 72%); animation: spotIn .5s ease-out both; }
+.spotpic { background: #9ECAD7; filter: brightness(1.13) saturate(1.1); position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; opacity: 0; transition: opacity .4s ease-out; pointer-events: none; } .spotpic.in { opacity: 1; }
+.spotveil { position: absolute; inset: 0; z-index: 2; width: 100%; border: 0; padding: 0; background: linear-gradient(0deg, rgba(48,24,84,.92) 0%, rgba(66,34,104,.74) 32%, rgba(110,60,130,.16) 47%, rgba(255,180,140,0) 54%); animation: spotIn .5s ease-out both; }
 @keyframes spotIn { from { opacity: 0; } }
 .spotcard { position: absolute; z-index: 4; left: 34%; right: 12px; bottom: max(16px, env(safe-area-inset-bottom)); height: min(44%, 372px); display: flex; flex-direction: column; padding: 15px 16px 8px; border-radius: 20px 20px 20px 5px; color: #45304F;
   background: linear-gradient(205deg, #FFF9F0 0%, #FFEBE0 48%, #F6DCE8 100%); box-shadow: -6px 10px 26px rgba(30,10,60,.42); animation: spotCard .46s .16s cubic-bezier(.25,.9,.3,1) both; }
@@ -22,6 +22,9 @@
 .spotcard footer button { min-height: 44px; border: 0; background: none; padding: 0; font: 650 13px var(--body); color: #6B4596; }
 .sp-book { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
 .spotcard .sp-next { margin-left: auto; display: flex; flex-direction: column; align-items: flex-end; justify-content: center; gap: 5px; color: #B8416F; } .sp-next i { display: flex; gap: 4px; } .sp-next i b { width: 6px; height: 6px; border-radius: 50%; background: rgba(184,65,111,.26); } .sp-next i b.on { width: 15px; border-radius: 3px; background: linear-gradient(90deg, #C9547F, #E07F4C); }
+/* the evening lies over the whole town, but not over what she is showing: that stands in the light, as she does */
+.citygrade { transition: opacity .45s ease-out; } .spot .citygrade { opacity: 0; }
+.spotlight { position: absolute; inset: 0; z-index: 1; pointer-events: none; background: radial-gradient(78% 36% at 58% 27%, rgba(255,238,205,.42) 0%, rgba(255,226,190,.2) 48%, rgba(255,214,180,0) 100%); mix-blend-mode: soft-light; animation: spotIn .5s ease-out both; }
 /* she stands small in the corner beside it */
 .spot .homeocha { left: -11%; width: 50%; height: min(38%, 330px); pointer-events: none; } .spot .homeocha::after { display: none; }
 .spot .hometop, .spot .wherehint, .spot .homesay, .spot .askpill { opacity: 0; pointer-events: none; transition: opacity .2s; } .spot .hometop > * { pointer-events: none; }

@@ -40,7 +40,7 @@ export function openSpot(at, card, env) {
 
   const el = $('homeSpot'), n = card.pages.length; let at1 = 0;
   el.hidden = false;
-  el.innerHTML = `<button class="spotveil" data-shut="1" aria-label="Back to the town"></button>
+  el.innerHTML = `<button class="spotveil" data-shut="1" aria-label="Back to the town"></button><i class="spotlight" aria-hidden="true"></i>
     <section class="spotcard" role="dialog" aria-label="${esc(card.name)}"><button class="sp-x" data-shut="1" aria-label="Close">×</button>
       <p class="sp-over">${esc(card.over)}</p><h2>${esc(card.name)}</h2><div class="sp-page" aria-live="polite"></div>
       <footer>${card.book ? '<button class="sp-book" data-book="1">In the ledger</button>' : ''}${n > 1 ? `<button class="sp-next" data-next="1"><span></span><i aria-hidden="true">${card.pages.map(() => '<b></b>').join('')}</i></button>` : ''}</footer></section>`;
