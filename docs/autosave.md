@@ -1,4 +1,4 @@
-# Autosave: how a game is kept (v0.17.1)
+# Autosave: how a game is kept (v0.17.1, save version 5 since v0.18.0)
 
 Nobody presses save. Each account has one game; it follows the account to any phone.
 
@@ -14,12 +14,13 @@ The ledger is a mirror: changing a cell there changes nothing in anybody's game.
 
 | Tab | One line per | Holds |
 | --- | --- | --- |
-| Saves | player | time, money, healthy years, focus, buildings in all and per pillar, reach, title, shifts, jogs, km, statues, plushies, outfits, hair, dilemmas |
+| Saves | player | time, money (the Foundation's), healthy years, focus, buildings in all and per pillar, reach, title, shifts, jogs, km, statues, plushies, outfits, hair, dilemmas; at the right end her own purse and how many people know her |
 | Buildings | building | plot number, x and y on the town plan, pillar, level, first seen, last moved |
-| Additions | new thing | building, move, statue, plushie, outfit, hair, title, reach, dilemma; the time and the money left after it |
+| Additions | new thing | building, move, statue, plushie, outfit, hair, title, reach, dilemma; the time and the money left after it in both purses |
 
 x and y are city units, the same as `CITY.plots` (`src/ui/buildings/city.js`); the plot number is the place in `S.lots` plus one.
 First seen is when the server first heard of a building, so buildings older than the ledger all carry the ledger's first day.
+Columns added after a tab was first made (`LEDGER_LATER` in `Code.gs`) are found by their name and stand at its right end.
 
 ## When it goes up (`src/core/autosave.js`)
 
@@ -47,7 +48,8 @@ change is `apiPutSave`: the phone's side can stay as it is.
 ## Two phones, two accounts
 
 - **Same account, two phones.** Each upload names the save it builds on. If another phone saved since, the server
-  refuses and the game compares: whichever holds everything the other has wins by itself. The player is asked only when
+  refuses and the game compares: whichever holds everything the other has wins by itself. An older save is first opened as
+  the present game would open it, so a field it could not have does not count against it. The player is asked only when
   each has something the other lacks. A phone coming back after two minutes looks for a newer game first.
 - **Two accounts, one phone.** The first player's game is put aside on the phone, with its unsent changes, and comes
   back when they sign in again. The second player starts from their own cloud save or a new game.
@@ -72,6 +74,8 @@ these rules:
 What catches a mistake anyway:
 
 - What a version does not know (an outfit taken out, a pillar renamed) waits in the save under `kept` and comes back.
+- Version 5 split one purse into two (`twoPurses` in `store.js`, [economy.md](economy.md)): the old balance is untouched, the new
+  fields are looked for in the save itself, so it happens once, and two phones opening the same old save come out the same.
 - A damaged field falls back alone. A damaged save on a phone is set aside and the cloud's is fetched.
 - The server keeps spare copies in `60 PLAYERS/backups` before it replaces a save: one per weekday, the last one before a
   change of shape, and one whenever the new game has fewer buildings. How to put one back: above `spare_` in `Code.gs`.

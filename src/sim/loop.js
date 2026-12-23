@@ -37,12 +37,13 @@ export function cluster(g, r, c) {
 }
 
 /* ---------- regulars ---------- */
-// Orders served to one client, and what the thank-you is worth (share of a shift's income).
+// Orders served to one client, and what the thank-you is worth (a share of the order it comes with).
+// It is a gift to the Foundation: a pharmacist in the NHS may not take one herself (docs/economy.md).
 export const REGULARS = [
-  { at: 2, pay: 0.05, person: 'Knows her by name', place: 'Has ordered again' },
-  { at: 5, pay: 0.1, person: 'A regular', place: 'A regular client' },
-  { at: 10, pay: 0.2, person: 'A friend of the counter', place: 'Orders from her first' },
-  { at: 20, pay: 0.4, person: 'Practically family', place: 'Orders from nobody else' },
+  { at: 2, pay: 0.25, person: 'Knows her by name', place: 'Has ordered again' },
+  { at: 5, pay: 0.5, person: 'A regular', place: 'A regular client' },
+  { at: 10, pay: 1, person: 'A friend of the counter', place: 'Orders from her first' },
+  { at: 20, pay: 2, person: 'Practically family', place: 'Orders from nobody else' },
 ];
 export const KNOWN_SHARE = 0.45;   // how often a client she already knows is the one who comes
 export const servedOf = (s, id) => Math.max(0, Math.floor(+((s && s.clients) || {})[id] || 0));
@@ -60,7 +61,7 @@ export function drawClient(pool, s, r1 = Math.random(), r2 = Math.random()) {
 }
 
 /* ---------- the morning post ---------- */
-export const POST = { pay: 0.5, step: 37 };   // money in it (share of a shift's income); stories are taken 37 apart, so topics vary
+export const POST = { pay: 0.5, step: 37 };   // money in it: half an ordinary day, taken while she was away; stories are taken 37 apart, so topics vary
 export const dayKey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 export const postDue = (s, today = dayKey()) => !!s && s.shifts > 0 && ((s.post || {}).day !== today);
 export const postStory = (n, total) => (total ? (n * POST.step) % total : 0);

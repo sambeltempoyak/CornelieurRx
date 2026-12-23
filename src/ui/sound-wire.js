@@ -6,9 +6,9 @@ import { initSound, sfx, music } from './sound.js';
 export function wireSound() {
   initSound();
   document.addEventListener('click', e => { if (e.target.closest && e.target.closest('[data-mtab], .cards button')) sfx('page'); }, true);
-  let coins = S.coins;
+  let coins = S.coins, purse = S.purse;
   on(what => {
-    const spent = S.coins < coins; coins = S.coins;
+    const spent = S.coins < coins || S.purse < purse; coins = S.coins; purse = S.purse;
     if (what === 'upgrade') sfx('build');
     else if (what === 'title') setTimeout(() => sfx('title'), 650);
     else if (what === 'wardrobe') sfx(spent ? 'buy' : 'wear');

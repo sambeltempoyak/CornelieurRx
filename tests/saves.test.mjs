@@ -22,6 +22,7 @@ test('every earlier save opens with nothing missing', () => {
     assert.equal(built(s), sum(s.levels), name + ': every level stands on a plot');
     for (const [i, key] of (raw.lots || []).entries()) if (key) assert.equal(s.lots[i], key, `${name}: plot ${i + 1}`);
     if (raw.v === VERSION) { assert.equal(s.wear, raw.wear); assert.equal(s.hair, raw.hair); }
+    for (const k of ['purse', 'known', 'note', 'told', 'bought']) if (k in raw) assert.deepEqual(s[k], raw[k], `${name}: ${k}`);   // since version 5
     assert.deepEqual(migrate(structuredClone(s)), s, name + ': opening it twice changes nothing');
   }
 });

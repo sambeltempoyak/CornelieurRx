@@ -1,6 +1,6 @@
 // Offline shell. Bump CACHE whenever a file in SHELL changes.
 // Only caches named crx-v* are the shell's: her private files have their own (core/kit.js) and outlive an update.
-const CACHE = 'crx-v0.17.1';
+const CACHE = 'crx-v0.18.0';
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest', 'styles/app.css', 'styles/counter.css', 'styles/home.css', 'styles/wardrobe.css', 'styles/polish.css', 'styles/flow.css', 'styles/shops.css', 'styles/titles.css', 'styles/door.css',
   'assets/icon.svg', 'assets/icon-192.png', 'assets/icon-512.png',
@@ -17,6 +17,7 @@ const SHELL = [
   'src/content/lines.js',
   'src/content/outfits.js',
   'src/content/pillars.js',
+  'src/content/earns.js',
   'src/content/sheet-data.js',
   'src/content/sources.js',
   'src/content/text.js',
@@ -62,7 +63,7 @@ const SHELL = [
   'src/ui/ocha3d.js',
   'src/ui/ocha-legs.js',
   'src/ui/ocha-light.js',
-  'src/ui/row.js', 'styles/row.css', 'src/screens/study.js', 'styles/rooms.css',
+  'src/ui/row.js', 'src/ui/books.js', 'styles/row.css', 'src/screens/study.js', 'styles/rooms.css',
   'src/ui/papers.js',
   'src/ui/pill-bake.js', 'src/ui/tray.js', 'src/ui/jar.js', 'src/ui/fx.js', 'src/sim/loop.js', 'src/screens/keepsakes.js', 'src/content/thanks.js',
   'src/ui/ocha-dye.js',

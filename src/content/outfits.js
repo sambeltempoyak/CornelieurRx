@@ -1,12 +1,11 @@
 // Wardrobe. ids follow the asset rows of the 3D pipeline (C = outfit, B = hair).
 // top, bot, trim and cut draw the garment on its hanger and the placeholder
 // doll (col = top) where her model is not available.
-import { outfitTierPrice } from '../sim/economy.js';
 export const HEROINE = 'Ocha';
 // Each name is set in lettering of its own (styles/titles.css): run tools/titles.py after renaming or adding a piece.
-// Every piece is valued by what it is, not by when it was made. The tier
-// sets the price (dials: OUTFIT_TIERS in sim/economy.js); inside a tier the
-// order here is cheapest first.
+// A price is what the whole look costs in a London shop, shoes included, and it
+// never changes: she pays it from her own purse. What real clothes of each kind
+// cost is in docs/economy.md; inside a tier the order here is cheapest first.
 export const TIERS = [
   { id: 0, name: 'Her own', note: 'The dress she arrived in.' },
   { id: 1, name: 'Active', note: 'Gym sets and things to run in.' },
@@ -16,52 +15,47 @@ export const TIERS = [
   { id: 5, name: 'Evening', note: 'For the nights the town remembers.' },
 ];
 // cut: dress | coat | set (top and slim legs) | shorts | skirt | wide (wide trousers)
-const fit = (id, name, tier, cut, top, bot, trim, sleeve = 'long') => ({ id, name, tier, cut, top, bot, trim, sleeve, col: top });
+const fit = (id, name, tier, price, cut, top, bot, trim, sleeve = 'long') => ({ id, name, tier, price, cut, top, bot, trim, sleeve, col: top });
 export const OUTFITS = [
-  fit('C001', 'Pearl white dress', 0, 'dress', '#F1ECE3', null, '#C8BBA8', 'short'),
-  fit('C014', 'White tank and shorts', 1, 'shorts', '#F7F5F0', '#2B2B2E', '#C9C4BA', 'none'),
-  fit('C007', 'Brown gym set', 1, 'set', '#7A6557', '#6B574B', '#4E3E34'),
-  fit('C008', 'Grey gym set', 1, 'set', '#DDDEE2', '#8E8C9B', '#A9A8B3'),
-  fit('C006', 'Crop hoodie and leggings', 1, 'set', '#F4F2EE', '#232326', '#BDB8AE'),
-  fit('C025', 'College hoodie', 2, 'set', '#4B27A6', '#1F1F24', '#2F1670'),
-  fit('C002', 'England jersey', 2, 'shorts', '#FFFFFF', '#FFFFFF', '#C0605A', 'short'),
-  fit('C020', 'Blue striped shirt', 2, 'shorts', '#A9C1E6', '#F6F3EC', '#6F8EC2'),
-  fit('C011', 'Casual autumn', 2, 'set', '#DDB9BF', '#5E6442', '#B58D95'),
-  fit('C012', 'Rose knit and jeans', 2, 'wide', '#B07086', '#43628C', '#7E4A5C'),
-  fit('C017', 'Riviera stripes', 2, 'shorts', '#8FA6E0', '#F7F4EE', '#7A4526'),
-  fit('C018', 'Summer linen', 2, 'shorts', '#F6F1E8', '#E9DCC8', '#8A5A34'),
-  fit('C027', 'Blouse and taupe trousers', 3, 'wide', '#FBF8F2', '#A8957F', '#7D6C59'),
-  fit('C015', 'Pink blouse, cream skirt', 3, 'skirt', '#F4C3C8', '#F3EBDD', '#D99AA2'),
-  fit('C013', 'All black chic', 3, 'set', '#222326', '#1C1D20', '#55565C'),
-  fit('C016', 'Plaid scarf, tall boots', 3, 'skirt', '#E3DACB', '#4A3A33', '#5D4A42'),
-  fit('C026', 'Tennis club', 3, 'shorts', '#F6F4F0', '#F6F4F0', '#2E3240'),
-  fit('C019', 'Parisian chic', 4, 'wide', '#1F2023', '#F6F2EA', '#C9983B'),
-  fit('C003', 'Wool trench coat', 4, 'coat', '#7B5335', '#2A2422', '#EADFCB'),
-  fit('C009', 'Leather chic', 4, 'coat', '#26262A', '#1B1B1E', '#E9DFCF'),
-  fit('C022', 'Burgundy biker', 4, 'skirt', '#5E2430', '#1B1A1D', '#B9B3B0'),
-  fit('C023', 'Off the shoulder', 4, 'skirt', '#5A1022', '#EFE6D8', '#3C0A17'),
-  fit('C024', 'Military blazer', 4, 'skirt', '#1D1C20', '#EFE7DA', '#C9983B'),
-  fit('C005', 'Cream cape dress', 5, 'dress', '#F3EDE1', null, '#D8CDB8'),
-  fit('C010', 'Glam black', 5, 'dress', '#1E1F22', null, '#B2ABB4'),
-  fit('C004', 'Fur coat', 5, 'coat', '#7E1F2B', '#E9D3BE', '#571019'),
-  fit('C021', 'Burgundy kebaya', 5, 'dress', '#7A1526', null, '#C08A3E'),
+  fit('C001', 'Pearl white dress', 0, 0, 'dress', '#F1ECE3', null, '#C8BBA8', 'short'),
+  fit('C014', 'White tank and shorts', 1, 95, 'shorts', '#F7F5F0', '#2B2B2E', '#C9C4BA', 'none'),
+  fit('C007', 'Brown gym set', 1, 140, 'set', '#7A6557', '#6B574B', '#4E3E34'),
+  fit('C008', 'Grey gym set', 1, 165, 'set', '#DDDEE2', '#8E8C9B', '#A9A8B3'),
+  fit('C006', 'Crop hoodie and leggings', 1, 190, 'set', '#F4F2EE', '#232326', '#BDB8AE'),
+  fit('C025', 'College hoodie', 2, 210, 'set', '#4B27A6', '#1F1F24', '#2F1670'),
+  fit('C002', 'England jersey', 2, 230, 'shorts', '#FFFFFF', '#FFFFFF', '#C0605A', 'short'),
+  fit('C020', 'Blue striped shirt', 2, 245, 'shorts', '#A9C1E6', '#F6F3EC', '#6F8EC2'),
+  fit('C011', 'Casual autumn', 2, 280, 'set', '#DDB9BF', '#5E6442', '#B58D95'),
+  fit('C012', 'Rose knit and jeans', 2, 320, 'wide', '#B07086', '#43628C', '#7E4A5C'),
+  fit('C017', 'Riviera stripes', 2, 350, 'shorts', '#8FA6E0', '#F7F4EE', '#7A4526'),
+  fit('C018', 'Summer linen', 2, 390, 'shorts', '#F6F1E8', '#E9DCC8', '#8A5A34'),
+  fit('C027', 'Blouse and taupe trousers', 3, 520, 'wide', '#FBF8F2', '#A8957F', '#7D6C59'),
+  fit('C015', 'Pink blouse, cream skirt', 3, 580, 'skirt', '#F4C3C8', '#F3EBDD', '#D99AA2'),
+  fit('C013', 'All black chic', 3, 680, 'set', '#222326', '#1C1D20', '#55565C'),
+  fit('C016', 'Plaid scarf, tall boots', 3, 780, 'skirt', '#E3DACB', '#4A3A33', '#5D4A42'),
+  fit('C026', 'Tennis club', 3, 920, 'shorts', '#F6F4F0', '#F6F4F0', '#2E3240'),
+  fit('C019', 'Parisian chic', 4, 2400, 'wide', '#1F2023', '#F6F2EA', '#C9983B'),
+  fit('C003', 'Wool trench coat', 4, 3600, 'coat', '#7B5335', '#2A2422', '#EADFCB'),
+  fit('C009', 'Leather chic', 4, 4800, 'coat', '#26262A', '#1B1B1E', '#E9DFCF'),
+  fit('C022', 'Burgundy biker', 4, 5900, 'skirt', '#5E2430', '#1B1A1D', '#B9B3B0'),
+  fit('C023', 'Off the shoulder', 4, 7200, 'skirt', '#5A1022', '#EFE6D8', '#3C0A17'),
+  fit('C024', 'Military blazer', 4, 8800, 'skirt', '#1D1C20', '#EFE7DA', '#C9983B'),
+  fit('C021', 'Burgundy kebaya', 5, 18000, 'dress', '#7A1526', null, '#C08A3E'),
+  fit('C005', 'Cream cape dress', 5, 28000, 'dress', '#F3EDE1', null, '#D8CDB8'),
+  fit('C010', 'Glam black', 5, 45000, 'dress', '#1E1F22', null, '#B2ABB4'),
+  fit('C004', 'Fur coat', 5, 70000, 'coat', '#7E1F2B', '#E9D3BE', '#571019'),
 ];
 // The cloth the tailor can dye: the trousers, skirt or shorts of these, everything on those, the upper piece of the rest.
 const DYE_BOT = ['C008', 'C014', 'C019', 'C024', 'C027'], DYE_ALL = ['C001', 'C002', 'C005', 'C007', 'C009', 'C010', 'C013', 'C018', 'C026'];
 // the same outfit in a dyed colour, for the drawings on its hanger
 export const dyed = (o, hex) => (!hex ? o : DYE_BOT.includes(o.id) ? { ...o, bot: hex } : DYE_ALL.includes(o.id) ? { ...o, top: hex, bot: o.bot && hex } : { ...o, top: hex });
 export const HAIR = [
-  { id: 'B001', name: 'Long', col: '#2E2A2A' },
-  { id: 'B004', name: 'Short bob', col: '#2E2A2A' },
-  { id: 'B005', name: 'Ponytail', col: '#2E2A2A' },
-  { id: 'B003', name: 'Pixie', col: '#2E2A2A' },
+  { id: 'B001', name: 'Long', price: 0, col: '#2E2A2A' },
+  { id: 'B004', name: 'Short bob', price: 80, col: '#2E2A2A' },
+  { id: 'B005', name: 'Ponytail', price: 55, col: '#2E2A2A' },
+  { id: 'B003', name: 'Pixie', price: 95, col: '#2E2A2A' },
 ];
 export const tierOf = id => TIERS[(OUTFITS.find(o => o.id === id) || OUTFITS[0]).tier];
-// No fixed prices: ask with her levels each time a price is shown.
-export function outfitCost(id, L) {
-  const o = OUTFITS.find(x => x.id === id);
-  if (!o) return 0;
-  return outfitTierPrice(o.tier, OUTFITS.filter(x => x.tier === o.tier).indexOf(o), L);
-}
-// A new cut costs what casual clothes cost; the one she arrives with is free.
-export const hairCost = (id, L) => { const i = HAIR.findIndex(h => h.id === id); return i <= 0 ? 0 : outfitTierPrice(2, i - 1, L); };
+export const outfitCost = id => (OUTFITS.find(o => o.id === id) || OUTFITS[0]).price;
+export const hairCost = id => (HAIR.find(h => h.id === id) || HAIR[0]).price;
+export const DYE_FEE = 35;   // what the tailor asks to dye something she already owns

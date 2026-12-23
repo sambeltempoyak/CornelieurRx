@@ -41,10 +41,10 @@ function withKept(g) {
   for (const [id, lv] of Object.entries(k.levels || {})) levels[id] = Math.max(n(levels[id]), n(lv));
   return { ...g, levels, owned: [...(g.owned || []), ...(k.owned || [])], hairs: [...(g.hairs || []), ...(k.hairs || [])] };
 }
-// Game a holds everything game b has reached: then b can go without asking anyone.
+// Game a holds everything game b has reached: then b can go without asking anyone. Money is not compared: it is spent.
 export function covers(a, b) {
   a = withKept(a); b = withKept(b);
-  return ['shifts', 'jogs', 'jogTotal', 'health'].every(k => n(a[k]) >= n(b[k]) - 1e-6)
+  return ['shifts', 'jogs', 'jogTotal', 'health', 'known'].every(k => n(a[k]) >= n(b[k]) - 1e-6)
     && Object.entries(b.levels || {}).every(([id, lv]) => n((a.levels || {})[id]) >= n(lv))
     && ['owned', 'hairs', 'statues', 'plushies'].every(k => has(a[k], b[k]))
     && Object.keys(b.decided || {}).every(id => id in (a.decided || {}));

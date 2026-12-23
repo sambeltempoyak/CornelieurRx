@@ -23,7 +23,7 @@ import { flow, flowEnd } from './ui/flow.js';
 import { initFull } from './ui/fullscreen.js';
 import { installTip } from './ui/install.js';
 
-const VERSION = 'v0.17.1';
+const VERSION = 'v0.18.0';
 document.documentElement.dataset.ver = VERSION;
 let current = 'home', shiftsSeen = 0, offAway = null;
 const screens = {};
@@ -79,10 +79,10 @@ function intro(then) {
     <span class="eyebrow">Welcome</span>
     <h2>A plot by the river, and a pharmacist with plans</h2>
     <div class="steps">
-      <div><i>1</i><span><b>Play.</b> Fill prescriptions on the match-3 shelf. Every shift pays.</span></div>
-      <div><i>2</i><span><b>Invest.</b> The Cornelieur Quarter has 120 plots around her house. Tap an empty one and choose what to build. Long press a building to move it.</span></div>
-      <div><i>3</i><span><b>Jog.</b> A run along the Thames picks up a little money and clears her head.</span></div>
-      <div><i>4</i><span><b>Her mansion.</b> Her wardrobe, her shelf of honours, her study, and her letters: real questions with no easy answer.</span></div>
+      <div><i>1</i><span><b>Play.</b> Fill prescriptions on the match-3 shelf. Of every order she keeps a part for her work, and the rest goes to her foundation.</span></div>
+      <div><i>2</i><span><b>Build.</b> The Cornelieur Foundation has 120 plots around her house. Tap an empty one and choose. Every building pays something back when a shift closes, and spreads her name.</span></div>
+      <div><i>3</i><span><b>Live.</b> Her own purse buys her clothes on Oxford Street. A jog along the Thames finds her a little pocket money and clears her head.</span></div>
+      <div><i>4</i><span><b>Her journal.</b> Her titles, which come when enough people know her name, her study, and her letters: real questions with no easy answer.</span></div>
     </div>
     <p class="muted">There is no timer and nothing to lose.</p>
     <button class="btn" id="start">See the town</button>`, { closable: true, closed: () => { patch({ intro: true }); if (then) then(); } });
@@ -128,7 +128,7 @@ function start(hot) {
   const offerJog = () => {
     if (current === 'jog' || $('scrim').classList.contains('on')) return;
     const el = sheet(`<span class="eyebrow">You are offline</span><h2>No signal. Time for a jog?</h2>
-      <p class="muted">Everything still works offline. A jog picks up a little money and brings back her focus.</p>
+      <p class="muted">Everything still works offline. A jog finds her a little pocket money and brings back her focus.</p>
       <div class="row"><button class="btn" id="offJog" style="flex:1">Jog</button><button class="btn ghost" id="offStay" style="flex:1">Not now</button></div>`);
     el.querySelector('#offJog').onclick = () => { closeSheet(); travel('jog'); };
     el.querySelector('#offStay').onclick = closeSheet;

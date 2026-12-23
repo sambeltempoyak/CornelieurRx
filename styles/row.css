@@ -43,3 +43,6 @@
 .rowsheet .rw-do .btn.ghost { background: none; box-shadow: none; color: #6A4AA8; align-self: flex-start; padding-left: 0; text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
 @media (max-height: 700px) { .rw-sky { flex-basis: 42%; } .rw-words { padding-top: 14px; } }
 @media (prefers-reduced-motion: reduce) { .rw-lot img, .rw-words { transition: none; } .rw-lot.next img { animation: none; } }
+/* what it gives back when a shift closes */
+.rw-words .rw-gives { display: flex; flex-wrap: wrap; gap: 2px 18px; margin-top: 12px; font: 600 14px/1.35 var(--body); color: #5C4A70; }
+.rw-gives span { display: inline-flex; align-items: center; gap: 6px; } .rw-gives svg { width: 17px; height: 17px; color: #6A4FBE; } .rw-gives span:nth-child(2) svg { color: #C4503C; } .rw-gives span:nth-child(3) svg { color: #B0418A; } .rw-gives b { font-size: 16px; color: #3F3350; }
