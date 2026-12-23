@@ -120,7 +120,7 @@ function scene() {
   if (!bake) bake = townBake({ ground: $('townGround'), objects: $('townObjects'), soft: $('townSoft'), W: CITY.w, H: CITY.h });
   box.scrollLeft = seen ? keep * scale : m.x * scale - box.clientWidth / 2;
   seen = true;
-  bake.look((box.scrollLeft + box.clientWidth / 2) / scale);
+  cull();
   bake.size(scale * Math.min(window.devicePixelRatio || 1, 2));
   bake.ground(cityBase(stage, { built: n }));
   bake.objects(objs);
@@ -131,7 +131,7 @@ function scene() {
   life = streetLife({ box, layer: $('homeLife').firstChild, scale, lively: n / LOTS });
 }
 // The pictures nearest to where she looks are painted first.
-function cull() { const box = cityEl(); if (box && bake) bake.look((box.scrollLeft + box.clientWidth / 2) / scale); }
+function cull() { const box = cityEl(); if (box && bake) bake.look((box.scrollLeft + box.clientWidth / 2) / scale, box.clientWidth / 2 / scale); }
 const moving = () => {};
 const cullSoon = () => { if (!cullRaf) cullRaf = requestAnimationFrame(() => { cullRaf = 0; cull(); }); };
 // After a purchase or a move: redraw only the plots that changed.
@@ -381,7 +381,7 @@ function up(e) {
   if (d.mode === 'pan' && !slip) {
     // let the street coast a little
     const box = cityEl(); let v = e.timeStamp - d.t > 80 ? 0 : d.vx * 16, last = 0;
-    const coast = t => { if (ptr || Math.abs(v) < 0.4) return; box.scrollLeft -= v; v *= 0.94; moving(); if (t - last > 60) { last = t; cull(); } glide = requestAnimationFrame(coast); };
+    const coast = t => { if (ptr || Math.abs(v) < 0.4) return cull(); box.scrollLeft -= v; v *= 0.94; moving(); if (t - last > 60) { last = t; cull(); } glide = requestAnimationFrame(coast); };
     glide = requestAnimationFrame(coast);
     return;
   }
