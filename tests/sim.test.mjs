@@ -343,12 +343,12 @@ test('two different days are offered, never the one just worked', () => {
   }
 });
 test('a shake keeps every pill, every special and every gap, and can be played', () => {
-  for (const sh of ALL_SHELVES) {
-    const g = createBoard(sh.rows.length, sh.rows[0].length, 6, Math.random, 5, sh.rows);
+  for (const kinds of [5, 6]) for (let n = 0; n < 15; n++) for (const sh of ALL_SHELVES) {
+    const g = createBoard(sh.rows.length, sh.rows[0].length, kinds, Math.random, 5, sh.rows);
     loop.placeStarters(g, 2);
     const count = () => g.flat().map(t => t.k + (t.s || '')).sort().join();
     const was = count(), gaps = g.map(r => r.map(t => t.k === GAP)).flat().join();
-    shake(g, 6, Math.random, [0, 1]);
+    shake(g, kinds, Math.random, [0, 1]);
     assert.equal(count(), was); assert.equal(g.map(r => r.map(t => t.k === GAP)).flat().join(), gaps);
     assert.ok(!hasMatch(g) && findMove(g) && wantedMoves(g, [0, 1]) > 0);
   }
