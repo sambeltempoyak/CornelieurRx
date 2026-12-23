@@ -22,7 +22,7 @@ const lv = id => S.levels[id] || 0;
 const mark = id => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SYMBOL[id]}</svg>`;
 // "20,000 patients, and doctors who ring" : the number is what counts, so it is written large
 const counted = t => { const m = /^([\d.,]*\d(?: (?:million|billion))?)( .+)$/.exec(t); return m ? `<b>${esc(m[1])}</b>${esc(m[2])}` : `<b class="wordy">${esc(t)}</b>`; };
-const date = (id, n) => { const b = boughtAt(id, n); return b ? `<time><b>${b.day}</b>${b.time}</time>` : '<time class="none">No. ${n}</time>'; };
+const date = (id, n) => { const b = boughtAt(id, n); return b ? `<time><b>${b.day}</b>${b.time}</time>` : `<time class="none">No. ${n}</time>`; };
 
 const line = (id, n) => { const l = PILLAR[id].levels[n - 1]; return `<li class="lg-line" data-line="${id}:${n}"><button class="lg-row" aria-expanded="false">${date(id, n)}<span><b>${esc(l.building)}</b><em>${esc(l.stage)}</em></span><i class="lg-fold" aria-hidden="true"></i></button></li>`; };
 function coming(id) {
