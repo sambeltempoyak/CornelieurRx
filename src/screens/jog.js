@@ -11,9 +11,9 @@ import { S, on, jogged } from '../core/store.js';
 import { OUTFITS } from '../content/outfits.js';
 import { GAP, LEAD, landmark, drawFromBag } from '../content/thames.js';
 import { STATUE, STATUES, statueDue, statueNext } from '../content/statues.js';
-import { warmFore } from '../ui/jog-fore.js';
-import { PLUSH, plushDue } from '../content/plushies.js';
-import { toyForJog, friendFile, plushPic } from '../ui/plush-jog.js';
+import { PLUSH, plushDue, plushPic } from '../content/plushies.js';
+import * as critters from '../ui/critters.js';
+import { PPM, RISE, DEPTH, PIECES, loadPieces, pieceReady, drawPiece, drawJoints, drawShades, drawHearts, paintGround, paintShade, SHADE } from '../ui/promenade.js';
 import { statuePic, statueUrl } from '../ui/statue-art.js';
 import { focusBand, bandText, jogFocus } from '../sim/focus.js';
 import { rankOf, stagesBuilt } from '../sim/campus.js';
@@ -23,8 +23,6 @@ import { $, fmt, esc } from '../ui/dom.js';
 import { showOcha, hideOcha, ochaIs3d, ochaPlay } from '../ui/ocha.js';
 import { sfx } from '../ui/sound.js';
 
-let front = null;   // the promenade in three dimensions (ui/jog-fore.js), once it is ready
-const PPM = 44, RISE = 175, DEPTH = 9;   // its measures: units in a metre on the path, how far its horizon lies above its edge, how far away the edge is
 
 // The world is measured in logical units; the canvas scales it to the screen.
 // W and H follow the screen's shape, so a phone held upright gets a tall sky.
@@ -42,6 +40,7 @@ let clouds = [], leaving = null;
 const OBSTACLES = [
   { id: 'cone', w: 14, h: 24, from: 0 },
   { id: 'cat', w: 16, h: 17, from: 4 },
+  { id: 'dog', w: 28, h: 21, from: 9 },
   { id: 'bench', w: 38, h: 20, from: 6 },
   { id: 'pigeon', w: 18, h: 14, from: 12 },
   { id: 'board', w: 22, h: 26, from: 20 },
@@ -52,7 +51,7 @@ const OBSTACLES = [
 const coinValue = () => jogCoinValue(stagesBuilt(S.levels));
 
 function fresh() {
-  return { state: 'ready', t: 0, speed: 160, dist: 0, y: 0, vy: 0, obs: [], coins: [], fore: [], nextFore: 2.4, lastStatue: '', lastPet: -20, viola: false, toys: [], toyAt: rnd(9, 19), told: [], found: [], lastFind: -9, got: 0, nextObs: 1.4, nextCoin: 0.8, step: 0, scroll: 0,
+  return { state: 'ready', t: 0, speed: 160, dist: 0, y: 0, vy: 0, obs: [], coins: [], fore: [], nextFore: 2.4, lastStatue: '', lastPet: -20, pals: [], nextPal: rnd(7, 12), viola: false, toys: [], toyAt: rnd(9, 19), told: [], found: [], lastFind: -9, got: 0, nextObs: 1.4, nextCoin: 0.8, step: 0, scroll: 0,
     marks: [], nextX: LEAD, bag: Array.isArray(S.jogBag) ? S.jogBag.slice() : [], lastId: S.jogLast || null, seen: [] };
 }
 // How far the far bank has slid by, in skyline units.
@@ -129,17 +128,9 @@ function drawObstacle(o) {
     else if (o.id === 'pigeon') cx.translate(hit * 70, -(hit * 46 + hit * hit * 90));
   }
   switch (o.id) {
-    case 'cat': {
-      if (front) break;   // a real one sits there, in front of her (foreList)
-      cat(x + 8, b, '#E3A56B', false, hit != null ? run.t + hit * 4 : run.t);
-      if (hit != null) for (let i = 0; i < 3; i++) { // content, and saying so
-        const a = hit - 0.35 - i * 0.45; if (a < 0 || a > 1.3) continue;
-        const hx = x + 4 + i * 7 + Math.sin(a * 5 + i) * 2, hy = b - 22 - a * 22, r = 2.6;
-        cx.globalAlpha = Math.min(1, (1.3 - a) * 2); cx.fillStyle = '#EE7FA0';
-        cx.beginPath(); cx.moveTo(hx, hy + r); cx.bezierCurveTo(hx - r * 2, hy - r * 0.6, hx - r * 0.5, hy - r * 1.6, hx, hy - r * 0.4); cx.bezierCurveTo(hx + r * 0.5, hy - r * 1.6, hx + r * 2, hy - r * 0.6, hx, hy + r); cx.fill(); cx.globalAlpha = 1;
-      }
+    case 'cat': case 'dog':   // stroked, it comes to the front of her: drawPal
+      if (hit == null) drawWalker(o);
       break;
-    }
     case 'cone':
       cx.fillStyle = '#E08A3C'; cx.beginPath(); cx.moveTo(x, b); cx.lineTo(x + o.w / 2, b - o.h); cx.lineTo(x + o.w, b); cx.closePath(); cx.fill();
       cx.fillStyle = '#F8F4F1'; cx.fillRect(x + 4, b - 12, o.w - 8, 3); break;
@@ -148,23 +139,14 @@ function drawObstacle(o) {
       cx.fillStyle = '#3F5A4E';
       for (const ex of [x + 1, x + o.w - 6]) { cx.beginPath(); cx.moveTo(ex, b); cx.lineTo(ex + 1, b - o.h - 2); cx.quadraticCurveTo(ex + 6, b - o.h - 4, ex + 5, b - 10); cx.lineTo(ex + 5, b); cx.closePath(); cx.fill(); }
       break;
-    case 'pigeon': {
-      const bob = Math.abs(Math.sin(run.t * 9)) * 2;
-      cx.fillStyle = '#8B949B'; cx.beginPath(); cx.ellipse(x + 9, b - 6 - bob, 8, 5.5, -0.15, 0, Math.PI * 2); cx.fill();
-      cx.fillStyle = '#6E7A82'; cx.beginPath(); cx.arc(x + 3, b - 11 - bob, 3.6, 0, Math.PI * 2); cx.fill();
-      cx.fillStyle = '#7FA08F'; cx.fillRect(x + 3, b - 9 - bob, 4, 2);
-      cx.fillStyle = '#D69B6B'; cx.beginPath(); cx.moveTo(x - 0.5, b - 11 - bob); cx.lineTo(x - 3, b - 10 - bob); cx.lineTo(x - 0.5, b - 9.5 - bob); cx.fill();
-      cx.fillStyle = '#6E7A82'; cx.beginPath(); cx.moveTo(x + 15, b - 7 - bob); cx.lineTo(x + 20, b - 5 - bob); cx.lineTo(x + 15, b - 3 - bob); cx.fill();
-      if (hit == null) { cx.strokeStyle = '#D69B6B'; cx.lineWidth = 1; cx.beginPath(); cx.moveTo(x + 8, b - 1 - bob); cx.lineTo(x + 8, b); cx.moveTo(x + 11, b - 1 - bob); cx.lineTo(x + 11, b); cx.stroke(); }
-      else { // off it goes, wings beating
-        const flap = Math.sin(hit * 34) * 9;
-        cx.fillStyle = '#A7B0B6'; cx.beginPath(); cx.moveTo(x + 5, b - 8); cx.quadraticCurveTo(x + 10, b - 12 - flap, x + 17, b - 9 - flap * 1.2); cx.lineTo(x + 13, b - 6); cx.closePath(); cx.fill();
-        cx.restore(); cx.save(); // feathers stay behind and drift down
+    case 'pigeon':
+      critter('pigeon', x + 9, b, PPM, hit != null ? hit : run.t, { move: hit != null ? 'fly' : 'walk', view: 'path', flip: hit == null, speed: .5 });
+      if (hit != null) { // feathers stay behind and drift down
+        cx.restore(); cx.save();
         for (let i = 0; i < 4; i++) { const fy = b - 14 + hit * (16 + i * 5), fx = x + 4 + i * 5 + Math.sin(hit * 4 + i * 2) * 4; if (fy > b - 1) continue; cx.globalAlpha = Math.max(0, 1 - hit / 1.6); cx.fillStyle = '#C9D0D4'; cx.beginPath(); cx.ellipse(fx, fy, 2.4, 0.9, Math.sin(hit * 5 + i), 0, Math.PI * 2); cx.fill(); }
         cx.globalAlpha = 1;
       }
       break;
-    }
     case 'board': { // a café's sandwich board: wooden frame, slate, a chalk cup with steam
       const m = x + o.w / 2;
       cx.strokeStyle = '#8A6A4E'; cx.lineWidth = 2; cx.lineCap = 'round';
@@ -494,81 +476,24 @@ function shadow(x, y, len) {
 function drawPaving() {
   const { PATH } = L(), s = run.scroll;
   const top = GROUND + 9, bot = H + 80;
-  // the riverside path, the kerb, and the wide promenade nearer to us in big
-  // slabs drawn in perspective; one layer, slid along by one slab at most
-  if (!cache.paving) cache.paving = layer(W + 34, bot - PATH, () => {
-    const w = W + 34, oy = PATH, t = top - oy, b = bot - oy;
+  // the riverside path and its kerb slide along by one slab at most; the promenade nearer to us runs away to one point
+  if (!cache.paving) cache.paving = layer(W + 34, top - PATH, () => {
+    const w = W + 34, oy = PATH;
     const pg = cx.createLinearGradient(0, 0, 0, GROUND + 6 - oy); pg.addColorStop(0, '#C9B8B4'); pg.addColorStop(0.35, '#E6DBCD'); pg.addColorStop(1, '#F3EADC');
     cx.fillStyle = pg; cx.fillRect(0, 0, w, GROUND + 6 - oy);
     cx.fillStyle = '#DCD1C4'; for (let x = 0; x < w; x += 34) cx.fillRect(x, GROUND - 3 - oy, 16, 1.4);
     cx.fillStyle = '#CFC4B6'; cx.fillRect(0, GROUND + 6 - oy, w, 3);
-    const g = cx.createLinearGradient(0, t, 0, H - oy);
-    g.addColorStop(0, '#EADFCF'); g.addColorStop(0.5, '#D9CAB8'); g.addColorStop(1, '#BFA9A6');
-    cx.fillStyle = g; cx.fillRect(0, t, w, b - t);
-    const vx = W * 0.5, vy = t - 160, f = (b - vy) / (t - vy);
-    cx.strokeStyle = 'rgba(160,148,132,.35)'; cx.lineWidth = 0.8;
-    for (let x = -340; x < w + 340; x += 34) { cx.beginPath(); cx.moveTo(x, t); cx.lineTo(vx + (x - vx) * f, b); cx.stroke(); }
-    for (let r = 1; r < 6; r++) { const y = t + (r * r) * 6.5; if (y < b) { cx.beginPath(); cx.moveTo(0, y); cx.lineTo(w, y); cx.stroke(); } }
   });
-  blit(cache.paving, -(s % 34), PATH);
-  if (front) return;   // everything nearer than the edge is drawn by ui/jog-fore.js
-  // plane trees stand just out of sight in front: their shade drifts by a bit
-  // faster than the path, and a round iron grate now and then (one layer)
-  const fs = s * 1.3, per = 260;
-  if (!cache.shade) cache.shade = layer(W + 2 * per + 100, 130, () => {
-    for (let j = 0; j * per < W + 2 * per; j++) {
-      const x = j * per + 60, y = 26;
-      cx.fillStyle = 'rgba(120,128,110,.08)';
-      for (let d = 0; d < 7; d++) { const a = (j * 7 + d) * 1.7; cx.beginPath(); cx.ellipse(x + Math.cos(a) * 34, y + Math.sin(a) * 12, 22 + (d % 3) * 6, 8 + (d % 2) * 3, 0, 0, Math.PI * 2); cx.fill(); }
-      cx.strokeStyle = 'rgba(70,80,78,.45)'; cx.lineWidth = 1;
-      cx.beginPath(); cx.ellipse(x + 10, y + 60, 26, 8, 0, 0, Math.PI * 2); cx.stroke();
-      cx.beginPath(); cx.ellipse(x + 10, y + 60, 17, 5, 0, 0, Math.PI * 2); cx.stroke();
-      for (let r = 0; r < 12; r++) { const a = r * Math.PI / 6; cx.beginPath(); cx.moveTo(x + 10 + Math.cos(a) * 17, y + 60 + Math.sin(a) * 5); cx.lineTo(x + 10 + Math.cos(a) * 26, y + 60 + Math.sin(a) * 8); cx.stroke(); }
-    }
-  });
-  blit(cache.shade, -(fs % per) - per, top + 20);
+  if (!cache.ground) cache.ground = layer(W, bot - top, () => paintGround(cx, W, bot - top));
+  if (!cache.shade) cache.shade = layer(...SHADE, () => paintShade(cx));
+  blit(cache.paving, -(s % 34), PATH); blit(cache.ground, 0, top);
+  drawJoints(cx, s, W, top, bot);
+  drawShades(cx, cache.shade.c, s, W, top);
   drawFore(top);
 }
 
 /* ---------- the promenade nearer to us: things that go by in front ---------- */
-// Each thing is painted once into its own small layer (base at the middle of its bottom edge) and slid past
-// a little faster than the path. Statues are rare and never the same twice running; each wears a small plate.
-const BRONZE = '#5E6B5F', BRONZE_L = '#84927F', STONE = '#CFC4B4', STONE_D = '#A99C8C';
-const bronze = () => { const g = cx.createLinearGradient(-20, 0, 20, 0); g.addColorStop(0, '#3F4A42'); g.addColorStop(0.6, BRONZE); g.addColorStop(1, BRONZE_L); return g; };
-const FORE = {
-  tub() { cx.fillStyle = shadow(0, 1, 30); cx.beginPath(); cx.ellipse(-8, 1, 28, 5.5, 0, 0, Math.PI * 2); cx.fill();
-    cx.fillStyle = '#B9A994'; cx.beginPath(); cx.moveTo(-16, -16); cx.lineTo(16, -16); cx.lineTo(12, 0); cx.lineTo(-12, 0); cx.closePath(); cx.fill(); cx.fillStyle = '#CDBFAB'; cx.fillRect(-17, -18, 34, 3.5);
-    cx.fillStyle = '#6F8F7A'; for (let i = -14; i <= 14; i += 4) { cx.beginPath(); cx.ellipse(i, -22 - Math.abs(i % 3), 5, 6, 0, 0, Math.PI * 2); cx.fill(); }
-    const fc = ['#F2A2A2', '#FFFFFF', '#F3D58A', '#F7CBC3', '#C9A6D8']; for (let i = 0; i < 14; i++) { cx.fillStyle = fc[i % 5]; cx.beginPath(); cx.arc(-14 + i * 2.1 + (i % 2), -23 - ((i * 5) % 7), 2, 0, Math.PI * 2); cx.fill(); } },
-  trough() { // a long cast-iron trough of lavender and tulips
-    cx.fillStyle = shadow(0, 1, 44); cx.beginPath(); cx.ellipse(-10, 1, 40, 5, 0, 0, Math.PI * 2); cx.fill();
-    const g = cx.createLinearGradient(-30, 0, 30, 0); g.addColorStop(0, '#34443E'); g.addColorStop(1, '#55685E'); cx.fillStyle = g; cx.beginPath(); cx.roundRect(-30, -13, 60, 13, 2); cx.fill(); cx.fillStyle = '#6E8278'; cx.fillRect(-31, -15, 62, 2.5);
-    for (let i = 0; i < 16; i++) { const x = -27 + i * 3.6; cx.strokeStyle = '#5E8A68'; cx.lineWidth = 1; cx.beginPath(); cx.moveTo(x, -15); cx.lineTo(x + (i % 3 - 1), -24 - (i % 4) * 2); cx.stroke(); cx.fillStyle = i % 3 ? '#9C86DE' : i % 2 ? '#F6A27A' : '#EE7FA0'; cx.beginPath(); cx.ellipse(x + (i % 3 - 1), -26 - (i % 4) * 2, 1.7, 3, 0, 0, Math.PI * 2); cx.fill(); } },
-  scarfbench() { cx.fillStyle = shadow(24, 2, 40); cx.beginPath(); cx.ellipse(-6, 2, 38, 5.5, 0, 0, Math.PI * 2); cx.fill();
-    cx.fillStyle = '#3F5A4E'; cx.fillRect(-22, -12, 3, 12); cx.fillRect(19, -12, 3, 12); cx.fillRect(-23, -26, 2.5, 14); cx.fillRect(20.5, -26, 2.5, 14);
-    cx.fillStyle = '#B7794B'; cx.fillRect(-24, -14, 48, 3.5); cx.fillRect(-24, -21, 48, 3); cx.fillRect(-24, -27, 48, 3);
-    cx.fillStyle = '#F2A2A2'; cx.beginPath(); cx.moveTo(6, -28); cx.lineTo(13, -28); cx.lineTo(12, -13); cx.lineTo(7, -15); cx.closePath(); cx.fill(); },
-  books() { // a second-hand book table, as under Waterloo Bridge: trestles, rows of spines, a crate
-    cx.fillStyle = shadow(30, 2, 60); cx.beginPath(); cx.ellipse(-6, 2, 50, 6, 0, 0, Math.PI * 2); cx.fill();
-    cx.strokeStyle = '#6E5642'; cx.lineWidth = 2; cx.beginPath(); for (const x of [-30, 30]) { cx.moveTo(x - 6, 0); cx.lineTo(x, -17); cx.lineTo(x + 6, 0); } cx.stroke();
-    const g = cx.createLinearGradient(0, -22, 0, -16); g.addColorStop(0, '#C9A57E'); g.addColorStop(1, '#9A7A5A'); cx.fillStyle = g; cx.fillRect(-42, -21, 84, 5);
-    const cols = ['#B24E57', '#F3D58A', '#5B7FB8', '#F6F1E6', '#6F8F7A', '#C9A6D8', '#E58F6C', '#3F5363'];
-    for (let r = 0; r < 2; r++) for (let i = 0; i < 26; i++) { cx.fillStyle = cols[(i * 3 + r * 5 + (i >> 2)) % cols.length]; cx.fillRect(-40 + i * 3.1 + r * 0.8, -21 - 4.5 - r * 1.2, 2.5, 4.5 + (i % 3) * 0.6); }
-    cx.fillStyle = '#A9825E'; cx.fillRect(-54, -10, 14, 10); cx.fillStyle = '#8A6A4E'; cx.fillRect(-54, -6, 14, 1); for (let i = 0; i < 5; i++) { cx.fillStyle = cols[(i * 2 + 1) % cols.length]; cx.save(); cx.translate(-52 + i * 2.5, -10); cx.rotate(-0.12); cx.fillRect(0, -5, 2, 6); cx.restore(); } },
-  beers() { // a pub's picnic bench with two pints left in the sun
-    cx.fillStyle = shadow(26, 2, 50); cx.beginPath(); cx.ellipse(-6, 2, 42, 6, 0, 0, Math.PI * 2); cx.fill();
-    cx.strokeStyle = '#8A6A4E'; cx.lineWidth = 2.6; cx.beginPath(); cx.moveTo(-22, 0); cx.lineTo(-10, -22); cx.moveTo(22, 0); cx.lineTo(10, -22); cx.stroke();
-    cx.fillStyle = '#B98A62'; cx.fillRect(-32, -11, 64, 3.2); cx.fillStyle = '#C9A57E'; cx.fillRect(-24, -25, 48, 4);
-    for (const x of [-9, 6]) { cx.fillStyle = '#E9A93C'; cx.fillRect(x, -34, 6, 9); cx.fillStyle = '#FFF6E2'; cx.fillRect(x - 0.4, -36, 6.8, 2.6); cx.strokeStyle = 'rgba(255,255,255,.7)'; cx.lineWidth = 0.8; cx.strokeRect(x, -36, 6, 11); } },
-  circle() { // stone seats in a ring round a low bronze, as in the library's forecourt
-    cx.fillStyle = shadow(30, 3, 60); cx.beginPath(); cx.ellipse(-8, 3, 46, 7, 0, 0, Math.PI * 2); cx.fill();
-    for (const [x, y, w] of [[-34, -2, 16], [-12, 3, 20], [16, 2, 18], [36, -3, 12]]) { const g = cx.createLinearGradient(x - w / 2, 0, x + w / 2, 0); g.addColorStop(0, STONE_D); g.addColorStop(1, STONE); cx.fillStyle = g; cx.beginPath(); cx.roundRect(x - w / 2, y - 9, w, 9, 2); cx.fill(); cx.fillStyle = '#E2D8C8'; cx.fillRect(x - w / 2, y - 10, w, 2); }
-    cx.fillStyle = bronze(); cx.beginPath(); cx.moveTo(-6, -8); cx.bezierCurveTo(-14, -22, -2, -34, 4, -24); cx.bezierCurveTo(12, -30, 14, -14, 6, -8); cx.closePath(); cx.fill(); cx.fillStyle = '#F3EADC'; cx.beginPath(); cx.arc(1, -19, 3, 0, Math.PI * 2); cx.fill(); },
-};
-const FW = 150, FH = 140; // a thing's layer: base at (FW / 2, FH - 12)
-function foreLayer(kind) {
-  return (cache.fore ||= {})[kind] ||= layer(FW, FH, () => { cx.save(); cx.translate(FW / 2, FH - 12); FORE[kind](); cx.restore(); });
-}
+// Statues are rare and never the same twice running; each wears a small plate.
 // A statue: its drawing (made once into a picture) over a small name plate. A new find wears a ribbon.
 const SW = 170, SH = 160;
 function statueLayer(id, fresh) {
@@ -588,18 +513,20 @@ function statueLayer(id, fresh) {
 }
 // What stands on the promenade. x in metres from the middle of the screen, z metres away; dy: how far below the edge its foot is seen.
 // Only one or two are in sight at a time, large and low, so she, the coins and what she must jump over stay clear.
-const KINDS = {
-  books: { dy: 128, yaw: [.12, .3], old: 'books' }, bench: { dy: 122, yaw: [-1.05, -.7], alt: [.6, .95], old: 'scarfbench' },
-  pub: { dy: 132, yaw: [-1.15, -.85], alt: [.8, 1.1], old: 'beers' }, foxglove: { dy: 150, yaw: [-.35, .35], old: 'trough' },
-};
-const PETS = ['corgi', 'spaniel', 'cat', 'corgi', 'spaniel'];
+const KINDS = Object.keys(PIECES);
+const PETS = ['corgi', 'pigeon', 'spaniel', 'cat', 'corgi', 'pigeon', 'spaniel'];
+const PATH_PALS = ['spaniel', 'cat', 'corgi'];
+const EVERYDAY = ['corgi', 'spaniel', 'cat', 'ginger', 'pigeon', 'husky'];
+const tall = kind => critters.size(kind).h;
 const zOf = (dy, h = 0) => DEPTH * Math.min(RISE / (RISE + dy * Math.min(1, (H - GROUND - 9) / 194)), h ? 1 - h * PPM / RISE : 1);   // on a shorter screen a little farther off; no higher than the edge
+const mAt = z => PPM * DEPTH / z;   // units in a metre there
 const xOnScreen = f => W / 2 + f.x * PPM * DEPTH / f.z;
 const edgeX = z => (W / 2) * z / (PPM * DEPTH);   // half the width of the picture there, in metres
 // Statues are finds. One she has run far enough for (kilometres in all, this jog counted) comes by once and is hers
 // when it reaches the middle of the screen; now and then one she already has goes by again.
 function stepFore(dx) {
   run.fore.forEach(f => { f.x -= dx; if (f.fresh && !f.got && f.x < 0) { f.got = true; run.found.push(f.statue); sfx('title'); } if (f.toy && !f.got && f.x < edgeX(f.z) * .12) { f.got = true; f.up = 0; run.toys.push(f.toy); sfx('title'); } });
+  run.pals.forEach(p => { p.x -= dx * PPM; });
   run.nextFore -= dx;
   if (run.nextFore > 0) return;
   if (sendToy()) return;
@@ -610,73 +537,101 @@ function stepFore(dx) {
   else if (run.t > 12 && have.length > 1 && Math.random() < 0.09) { const pool = have.filter(k => k !== run.lastStatue); statue = run.lastStatue = pool[Math.floor(Math.random() * pool.length)]; statuePic(statue); }
   run.nextFore = rnd(5.5, 9);
   if (statue) { const z = zOf(128); run.fore.push({ statue, fresh: isNew, z, x: edgeX(z) + 1.2 }); return; }
-  let kind; const names = Object.keys(KINDS); do { kind = names[Math.floor(Math.random() * names.length)]; } while (kind === run.lastFore); run.lastFore = kind;
-  const k = KINDS[kind], z = zOf(k.dy + rnd(-8, 8), front ? front.HEIGHT[kind] : 0), yaw = rnd(...(k.alt && Math.random() < .5 ? k.alt : k.yaw)), it = { kind, z, yaw, x: edgeX(z) + 1.7, seed: Math.random() };
+  const names = KINDS.filter(k => k !== run.lastFore && pieceReady(k)); if (!names.length) return;
+  const kind = names[Math.floor(Math.random() * names.length)], p = PIECES[kind], z = zOf(p.dy + rnd(-8, 8), p.tall), look = Math.floor(Math.random() * p.looks.length), it = { kind, z, look, x: edgeX(z) + 1.7 }; run.lastFore = kind;
   run.fore.push(it);
-  if (front && kind === 'bench' && Math.random() < .5) run.fore.push({ kind: 'sitcat', z, y: .466, yaw: yaw > 0 ? -.5 : -1.1, x: it.x - .1, seed: Math.random(), mind: 1 });   // the bench is taken
-  if (front && run.t - run.lastPet > 5) sendPet(kind);
+  if (kind === 'bench' && Math.random() < .5) run.fore.push(onBench(it));   // the bench is taken
+  if (run.t - run.lastPet > 4) sendPet(kind);
 }
+const onBench = b => ({ kind: 'ginger', seat: 1, z: b.z - .001, x: b.x + (b.look ? -.12 : -.04), move: 'sit', flip: !!b.look, seed: Math.random() });
 // Soft toys are finds too, and a secret: one more can turn up for every ten buildings in her town (content/plushies.js). It sits on
-// the promenade by itself and is hers when it reaches the middle of the screen. Its body is sewn while she runs.
-let sewing = null;
+// the promenade by itself and is hers when it reaches the middle of the screen.
+let toyPic = null;
 const toyNext = () => plushDue([...S.plushies, ...run.toys], stagesBuilt(S.levels));
-function sewToy() { const d = toyNext(); if (!d || (sewing && sewing.id === d.id)) return; const w = sewing = { id: d.id, body: null, pic: null }; toyForJog(d.id).then(b => { w.body = b; }).catch(() => { /* the picture will do */ }); const im = new Image(); im.src = plushPic(d.id); w.pic = im; }
+function fetchToy() { const d = toyNext(); if (!d || (toyPic && toyPic.id === d.id)) return; const im = new Image(); im.src = plushPic(d.id); toyPic = { id: d.id, im }; }
+const TOY = .8;   // metres: a big toy, so it is seen in passing
 function sendToy() {
-  const d = run.t > run.toyAt && toyNext(); if (!d || run.fore.some(f => f.fresh || f.toy || (f.pet && f.x > -edgeX(f.z)))) return false; sewToy(); const w = sewing, kind = 'toy:' + d.id;
-  if (front ? !w.body : !w.pic.complete) return false; if (front) front.joinToy(kind, w.body);
-  const z = zOf(142, front ? front.HEIGHT[kind] : 0); run.fore.push({ toy: d.id, kind, z, yaw: -.12, x: edgeX(z) + 1, seed: Math.random() }); run.nextFore = rnd(5.5, 7); run.toyAt = run.t + 45; return true;
+  const d = run.t > run.toyAt && toyNext(); if (!d || run.fore.some(f => f.fresh || f.toy || (f.pet && f.x > -edgeX(f.z)))) return false; fetchToy();
+  if (!toyPic.im.complete || !toyPic.im.naturalWidth) return false;
+  const z = zOf(142, TOY); run.fore.push({ toy: d.id, z, x: edgeX(z) + 1 }); run.nextFore = rnd(5.5, 7); run.toyAt = run.t + 45; return true;
 }
 // The animals of the toys she owns come by often: she knows them now.
-const friends = () => S.plushies.map(id => PLUSH[id]).filter(p => p && front && front.pets.includes(p.kind));
-function bringFriends() { for (const id of S.plushies) { const p = PLUSH[id]; if (p) friendFile(p.kind).then(b => { if (b && front && !front.pets.includes(p.kind)) front.join(b); }); } }
+const friends = () => S.plushies.map(id => PLUSH[id]).filter(p => p && critters.has(p.kind));
+function callAnimals() { loadPieces(); for (const k of EVERYDAY) critters.load(k); for (const id of S.plushies) if (PLUSH[id]) critters.load(PLUSH[id].kind); }
 // The first thing is there before she sets off, with company
 function setOut() {
-  const kind = Math.random() < .5 ? 'books' : 'bench', z = zOf(KINDS[kind].dy, .9); run.lastFore = kind;
-  run.fore.push({ kind, z, yaw: kind === 'books' ? .2 : -.9, x: .15, seed: .4 }, kind === 'books' ? { kind: 'corgi', pet: 1, z: zOf(172, .62), yaw: Math.PI + .5, x: .95, v: 0, seed: .6, mind: 1 } : { kind: 'sitcat', z, y: .466, yaw: -1.1, x: .05, seed: .4, mind: 1 });
+  const kind = Math.random() < .5 ? 'books' : 'bench', p = PIECES[kind], z = zOf(p.dy, p.tall), it = { kind, z, look: 0, x: .15 }; run.lastFore = kind;
+  run.fore.push(it, kind === 'books' ? { kind: 'corgi', pet: 1, move: 'stand', flip: true, z: zOf(172, .62), x: .95, v: 0, seed: .6 } : onBench(it));
 }
 // Dogs and cats have somewhere to be: they go the same way as she does, a little slower, so she passes them slowly.
 // Viola, a white husky, is rare: once in a jog at most, and not in every jog.
+const CATS = ['cat', 'tabby', 'lilac'], BIRDS = ['raven', 'pelican', 'pigeon'];
 function sendPet(beside) {
   if (run.fore.some(f => f.pet || f.toy) || (run.t > run.toyAt - 6 && toyNext())) return;   // a toy sits by itself, so the path is kept clear for it
   const mine = friends(), pal = mine.length && Math.random() < Math.min(.72, .42 + mine.length * .04) ? mine[Math.floor(Math.random() * mine.length)] : null;
   const viola = !pal && !run.viola && run.t > 25 && Math.random() < .07; let kind = viola ? 'husky' : pal && !(mine.length > 1 && pal.kind === run.lastKind) ? pal.kind : PETS[Math.floor(Math.random() * PETS.length)]; if (kind === run.lastKind && !(pal && pal.kind === kind)) kind = kind === 'corgi' ? 'spaniel' : 'corgi';
-  run.lastPet = run.t; run.lastKind = kind; if (viola || kind === 'husky') run.viola = true;
-  const h = front.HEIGHT[kind], z = zOf({ husky: 172, cat: 176, tabby: 176, lilac: 176, raven: 178 }[kind] || 170, h), pace = run.speed / PPM;
-  if (kind !== 'husky' && kind !== 'horse' && kind !== 'pelican' && beside === 'pub' && Math.random() < .5) { run.fore.push({ kind, pet: 1, z, yaw: Math.PI + .5, x: edgeX(z) + 1.1, v: 0, seed: Math.random(), mind: 1 }); return; }   // waits by the table
-  const cat = kind === 'cat' || kind === 'tabby' || kind === 'lilac', bird = kind === 'raven' || kind === 'pelican', v = cat ? .75 : bird ? (kind === 'raven' ? 1.1 : .5) : pace - rnd(.95, 1.25);
-  run.fore.push({ kind, pet: 1, z, yaw: cat && Math.random() < .6 ? Math.PI + .22 : -.24, x: edgeX(z) + .8, v, seed: Math.random(), mind: Math.random() < .7, friend: pal && pal.kind === kind ? pal.id : null });
+  if (!critters.has(kind)) return;
+  run.lastPet = run.t; run.lastKind = kind; if (kind === 'husky') run.viola = true;
+  const cat = CATS.includes(kind), bird = BIRDS.includes(kind), z = zOf(cat || bird ? 177 : 171, tall(kind)), pace = run.speed / PPM, x = edgeX(z) + .8;
+  if (beside === 'pub' && (kind === 'corgi' || kind === 'spaniel' || kind === 'pug') && Math.random() < .5) { run.fore.push({ kind, pet: 1, move: 'stand', flip: true, z, x: x + .3, v: 0, seed: Math.random() }); return; }   // waits by the table
+  if (kind === 'pigeon') { for (let i = 0; i < 3; i++) run.fore.push({ kind, pet: 1, move: 'walk', flip: i === 1, z: z + [0, .32, -.12][i], x: x + i * .42, v: i === 1 ? -.22 : .3 + i * .05, seed: Math.random() }); return; }   // never one alone
+  const v = cat ? .75 : bird ? (kind === 'raven' ? 1.1 : .5) : pace - rnd(.95, 1.25), back = cat && Math.random() < .6;
+  run.fore.push({ kind, pet: 1, move: 'walk', flip: back, z, x, v: back ? -v : v, seed: Math.random(), friend: pal && pal.kind === kind ? pal.id : null });
+}
+// The same company on the path itself: it trots along by the wall, behind her, and is never in her way.
+function sendPal() {
+  run.nextPal = run.t + rnd(13, 22);
+  if (run.pals.length) return;
+  const mine = friends().filter(p => p.kind !== run.lastKind), pal = mine.length && Math.random() < .6 ? mine[Math.floor(Math.random() * mine.length)] : null;
+  const viola = !pal && !run.viola && run.t > 25 && Math.random() < .07, kind = viola ? 'husky' : pal ? pal.kind : PATH_PALS[Math.floor(Math.random() * PATH_PALS.length)];
+  if (!critters.has(kind)) return; if (kind === 'husky') run.viola = true;
+  const cat = CATS.includes(kind), bird = BIRDS.includes(kind);
+  run.pals.push({ kind, x: W + 50, v: cat ? .8 : bird ? (kind === 'raven' ? 1.1 : .5) : run.speed / PPM - rnd(1.1, 1.5), seed: Math.random() * 3, friend: pal ? pal.id : null });
+}
+// An animal and its shadow, which always falls to the left
+function critter(kind, x, y, m, t, o) { if (!critters.has(kind)) return; critters.shade(cx, kind, x, y, m, t, o); critters.draw(cx, kind, x, y, m, t, o); }
+const PATH_M = PPM * .86;   // by the wall, a step farther off
+const drawPals = () => run.pals.forEach(p => critter(p.kind, p.x, GROUND - 7, PATH_M, clock + p.seed, { move: 'walk', view: 'path', speed: p.v }));
+// A cat or a dog on the path: the cat sits, the dog comes to meet her
+const walker = o => o.id === 'cat' ? ['ginger', o.hit != null ? 'happy' : 'sit', 1] : ['corgi', o.hit != null ? 'stand' : 'walk', 1];
+function drawWalker(o) { const [kind, move, flip] = walker(o); critter(kind, o.x + o.w / 2, GROUND + 1, PPM, clock, { move, view: 'path', flip: !!flip, speed: .8 }); }
+// Stroked, it has a small canvas of its own over her, for as long as that lasts.
+const PALW = 80, PALH = 70;
+function drawPal(cam) {
+  const el = $('jogPal'), o = run.state === 'fail' && run.obs.find(o => o.hit != null && (o.id === 'cat' || o.id === 'dog')); if (!el) return;
+  if (el.hidden !== !o) el.hidden = !o; if (!o) return;
+  const r = scale * dpr, w = Math.round(PALW * r), h = Math.round(PALH * r), g = el.getContext('2d'), keep = cx;
+  if (el.width !== w || el.height !== h) { el.width = w; el.height = h; el.style.width = `${PALW * scale}px`; el.style.height = `${PALH * scale}px`; }
+  const x0 = o.x + o.w / 2 - PALW / 2, y0 = GROUND + 8 - PALH; el.style.transform = `translate(${(x0 * scale).toFixed(1)}px, ${((y0 + cam) * scale).toFixed(1)}px)`;
+  g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, w, h); g.setTransform(r, 0, 0, r, -x0 * r, -y0 * r);
+  cx = g; try { drawWalker(o); const na = washAlpha(day.tint) * .6; if (na > .01) { g.globalCompositeOperation = 'source-atop'; g.fillStyle = rgba(day.tint, na); g.fillRect(x0, y0, PALW, PALH); g.globalCompositeOperation = 'source-over'; } drawHearts(g, o.x + o.w / 2, GROUND - 24, o.hit); } finally { cx = keep; }
 }
 // The animals live by the clock, not by her steps: they go on when she has stopped.
 function livePets(dt) {
-  for (const f of run.fore) {
-    if (f.up != null) { f.up += dt; const a = Math.min(1, f.up / .62); f.y = Math.sin(a * Math.PI) * .42; f.yaw = -.12 + ease(a) * Math.PI * 2; f.hearts = f.up; }   // found: it jumps for joy
-    if (f.v) f.x += f.v * dt * Math.cos(f.yaw) / Math.abs(Math.cos(f.yaw));
-    if (f.mind) { const near = Math.abs(f.x) < edgeX(f.z) * .75, to = near ? (Math.cos(f.yaw) < 0 ? 1 : -1) * .75 : 0; f.look = (f.look || 0) + (to - (f.look || 0)) * Math.min(1, dt * 3.2); }   // it looks up at us as it goes by
-  }
+  for (const f of run.fore) { if (f.up != null) f.up += dt; if (f.v) f.x += f.v * dt; }
+  for (const p of run.pals) p.x += p.v * PPM * dt;
   run.fore = run.fore.filter(f => f.x > -edgeX(f.z) - 2.4 && f.x < edgeX(f.z) + 9);
+  run.pals = run.pals.filter(p => p.x > -60 && p.x < W + 200);
 }
-function foreList() {
-  const list = [];
-  for (const f of run.fore) {
-    if (!f.statue) { list.push(f); continue; }
-    const l = statueLayer(f.statue, f.fresh); if (l) list.push({ statue: l.c, key: f.statue + (f.fresh ? '+' : ''), x: f.x, z: f.z, w: SW, h: SH, sink: 24, zoom: 1.16 });
-  }
-  for (const o of run.obs) if (o.id === 'cat') { const z = DEPTH * RISE / (RISE - 9); list.push({ kind: 'sitcat', z, x: (o.x + 8 - W / 2) / PPM * z / DEPTH, yaw: o.hit != null ? Math.PI + .5 : Math.PI + .7, seed: .3, look: o.hit != null ? .3 : .5, happy: o.hit != null ? Math.min(1, o.hit * 2) : 0, hearts: o.hit }); }
-  return list;
-}
-function drawFront(cam, clock) {
-  if (!front || front.lost) { if (front) { front.el.remove(); front = null; } return; }
-  const na = washAlpha(day.tint) * 0.6;
-  front.draw(foreList(), { t: clock, scroll: run.scroll / PPM, cam, tint: day.tint.match(/\d+/g).map(Number), na: na > .01 ? na : 0, sun: Math.max(.15, 1 - day.night - day.lamps * .35) });
-}
-// without it: the drawn things of before, at the same places
 function drawFore(top) {
+  run.fore.sort((a, b) => b.z - a.z);
   for (const f of run.fore) {
-    const x = xOnScreen(f), dy = RISE * DEPTH / f.z - RISE;
-    if (f.statue) { const l = statueLayer(f.statue, f.fresh); if (l) blit(l, x - SW / 2, top + Math.min(dy, 104) - (SH - 24)); continue; }
-    if (f.toy) { const im = sewing && sewing.id === f.toy ? sewing.pic : null, s = 108; if (im && im.complete && im.naturalWidth) shadow(x - 10, top + dy - 3, 84); if (im && im.complete && im.naturalWidth) cx.drawImage(im, x - s / 2, top + dy - s * .94 - (f.got ? Math.sin(Math.min(1, f.up / .62) * Math.PI) * 26 : 0), s, s); continue; }
-    const k = KINDS[f.kind]; if (k) { const l = foreLayer(k.old), m = 1.5; cx.drawImage(l.c, x - FW * m / 2, top + dy - (FH - 12) * m, FW * m, FH * m); }
+    const x = xOnScreen(f), y = top + RISE * (DEPTH / f.z - 1), m = mAt(f.z);
+    if (x < -m * 2.2 || x > W + m * 2.2) continue;
+    if (f.statue) { const l = statueLayer(f.statue, f.fresh), k = Math.min(1.16, (y - top + 8) / 118); if (l) cx.drawImage(l.c, x - SW * k / 2, y - (SH - 24) * k, SW * k, SH * k); continue; }
+    if (f.toy) { drawToy(f, x, y, m); continue; }
+    if (PIECES[f.kind]) { drawPiece(cx, f.kind, f.look, x, y, m); continue; }
+    const o = { move: f.move, view: 'front', flip: f.flip, speed: Math.abs(f.v || 0) }, up = f.seat ? .53 * m : 0;
+    if (f.seat) critters.draw(cx, f.kind, x, y - up, m, clock + f.seed * 3, o); else critter(f.kind, x, y, m, clock + f.seed * 3, o);
   }
+}
+// Found, it jumps for joy: one hop, one tilt to each side
+function drawToy(f, x, y, m) {
+  const im = toyPic && toyPic.id === f.toy ? toyPic.im : null; if (!im || !im.complete || !im.naturalWidth) return;
+  const s = TOY * m, a = f.up == null ? 1 : Math.min(1, f.up / .62), hop = Math.sin(a * Math.PI), sq = f.up == null ? 0 : .07 * Math.sin(Math.min(1, f.up / 1) * Math.PI * 3) * (1 - Math.min(1, f.up));
+  cx.fillStyle = 'rgba(98,70,120,.26)'; cx.beginPath(); cx.ellipse(x - s * .16, y - s * .02, s * .46 * (1 - hop * .25), s * .09, 0, 0, Math.PI * 2); cx.fill();
+  cx.save(); cx.translate(x, y - hop * m * .4); cx.rotate(f.up == null ? 0 : .16 * Math.sin(Math.min(1, f.up / .9) * Math.PI * 2)); cx.scale(1 + sq, 1 - sq); cx.drawImage(im, -s / 2, -s * .95, s, s); cx.restore();
+  if (f.up != null) drawHearts(cx, x, y - s, f.up, 5);
 }
 
 let clock = 0;   // seconds the promenade has been alive; it does not stop when she does
@@ -694,6 +649,7 @@ function draw() {
   drawWall();
   drawDeco();
   drawPaving();
+  drawPals();
   run.coins.forEach(drawCoin);
   run.obs.forEach(drawObstacle);
   if (ochaIs3d()) placeOcha(cam); else drawOcha(OX, GROUND - run.y, run.y > 0.5, run.step);
@@ -705,7 +661,7 @@ function draw() {
     ng.addColorStop(0, rgba(day.tint, 0)); ng.addColorStop(1, rgba(day.tint, na));
     cx.fillStyle = ng; cx.fillRect(0, wt - 70, W, H);
   }
-  drawFront(cam, clock);
+  drawPal(cam);
   drawHud();
   if (run.state === 'ready') banner('Tap anywhere to jump');
   if (run.state === 'paused') banner('Paused · tap to go on');
@@ -714,8 +670,9 @@ function draw() {
 // Name the landmark nearest the middle of the screen, fading in and out.
 function caption() {
   const toy = run.fore.find(f => f.toy); if (toy && toy.got) { const a = Math.min(1, toy.up * 4) * Math.min(1, (toy.x + edgeX(toy.z) + 1.2) * 2.5); if (a > 0) { const p = PLUSH[toy.toy]; return { l: { id: 'toy-' + p.id, name: p.name, place: 'A soft toy', note: 'for her window seat' }, a }; } }
-  const pal = run.fore.find(f => f.friend && f.kind !== 'husky' && (!run.told.includes(f.friend) || f.telling)); if (pal) { const a = Math.min(1, (edgeX(pal.z) + .1 - Math.abs(pal.x)) * 2.5); if (a > 0) { if (!pal.telling) { pal.telling = true; run.told.push(pal.friend); } const p = PLUSH[pal.friend]; return { l: { id: 'pal-' + p.id, name: p.name, place: p.what, note: 'out for some air' }, a }; } }
-  const v = run.fore.find(f => f.kind === 'husky'); if (v) { const a = Math.min(1, (edgeX(v.z) + .1 - Math.abs(v.x)) * 2.5); if (a > 0) return { l: { id: 'viola', name: 'Viola', place: 'Husky', note: 'London knows her' }, a }; }
+  const about = [...run.fore, ...run.pals], inside = f => f.z ? (edgeX(f.z) + .1 - Math.abs(f.x)) * 2.5 : (W / 2 + 4 - Math.abs(f.x - W / 2)) / 18;
+  const pal = about.find(f => f.friend && f.kind !== 'husky' && (!run.told.includes(f.friend) || f.telling)); if (pal) { const a = Math.min(1, inside(pal)); if (a > 0) { if (!pal.telling) { pal.telling = true; run.told.push(pal.friend); } const p = PLUSH[pal.friend]; return { l: { id: 'pal-' + p.id, name: p.name, place: p.what, note: 'out for some air' }, a }; } }
+  const v = about.find(f => f.kind === 'husky'); if (v) { const a = Math.min(1, inside(v)); if (a > 0) return { l: { id: 'viola', name: 'Viola', place: 'Husky', note: 'London knows her' }, a }; }
   const { FAR } = L(), k = landK(FAR), o = along();
   let best = null, bd = Infinity;
   for (const l of run.marks) {
@@ -820,8 +777,9 @@ function update(dt) {
   if (run.y === 0) run.vy = Math.max(0, run.vy);
   if (run.t >= run.nextObs) spawnObstacle();
   if (run.t >= run.nextCoin) spawnCoins();
-  run.obs.forEach(o => { o.x -= dx * (o.id === 'pigeon' ? 1.06 : 1); });
+  run.obs.forEach(o => { o.x -= dx * (o.id === 'pigeon' ? 1.06 : o.id === 'dog' ? 1.1 : 1); });
   stepFore(dx / PPM);
+  if (run.t >= run.nextPal) sendPal();
   run.coins.forEach(c => { c.x -= dx; });
   run.obs = run.obs.filter(o => o.x + o.w > -10);
   const py = GROUND - run.y - 24;
@@ -837,28 +795,18 @@ function loop() {
     if (!run || run.state !== 'running') return;
     if (!open || document.hidden) { run.state = 'paused'; draw(); return; }
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
-    update(dt); alive(dt); draw(); keepUp(dt);
+    update(dt); alive(dt); draw();
     if (run.state === 'running') raf = requestAnimationFrame(f);
   };
   raf = requestAnimationFrame(f);
 }
 
-const alive = dt => { clock += dt; if (front) livePets(dt); else { for (const f of run.fore) if (f.up != null) f.up += dt; run.fore = run.fore.filter(f => f.x > -edgeX(f.z) - 2.4); } };
-// A phone that falls behind gives something up, a step at a time (ui/jog-fore.js).
-let slow = 0;
-function keepUp(dt) {
-  slow = slow * .97 + (dt > .027 ? .03 : 0); if (!front || run.t < 3 || slow < .55) return;
-  slow = 0; if (!front.ease()) { front.el.remove(); front = null; run.fore = run.fore.filter(f => f.statue || f.toy || KINDS[f.kind]); }
-}
-function bringFront() {
-  if (front || !open) return;
-  warmFore().then(f => { if (!f || f.lost || front || !open) return; front = f; $('jogOcha').after(f.el); slow = 0; bringFriends(); size(); });
-}
+const alive = dt => { clock += dt; livePets(dt); };
 
 // She ran into something. The world stops, the thing reacts and so does she; only then the card comes.
 function fail(o) {
   run.state = 'fail'; o.hit = 0; sfx('trip');
-  const ms = ochaFail(o.id); if (!ms) ochaPlay('E045', { loop: true });
+  const ms = ochaFail(o.id === 'dog' ? 'cat' : o.id); if (!ms) ochaPlay('E045', { loop: true });
   const hold = Math.max(1500, Math.min(2800, ms || 0)) / 1000;
   cancelAnimationFrame(raf);
   let prev = performance.now();
@@ -906,7 +854,7 @@ function finish(fell) {
   el.querySelector('#jogHome').onclick = close;
 }
 
-function reset() { ochaPlay('E040', { loop: true }); run = fresh(); setOut(); sewToy(); if (front) bringFriends(); STATUES.filter(x => !(S.statues || []).includes(x.id)).slice(0, 3).forEach(x => statuePic(x.id)); makeClouds(); draw(); renderPanel(); }
+function reset() { ochaPlay('E040', { loop: true }); run = fresh(); setOut(); if (open) { callAnimals(); fetchToy(); } STATUES.filter(x => !(S.statues || []).includes(x.id)).slice(0, 3).forEach(x => statuePic(x.id)); makeClouds(); draw(); renderPanel(); }
 
 function size() {
   if (!cv || !open) return;
@@ -925,7 +873,6 @@ function size() {
   cv.width = Math.round(cw * dpr); cv.height = Math.round(ch * dpr);
   cx.setTransform(scale * dpr, 0, 0, scale * dpr, 0, 0);
   if (run && run.state === 'ready') { run.fore = []; setOut(); }
-  if (front) { front.forget(); front.size(W, H, GROUND + 9, scale, dpr); }
   if (run && run.state !== 'running') run.obs = run.obs.filter(o => o.x < W + 20);
   draw();
 }
@@ -938,7 +885,7 @@ function openRun() {
   document.body.classList.add('jogging');
   if (run.state === 'over') { $('jogOver').hidden = true; reset(); }
   showOcha($('jogOcha'), { scene: 'jog' });
-  sewToy(); bringFront(); size(); requestAnimationFrame(size);
+  callAnimals(); fetchToy(); size(); requestAnimationFrame(size);
 }
 // Leaving mid-run banks the run first and shows what she gained.
 function bank() {
@@ -953,7 +900,6 @@ function shut() {
   if (!open) return;
   open = false; cancelAnimationFrame(raf);
   hideOcha($('jogOcha'));
-  if (front) { front.el.remove(); front = null; }
   $('jogFull').hidden = true; $('jogOver').hidden = true;
   document.body.classList.remove('jogging');
   renderPanel();
@@ -983,6 +929,7 @@ export function initJog(navigate) {
   full.innerHTML = `
     <canvas id="jogCv" aria-label="Jogging along the Thames. Tap anywhere to jump over things on the path and collect coins."></canvas>
     <div class="jogocha" id="jogOcha"></div>
+    <canvas class="jogpal" id="jogPal" hidden></canvas>
     <button class="jogx" id="jogExit" aria-label="End the jog">✕</button>
     <div class="jogover" id="jogOver" hidden></div>`;
   document.body.appendChild(full);
@@ -1001,7 +948,6 @@ export function initJog(navigate) {
   window.addEventListener('resize', () => requestAnimationFrame(size));
   on(what => { if (what === 'focus' || what === 'gain' || what === 'reset' || what === 'upgrade' || what === 'rank') renderPanel(); });
   reset();
-  setTimeout(() => warmFore().then(f => { if (f && !open) f.warm(); }), 9000);   // made ready while she is still in the town
   // Opening the tab goes straight into the full-screen run; the close button
   // comes back to this page with her focus.
   return { show: () => { renderPanel(); openRun(); }, hide: shut, stay: bank };

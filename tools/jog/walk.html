@@ -1,0 +1,41 @@
+<!doctype html><meta charset="utf-8"><title>The animals, photographed</title>
+<!-- Makes assets/walk/<kind>.webp and src/ui/critter-sheets.js: every animal of the jog walking, standing, sitting or flying, one row of small
+     pictures for each move and view. Serve the repo, open this page, and read window.sheets ({ kind: { url, meta } }) from a script. -->
+<style>body { background: #cbbab4; margin: 0 } img { display: block; margin: 6px }</style>
+<script type="module">
+import { warmFore, round, zoomAt, PPM, RISE, DEPTH } from './fore3d.js';
+const SS = 2, EDGE = 40, UP = 74, WU = 330, HU = EDGE + 235;
+const VIEWS = { front: { z: 4.8, px: 165, yaw: -.24 }, path: { z: 9.5, px: 100, yaw: -.12 } };
+const both = ['front', 'path'], KINDS = {
+  corgi: { v: 2.5, stand: 1, views: both }, spaniel: { v: 2.5, stand: 1, views: both }, cat: { v: .75, views: both }, ginger: { shape: 'sitcat', sit: 1, views: both }, pigeon: { v: .3, n: 10, fly: 1, views: both }, husky: { v: 2.3, views: ['front'] },
+  tabby: { v: .75, views: both }, lilac: { v: .75, views: both }, pug: { v: 1.9, stand: 1, views: both }, raven: { v: 1.1, n: 10, views: both },
+  fox: { v: 2.2, views: ['front'] }, sheep: { v: 1.6, views: ['front'] }, goat: { v: 1.9, views: ['front'] }, pelican: { v: .5, n: 12, views: ['front'] },
+  donkey: { v: 2.2, n: 12, px: 130, views: ['front'] }, horse: { v: 2.6, n: 12, px: 116, views: ['front'] },
+};
+const f = await warmFore(); for (const k of ['tabby', 'lilac', 'pug', 'fox', 'sheep', 'donkey', 'horse', 'goat', 'raven', 'pelican', 'pigeon', 'pigeonfly']) f.join(await fetch(`./shapes/${k}.bin`).then(r => r.arrayBuffer()));
+const page = (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h });
+window.sheets = {};
+for (const [kind, K] of Object.entries(KINDS)) {
+  const rows = [], shape = K.shape || kind;
+  for (const view of K.views) {
+    const V = VIEWS[view], px = view === 'front' ? K.px || V.px : V.px, sc = px * SS / (PPM * zoomAt(V.z)); f.size(WU, HU, EDGE, sc, 1);
+    const moves = []; if (K.v) moves.push(['walk', K.n || 10, round(f.shapes[shape], K.v), { v: K.v, yaw: V.yaw, look: -.5 }]); if (K.stand) moves.push(['stand', 6, Math.PI * 2 / 13, { yaw: -.35, look: -.85 }]);
+    if (K.sit) moves.push(['sit', 12, Math.PI * 2, { yaw: view === 'front' ? -1 : -.7, look: -.45 }], ['happy', 12, Math.PI * 2 / 3.2, { yaw: -.55, look: -.3, happy: 1 }]); if (K.fly) moves.push(['fly', 8, .36, { yaw: -.35, look: -.3, move: 'fly', shape: 'pigeonfly' }]);
+    for (const [move, n, time, o] of moves) {
+      const cells = []; let x0 = 1e9, x1 = 0, y0 = 1e9, y1 = 0;
+      for (let i = 0; i < n; i++) {
+        const go = () => f.draw([{ kind: shape, x: 0, z: V.z, seed: 0, ...o, ...(o.shape ? { kind: o.shape } : {}) }], { t: move === 'fly' ? i / n : i / n * time, scroll: 0, cam: 0, tint: [255, 255, 255], na: 0, sun: 1 });
+        go(); f.bare(); go(); const c = page(f.el.width, f.el.height), g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(f.el, 0, 0); cells.push(c); const d = g.getImageData(0, 0, c.width, c.height).data;
+        for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) if (d[(y * c.width + x) * 4 + 3] > 24) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+      }
+      x0 -= SS; y0 -= SS; x1 += SS + 1; y1 += SS + 1; const foot = (UP + DEPTH * RISE / V.z - RISE) * sc;
+      rows.push({ view, move, n, time, px, cells, x0, y0, sw: x1 - x0, sh: y1 - y0, w: Math.ceil((x1 - x0) / SS), h: Math.ceil((y1 - y0) / SS), ox: (f.el.width / 2 - x0) / SS, oy: (foot - y0) / SS });
+    }
+  }
+  const W = Math.max(...rows.map(r => r.w * r.n)), shelves = []; for (const r of [...rows].sort((a, b) => b.h - a.h)) { let s = shelves.find(s => s.x + r.w * r.n <= W); if (!s) { shelves.push(s = { x: 0, y: shelves.reduce((a, s) => a + s.h, 0), h: r.h }); } r.x = s.x; r.y = s.y; s.x += r.w * r.n; }
+  const H = shelves.reduce((a, s) => a + s.h, 0), s = page(W, H), g = s.getContext('2d'); g.imageSmoothingQuality = 'high'; const meta = { tall: 0, long: 0 };
+  for (const r of rows) { r.cells.forEach((c, i) => g.drawImage(c, r.x0, r.y0, r.w * SS, r.h * SS, r.x + i * r.w, r.y, r.w, r.h)); (meta[r.view] ||= {})[r.move] = [r.x, r.y, r.w, r.h, r.n, +r.ox.toFixed(1), +r.oy.toFixed(1), r.px, +r.time.toFixed(3)]; if (r.view === 'front' && !meta.tall) { meta.tall = +(r.oy / r.px).toFixed(2); meta.long = +(r.w / r.px).toFixed(2); } }
+  if (K.v) meta.v = K.v; window.sheets[kind] = { url: s.toDataURL('image/webp', .72), meta, size: [W, H] }; document.body.append(Object.assign(new Image(), { src: window.sheets[kind].url, title: kind }));
+}
+window.done = true;
+</script>

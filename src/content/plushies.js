@@ -22,3 +22,4 @@ export const PLUSHIES = LIST.map((p, i) => ({ ...p, at: 10 * (i + 1) }));
 export const PLUSH = Object.fromEntries(PLUSHIES.map(p => [p.id, p]));
 // The next toy that may turn up, or nothing: one for every ten buildings in her town, in this order.
 export const plushDue = (have, built) => PLUSHIES.find(p => !have.includes(p.id) && p.at <= built) || null;
+export const plushPic = id => new URL(`../../assets/plush/${id}.webp`, import.meta.url).href;

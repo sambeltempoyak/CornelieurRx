@@ -158,21 +158,23 @@ function flutter(q, o, pet, t, s, look) {
 }
 function gait(q, o, pet) {
   const t = o.t, s = o.seed * 9, small = CATS.has(pet.name), leg = pet.joints[9] ? pet.joints[9][1] - pet.joints[11][1] + .04 : 1, look = o.look || 0, wagT = pet.name === 'husky' ? .5 : CALM.has(pet.name) ? .3 : 1; let up = 0;
+  if (o.move === 'fly') { q(7, -.75 * Math.sin(t * TAU) - .15, 0, 0); q(8, .75 * Math.sin(t * TAU) + .15, 0, 0); q(0, 0, 0, .3); q(3, 0, look, -.2); q(9, 0, 0, -1); q(12, 0, 0, -1); return Math.sin(t * TAU + 1.2) * .03; }
   if (pet.toy) { q(0, .03 * Math.sin(t * 2.2), .05 * Math.sin(t * 1.1), 0); return 0; }
+  if (pet.name === 'pigeon') { const f = t * TAU, bob = Math.sin(2 * f); for (const [b, k] of [[9, 0], [12, Math.PI]]) { const c = Math.max(0, Math.cos(f + k)); q(b, 0, 0, .55 * Math.sin(f + k)); q(b + 1, 0, 0, -.8 * c * c); q(b + 2, 0, 0, .5 * c * c); } q(0, .05 * Math.sin(f), 0, .02 * bob); q(2, 0, look * .3, .22 * bob - .06); q(3, 0, look * .8, -.22 * bob + .04); return Math.abs(Math.sin(f)) * .006; }
   if (pet.name === 'raven' || pet.name === 'pelican') return flutter(q, o, pet, t, s, look);
   if (o.v) {
     const v = Math.abs(o.v), run = !small && v > 1.2, A = run ? .52 : .4, w = Math.min(15, v / (A * leg) * (run ? .82 : 1)), f = t * w + s, off = run ? [0, Math.PI, Math.PI, 0] : [Math.PI * .5, Math.PI * 1.5, 0, Math.PI];
     LEGS.forEach((b, i) => { const p = f + off[i], sw = Math.max(0, Math.cos(p)), back = i > 1, B = run ? 1.15 : .8; q(b, 0, 0, A * Math.sin(p) * (back ? 1.05 : 1) + (back ? .16 : .1) * sw); q(b + 1, 0, 0, -B * sw * sw * (back ? .75 : 1) + (back ? .12 : 0) * (1 - sw)); q(b + 2, 0, 0, (back ? .55 : -.55) * B * sw * sw); });
     up = run ? Math.abs(Math.sin(f)) * .02 : Math.sin(2 * f) * .004; const bob = Math.sin(2 * f);
     q(0, .02 * Math.sin(f), .035 * Math.sin(f), .012 * bob); q(1, -.02 * Math.sin(f), -.06 * Math.sin(f), -.018 * bob); q(2, 0, look * .45, .03 * bob - .05); q(3, 0, look * .75, -.045 * bob + .02); q(7, 0, 0, run ? -.12 * bob - .05 : 0); q(8, 0, 0, run ? -.12 * bob - .05 : 0);
-    q(4, .1 * wagT * Math.sin(f), .28 * wagT * Math.sin(f * (small ? .5 : 1)), .03 * bob); q(5, .12 * wagT * Math.sin(f - .6), .24 * wagT * Math.sin(f * (small ? .5 : 1) - .7), 0); q(6, .1 * Math.sin(f - 1.2), .26 * wagT * Math.sin(f * (small ? .5 : 1) - 1.4), small ? .2 * Math.sin(t * 1.3) : 0);
+    q(4, .1 * wagT * Math.sin(f), .28 * wagT * Math.sin(f * (1)), .03 * bob); q(5, .12 * wagT * Math.sin(f - .6), .24 * wagT * Math.sin(f * (1) - .7), 0); q(6, .1 * Math.sin(f - 1.2), .26 * wagT * Math.sin(f * (1) - 1.4), small ? .2 * Math.sin(f) : 0);
   } else if (pet.name === 'sitcat') {
-    const slow = Math.sin(t * 1.1 + s), pet2 = o.happy || 0;
-    q(0, 0, 0, .012 * Math.sin(t * 2.1)); q(1, 0, 0, .012 * Math.sin(t * 2.1 + .5)); q(2, .08 * slow + pet2 * .16 * Math.sin(t * 3.2), look * .5, pet2 * .10); q(3, .1 * slow + pet2 * .28 * Math.sin(t * 3.2 - .4), look * .8 + .18 * Math.sin(t * .7 + s), .04 * slow + pet2 * .2);
-    const flick = Math.max(0, Math.sin(t * .9 + s) - .8) * 5; q(7, flick * .3 * Math.sin(t * 30), 0, 0); q(6, 0, .3 * Math.sin(t * 1.7 + s), 0); q(5, 0, .12 * Math.sin(t * 1.7 + s - .8), 0);
+    const pet2 = o.happy || 0, slow = Math.sin(t + s) * (1 - pet2);
+    q(0, 0, 0, .012 * Math.sin(t * 2)); q(1, 0, 0, .012 * Math.sin(t * 2 + .5)); q(2, .08 * slow + pet2 * .16 * Math.sin(t * 3.2), look * .5, pet2 * .10); q(3, .1 * slow + pet2 * .28 * Math.sin(t * 3.2 - .4), look * .8 + .18 * Math.sin(t + s) * (1 - pet2), .04 * slow + pet2 * .2);
+    const flick = 0; q(7, flick * .3 * Math.sin(t * 30), 0, 0); q(6, 0, .3 * Math.sin(t * 2 + s), 0); q(5, 0, .12 * Math.sin(t * 2 + s - .8), 0);
   } else {   // stands and looks about, glad of company
-    const wag = small ? .25 * Math.sin(t * 1.6) : .55 * Math.sin(t * 13) * (.55 + .45 * Math.sin(t * .8 + s));
-    q(1, 0, 0, .012 * Math.sin(t * 4.2)); q(2, 0, look * .5, .05 * Math.sin(t * .9 + s)); q(3, .12 * Math.sin(t * .6 + s), look * .9 + .2 * Math.sin(t * .5 + s), .06 * Math.sin(t * .9 + s)); q(4, 0, wag * wagT, .1); q(5, 0, wag * wagT * .8, 0); q(6, 0, wag * wagT * .7, 0); q(0, 0, wag * .05, 0);
+    const wag = small ? .25 * Math.sin(t * 1.6) : .55 * Math.sin(t * 13);
+    q(1, 0, 0, 0); q(2, 0, look * .5, .05); q(3, .1, look * .9, .06); q(4, 0, wag * wagT, .1); q(5, 0, wag * wagT * .8, 0); q(6, 0, wag * wagT * .7, 0); q(0, 0, wag * .05, 0);
   }
   return up;
 }
@@ -185,14 +187,16 @@ function pose(pet, bones, o) {
 
 /* ---------- the promenade itself ---------- */
 let made = null;
+// how long one round of steps takes at this speed, so the pictures close without a jump
+export function round(pet, v) { if (pet.name === 'raven') return 1 / 2.6; if (pet.name === 'pigeon') return 1; if (pet.name === 'pelican') return TAU / Math.min(11, v / .062 * .55); const small = CATS.has(pet.name), leg = pet.joints[9][1] - pet.joints[11][1] + .04, run = !small && v > 1.2; return TAU / Math.min(15, v / ((run ? .52 : .4) * leg) * (run ? .82 : 1)); }
 // Everything it needs, once; the animals' shapes come from a file of their own.
 export function warmFore() { return made ||= make().catch(e => { console.warn('promenade:', e.message); return null; }); }
 async function make() {
-  const buf = await fetch(new URL('../../assets/jog/pets.bin', import.meta.url)).then(r => { if (!r.ok) throw new Error('no animals'); return r.arrayBuffer(); });
+  const buf = await fetch(new URL('./shapes/pets.bin', import.meta.url)).then(r => { if (!r.ok) throw new Error('no animals'); return r.arrayBuffer(); });
   const rest = () => new Promise(r => (window.requestIdleCallback || setTimeout)(r, window.requestIdleCallback ? { timeout: 400 } : 30));
   const pets = readPets(buf), geo = {}; for (const k in THINGS) { await rest(); geo[k] = THINGS[k](); }
   await rest(); const cv = document.createElement('canvas'); cv.className = 'jogfore';
-  const R = new T.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, stencil: true, powerPreference: 'low-power' }), scene = new T.Scene(), cam = new T.PerspectiveCamera(); R.outputColorSpace = T.LinearSRGBColorSpace; R.setClearColor(0, 0); cam.position.set(0, EYE, 0);
+  const R = new T.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, preserveDrawingBuffer: true, stencil: true, powerPreference: 'low-power' }), scene = new T.Scene(), cam = new T.PerspectiveCamera(); R.outputColorSpace = T.LinearSRGBColorSpace; R.setClearColor(0, 0); cam.position.set(0, EYE, 0);
   const U = { time: { value: 0 }, scroll: { value: 0 }, wide: { value: 3 }, tint: { value: V(1, 1, 1) }, na: { value: 0 }, sun: { value: 1 } };
   const mat = thing(U), floor = new T.BufferGeometry(); floor.setAttribute('position', new T.Float32BufferAttribute([-30, 0, -DEPTH, 30, 0, -DEPTH, 30, 0, -1.6, -30, 0, -1.6], 3)); floor.setIndex([0, 2, 1, 0, 3, 2]);
   const add = (g, m, order) => { const o = new T.Mesh(g, m); o.frustumCulled = false; o.renderOrder = order; o.matrixAutoUpdate = false; o.visible = false; scene.add(o); return o; };
@@ -221,7 +225,7 @@ async function make() {
         const key = o.statue ? 'statue ' + o.key : o.kind, P = pool[key] ||= []; let p = P.find(a => !a.used); if (!p) { p = o.statue ? statue(o.statue) : piece(o.kind); if (!p) continue; P.push(p); } p.used = true; p.body.visible = true;
         if (o.statue) { const z = zoomAt(o.z), k = o.zoom / z / PPM; p.body.matrix.makeScale(o.w * k, o.h * k, 1).setPosition(o.x, -o.sink * k, -o.z); p.body.matrixWorld.copy(p.body.matrix); continue; }
         M.makeRotationFromEuler(E.set(0, o.yaw || 0, 0)).setPosition(o.x, o.y || 0, -o.z);
-        p.body.matrix.copy(M); p.shade.matrix.copy(M); p.shade.visible = true; p.shade.material.uniforms.mid.value = o.x; if (p.pet) { pose(p.pet, p.bones, { t: s.t, v: o.v || 0, seed: o.seed || 0, look: o.look || 0, happy: o.happy || 0 }); p.pet.body.instanceCount = level > 1 ? 1 : SHELLS; }
+        p.body.matrix.copy(M); p.shade.matrix.copy(M); p.shade.visible = true; p.shade.material.uniforms.mid.value = o.x; if (p.pet) { pose(p.pet, p.bones, { t: s.t, v: o.v || 0, seed: o.seed || 0, look: o.look || 0, happy: o.happy || 0, move: o.move }); p.pet.body.instanceCount = level > 1 ? 1 : SHELLS; }
         if (o.hearts != null) hearts.forEach((h, i) => { const a = o.hearts - .35 - i * .45; if (a < 0 || a > 1.3) return; h.visible = true; const r = .075 * Math.min(1, a * 6); h.matrix.makeScale(r, r, r).setPosition(o.x - .1 + i * .12 + Math.sin(a * 5 + i) * .05, .46 + a * .5, -o.z); h.material.opacity = Math.min(1, (1.3 - a) * 2); });
       }
       R.clear(); R.render(scene, cam);
@@ -231,7 +235,7 @@ async function make() {
     forget() { for (const k in pool) if (k.startsWith('statue')) { for (const p of pool[k]) { p.tex.dispose(); p.body.material.dispose(); scene.remove(p.body); } delete pool[k]; } },   // the screen changed: statues are painted again
     // the run says it cannot keep up: true while there is still something to give
     ease() { level++; try { localStorage.setItem('crx-jog', Math.min(2, level)); } catch (e) { /* private window */ } if (level > 2) { this.lost = true; return false; } this.size(W, H, edge, sc, dprNow); return true; },
-    deepest, depthAt, zoomAt,
+    deepest, depthAt, zoomAt, shapes: pets, bare() { pave.material.visible = false; for (const k in pool) for (const p of pool[k]) if (p.shade) p.shade.material.visible = false; },
   };
   cv.addEventListener('webglcontextlost', () => { fore.lost = true; });
   // more animals, once the run is under way: a file as tools/jog/pets.mjs writes them, or a soft toy (ui/plush-jog.js)
