@@ -44,7 +44,7 @@ function isoCar(o) {
 }
 const CARS = [
   () => isoCar({ len: 15, wid: 7.5, h: 6, body: pick(['#8FA3AD', '#C8605C', '#E9DFCC', '#6F8F7A', '#4D7B90', '#E3B93C', '#B9A7D6']) }),
-  () => isoCar({ len: 16, wid: 7.5, h: 6.6, body: '#2E2A2A', top: 0.62, cab: 0.62, sign: '#E3B93C' }), // a black cab
+  () => isoCar({ len: 17.5, wid: 7.8, h: 7.6, body: '#232023', top: 0.6, cab: 0.66, sign: '#F2C53D' }), // a London black cab, its light on
   () => isoCar({ len: 19, wid: 8.5, h: 9.5, body: pick(['#F2EDE4', '#9CC4BA', '#F09A6C']), top: 0.95, cab: 0.26, glass: '#3F5363' }), // a van
   () => isoCar({ len: 30, wid: 9, h: 15, body: '#C5403A', top: 0.4, cab: 0.96, glass: '#C5403A', roof: '#D9605A' }) // a bus down a side street
     + `<path d="M-11.500 -10.500l23.300 11.600M-11.500 -5.200l23.300 11.600" stroke="#F6E7C8" stroke-width="2" opacity=".85"/>`,
@@ -66,7 +66,7 @@ const STREET = [
   ['dog', 8, [5.5, 7.5], 12.5, () => `${person()}${dog(pick(['#7A5A44', '#E9DFCC', '#2E2A2A', '#D9B45A']))}`],
   ['jogger', 7, [13, 16], 11.5, () => person({ coat: pick(['#F09A6C', '#E57F9C', '#9CC4BA']) })],
   ['bike', 9, [20, 26], 7.5, bike],
-  ['car', 12, [30, 38], 4.2, CARS[0]], ['cab', 5, [30, 36], 4.2, CARS[1]], ['van', 3, [26, 32], 4.2, CARS[2]], ['bus', 2, [22, 26], 4.2, CARS[3]],
+  ['car', 10, [30, 38], 4.2, CARS[0]], ['cab', 9, [30, 36], 4.2, CARS[1]], ['van', 3, [26, 32], 4.2, CARS[2]], ['bus', 2, [22, 26], 4.2, CARS[3]],
 ];
 const TOTAL = STREET.reduce((n, k) => n + k[1], 0);
 const kindOf = () => { let r = Math.random() * TOTAL; for (const k of STREET) { r -= k[1]; if (r <= 0) return k; } return STREET[0]; };

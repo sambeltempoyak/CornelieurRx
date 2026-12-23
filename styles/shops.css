@@ -1,0 +1,29 @@
+/* The shops in town (src/screens/shops.js). The rooms reuse the stage classes of her wardrobe (styles/wardrobe.css). */
+#scr-shops { padding: 0; display: none; flex-direction: column; background: linear-gradient(170deg, #F6C9B0 0%, #EFA9BC 38%, #B79AE0 78%, #8C74CC 100%); }
+#scr-shops.on { display: flex; }
+.shhead { display: flex; align-items: center; gap: 10px; padding: max(10px, env(safe-area-inset-top)) 12px 10px; flex: none; }
+.shhead h1 { flex: 1; min-width: 0; font-size: 22px; line-height: 1.1; color: #fff; text-shadow: 0 1px 8px rgba(70,40,110,.45); display: flex; flex-direction: column; }
+.shhead h1 small { font: 600 11px var(--body); letter-spacing: .02em; opacity: .92; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.shhead .back { background: rgba(255,250,246,.92); color: #5A4470; }
+.shstreet { flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 4px 12px max(16px, env(safe-area-inset-bottom)); align-content: center; }
+.shcard { border: 0; padding: 0; background: linear-gradient(170deg, #FFF8F4, #F6E6F1); border-radius: 18px; overflow: hidden; display: flex; flex-direction: column; text-align: left; color: #3F3350;
+  box-shadow: 0 2px 4px rgba(70,40,110,.16), 0 12px 26px rgba(70,40,110,.26), inset 0 0 0 1px rgba(255,255,255,.7); animation: shIn .38s cubic-bezier(.2,.9,.3,1.2) both; animation-delay: calc(var(--i) * 45ms); }
+.shcard:active { transform: scale(.97); }
+.shcard .front { position: relative; display: block; width: 100%; height: 0; padding-top: 75%; flex: none; }
+.shcard .front > svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.shcard .sign { position: absolute; left: 7%; right: 7%; top: 8%; height: 17.4%; display: grid; place-items: center; font: 650 13px var(--display); color: #FFF4E2; letter-spacing: .02em; white-space: nowrap; text-shadow: 0 1px 2px rgba(40,24,20,.5); }
+.shcard .win { position: absolute; left: 11%; width: 52%; top: 53.4%; height: 38.6%; display: flex; align-items: flex-end; justify-content: space-evenly; overflow: hidden; }
+.shcard .win svg { height: 92%; width: auto; filter: drop-shadow(0 2px 2px rgba(58,42,34,.3)); }
+.shcard .cap { flex: none; display: flex; flex-direction: column; gap: 1px; padding: 8px 12px 10px; }
+.shcard .cap b { font: 650 16px var(--display); }
+.shcard .cap em { font: 600 11.5px var(--body); font-style: normal; color: #6A4AA8; }
+@keyframes shIn { from { opacity: 0; transform: translateY(18px) scale(.96); } }
+
+.shin { flex: 1; min-height: 0; display: flex; flex-direction: column; background: var(--w); }
+.shin .shhead.in { background: linear-gradient(rgba(40,24,50,.28), rgba(40,24,50,0)); }
+.shin .rm-stage { background: var(--w); }
+.shin .rm-foot { background: linear-gradient(rgba(58,42,34,0), rgba(58,42,34,.42)); }
+.shflash { position: absolute; inset: 0; pointer-events: none; opacity: 0; background: radial-gradient(closest-side at 50% 56%, rgba(255,244,224,.98) 0%, rgba(255,226,190,.8) 38%, rgba(255,214,200,0) 100%); }
+.shflash.go { animation: shFlash .62s ease-out; }
+@keyframes shFlash { 0% { opacity: 0; transform: scale(.7); } 22% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(1.15); } }
+@media (prefers-reduced-motion: reduce) { .shcard { animation: none; } }

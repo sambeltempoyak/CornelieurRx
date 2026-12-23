@@ -739,7 +739,7 @@ function close() {
   hideOcha($('jogOcha'));
   $('jogFull').hidden = true; $('jogOver').hidden = true;
   document.body.classList.remove('jogging');
-  try { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); } catch (e) { /* ignore */ }
+  try { if (document.fullscreenElement === $('jogFull')) document.exitFullscreen().catch(() => {}); } catch (e) { /* ignore */ } // the game's own full screen stays
   if (run.state === 'over') reset();
   renderPanel();
   const to = leaving || 'home'; leaving = null; nav(to);

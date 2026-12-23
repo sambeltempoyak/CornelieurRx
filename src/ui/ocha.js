@@ -55,6 +55,9 @@ export function ochaPlay(clip, opts) { if (three) three.play(clip, opts); }
 export function ochaTalk(on = true) { if (three) three.talk(on); }
 // Turn her by quarter turns, slowly (0 = face front again).
 export function ochaTurn(quarters = 1) { if (three) three.turn(quarters); }
+// She is about to leave for another page ('jog', 'counter', 'wardrobe', 'shops', 'home'): her own move, if she has
+// one for it. Answers how long it takes in milliseconds (0 = none), so the page change can wait for it.
+export function ochaGo(dest) { try { return (three && three.go && three.go(dest)) || 0; } catch (e) { return 0; } }
 // The door borrows her for a hello. The answer puts her back where the game had her.
 export function greetOcha(el) {
   if (!three) return () => {};
