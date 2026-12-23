@@ -1,5 +1,5 @@
 // The shops in town, drawn in code: one room per shop, from
-// a small table of colours and a centrepiece (the street outside: ui/street-art.js). Rooms are 600 x 520 like her
+// a small table of colours and a centrepiece (the street outside: ui/street3d.js). Rooms are 600 x 520 like her
 // dressing room (ui/room-art.js): she stands at the middle, feet near y 465,
 // light from the right of the screen, warm umber shadows falling left, walls
 // in the middle values so she stays the brightest thing in the picture.

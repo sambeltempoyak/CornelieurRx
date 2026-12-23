@@ -8,7 +8,7 @@ import { S } from '../core/store.js';
 import { CFG } from '../core/config.js';
 import { kitAllowed, openPrivateKit } from '../core/kit.js';
 
-let three = null, trying = null, host = null, hostOpts = null;
+let three = null, trying = null, host = null, hostOpts = null, world = null;
 
 export const kitUrl = () => (globalThis.CRX_KIT || CFG.kit || '').replace(/\/?$/, m => (m ? m : '/')).replace(/^\/$/, '');
 
@@ -28,7 +28,7 @@ export function bringOcha(onProgress = () => {}) {
       await kit.all(onProgress);
     }
     const m = await import('./ocha3d.js');
-    three = await m.openKit(kitUrl(), kit);
+    three = await m.openKit(kitUrl(), kit); if (world) three.world(world);
     if (host) put(host);
     return true;
   })().finally(() => { trying = null; });
@@ -74,7 +74,7 @@ export function ochaFail(kind) { try { return (three && three.fail && three.fail
 // She was tapped: a small pleased start, where she has one. Answers its length in milliseconds (0 = face only).
 export function ochaTap() { try { return (three && three.tap && three.tap()) || 0; } catch (e) { return 0; } }
 // Oxford Street gives her a world of its own to stand in (ui/street3d.js), where her drawing offers it.
-export function ochaWorld(w) { if (three && three.world) three.world(w); }
+export function ochaWorld(w) { world = w; if (three && three.world) three.world(w); }
 // Something to celebrate: she dances for a few seconds. Answers its length in milliseconds (0 = none).
 export function ochaDance() { try { return (three && three.dance && three.dance()) || 0; } catch (e) { return 0; } }
 // The door borrows her for a hello. The answer puts her back where the game had her.
