@@ -1,7 +1,8 @@
 // Ocha > Settings > Account: sign in with Google, and what the account holds.
-import { ACC, signedIn, googleSignIn, logout, push, take } from '../core/account.js';
+import { ACC, signedIn, googleSignIn, logout, push, saveNow, take } from '../core/account.js';
 import { googleButton, googleReady, googleForget } from '../core/google.js';
 import { CFG, loadConfig } from '../core/config.js';
+import { gbp } from '../sim/economy.js';
 import { esc, toast, sheet, closeSheet } from '../ui/dom.js';
 
 const ago = t => {
@@ -24,7 +25,7 @@ export function accountCard() {
 }
 
 export function chooseSave(c) {
-  const line = d => `${d.shifts} ${d.shifts === 1 ? 'shift' : 'shifts'}, ${d.stages} of 40 stages`;
+  const line = d => `${d.stages} ${d.stages === 1 ? 'building' : 'buildings'}, ${d.shifts} ${d.shifts === 1 ? 'shift' : 'shifts'}, ${gbp(d.coins)}`;
   const el = sheet(`<span class="eyebrow">Two games</span><h2>Which game should this phone keep?</h2>
     <div class="opts">
       <button class="opt" id="useCloud"><b>The cloud save</b><span>${esc(line(c.cloud))}, saved ${esc(ago(c.savedAt))}</span></button>
@@ -76,10 +77,10 @@ export async function openAccount() {
     <div class="servstat">${u.approved ? 'Approved: this account sees her as she is.' : 'The owner approves people he knows.'}</div>
     <div class="servstat" id="aMsg">Cloud save: ${esc(ACC.dirty ? 'changes waiting' : ago(ACC.syncedAt))}</div>
     <div class="row"><button class="btn" id="aSave" style="flex:1">Save now</button><button class="btn ghost" id="aOut" style="flex:1">Sign out</button></div>
-    <p class="muted">Signing out takes you back to the door. Your game stays in your account.</p>`);
+    <p class="muted">The game saves by itself, a few seconds after anything new. Signing out takes you back to the door; your game stays in your account.</p>`);
   el.querySelector('#aSave').onclick = async () => {
     const m = el.querySelector('#aMsg'); m.textContent = 'Saving…';
-    try { await push(true); m.textContent = 'Saved just now.'; } catch (e) { m.textContent = e.message; }
+    try { await saveNow(); m.textContent = 'Saved just now.'; } catch (e) { m.textContent = e.message; }
   };
   el.querySelector('#aOut').onclick = async () => {
     closeSheet(); await logout(); googleForget();

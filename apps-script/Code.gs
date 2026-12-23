@@ -12,7 +12,8 @@
  * Run from the editor:  setup()  importSeed()  publish()  showConfig()  indexKit()
  *                       installAutoPublish()  removeAutoPublish()
  * Web app, POST {fn, args} (accounts and saves, see the PLAYERS section):
- *   google me logout loadSave putSave kitInfo kitFiles admin adminApprove
+ *   google me logout loadSave putSave (which also writes the readable tabs, see THE LEDGER)
+ *   kitInfo kitFiles admin adminApprove
  * Web app (GET, read only):
  *   ?action=ping
  *   ?action=content&have=<version>[&channel=draft&key=<DRAFT_KEY>]
@@ -388,7 +389,7 @@ function setupPlayers_(folderId) {
     var found = folder.getFilesByName(PLAYERS_SHEET);
     if (found.hasNext()) ss = SpreadsheetApp.open(found.next());
     else { ss = SpreadsheetApp.create(PLAYERS_SHEET); DriveApp.getFileById(ss.getId()).moveTo(folder); }
-    props_().setProperty('PLAYERS_SHEET_ID', ss.getId());
+    props_().setProperty('PLAYERS_SHEET_ID', ss.getId()); BOOK_ = null;
   }
   var sh = ss.getSheetByName('Players');
   if (!sh) { sh = ss.getSheets()[0]; sh.setName('Players'); }
@@ -437,9 +438,10 @@ function setupPlayers_(folderId) {
   if (!clientId_()) Logger.log('Google sign-in is not set yet: add a Script Property GOOGLE_CLIENT_ID.');
 }
 
-function playersSheet_() {
-  return SpreadsheetApp.openById(prop_('PLAYERS_SHEET_ID', true)).getSheetByName('Players');
-}
+// Opened once per request: opening it again for every cell is slow and eats the daily allowance of property reads.
+var BOOK_ = null;
+function playersBook_() { return BOOK_ || (BOOK_ = SpreadsheetApp.openById(prop_('PLAYERS_SHEET_ID', true))); }
+function playersSheet_() { return playersBook_().getSheetByName('Players'); }
 function colOf_(sh, name) {
   return sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].indexOf(name) + 1;
 }
@@ -505,7 +507,7 @@ function newToken_(u) {
 function locked_(fn) {
   var lock = LockService.getScriptLock();
   lock.waitLock(20000);
-  try { return fn(); } finally { lock.releaseLock(); }
+  try { var r = fn(); SpreadsheetApp.flush(); return r; } finally { lock.releaseLock(); }
 }
 
 /**
@@ -544,7 +546,7 @@ function sameSub_(cell, sub) {
 /** Sign in (or make the account) with a Google ID token. */
 function apiGoogle(idToken) {
   var c = verifyGoogle_(idToken), email = norm_(c.email), sub = String(c.sub);
-  var name = String(c.given_name || c.name || email.split('@')[0]).trim().replace(/\s+/g, ' ').slice(0, 40);
+  var name = cell_(String(c.given_name || c.name || email.split('@')[0]).trim().replace(/\s+/g, ' '), 40);
   return locked_(function () {
     var all = players_();
     // The Google account itself first; else a row waiting for this address (an older account, or one you wrote by hand).
@@ -637,20 +639,164 @@ function apiLoadSave(token) {
 // base: the savedAt this device last saw. If another device saved since, the
 // save is refused with CONFLICT (unless force), so one phone never silently
 // overwrites a newer game from another.
-function apiPutSave(token, json, stats, base, force) {
+// view: names and places for the ledger below (src/core/ledger.js). The save is safe before the ledger is touched.
+function apiPutSave(token, json, stats, base, force, view) {
   var u = user_(token);
   if (!force && savedAt_(u) && Number(base || 0) !== savedAt_(u)) throw new Error('CONFLICT|Another device saved a newer game.');
   json = String(json || '');
   if (json.length > 500000) throw new Error('TOO_BIG|The save is too large.');
-  JSON.parse(json);
+  var save = JSON.parse(json);
+  if (!save || typeof save !== 'object' || Array.isArray(save)) throw new Error('BAD_SAVE|That is not a game.');
   stats = stats || {};
-  var at = Date.now();
-  saveFile_(u, true).setContent(json);
+  var at = Date.now(), file = saveFile_(u, true), before = null;
+  try { before = JSON.parse(file.getBlob().getDataAsString('UTF-8')); } catch (e) { /* unreadable: counts as a first save */ }
+  file.setContent(json);
   setRow_(u._row, {
     saved_at: at, save_kb: Math.round(json.length / 102.4) / 10, last_played: new Date(at),
-    hy: Math.round(Number(stats.hy) || 0), stages: Number(stats.stages) || 0, rank: String(stats.rank || ''), shifts: Number(stats.shifts) || 0,
+    hy: Math.round(Number(stats.hy) || 0), stages: Number(stats.stages) || 0, rank: cell_(stats.rank, 40), shifts: Number(stats.shifts) || 0,
   });
+  try { ledger_(u, before && before.levels ? before : null, save, stats, view, new Date(at)); }
+  catch (e) { console.error('ledger: ' + (e && e.message || e)); } // the next save writes the whole line again
   return { savedAt: at };
+}
+
+/* ================= THE LEDGER: every game, readable =================
+ * Three tabs beside Players in the CRX players sheet, written by each save:
+ *   Saves      one line per player: money, levels, finds, wardrobe
+ *   Buildings  one line per building: which plot, its x and y on the town plan
+ *   Additions  one line for each new thing, with the time and the money left
+ * They are for reading. The game itself comes back from the save file in
+ * 60 PLAYERS/saves, so changing a cell here changes nothing on a phone.
+ * The tabs make themselves at the first save. Do not rename their headers;
+ * sorting, filtering, colours and extra columns to the right are fine.
+ */
+var PILLAR_COLS = [['rnd', 'R&D'], ['clinical', 'Clinical'], ['cmc', 'CMC'], ['regulatory', 'Regulatory'], ['commercial', 'Commercial'], ['supply', 'Supply'], ['lnd', 'L&D'], ['medaffairs', 'Medical affairs']];
+var LEDGER = {
+  Saves: ['player_id', 'player', 'saved_at', 'money', 'healthy_years', 'focus', 'buildings'].concat(PILLAR_COLS.map(function (p) { return p[1]; }),
+    ['reach', 'title', 'titles', 'shifts', 'jogs', 'km_jogged', 'statues', 'statue_names', 'plushies', 'plushie_names',
+      'outfits', 'outfit_names', 'hair', 'wearing', 'dilemmas', 'version', 'town_mark']),
+  Buildings: ['player_id', 'player', 'key', 'building', 'pillar', 'level', 'plot', 'x', 'y', 'first_seen', 'moved_at'],
+  Additions: ['time', 'player_id', 'player', 'what', 'which', 'money'],
+};
+var LEDGER_DATES = { saved_at: 1, first_seen: 1, moved_at: 1, time: 1 };
+
+// What a phone sends ends up in the owner's sheet, where a text that starts like a formula would run. This makes it plain text.
+function cell_(v, max) {
+  var t = String(v === null || v === undefined ? '' : v).replace(/[\u0000-\u001f]+/g, ' ').slice(0, max || 80);
+  return /^\s*[=+\-@']/.test(t) ? "'" + t : t;
+}
+function num_(v, d) { v = Number(v); if (!isFinite(v)) return 0; var k = Math.pow(10, d || 0); return Math.round(v * k) / k; }
+function list_(v) { return Array.isArray(v) ? v.slice(0, 200).map(function (x) { return String(x).slice(0, 40); }) : []; }
+function own_(o, k) { return o && typeof o === 'object' && Object.prototype.hasOwnProperty.call(o, k) ? o[k] : undefined; }
+
+function ledgerTab_(name) {
+  var ss = playersBook_(), sh = ss.getSheetByName(name), head = LEDGER[name];
+  if (sh && sh.getLastRow() > 0) return sh;
+  return locked_(function () {
+    sh = ss.getSheetByName(name) || ss.insertSheet(name);
+    if (sh.getLastRow() === 0) {
+      sh.getRange(1, 1, 1, head.length).setValues([head]).setFontWeight('bold');
+      sh.setFrozenRows(1);
+      head.forEach(function (h, i) { if (LEDGER_DATES[h]) sh.getRange(2, i + 1, sh.getMaxRows() - 1, 1).setNumberFormat('yyyy-mm-dd hh:mm'); });
+    }
+    return sh;
+  });
+}
+function below_(sh, rows) {
+  if (!rows.length) return;
+  var at = sh.getLastRow() + 1, dates = LEDGER[sh.getName()];
+  if (at + rows.length - 1 > sh.getMaxRows()) sh.insertRowsAfter(sh.getMaxRows(), at + rows.length - 1 - sh.getMaxRows() + 200);
+  sh.getRange(at, 1, rows.length, rows[0].length).setValues(rows);
+  dates.forEach(function (h, i) { if (LEDGER_DATES[h]) sh.getRange(at, i + 1, rows.length, 1).setNumberFormat('yyyy-mm-dd hh:mm'); });
+}
+
+/** The save as a person would tell it. Works without `view` too (an older game): ids then stand in for names. */
+function reading_(save, view) {
+  var name = function (kind, id) { return cell_(own_(own_(view, kind), id) || id, 60); };
+  var named = function (kind, ids) { return ids.map(function (id) { return name(kind, id); }); };
+  var town = {}, built = own_(view, 'built');
+  (Array.isArray(save.lots) ? save.lots.slice(0, 400) : []).forEach(function (key, i) {
+    var m = /^([a-z]{2,20}):(\d{1,2})$/.exec(String(key || ''));
+    if (!m) return;
+    var b = own_(built, key) || {};
+    town[key] = { plot: i + 1, x: b.x === undefined ? '' : num_(b.x), y: b.y === undefined ? '' : num_(b.y), name: cell_(b.name || key, 80), pillar: name('pillars', m[1]), level: Number(m[2]) };
+  });
+  var titles = list_(own_(view, 'titles')).map(function (t) { return cell_(t, 60); });
+  return { town: town, titles: titles, name: name, named: named };
+}
+
+function ledger_(u, before, save, stats, view, at) {
+  var id = String(u.id), who = cell_(u.name, 40), r = reading_(save, view), money = num_(save.coins);
+  var keys = Object.keys(r.town), mark = sha_(JSON.stringify(r.town)).slice(-12, -1).replace(/[^A-Za-z0-9]/g, 'x');
+  mark = 'm' + mark; // never a number, never a formula
+
+  // What is new since the last save.
+  var news = [], add = function (what, which) { news.push([at, id, who, what, cell_(which, 120), money]); };
+  if (!before) add('First save', keys.length + (keys.length === 1 ? ' building' : ' buildings'));
+  else {
+    var had = {}, isNew = function (k) { var old = list_(before[k]); return list_(save[k]).filter(function (x) { return old.indexOf(x) < 0; }); };
+    (Array.isArray(before.lots) ? before.lots : []).forEach(function (key, i) { if (key) had[key] = i + 1; });
+    var gone = Object.keys(had).filter(function (k) { return !r.town[k]; }).length;
+    if (gone) add(keys.length ? 'Another game' : 'Started again', gone + (gone === 1 ? ' building' : ' buildings') + ' no longer there');
+    keys.forEach(function (k) {
+      var b = r.town[k];
+      if (!had[k]) add('Building', b.name + ' (' + b.pillar + ' ' + b.level + ') on plot ' + b.plot);
+      else if (had[k] !== b.plot) add('Moved', b.name + ' from plot ' + had[k] + ' to ' + b.plot);
+    });
+    isNew('statues').forEach(function (x) { add('Statue', r.name('statues', x)); });
+    isNew('plushies').forEach(function (x) { add('Plushie', r.name('plushies', x)); });
+    isNew('owned').forEach(function (x) { add('Outfit', r.name('outfits', x)); });
+    isNew('hairs').forEach(function (x) { add('Hair', r.name('hairs', x)); });
+    for (var t = num_(before.titles); t < Math.min(num_(save.titles), r.titles.length); t++) add('Title', r.titles[t]);
+    if (u.rank && stats.rank && String(u.rank) !== String(stats.rank)) add('Reach', stats.rank);
+    var answered = Object.keys(save.decided || {}).length - Object.keys(before.decided || {}).length;
+    if (answered > 0) add('Dilemma', answered === 1 ? 'one answered' : answered + ' answered');
+  }
+
+  // The player's line. Found by id every time, so the owner may sort the tab.
+  var sh = ledgerTab_('Saves'), towns = ledgerTab_('Buildings'), log = ledgerTab_('Additions');
+  var cols = LEDGER.Saves, row = rowOf_(sh, id), townWas = '';
+  if (row) townWas = String(sh.getRange(row, cols.indexOf('town_mark') + 1).getValues()[0][0]);
+  var statues = list_(save.statues), toys = list_(save.plushies), owned = list_(save.owned), levels = save.levels || {};
+  var line = [id, who, at, money, num_(save.health), num_(save.focus), keys.length].concat(
+    PILLAR_COLS.map(function (p) { return num_(own_(levels, p[0])); }),
+    [cell_(stats.rank, 40), r.titles.length ? r.titles[r.titles.length - 1] : '', r.titles.length || num_(save.titles), num_(save.shifts), num_(save.jogs), num_(Number(save.jogTotal) / 1000, 2),
+      statues.length, r.named('statues', statues).join(', '), toys.length, r.named('plushies', toys).join(', '),
+      owned.length, r.named('outfits', owned).join(', '), r.named('hairs', list_(save.hairs)).join(', '), save.wear ? r.name('outfits', save.wear) : '',
+      Object.keys(save.decided || {}).length, cell_(own_(view, 'version'), 20), townWas]);
+  if (row) sh.getRange(row, 1, 1, line.length).setValues([line]);
+
+  if (row && !news.length && townWas === mark) return; // most saves end here
+  locked_(function () {
+    if (!row && !(row = rowOf_(sh, id))) { below_(sh, [line]); row = sh.getLastRow(); }
+    if (townWas !== mark) {
+      buildings_(towns, id, who, r.town, at);
+      sh.getRange(row, cols.indexOf('town_mark') + 1).setValue(mark); // last, so a town that failed half way is done again
+    }
+    below_(log, news.slice(0, 150));
+  });
+}
+function rowOf_(sh, id) {
+  var n = sh.getLastRow() - 1, ids = n > 0 ? sh.getRange(2, 1, n, 1).getValues() : [];
+  for (var i = 0; i < n; i++) if (String(ids[i][0]) === id) return i + 2;
+  return 0;
+}
+
+/** Brings one player's lines in Buildings up to date: moved ones changed, new ones added, vanished ones taken out. */
+function buildings_(sh, id, who, town, at) {
+  var w = LEDGER.Buildings.length, n = sh.getLastRow() - 1, seen = {}, gone = [];
+  var rows = n > 0 ? sh.getRange(2, 1, n, w).getValues() : [];
+  var line = function (key, b, first, moved) { return [id, who, key, b.name, b.pillar, b.level, b.plot, b.x, b.y, first, moved]; };
+  rows.forEach(function (v, i) {
+    if (String(v[0]) !== id) return;
+    var key = String(v[2]), b = town[key];
+    if (!b || seen[key]) { gone.push(i + 2); return; }
+    seen[key] = true;
+    var moved = Number(v[6]) !== b.plot;
+    if (moved || String(v[7]) !== String(b.x) || String(v[8]) !== String(b.y) || String(v[3]) !== b.name) sh.getRange(i + 2, 1, 1, w).setValues([line(key, b, v[9], moved ? at : v[10])]);
+  });
+  below_(sh, Object.keys(town).filter(function (k) { return !seen[k]; }).map(function (k) { return line(k, town[k], at, ''); }));
+  gone.reverse().forEach(function (rw) { sh.deleteRow(rw); });
 }
 
 /* ================= HER FILES: only for approved accounts =================

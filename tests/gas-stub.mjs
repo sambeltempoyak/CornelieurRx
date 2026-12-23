@@ -10,7 +10,7 @@ class Sheet {
   getLastRow() { return this.rows.length; }
   getLastColumn() { return this.rows.reduce((m, r) => Math.max(m, r.length), 0); }
   getMaxRows() { return Math.max(1000, this.rows.length); }
-  setName(n) { this.name = n; } setFrozenRows() {}
+  getName() { return this.name; } setName(n) { this.name = n; } setFrozenRows() {} insertRowsAfter() {} deleteRow(n) { this.rows.splice(n - 1, 1); }
   appendRow(r) { this.rows.push(r.slice()); }
   getDataRange() { return this.getRange(1, 1, Math.max(1, this.getLastRow()), Math.max(1, this.getLastColumn())); }
   getRange(r, c, nr = 1, nc = 1) {
@@ -20,7 +20,7 @@ class Sheet {
       setValues: v => { v.forEach((row, i) => row.forEach((x, j) => { cell(r + i, c + j)[c + j - 1] = x; })); return api; },
       setValue: v => { cell(r, c)[c - 1] = v; return api; },
       clearContent: () => { for (let i = 0; i < nr; i++) for (let j = 0; j < nc; j++) if (sh.rows[r - 1 + i]) cell(r + i, c + j)[c + j - 1] = ''; return api; },
-      setFontWeight: () => api, insertCheckboxes: () => api, clearDataValidations: () => api,
+      setFontWeight: () => api, setNumberFormat: () => api, insertCheckboxes: () => api, clearDataValidations: () => api,
     };
     return api;
   }
@@ -66,12 +66,13 @@ export function makeServer({ props = {}, tokeninfo = () => ({ code: 400, body: '
     },
     UrlFetchApp: { fetch: url => { const r = tokeninfo(url); return { getResponseCode: () => r.code, getContentText: () => r.body }; } },
     ContentService: { MimeType: { JSON: 'json' }, createTextOutput: t => ({ text: t, setMimeType() { return this; } }) },
-    SpreadsheetApp: { openById: id => { if (!sheets.has(id)) throw new Error('no sheet'); return book(id); }, open: f => book(f.getId()), create: () => book('ss-' + randomUUID()) },
+    SpreadsheetApp: { flush() {}, openById: id => { if (!sheets.has(id)) throw new Error('no sheet'); return book(id); }, open: f => book(f.getId()), create: () => book('ss-' + randomUUID()) },
     DriveApp: { getFolderById: folder, getFileById: id => { if (sheets.has(id)) return { moveTo() {}, getLastUpdated: () => new Date() }; return file(files.get(id)); } },
   };
   vm.createContext(ctx);
   vm.runInContext(readFileSync(new URL('../apps-script/Code.gs', import.meta.url), 'utf8'), ctx);
   const call = (fn, ...args) => JSON.parse(ctx.doPost({ postData: { contents: JSON.stringify({ fn, args }) } }).text);
   return { ctx, props: P, cache, call, folder, files,
+    tab: n => { const t = sheets.get(P.PLAYERS_SHEET_ID).tabs.find(x => x.name === n); if (!t) return null; const [h, ...rows] = t.rows; return rows.map(v => Object.fromEntries(h.map((k, i) => [k, v[i]]))); },
     players: () => sheets.get(P.PLAYERS_SHEET_ID).tabs.find(t => t.name === 'Players') };
 }
