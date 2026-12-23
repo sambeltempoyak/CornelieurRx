@@ -48,9 +48,9 @@
 
 /* The town as painted pictures: ground, then the people and cars, then what stands, then the few live marks. */
 .town { position: relative; background: linear-gradient(#DCE6D0 0%, #B7CFA0 30%, #B7CFA0 82%, #9FB6D8 92%); }
-.town .tl, .town > svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
-.town .tl img { user-select: none; -webkit-user-drag: none; }
-.town .tl img:not([src]) { visibility: hidden; }
+.town .townlayer, .town > svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
+.town .townlayer img { user-select: none; -webkit-user-drag: none; }
+.town .townlayer img:not([src]) { visibility: hidden; }
 .scene .invite { animation: none; }
 .scene .plot.ghost polygon { fill: rgba(255,255,255,.5); stroke: #fff; stroke-width: 3; stroke-dasharray: 8 7; }
 .scene .plot.target .hit { fill: rgba(247,203,195,.75); stroke: #F2A2A2; stroke-width: 4; }

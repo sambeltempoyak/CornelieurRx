@@ -441,7 +441,7 @@ function render() { top(); scene(); }
 export function initHome(navigate) {
   nav = navigate;
   $('scr-home').innerHTML = `
-    <div class="city" id="homeCity"><div class="town" id="homeTown" role="img" aria-label="The Cornelieur Quarter"><div class="tl" id="townGround"></div><svg id="homeLife" class="lifesvg" preserveAspectRatio="none"></svg><div class="tl" id="townObjects"></div><svg id="homeScene" class="scene" preserveAspectRatio="none"></svg></div></div>
+    <div class="city" id="homeCity"><div class="town" id="homeTown" role="img" aria-label="The Cornelieur Quarter"><div class="townlayer" id="townGround"></div><svg id="homeLife" class="lifesvg" preserveAspectRatio="none"></svg><div class="townlayer" id="townObjects"></div><svg id="homeScene" class="scene" preserveAspectRatio="none"></svg></div></div>
     <div class="citygrade" aria-hidden="true"></div>
     <div class="hometop" id="homeTop"></div>
     <div class="homeveil" id="homeVeil" aria-hidden="true"></div>
@@ -481,11 +481,13 @@ export function initHome(navigate) {
     if (what === 'gain' || what === 'patch' || what === 'focus') { purse(); return; }
     top(); sync();
   });
+  // Back from the background, or from another page: no part of the town may be missing.
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && bake && $('scr-home').classList.contains('on')) bake.check(); });
   let lastSeen = 0;
   return {
     show(why) {
       top(); if (drawn && scale === (cityEl().clientHeight || 844) / CITY.h) sync(); else scene();
-      cull();
+      cull(); bake.check();
       showOcha($('homeOcha'), { scene: 'home' });
       const back = Date.now() - lastSeen > 30 * 60e3; lastSeen = Date.now();
       // she waits for a sheet to close before she speaks
