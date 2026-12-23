@@ -114,7 +114,7 @@ function scene() {
     { x: m.x, r: 130, y: m.y, svg: `<g transform="${place(m, m.scale || 1)}">${mansionSvg(mansionStage(S.levels))}</g>` },
     ...cityItems(stage, n, { ship: (S.levels.clinical || 0) >= 1 }).map(it => ({ x: it.x, r: it.r || 0, y: it.y, svg: it.svg })),
   ];
-  if (!bake) bake = townBake({ ground: $('townGround'), objects: $('townObjects'), W: CITY.w, H: CITY.h });
+  if (!bake) bake = townBake({ ground: $('townGround'), objects: $('townObjects'), soft: $('townSoft'), W: CITY.w, H: CITY.h });
   box.scrollLeft = seen ? keep * scale : m.x * scale - box.clientWidth / 2;
   seen = true;
   bake.look((box.scrollLeft + box.clientWidth / 2) / scale);
@@ -416,7 +416,7 @@ function render() { top(); scene(); }
 export function initHome(navigate) {
   nav = navigate;
   $('scr-home').innerHTML = `
-    <div class="city" id="homeCity"><div class="town" id="homeTown" role="img" aria-label="The Cornelieur Quarter"><div class="townlayer" id="townGround"></div><svg id="homeLife" class="lifesvg" preserveAspectRatio="none"></svg><div class="townlayer" id="townObjects"></div><svg id="homeScene" class="scene" preserveAspectRatio="none"></svg></div></div>
+    <div class="city" id="homeCity"><div class="town" id="homeTown" role="img" aria-label="The Cornelieur Quarter"><canvas class="townsoft" id="townSoft" width="0" height="0"></canvas><div class="townlayer" id="townGround"></div><svg id="homeLife" class="lifesvg" preserveAspectRatio="none"></svg><div class="townlayer" id="townObjects"></div><svg id="homeScene" class="scene" preserveAspectRatio="none"></svg></div></div>
     <div class="citygrade" aria-hidden="true"></div>
     <div class="hometop" id="homeTop"></div>
     <div class="homeveil" id="homeVeil" aria-hidden="true"></div>
