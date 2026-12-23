@@ -7,8 +7,8 @@
 import { S, on, gain, tire } from '../core/store.js';
 import { focusBand } from '../sim/focus.js';
 import { CLASS, MED, MEDS, NAMES } from '../content/formulary.js';
-import { createBoard, step, swap, canSwap, findMove, hasMatch, igniteFor, luckFor, reshuffle, CRATE } from '../sim/match3.js';
-import { shiftPlan, slipKind } from '../sim/balance.js';
+import { createBoard, step, swap, canSwap, findMove, hasMatch, igniteFor, luckFor, reshuffle, CRATE, HOLE } from '../sim/match3.js';
+import { shiftPlan, slipKind, shelfFor, shelfCells, DAYS, dayFor, MIX, mixBatch } from '../sim/balance.js';
 import { REACH, packs, gbp, PAY, levelsOwned, shiftIncome, clientOrder, orderHealth } from '../sim/economy.js';
 import { $, esc, toast, sheet, closeSheet, reducedMotion } from '../ui/dom.js';
 import { macaron, giftBox, cellArt, letterStyle, seal, SKINS, flower, leaf, butterfly, bow, asUrl, SHELL, dropArt } from '../ui/sugar.js';
@@ -17,7 +17,7 @@ import { STORIES, CONDITIONS, CLIENTS } from '../content/text.js';
 import { hallUrl } from '../ui/hall-art.js';
 import { sfx } from '../ui/sound.js';
 
-const ROWS = 7, COLS = 7;
+let ROWS = 7, COLS = 7; // set by the shelf of the day (SHELVES in sim/balance.js)
 const rng = Math.random;
 const pick = arr => arr[Math.floor(rng() * arr.length)];
 const shuffled = arr => arr.map(v => [rng(), v]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
@@ -35,7 +35,14 @@ const chip = c => macaron(c.id, c.shape, null, true, look());
 // pay by how far her investments have come (sim/economy.js), and the day's
 // story chooses which classes are on the shelf.
 function newShift() {
-  const plan = shiftPlan(S.shifts), L = levelsOwned(S.levels);
+  const plan = { ...shiftPlan(S.shifts) }, L = levelsOwned(S.levels);
+  // Variety (sim/balance.js): the story's shelf has its own shape, and most shifts are a kind of day.
+  const shelf = shelfFor(Math.floor(S.shifts / 3)), cells = shelfCells(shelf), dayId = dayFor(S.shifts), day = DAYS[dayId];
+  ROWS = shelf.rows.length; COLS = shelf.rows[0].length;
+  plan.doses = Math.max(4, Math.round(plan.doses * (day.doses || 1) * cells / 49));
+  plan.clients = day.clientsTo || plan.clients + (day.clients || 0);
+  plan.slots = day.slots || plan.slots;
+  plan.parcels += day.parcels || 0;
   // The storyline runs for three shifts, then the next one her medicines allow.
   const open = STORIES.filter(st => st.tierFrom <= plan.tierCap), story = (open.length ? open : STORIES)[Math.floor(S.shifts / 3) % (open.length || STORIES.length)];
   const all = Object.keys(CLASS);
@@ -65,9 +72,10 @@ function newShift() {
   }
   const band = focusBand(S.focus);
   const moves = Math.max(8, plan.moves + band.moves);
-  shift = { plan, band, L, story, moves, kinds, queue, slots: Array(plan.slots).fill(null), served: 0, movesLeft: moves, coins: 0, health: 0, tidy: 0, dry: 0, over: false };
+  shift = { plan, band, L, story, moves, kinds, queue, slots: Array(plan.slots).fill(null), served: 0, movesLeft: moves, shelf, dayId, day, tally: 0, extra: 0, mix: null, batch: 0, coins: 0, health: 0, tidy: 0, dry: 0, over: false };
   fillSlots();
-  grid = createBoard(ROWS, COLS, kinds.length, rng, plan.parcels + band.crates);
+  shift.mix = mixBatch(kinds, 0, cells);
+  grid = createBoard(ROWS, COLS, kinds.length, rng, plan.parcels + band.crates, shelf.rows);
   busy = false; sel = null; ghosts = []; mood = 'idle';
   $('scr-counter').classList.remove('closed');
   renderAll(); size(); armHint();
@@ -123,6 +131,34 @@ function choose(slot, val) {
   renderDesk();
 }
 
+/* ---------- extras: the day's twist and the week's mixture ---------- */
+// Both pay a share of a shift's income on top of the slips (DAYS, MIX in sim/balance.js).
+const dayTag = () => {
+  const d = shift.day;
+  if (!d.name) return '';
+  return `<small class="day">${esc(d.name)}${d.per ? ` · ${Math.min(shift.tally, d.cap)}/${d.cap}` : ''}</small>`;
+};
+function extras(res) {
+  const d = shift.day, income = shiftIncome(shift.L);
+  // the day: parcels opened, or pieces made
+  const n = shift.dayId === 'delivery' ? res.crates : shift.dayId === 'craft' ? res.made.length : 0;
+  if (n && shift.tally < d.cap) {
+    const paid = Math.min(n, d.cap - shift.tally);
+    shift.tally += paid; shift.extra += Math.round(paid * d.per * income);
+    renderEvent();
+  }
+  // the mixture: any pill of its classes counts, wanted by a slip or not
+  let moved = false;
+  for (const m of shift.mix) { const got = res.counts[shift.kinds.indexOf(m.cls)] || 0; if (got && m.got < m.need) { m.got = Math.min(m.need, m.got + got); moved = true; } }
+  if (moved && shift.mix.every(m => m.got >= m.need)) {
+    const pay = Math.round(MIX.pay * (shift.batch + 1) * income);
+    shift.extra += pay; shift.batch++; sfx('served');
+    tell(null, `<em>✓</em><span><b>Mixture made · +${gbp(pay)}</b>A bigger batch starts now, and pays more.</span>`, 3200);
+    shift.mix = mixBatch(shift.kinds, shift.batch, shelfCells(shift.shelf));
+  }
+  if (moved) renderLegend();
+}
+
 /* ---------- learning the shelf ---------- */
 // Every special piece and every change of rule is named the first time it
 // turns up, on a small card over the box, and all of them are kept behind "?".
@@ -172,6 +208,9 @@ function tellShift() {
     markSeen('story', st.id);
     tell(null, `<svg viewBox="0 0 40 40" aria-hidden="true">${stampArt(st.stamp, st.id)}</svg><span><b>${was ? 'A new story' : 'This week'}: ${esc(st.name)}</b>${was ? 'The shelf changes with it. Now on it:' : 'The story chooses the classes on the shelf:'} <i class="row">${shift.kinds.map(k => chip(CLASS[k])).join('')}</i></span>`, 6000);
   }
+  if (shift.shelf.id !== 'box') tell('shelf-' + shift.shelf.id, `<em>▦</em><span><b>A new shelf: ${esc(shift.shelf.name.replace(/^The /, 'the '))}</b>Each story has its own shelf. Pills fall past the gaps.</span>`);
+  if (shift.day.name) { const d = shift.day; tell(null, `<em>★</em><span><b>${esc(d.name)}</b>${esc(d.line)}${d.per ? ` ${gbp(Math.round(d.per * shiftIncome(shift.L)))}` : ''}.</span>`, 4600); }
+  tell('mix', `<em>14</em><span><b>The mixture</b>The numbers on the pills above are this week’s mixture. Clear that many of each for a bonus.</span>`);
   if (shift.plan.parcels + shift.band.crates > 0) tell('parcels', `${giftBox(look())}<span><b>New: tied parcels</b>They do not move. Clear something beside one and it opens.</span>`);
   const kinds = new Set(shift.queue.concat(shift.slots.filter(Boolean)).map(p => p.mode));
   if (kinds.has(1)) tell('ask1', `<em>?</em><span><b>New: bonus questions</b>Some slips ask which class the medicine belongs to. A right first answer pays more. Skip costs nothing.</span>`);
@@ -193,7 +232,10 @@ function guide() {
       <div><i>1</i><span><b>The story</b> at the top runs for three shifts and chooses which classes are on the shelf. Tap it to read why.</span></div>
       <div><i>2</i><span><b>The slips</b> grow harder: first the medicine with its class, later a bonus question about the class, later only the condition.</span></div>
       <div><i>3</i><span><b>The clients</b> grow with what she has built in town: bigger buyers, bigger orders, bigger payments.</span></div>
-      <div><i>4</i><span><b>The line of light</b> on the box is a quick-hands bonus. It dims with each move and never ends the shift.</span></div>
+      <div><i>4</i><span><b>The shelf</b> changes shape with each story: taller, wider, with gaps. Pills fall past a gap.</span></div>
+      <div><i>5</i><span><b>The day</b> may have a twist, named under the story: delivery day, rush hour, a bulk order, compounding day.</span></div>
+      <div><i>6</i><span><b>The mixture</b> is the numbers on the pills at the top. Clear that many of each class and it pays, then a bigger batch begins.</span></div>
+      <div><i>7</i><span><b>The line of light</b> on the box is a quick-hands bonus. It dims with each move and never ends the shift.</span></div>
     </div>
     <span class="eyebrow">On today’s shelf</span><div class="legend shelf">${shift.kinds.map(k => `<span>${chip(CLASS[k])}${k} · ${esc(CLASS[k].name)}</span>`).join('')}</div>
     <button class="btn" id="tipsOk">Back to the counter</button>`);
@@ -205,7 +247,7 @@ function endShift() {
   $('scr-counter').classList.add('closed'); // the box steps aside: the hall and its tree are seen
   const waiting = active().length + shift.queue.length;
   const spare = waiting ? 0 : Math.round(shift.movesLeft * PAY.spareMove * shiftIncome(shift.L));
-  const coins = shift.coins + spare;
+  const coins = shift.coins + spare + shift.extra;
   S.shifts++;
   tire();
   gain({ coins, health: shift.health });
@@ -217,7 +259,7 @@ function endShift() {
     <h2>${shift.served} ${shift.served === 1 ? 'client' : 'clients'} served</h2>
     <div class="perday">
       <div><b class="num">+${shift.health.toFixed(1)}</b>healthy years</div>
-      <div><b class="num">+${gbp(coins)}</b>earned${spare ? `, ${gbp(spare)} of it for quick hands` : ''}</div>
+      <div><b class="num">+${gbp(coins)}</b>earned${spare ? `, ${gbp(spare)} of it for quick hands` : ''}${shift.extra ? `, ${gbp(shift.extra)} from ${shift.day.name ? shift.day.name.toLowerCase() + ' and ' : ''}the mixture` : ''}</div>
     </div>
     <div class="boardfx">${lesson}</div>
     <div class="row" style="flex-wrap:wrap">
@@ -267,11 +309,15 @@ function renderWho() {
 // patient or the contract is waiting for it. A tap names it.
 function renderLegend() {
   const want = new Set(active().filter(p => p.known && p.got < p.need).map(p => p.cls));
-  $('legend').innerHTML = shift.kinds.map(k => `<button data-cls="${k}" class="${want.has(k) ? 'want' : ''}" aria-label="${esc(CLASS[k].name)}${want.has(k) ? ', asked for now' : ''}">${chip(CLASS[k])}</button>`).join('');
+  const mix = k => (shift.mix || []).find(m => m.cls === k);
+  $('legend').innerHTML = shift.kinds.map(k => {
+    const m = mix(k), left = m ? Math.max(0, m.need - m.got) : 0;
+    return `<button data-cls="${k}" class="${want.has(k) ? 'want' : ''}" aria-label="${esc(CLASS[k].name)}${want.has(k) ? ', asked for now' : ''}${m ? `, ${left} more for the mixture` : ''}">${chip(CLASS[k])}${m ? `<em class="${left ? '' : 'ok'}">${left || '✓'}</em>` : ''}</button>`;
+  }).join('');
 }
 function renderEvent() {
   const st = shift.story;
-  $('eventStamp').innerHTML = `<svg viewBox="0 0 40 40" aria-hidden="true">${stampArt(st.stamp, st.id)}</svg><b>${esc(st.name)}</b>`;
+  $('eventStamp').innerHTML = `<svg viewBox="0 0 40 40" aria-hidden="true">${stampArt(st.stamp, st.id)}</svg><b>${esc(st.name)}</b>${dayTag()}`;
   $('eventStamp').setAttribute('aria-label', `${st.name}. Tap for the story.`);
 }
 function renderDesk() {
@@ -333,8 +379,7 @@ function size() {
   // The counter fills the screen without scrolling: the shelf takes whatever
   // room the slips leave, as a square, never wider than the column.
   const h = wrap.clientHeight > 120 ? wrap.clientHeight : Infinity;
-  const side = Math.min(440, wrap.clientWidth, h);
-  CELL = Math.max(22, Math.floor((side - RIM) / Math.max(COLS, ROWS)));
+  CELL = Math.max(22, Math.floor(Math.min((Math.min(440, wrap.clientWidth) - RIM) / COLS, (Math.min(560, h) - RIM) / ROWS)));
   const dpr = Math.min(3, window.devicePixelRatio || 1);
   cv.width = CELL * COLS * dpr; cv.height = CELL * ROWS * dpr;
   cv.style.width = CELL * COLS + 'px'; cv.style.height = CELL * ROWS + 'px';
@@ -383,13 +428,14 @@ function draw() {
   if (!cx || !grid) return;
   cx.clearRect(0, 0, CELL * COLS, CELL * ROWS);
   for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+    if (grid[r][c] && grid[r][c].k === HOLE) { cx.fillStyle = 'rgba(249,234,240,.95)'; cx.fillRect(c * CELL - .5, r * CELL - .5, CELL + 1, CELL + 1); continue; } // a gap: the wall of the box
     const cup = sprite('cup', () => cellArt(look())); if (cup) cx.drawImage(cup, c * CELL, r * CELL, CELL, CELL);
   }
   const ring = (cell, col, grow = 0) => { cx.strokeStyle = col; cx.lineWidth = 3.5; cx.beginPath(); cx.arc((cell.c + .5) * CELL, (cell.r + .5) * CELL, CELL * .46 + grow, 0, Math.PI * 2); cx.stroke(); };
   if (sel) ring(sel, SKINS[skin].sel);
   if (hint) { const g = Math.sin(performance.now() / 260) * 1.5; hint.forEach(h => ring(h, SKINS[skin].hint, g)); }
   for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
-    const t = grid[r][c]; if (!t) continue;
+    const t = grid[r][c]; if (!t || t.k === HOLE) continue;
     drawTile(t, (c + (t.ox || 0)) * CELL + CELL / 2, (r + (t.oy || 0)) * CELL + CELL / 2);
   }
   ghosts.forEach(g => drawTile(g, g.c * CELL + CELL / 2, g.r * CELL + CELL / 2, g.sc, g.a));
@@ -473,6 +519,7 @@ async function tryMove(a, b) {
     const boom = ['jar', 'bomb', 'h', 'v', 'rocket', 'fly'].find(k => res.burst.some(f => f.s === k) || (k === 'fly' && res.flights.length));
     if (boom) sfx(boom === 'jar' || boom === 'bomb' || boom === 'fly' ? boom : 'rocket');
     if (giveDoses(res.counts)) { hit = true; sfx('dose'); }
+    extras(res);
     renderDesk(); hop(res.cleared, to);
     if (res.cleared.some(g => g.s)) rattle();
     // Each special that went off shows what it did; a butterfly is seen flying before its pill goes.
@@ -527,13 +574,14 @@ function wireBoard() {
     if (!down || busy) { down = null; return; }
     const here = { r: down.r, c: down.c }; down = null;
     if (sel && Math.abs(sel.r - here.r) + Math.abs(sel.c - here.c) === 1) tryMove(sel, here);
-    else { sel = grid[here.r][here.c].k === CRATE ? null : here; draw(); armHint(); }
+    else { sel = grid[here.r][here.c].k < 0 ? null : here; draw(); armHint(); }
   });
   cv.addEventListener('pointercancel', () => { down = null; });
 }
 
 // For automated play-throughs: a move that makes a match on the live board.
 export const debugMove = () => (busy || !grid ? null : findMove(grid));
+export const debugSize = () => [ROWS, COLS];
 
 // 'day' or 'night' (drawn), or the address of a picture.
 export function setHall(what) {
