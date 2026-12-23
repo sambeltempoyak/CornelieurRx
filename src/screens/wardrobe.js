@@ -3,8 +3,8 @@
 // No lists and no panels: one piece at a time, on her.
 // What she does not own yet is in the shops in town (screens/shops.js).
 import { S, wear, wearHair, dyeOutfit } from '../core/store.js';
-import { OUTFITS, HAIR, dyed } from '../content/outfits.js';
-import { gbp } from '../sim/economy.js';
+import { OUTFITS, HAIR, DYE_FEE, dyed } from '../content/outfits.js';
+import { gbp, change } from '../sim/economy.js';
 import { esc, toast } from '../ui/dom.js';
 import { ICON } from '../ui/icons.js';
 import { showOcha, bringOcha, ochaShow, ochaTry, ochaHas, ochaIs3d, ochaTurn, ochaDye, ochaCloth } from '../ui/ocha.js';
@@ -33,7 +33,6 @@ export function warmRoom() { if (!roomPic) { roomPic = new Image(); roomPic.src 
 
 let root = null, drawer = 'fit', toShops = null;   // toShops: how to leave for the shops in town
 let settle = 0, dyeing = false;
-const DYE_FEE = 250;   // what the tailor asks to dye something she already owns
 
 /* ---------- what there is to go through ---------- */
 const ownedCols = () => OUTFITS.filter(o => S.owned.includes(o.id) && o.id !== S.wear).map(o => dyed(o, S.dyes[o.id]).top);
@@ -58,14 +57,14 @@ function dye() {
   const id = S.wear, c = ochaCloth(id); if (!c) return;
   dyeing = true; root.classList.add('dyeing'); dyeMark();
   tailor(root.querySelector('#wrPlate'), { start: S.dyes[id], made: c.col, cloth: c.name, done: `Dye it, ${gbp(DYE_FEE)}`, onPick: hex => ochaDye({ ...S.dyes, [id]: hex }), onCancel: endDye,
-    onDone: hex => { if (!dyeOutfit(id, hex, DYE_FEE)) { toast(`The tailor asks ${gbp(DYE_FEE)}.`); return; } endDye(); ochaShow('any'); } });
+    onDone: hex => { if (!dyeOutfit(id, hex, DYE_FEE)) { toast(`The tailor asks ${gbp(DYE_FEE)}. Her purse holds ${change(S.purse)}.`); return; } endDye(); ochaShow('any'); } });
 }
 function endDye() { dyeing = false; ochaDye(S.dyes); if (root && root.isConnected) { root.classList.remove('dyeing'); refreshWardrobe(); } }
 function room() {
   const n = forSale('fit').length + forSale('hair').length;
   return `<div class="wr" id="wr"><div class="rm-stage" id="wrStage" data-swipe="1"><div class="rm-set"><img class="rm-pic" src="${ROOM}" alt="" draggable="false"><div class="rm-art" id="wrArt">${hangings(ownedCols())}</div><div class="rm-ocha" id="wardOcha"></div><i class="rm-veil"></i></div>
       <div id="wrKinds">${kinds(drawer, { fit: 1, hair: 1 })}</div>
-      <div class="rm-side"><div class="rm-purse">${ICON.coin}<b class="num" id="wrPurse">${gbp(S.coins)}</b></div>
+      <div class="rm-side"><div class="rm-purse" aria-label="Her purse">${ICON.purse}<b class="num" id="wrPurse">${change(S.purse)}</b></div>
         <button class="rm-pill" data-shop="1" aria-label="Go to the shops">${MARK.shop}<span>Shops</span>${n ? `<i class="num">${n}</i>` : ''}</button></div>
       <span id="wrArrows">${arrows(mine(drawer).length > 1)}</span>
       <button class="rm-round dye" data-dye="1" aria-label="Ask the tailor for another colour" hidden>${MARK.dye}</button>
@@ -95,7 +94,7 @@ export function refreshWardrobe() {
   dyeMark();
   root.querySelector('#wrKinds').innerHTML = kinds(drawer, { fit: 1, hair: 1 });
   root.querySelector('#wrArrows').innerHTML = arrows(mine(drawer).length > 1);
-  root.querySelector('#wrPurse').textContent = gbp(S.coins);
+  root.querySelector('#wrPurse').textContent = change(S.purse);
   root.querySelector('#wrArt').innerHTML = hangings(ownedCols());
   root.querySelector('.rm-round.turn').hidden = !ochaIs3d();
 }

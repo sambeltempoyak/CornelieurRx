@@ -7,7 +7,9 @@ import { S } from '../core/store.js';
 import { PILLAR, MAX_LEVEL } from '../content/pillars.js';
 import { PAPERS, HISTORY } from '../content/paper-links.js';
 import { levelCost } from '../sim/campus.js';
-import { gbp } from '../sim/economy.js';
+import { gbp, folk, takingOf, heardOf } from '../sim/economy.js';
+import { EARNS } from '../content/earns.js';
+import { ICON } from './icons.js';
 import { buildingSvg } from './buildings/index.js';
 import { esc, sheet, closeSheet } from './dom.js';
 
@@ -22,20 +24,24 @@ const FAR = `<svg class="rw-far" viewBox="0 0 900 150" preserveAspectRatio="xMid
 
 const link = c => (c ? `<a class="rw-cite" href="${esc(c[1])}" target="_blank" rel="noopener noreferrer">${esc(c[0])}</a>` : '');
 
+// What a building gives back when a shift closes (sim/economy.js), and how such a place earns its keep in the real world.
+const gives = (id, n) => `<p class="rw-gives"><span>${ICON.foundation}<b class="num">${gbp(takingOf(id, n))}</b> every shift</span><span>${ICON.people}<b class="num">${folk(heardOf(id, n))}</b> more know her</span></p>`;
+const earns = id => { const e = EARNS[id]; return `<p class="rw-learn"><b>How it pays its way.</b> ${esc(e.how)} ${esc(e.real)}${link([e.src, e.url])}</p>`; };
+
 function words(id, n, lot) {
   const p = PILLAR[id], l = p.levels[n - 1], lv = S.levels[id] || 0, key = id + ':' + n;
   // further down the street nothing stands yet, so nothing is told: not even its name
   if (n > lv + 1) return `<p class="rw-of">${esc(p.measure.name)} · ${n} of ${MAX_LEVEL}</p><h2>Not built yet</h2><p class="rw-learn">Its name and its story come when it stands. ${n - lv - 1 === 1 ? 'One building comes' : `${n - lv - 1} buildings come`} before it.</p>
     <div class="rw-do"><button class="btn ghost" data-to="${lv + 1}">Back to the next one</button></div>`;
   const head = `<p class="rw-of">${esc(p.measure.name)} · ${n} of ${MAX_LEVEL}</p><h2>${esc(l.building)}</h2><p class="rw-after">after ${esc(l.example.replace(/^(A|An|The) /, x => x.toLowerCase()))}</p>`;
-  if (n <= lv) return `${head}<p class="rw-stage">${esc(l.stage)}</p>
+  if (n <= lv) return `${head}${gives(id, n)}<p class="rw-stage">${esc(l.stage)}</p>
     <p class="rw-story">${esc(l.history)}${link(HISTORY[key])}</p>
-    <p class="rw-learn">${esc(l.learn)}${link(PAPERS[key])}</p>
+    <p class="rw-learn">${esc(l.learn)}${link(PAPERS[key])}</p>${earns(id)}
     <div class="rw-do"><button class="btn ghost" data-find="${n}">Find it in the town</button></div>`;
   const cost = levelCost(id, lv), short = cost - S.coins;
-  return `${head}<p class="rw-stage">${esc(l.stage)}</p><p class="rw-learn">${esc(l.basis)}</p>
+  return `${head}${gives(id, n)}<p class="rw-stage">${esc(l.stage)}</p><p class="rw-learn"><b>What it costs.</b> ${esc(l.basis)}</p>${earns(id)}
     <div class="rw-do"><button class="btn" data-buy="1" ${short > 0 ? 'disabled' : ''}>${lv ? 'Build it' : 'Break ground'} · ${gbp(cost)}</button>
-    ${short > 0 ? `<small>${gbp(short)} more to go. A shift at the counter or a jog will help.</small>` : S.boon && S.boon.id === id ? '<small>10% less, thanks to a good answer in the town.</small>' : ''}</div>`;
+    ${short > 0 ? `<small>The Foundation needs ${gbp(short)} more. Every shift brings it closer.</small>` : S.boon && S.boon.id === id ? '<small>10% less, thanks to a good answer in the town.</small>' : ''}</div>`;
 }
 
 // at: the building to open at (none = the next one to build). buy(id) and find(id, n) are the town's.

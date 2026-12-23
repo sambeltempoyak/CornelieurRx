@@ -3,18 +3,21 @@
 import { PILLARS, MAX_LEVEL } from '../content/pillars.js';
 import { OUTFITS, HAIR } from '../content/outfits.js';
 import { FOCUS_START, FOCUS_PER_SHIFT, FOCUS_DECAY_PER_DAY, OFFLINE_DECAY_CAP, clampFocus, jogFocus } from '../sim/focus.js';
-import { START_MONEY } from '../sim/economy.js';
-import { levelCost, useBoon, advance, rankOf, stagesBuilt, titlesEarned, DAY_SECONDS, OFFLINE_CAP_DAYS } from '../sim/campus.js';
+import { START_MONEY, START_PURSE, backPay, moreKnown, usuallyKnown } from '../sim/economy.js';
+import { levelCost, useBoon, advance, rankOf, stagesBuilt, titlesEarned, knownForTitles, DAY_SECONDS, OFFLINE_CAP_DAYS } from '../sim/campus.js';
 
 const KEY = 'crx-save-05';
-export const VERSION = 4;   // raise it when the shape of a save changes, and read docs/autosave.md first
+export const VERSION = 5;   // raise it when the shape of a save changes, and read docs/autosave.md first
 export const MANSION = 'mansion';
 export const LOTS = PILLARS.length * MAX_LEVEL; // one plot for every level of every pillar
 
 function fresh() {
   return {
     v: VERSION,
-    coins: START_MONEY,  // pounds sterling
+    coins: START_MONEY,     // the Foundation's money, in pounds: it builds the Quarter
+    purse: START_PURSE,     // her own money: clothes, hair, the tailor (sim/economy.js has both purses)
+    known: 0,               // how many people have heard of her; it only grows, and her titles ask for it
+    note: '',               // something to tell her once when she is home: 'purses' = her money is now her own
     health: 0,              // healthy years gained in total (her impact score)
     focus: FOCUS_START,     // Ocha's own health, 0-100; jogging raises it
     jogBest: 0, jogs: 0,
@@ -30,6 +33,7 @@ function fresh() {
     skin: 'macaron',        // the board's skin at the counter
     order: null,            // the current big-batch order: { cls, need, got, pay, buyer }
     fresh: null,            // the building just upgraded, for the campus animation
+    bought: {},             // when each building was bought: 'pillar:level' -> time in ms (those from before version 5 have none)
     shifts: 0,
     caseIx: 0, caseReady: false, decided: {},   // dilemmas: decided = id -> the answer she gave
     caseNow: null, caseAt: -1,                  // the dilemma waiting in the town, and the plot its asker stands on
@@ -84,6 +88,16 @@ function sortLevels(raw, ids) {
   return [now, over];
 }
 
+// Before version 5 she had one purse and no name. The whole old balance is the Foundation's; her own purse opens
+// with ten days of back pay, and she is as well known as others with as many buildings, enough for every title she
+// had. The fields are looked for in the save itself, so this happens once, and also mends one that was damaged.
+function twoPurses(s, raw) {
+  const has = k => typeof raw[k] === 'number' && Number.isFinite(raw[k]), built = stagesBuilt(s.levels);
+  if (!has('known')) s.known = Math.max(usuallyKnown(built), knownForTitles(s.levels));
+  if (!has('purse')) s.purse = backPay(built, titlesEarned(s.levels, s.known).length, s.shifts);
+  if (typeof raw.note !== 'string') s.note = s.shifts > 0 && !has('purse') ? 'purses' : '';
+}
+
 export function migrate(raw) {
   if (!raw || typeof raw !== 'object') return fresh();
   const s = Object.assign(fresh(), raw);
@@ -102,7 +116,8 @@ export function migrate(raw) {
   if (!OUTFITS.some(o => o.id === s.wear)) s.wear = OUTFITS[0].id;
   s.dyes = Object.fromEntries(Object.entries(raw.dyes && typeof raw.dyes === 'object' ? raw.dyes : {}).filter(([id, c]) => s.owned.includes(id) && /^#[0-9a-f]{6}$/i.test(c)));
   if (!HAIR.some(h => h.id === s.hair)) s.hair = HAIR[0].id;
-  s.titles = Math.min(+s.titles || 0, titlesEarned(s.levels).length);
+  twoPurses(s, raw);
+  s.titles = Math.min(+s.titles || 0, titlesEarned(s.levels, s.known).length);
   s.v = VERSION;
   return s;
 }
@@ -155,10 +170,14 @@ export function tick(days) {
   emit('tick');
 }
 
-export function gain({ coins = 0, health = 0 }) {
-  S.coins += coins; S.health += health;
+// Something came in: coins for the Foundation, purse for herself, healthy years, and people who have heard of her.
+// Tells listeners 'title' too when enough of them now know her.
+export function gain({ coins = 0, purse = 0, health = 0, people = 0 }) {
+  const titles = titlesEarned(S.levels, S.known).length;
+  S.coins += coins; S.purse += purse; S.health += health; S.known = moreKnown(S.known, people);
   save();
   emit('gain');
+  if (titlesEarned(S.levels, S.known).length > titles) emit('title');
 }
 
 // A shift at the counter tires her a little.
@@ -167,11 +186,11 @@ export function tire(n = FOCUS_PER_SHIFT) {
   save(); emit('focus');
 }
 
-// A finished jog: coins picked up, and focus from the time she ran.
-export function jogged({ coins, seconds, metres, bag, last, found, toys }) {
+// A finished jog: what she picked up is her own, and focus from the time she ran.
+export function jogged({ purse, seconds, metres, bag, last, found, toys }) {
   const before = S.focus;
   S.focus = clampFocus(S.focus + jogFocus(seconds));
-  S.coins += coins;
+  S.purse += purse;
   S.jogs++;
   S.jogBest = Math.max(S.jogBest, Math.floor(metres));
   S.jogTotal = (S.jogTotal || 0) + Math.max(0, metres);
@@ -183,25 +202,26 @@ export function jogged({ coins, seconds, metres, bag, last, found, toys }) {
   return S.focus - before;
 }
 
-// Buy the next level of a pillar and stand it on a plot (the one asked for, or
-// the free one nearest her house). Tells listeners 'title' when it brings one,
-// 'rank' when her reach grows, otherwise 'upgrade'.
+// The Foundation builds the next level of a pillar and stands it on a plot (the
+// one asked for, or the free one nearest her house). Tells listeners 'title' when
+// it brings one, 'rank' when her reach grows, otherwise 'upgrade'.
 export function upgrade(id, lot) {
   const lv = S.levels[id];
   const cost = levelCost(id, lv);
   if (lv === undefined || lv >= MAX_LEVEL || S.coins < cost) return false;
   if (!(lot >= 0 && lot < LOTS && S.lots[lot] === null)) lot = S.lots.indexOf(null);
   if (lot < 0) return false;
-  const before = rankOf(stagesBuilt(S.levels)).ix, titles = titlesEarned(S.levels).length;
+  const before = rankOf(stagesBuilt(S.levels)).ix, titles = titlesEarned(S.levels, S.known).length;
   S.coins -= cost;
   S.levels[id] = lv + 1;
   if (S.boon && S.boon.id === id) S.boon = null;
   S.lots[lot] = id + ':' + (lv + 1);
+  S.bought = { ...S.bought, [S.lots[lot]]: Date.now() };
   S.fresh = lot;
   save();
   emit('upgrade');
   if (rankOf(stagesBuilt(S.levels)).ix > before) emit('rank');
-  if (titlesEarned(S.levels).length > titles) emit('title');
+  if (titlesEarned(S.levels, S.known).length > titles) emit('title');
   return true;
 }
 
@@ -212,9 +232,10 @@ export function swapLots(i, j) {
   save(); emit('plots');
 }
 
+// What she wears, she pays for herself.
 export function buyHair(h) {
-  if (S.hairs.includes(h.id) || S.coins < h.price) return false;
-  S.coins -= h.price; S.hairs.push(h.id); S.hair = h.id;
+  if (S.hairs.includes(h.id) || S.purse < h.price) return false;
+  S.purse -= h.price; S.hairs.push(h.id); S.hair = h.id;
   save(); emit('wardrobe');
   return true;
 }
@@ -224,8 +245,8 @@ export function wearHair(id) {
 }
 
 export function buyOutfit(o) {
-  if (S.owned.includes(o.id) || S.coins < o.price) return false;
-  S.coins -= o.price; S.owned.push(o.id); S.wear = o.id;
+  if (S.owned.includes(o.id) || S.purse < o.price) return false;
+  S.purse -= o.price; S.owned.push(o.id); S.wear = o.id;
   if (o.dye) S.dyes = { ...S.dyes, [o.id]: o.dye };   // ordered in a colour of her own
   save(); emit('wardrobe');
   return true;
@@ -233,9 +254,9 @@ export function buyOutfit(o) {
 
 // The tailor dyes something she owns (hex), or gives it back its first colour (null, free).
 export function dyeOutfit(id, hex, fee = 0) {
-  if (!S.owned.includes(id) || (hex && S.coins < fee)) return false;
+  if (!S.owned.includes(id) || (hex && S.purse < fee)) return false;
   const { [id]: was, ...rest } = S.dyes;
-  if (hex && hex !== was) S.coins -= fee;
+  if (hex && hex !== was) S.purse -= fee;
   S.dyes = hex ? { ...rest, [id]: hex } : rest;
   save(); emit('wardrobe');
   return true;

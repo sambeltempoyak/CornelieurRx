@@ -1,8 +1,9 @@
 // Her investments. Pure functions, no DOM, no clock: easy to test and tune.
 //
 // Eight pillars, fifteen levels each, bought in any order. They do not change
-// the match-3. They raise her standing: each pillar has a measure, and every
-// five levels in all can bring a title, if the right pillars carry it.
+// the match-3. Every building pays the Foundation and makes her better known at
+// the close of each shift (takings and heardAll in economy.js), each pillar has a
+// measure, and a title comes when enough people know her and the right pillars carry it.
 import { PILLARS, PILLAR, RANKS, MAX_LEVEL, TOTAL_LEVELS } from '../content/pillars.js';
 import { TITLES } from '../content/titles.js';
 import { investPrice } from './economy.js';
@@ -31,24 +32,27 @@ export function measureOf(levels, id) {
   return { name: p.measure.name, level: lv, stage: lv ? p.levels[lv - 1].stage : 'Not started', building: lv ? p.levels[lv - 1].building : 'Empty plot' };
 }
 
-// Titles: one is earned when the total is reached and every pillar it needs is high enough.
-export function titleMet(levels, t) {
-  return stagesBuilt(levels) >= t.at && Object.entries(t.needs).every(([id, lv]) => (levels[id] || 0) >= lv);
+// Titles: one is earned when enough people have heard of her (`known`, S.known) and every pillar
+// it needs is high enough. Neither ever goes down, so a title once earned stays.
+export function titleMet(levels, t, known) {
+  return known >= t.known && Object.entries(t.needs).every(([id, lv]) => (levels[id] || 0) >= lv);
 }
-export const titlesEarned = levels => TITLES.filter(t => titleMet(levels, t));
-export function titleOf(levels) { const got = titlesEarned(levels); return got.length ? got[got.length - 1] : null; }
-export function nextTitle(levels) { return TITLES.find(t => !titleMet(levels, t)) || null; }
-// What is still missing for a title, in order: [{ id, have, need }], and the total.
-export function titleGaps(levels, t) {
+export const titlesEarned = (levels, known) => TITLES.filter(t => titleMet(levels, t, known));
+export function titleOf(levels, known) { const got = titlesEarned(levels, known); return got.length ? got[got.length - 1] : null; }
+export function nextTitle(levels, known) { return TITLES.find(t => !titleMet(levels, t, known)) || null; }
+// What is still missing for a title, in order: [{ id, have, need }], and the people.
+export function titleGaps(levels, t, known) {
   return {
-    total: { have: stagesBuilt(levels), need: t.at },
+    known: { have: known, need: t.known },
     pillars: Object.entries(t.needs).map(([id, need]) => ({ id, have: levels[id] || 0, need })),
   };
 }
+// The rule before version 5 of the save: levels alone, no name yet. A game that earned a title by it keeps the title.
+export const knownForTitles = levels => Math.max(0, ...TITLES.filter(t => stagesBuilt(levels) >= t.at && titleMet(levels, t, Infinity)).map(t => t.known));
 
 // The far town grows a step every ten levels; her house grows with her titles.
 export const backdropStage = levels => Math.min(12, Math.floor(stagesBuilt(levels) / 10));
-export const mansionStage = levels => Math.min(4, Math.floor(titlesEarned(levels).length / 5));
+export const mansionStage = (levels, known) => Math.min(4, Math.floor(titlesEarned(levels, known).length / 5));
 
 // How far her medicines travel. The counter reads this to pick its buyers.
 export function rankOf(built) {
@@ -58,6 +62,7 @@ export function rankOf(built) {
   return { ix, name: RANKS[ix].name, next, progress: next ? (built - RANKS[ix].at) / (next.at - RANKS[ix].at) : 1 };
 }
 
-// Nothing is earned while the game is closed, for now.
+// Nothing is earned by waiting: the buildings settle up when a shift closes, and once a day with the
+// morning post (screens/keepsakes.js). The store still asks here, should that ever change.
 export function advance() { return { coins: 0 }; }
 export { TOTAL_LEVELS };
