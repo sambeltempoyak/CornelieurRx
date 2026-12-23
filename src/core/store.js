@@ -34,6 +34,7 @@ function fresh() {
     caseNow: null, caseAt: -1,                  // the dilemma waiting in the town, and the plot its asker stands on
     boon: null,                                 // { id, pct }: a ladder whose next level costs less, after a good answer
     owned: [OUTFITS[0].id], wear: OUTFITS[0].id,
+    dyes: {},               // outfits the tailor has dyed: id -> '#rrggbb'
     hairs: [HAIR[0].id], hair: HAIR[0].id,
     seenMeds: {},
     intro: false,
@@ -74,6 +75,7 @@ function migrate(raw) {
   delete s.plots;
   if (!OUTFITS.some(o => o.id === s.wear)) s.wear = OUTFITS[0].id;
   s.owned = [...new Set([OUTFITS[0].id, ...(Array.isArray(raw.owned) ? raw.owned : [])])].filter(id => OUTFITS.some(o => o.id === id));
+  s.dyes = Object.fromEntries(Object.entries(raw.dyes && typeof raw.dyes === 'object' ? raw.dyes : {}).filter(([id, c]) => s.owned.includes(id) && /^#[0-9a-f]{6}$/i.test(c)));
   if (!HAIR.some(h => h.id === s.hair)) s.hair = HAIR[0].id;
   s.hairs = [...new Set([HAIR[0].id, ...(Array.isArray(raw.hairs) ? raw.hairs : [])])].filter(id => HAIR.some(h => h.id === id));
   s.titles = Math.min(+s.titles || 0, titlesEarned(s.levels).length);
@@ -193,6 +195,17 @@ export function wearHair(id) {
 export function buyOutfit(o) {
   if (S.owned.includes(o.id) || S.coins < o.price) return false;
   S.coins -= o.price; S.owned.push(o.id); S.wear = o.id;
+  if (o.dye) S.dyes = { ...S.dyes, [o.id]: o.dye };   // ordered in a colour of her own
+  save(); emit('wardrobe');
+  return true;
+}
+
+// The tailor dyes something she owns (hex), or gives it back its first colour (null, free).
+export function dyeOutfit(id, hex, fee = 0) {
+  if (!S.owned.includes(id) || (hex && S.coins < fee)) return false;
+  const { [id]: was, ...rest } = S.dyes;
+  if (hex && hex !== was) S.coins -= fee;
+  S.dyes = hex ? { ...rest, [id]: hex } : rest;
   save(); emit('wardrobe');
   return true;
 }

@@ -7,6 +7,7 @@ import * as T from '../../vendor/three/three.module.min.js';
 import { GLTFLoader } from '../../vendor/three/GLTFLoader.js';
 import { MeshoptDecoder } from '../../vendor/three/meshopt_decoder.module.js';
 import { softLight, addNormals, lightOn } from './ocha-light.js';
+import { dyeable } from './ocha-dye.js';
 
 // camera [x, y, z, look-at height], field of view 28; +x is her left, the side the light falls on.
 // loop = the stance she holds; rest = small things she does now and then, each with the face that goes with it;
@@ -27,6 +28,7 @@ const SCENES = {
   home: { cam: [0, 1.4, 2.45, 1.38], loop: 'E080', rest: CITY, faces: ['rest', 'soft', 'rest', 'curious', 'rest', 'smile', 'wink'] },
   wardrobe: { cam: [0.3, 1.42, 4.5, 0.955], loop: 'E080', rest: ROOM, faces: ['cool', 'soft', 'pout', 'cool'], turn: true, gap: [11, 9] },
   boutique: { cam: [0.15, 1.42, 4.5, 0.955], loop: 'E080', rest: ROOM, faces: ['cool', 'soft', 'curious'], turn: true, gap: [11, 9] },
+  street: { cam: [0.1, 1.42, 4.6, 0.93], loop: 'E080', rest: CITY, faces: ['soft', 'curious', 'rest', 'smile', 'curious'] },
   cards: { cam: [0.5, 1.38, 3.3, 1.24], loop: 'E080', rest: BOARD, faces: ['hmm', 'cool', 'curious', 'pout'] },
   counter: { cam: [0.4, 1.4, 2.9, 1.3], loop: 'E080', rest: [...BOARD, ...DANCE], faces: ['cool', 'hmm', 'soft', 'curious'], gap: [0.8, 1.6], dance: true },
   jog: { cam: [-5.4, 1.0, 0, 1.0], loop: 'E040', rest: [], faces: [], mirror: true },
@@ -146,12 +148,20 @@ export async function openKit(base, from = null) {
   /* outfits: each brings its own skeleton; the head hangs on whichever one is worn */
   const worn = {}; let body = null;
   const loadBody = f => worn[f.id] ||= get(f.glb).then(g => {
-    const r = g.scene; r.traverse(o => { if (o.isMesh) { o.material = unlit(o.material); o.frustumCulled = false; } }); r.updateMatrixWorld(true);
+    const r = g.scene, dyes = []; r.traverse(o => { if (o.isMesh) { o.material = unlit(o.material); dyes.push(dyeable(o.material)); o.frustumCulled = false; } }); r.updateMatrixWorld(true);
     let hb, hips; r.traverse(o => { if (o.isBone && /Head$/.test(o.name)) hb = o; if (o.isBone && /Hips$/.test(o.name)) hips = o; });
     hb.userData.rest = hb.position.clone();
     const rest = []; r.traverse(o => { if (o.isBone) rest.push([o, o.position.clone(), o.quaternion.clone()]); });
-    return { f, r, hb, inv: hb.matrixWorld.clone().invert(), hips: hips.position.clone(), rest, mix: new T.AnimationMixer(r), clips: {} };
+    return { f, r, dyes, hb, inv: hb.matrixWorld.clone().invert(), hips: hips.position.clone(), rest, mix: new T.AnimationMixer(r), clips: {} };
   });
+  /* the tailor: another colour for the main cloth of an outfit (ocha-dye.js). colours = { outfit id: '#rrggbb' } */
+  let colours = {}; const cloths = {};
+  const clothOf = id => (sheet.game.dye || {})[id];
+  const paint = async b => {
+    const id = b.f.id, hex = colours[id] || null, d = clothOf(id); if (!d) return;
+    const map = hex ? await (cloths[id] ||= tex(d.map).catch(() => { delete cloths[id]; return null; })) : null;
+    if ((colours[id] || null) === hex) b.dyes.forEach(x => x.set(hex, map, d.soft || 1));
+  };
   // a game clip fitted to this outfit's skeleton: hips height, the shorter neck, soles on the floor, hair sway
   const clipFor = (b, a) => b.clips[a.name + '|' + (hairOn && hairOn.sway[a.name] ? hairOn.id : '')] ||= (() => {
     const c = a.clone(), sw = hairOn && hairOn.sway[a.name]; if (sw) c.tracks.push(...sw);
@@ -296,6 +306,7 @@ export async function openKit(base, from = null) {
     want = { outfit, hair };
     const f = sheet.outfits.find(x => x.id === outfit) || sheet.outfits[0], h = sheet.hair.find(x => x.id === hair) || sheet.hair.find(x => x.id === 'B001') || sheet.hair[0];
     const [b, hr] = await Promise.all([loadBody(f), loadHair(h)]);
+    await paint(b);
     if (want.outfit !== outfit || want.hair !== hair) return;
     if (hairOn !== hr) { if (hairOn) headRig.remove(hairOn.o); hairOn = hr; headRig.add(hr.o); U.F4_M_Face.sh.value = hr.sf; U.F4_M_BackHead.sh.value = hr.sh; U.F4_M_Face.mk.value = hr.mf; U.F4_M_BackHead.mk.value = hr.mh; }
     const t = act ? act.time : 0;
@@ -327,6 +338,9 @@ export async function openKit(base, from = null) {
     },
     unmount() { host = null; cancelAnimationFrame(raf); raf = 0; if (ro) ro.disconnect(); cv.remove(); },
     dress,
+    // the main cloth of each outfit in a colour of the player's own ({ id: '#rrggbb' }; none = as it was made)
+    dye(all) { colours = { ...all }; return body ? paint(body) : Promise.resolve(); },
+    cloth: id => { const d = clothOf(id); return d ? { name: d.name, col: d.col } : null; },
     // a mood always shows on her face; a gesture joins it only when she has been still for a while
     mood(m) { const d = MOODS[m]; if (!d || !body || (on && on.mirror)) return; setLook(d.face, 4); talk(TALK); },
     // she is saying something (a line in her bubble): true holds the talking pose until false, a number holds it that many seconds

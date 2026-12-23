@@ -36,7 +36,7 @@ export const PAPERS = {
 "read"],
 "cmc:2": ["Hunting 2004, Postgrad Med J", "https://doi.org/10.1136/pmj.2003.015933",
 "read"],
-"cmc:3": ["Wellcome Collection, Brockedon patent", "https://content.www.wellcomecollection.org/works/tbumw3kw",
+"cmc:3": ["Science Museum, Brockedon pill die", "https://collection.sciencemuseumgroup.org.uk/objects/co131280/brockedon-metal-pill-die-europe-1843-1900",
 "read"],
 "cmc:4": ["West Java Government, Bandung Quinine Factory", "https://jabarprov.go.id/en/berita/pabrik-kina-bandung-jejak-sejarah-industri-farmasi-indonesia-sejak-1896-25200",
 "read"],
@@ -212,7 +212,7 @@ export const PAPERS = {
 "read"],
 "rnd:15": ["Jumper et al. 2021, Nature", "https://doi.org/10.1038/s41586-021-03819-2",
 "record"],
-"supply:1": ["MSH 2012, MDS-3 chapter 23", "https://msh.org/wp-content/uploads/2013/04/mds3-ch23-inventorymgmt-mar2012.pdf",
+"supply:1": ["MSH 2012, MDS-3 chapter 23", "https://msh.org/wp-content/uploads/2026/07/mds3-ch23-inventorymgmt-mar2012.pdf",
 "read"],
 "supply:2": ["European Commission 2013, GDP guidelines", "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:52013XC1123(01)",
 "read"],
@@ -275,5 +275,7 @@ export const HISTORY = {
 "medaffairs:5": ["John Bell and Croyden, history", "https://johnbellcroyden.co.uk/blogs/about-us/our-history-through-the-ages"],
 "medaffairs:8": ["Wikipedia, Pharmaceutical care", "https://en.wikipedia.org/wiki/Pharmaceutical_care"],
 "medaffairs:11": ["PharmaVOICE 2008", "https://www.pharmavoice.com/article/2008-02-msls-evolution-of-skills/"],
-"medaffairs:12": ["Hektoen International 2018", "https://hekint.org/2018/05/21/the-steno-memorial-hospital-of-copenhagen/"]
+"medaffairs:12": ["Hektoen International 2018", "https://hekint.org/2018/05/21/the-steno-memorial-hospital-of-copenhagen/"],
+"supply:1": ["Wikipedia, Grocers' Company", "https://en.wikipedia.org/wiki/Worshipful_Company_of_Grocers"],
+"cmc:3": ["Tansey 2002, J R Soc Med", "https://pmc.ncbi.nlm.nih.gov/articles/PMC1279970"]
 };
