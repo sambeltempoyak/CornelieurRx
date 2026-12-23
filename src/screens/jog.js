@@ -852,24 +852,26 @@ function openRun() {
   open = true;
   $('jogFull').hidden = false;
   document.body.classList.add('jogging');
-  const full = $('jogFull');
-  try { if (full.requestFullscreen && !document.fullscreenElement) full.requestFullscreen({ navigationUI: 'hide' }).catch(() => {}); } catch (e) { /* not offered here */ }
   if (run.state === 'over') { $('jogOver').hidden = true; reset(); }
   showOcha($('jogOcha'), { scene: 'jog' });
-  requestAnimationFrame(size);
+  size(); requestAnimationFrame(size);
+}
+// Leaving mid-run banks the run first and shows what she gained.
+function bank() {
+  if (!open || !run || !['running', 'paused', 'fail'].includes(run.state) || run.t <= 1) return false;
+  cancelAnimationFrame(raf); finish(); return true;
 }
 function close() {
+  if (!open || bank()) return;
+  const to = leaving || 'home'; leaving = null; nav(to);   // the page is put away (shut) once it has left the screen
+}
+function shut() {
   if (!open) return;
-  // Leaving mid-run banks the run first and shows what she gained.
-  if (run && (run.state === 'running' || run.state === 'paused' || run.state === 'fail') && run.t > 1) { cancelAnimationFrame(raf); finish(); return; }
-  open = false;
+  open = false; cancelAnimationFrame(raf);
   hideOcha($('jogOcha'));
   $('jogFull').hidden = true; $('jogOver').hidden = true;
   document.body.classList.remove('jogging');
-  try { if (document.fullscreenElement === $('jogFull')) document.exitFullscreen().catch(() => {}); } catch (e) { /* ignore */ } // the game's own full screen stays
-  if (run.state === 'over') reset();
   renderPanel();
-  const to = leaving || 'home'; leaving = null; nav(to);
 }
 
 function renderPanel() {
@@ -916,5 +918,5 @@ export function initJog(navigate) {
   reset();
   // Opening the tab goes straight into the full-screen run; the close button
   // comes back to this page with her focus.
-  return { show: () => { renderPanel(); openRun(); }, hide: close };
+  return { show: () => { renderPanel(); openRun(); }, hide: shut, stay: bank };
 }
