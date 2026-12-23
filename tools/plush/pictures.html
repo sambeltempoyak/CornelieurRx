@@ -1,0 +1,22 @@
+<!doctype html><meta charset="utf-8"><title>Pictures of the soft toys</title>
+<!-- Makes assets/plush/<id>.webp, the small pictures for the jog's card and for phones without 3D. Serve the repo (npm start), open this
+     page, and save each picture under the name below it; or read window.pictures ({ id: data URL }) from a script. Run again when a toy changes. -->
+<style>body { background: #8f7a96; font: 14px sans-serif; color: #fff; display: flex; flex-wrap: wrap; gap: 12px } canvas { width: 420px; height: 560px; position: fixed; left: -999px } a { color: inherit; text-align: center } img { display: block }</style>
+<canvas id="cv"></canvas>
+<script type="module">
+import { openSeat } from '../../src/ui/plush-scene.js';
+import { PLUSHIES } from '../../src/content/plushies.js';
+const SIZE = 192, cv = document.getElementById('cv'), out = {};
+for (const { id } of PLUSHIES) {
+  const s = await openSeat(cv.parentNode.insertBefore(cv.cloneNode(), cv)); s.pile.step = () => false; s.cushion.visible = false; s.room(1);
+  await s.bring(id, { x: 0, y: .35, a: 0 }); s.paint();
+  const src = document.querySelector('canvas'), w = src.width, h = src.height, c = Object.assign(document.createElement('canvas'), { width: w, height: h }), g = c.getContext('2d', { willReadFrequently: true });
+  g.drawImage(src, 0, 0); const d = g.getImageData(0, 0, w, h).data; let x0 = w, x1 = 0, y0 = h, y1 = 0;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3] > 20) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  const k = (SIZE - 4) / Math.max(x1 - x0, y1 - y0), o = Object.assign(document.createElement('canvas'), { width: SIZE, height: SIZE }), q = o.getContext('2d'); q.imageSmoothingQuality = 'high';
+  q.drawImage(c, x0, y0, x1 - x0 + 1, y1 - y0 + 1, (SIZE - (x1 - x0) * k) / 2, SIZE - 2 - (y1 - y0) * k, (x1 - x0) * k, (y1 - y0) * k);
+  out[id] = o.toDataURL('image/webp', .86); s.close(); src.remove();
+  const a = Object.assign(document.createElement('a'), { href: out[id], download: id + '.webp', textContent: id + '.webp' }); a.prepend(Object.assign(new Image(), { src: out[id] })); document.body.append(a);
+}
+window.pictures = out;
+</script>

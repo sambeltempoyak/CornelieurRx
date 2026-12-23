@@ -20,6 +20,7 @@ function fresh() {
     jogBest: 0, jogs: 0,
     jogTotal: 0,            // metres jogged in all
     statues: [],            // ids of the London statues she has come upon while jogging
+    plushies: [],           // ids of the soft toys she has found there (content/plushies.js); nobody is told how many exist
     jogBag: [], jogLast: null, // landmarks still to come on the Thames jog, and the last one seen
     levels: Object.fromEntries(PILLARS.map(p => [p.id, 0])),
     lots: Array(LOTS).fill(null), // what stands on each plot of the Quarter: 'pillar:level' or nothing
@@ -73,6 +74,7 @@ function migrate(raw) {
   s.levels = Object.fromEntries(Object.keys(f.levels).map(k => [k, Math.max(0, Math.min(MAX_LEVEL, Math.floor(+(raw.levels || {})[k] || 0)))]));
   s.lots = settle(raw.lots, s.levels);
   delete s.plots;
+  if (!Array.isArray(s.plushies)) s.plushies = [];
   if (!OUTFITS.some(o => o.id === s.wear)) s.wear = OUTFITS[0].id;
   s.owned = [...new Set([OUTFITS[0].id, ...(Array.isArray(raw.owned) ? raw.owned : [])])].filter(id => OUTFITS.some(o => o.id === id));
   s.dyes = Object.fromEntries(Object.entries(raw.dyes && typeof raw.dyes === 'object' ? raw.dyes : {}).filter(([id, c]) => s.owned.includes(id) && /^#[0-9a-f]{6}$/i.test(c)));
@@ -138,7 +140,7 @@ export function tire(n = FOCUS_PER_SHIFT) {
 }
 
 // A finished jog: coins picked up, and focus from the time she ran.
-export function jogged({ coins, seconds, metres, bag, last, found }) {
+export function jogged({ coins, seconds, metres, bag, last, found, toys }) {
   const before = S.focus;
   S.focus = clampFocus(S.focus + jogFocus(seconds));
   S.coins += coins;
@@ -147,6 +149,7 @@ export function jogged({ coins, seconds, metres, bag, last, found }) {
   S.jogTotal = (S.jogTotal || 0) + Math.max(0, metres);
   if (!Array.isArray(S.statues)) S.statues = [];
   for (const id of found || []) if (!S.statues.includes(id)) S.statues.push(id);
+  for (const id of toys || []) if (!S.plushies.includes(id)) S.plushies.push(id);
   if (Array.isArray(bag)) { S.jogBag = bag; S.jogLast = last || null; }
   save(); emit('gain');
   return S.focus - before;

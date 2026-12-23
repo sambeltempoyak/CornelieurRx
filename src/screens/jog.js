@@ -12,6 +12,8 @@ import { OUTFITS } from '../content/outfits.js';
 import { GAP, LEAD, landmark, drawFromBag } from '../content/thames.js';
 import { STATUE, STATUES, statueDue, statueNext } from '../content/statues.js';
 import { warmFore } from '../ui/jog-fore.js';
+import { PLUSH, plushDue } from '../content/plushies.js';
+import { toyForJog, friendFile, plushPic } from '../ui/plush-jog.js';
 import { statuePic, statueUrl } from '../ui/statue-art.js';
 import { focusBand, bandText, jogFocus } from '../sim/focus.js';
 import { rankOf, stagesBuilt } from '../sim/campus.js';
@@ -50,7 +52,7 @@ const OBSTACLES = [
 const coinValue = () => jogCoinValue(stagesBuilt(S.levels));
 
 function fresh() {
-  return { state: 'ready', t: 0, speed: 160, dist: 0, y: 0, vy: 0, obs: [], coins: [], fore: [], nextFore: 2.4, lastStatue: '', lastPet: -20, viola: false, found: [], lastFind: -9, got: 0, nextObs: 1.4, nextCoin: 0.8, step: 0, scroll: 0,
+  return { state: 'ready', t: 0, speed: 160, dist: 0, y: 0, vy: 0, obs: [], coins: [], fore: [], nextFore: 2.4, lastStatue: '', lastPet: -20, viola: false, toys: [], toyAt: rnd(9, 19), told: [], found: [], lastFind: -9, got: 0, nextObs: 1.4, nextCoin: 0.8, step: 0, scroll: 0,
     marks: [], nextX: LEAD, bag: Array.isArray(S.jogBag) ? S.jogBag.slice() : [], lastId: S.jogLast || null, seen: [] };
 }
 // How far the far bank has slid by, in skyline units.
@@ -597,9 +599,10 @@ const edgeX = z => (W / 2) * z / (PPM * DEPTH);   // half the width of the pictu
 // Statues are finds. One she has run far enough for (kilometres in all, this jog counted) comes by once and is hers
 // when it reaches the middle of the screen; now and then one she already has goes by again.
 function stepFore(dx) {
-  run.fore.forEach(f => { f.x -= dx; if (f.fresh && !f.got && f.x < 0) { f.got = true; run.found.push(f.statue); sfx('title'); } });
+  run.fore.forEach(f => { f.x -= dx; if (f.fresh && !f.got && f.x < 0) { f.got = true; run.found.push(f.statue); sfx('title'); } if (f.toy && !f.got && f.x < edgeX(f.z) * .12) { f.got = true; f.up = 0; run.toys.push(f.toy); sfx('title'); } });
   run.nextFore -= dx;
   if (run.nextFore > 0) return;
+  if (sendToy()) return;
   const have = [...(S.statues || []), ...run.found], coming = run.fore.some(f => f.fresh);
   const due = !coming && run.t > 5 && run.t - run.lastFind > 14 ? statueDue(have, (S.jogTotal || 0) + run.dist) : null;
   let statue = null, isNew = false;
@@ -613,6 +616,19 @@ function stepFore(dx) {
   if (front && kind === 'bench' && Math.random() < .5) run.fore.push({ kind: 'sitcat', z, y: .466, yaw: yaw > 0 ? -.5 : -1.1, x: it.x - .1, seed: Math.random(), mind: 1 });   // the bench is taken
   if (front && run.t - run.lastPet > 5) sendPet(kind);
 }
+// Soft toys are finds too, and a secret: one more can turn up for every ten buildings in her town (content/plushies.js). It sits on
+// the promenade by itself and is hers when it reaches the middle of the screen. Its body is sewn while she runs.
+let sewing = null;
+const toyNext = () => plushDue([...S.plushies, ...run.toys], stagesBuilt(S.levels));
+function sewToy() { const d = toyNext(); if (!d || (sewing && sewing.id === d.id)) return; const w = sewing = { id: d.id, body: null, pic: null }; toyForJog(d.id).then(b => { w.body = b; }).catch(() => { /* the picture will do */ }); const im = new Image(); im.src = plushPic(d.id); w.pic = im; }
+function sendToy() {
+  const d = run.t > run.toyAt && toyNext(); if (!d || run.fore.some(f => f.fresh || f.toy || (f.pet && f.x > -edgeX(f.z)))) return false; sewToy(); const w = sewing, kind = 'toy:' + d.id;
+  if (front ? !w.body : !w.pic.complete) return false; if (front) front.joinToy(kind, w.body);
+  const z = zOf(142, front ? front.HEIGHT[kind] : 0); run.fore.push({ toy: d.id, kind, z, yaw: -.12, x: edgeX(z) + 1, seed: Math.random() }); run.nextFore = rnd(5.5, 7); run.toyAt = run.t + 45; return true;
+}
+// The animals of the toys she owns come by often: she knows them now.
+const friends = () => S.plushies.map(id => PLUSH[id]).filter(p => p && front && front.pets.includes(p.kind));
+function bringFriends() { for (const id of S.plushies) { const p = PLUSH[id]; if (p) friendFile(p.kind).then(b => { if (b && front && !front.pets.includes(p.kind)) front.join(b); }); } }
 // The first thing is there before she sets off, with company
 function setOut() {
   const kind = Math.random() < .5 ? 'books' : 'bench', z = zOf(KINDS[kind].dy, .9); run.lastFore = kind;
@@ -621,17 +637,19 @@ function setOut() {
 // Dogs and cats have somewhere to be: they go the same way as she does, a little slower, so she passes them slowly.
 // Viola, a white husky, is rare: once in a jog at most, and not in every jog.
 function sendPet(beside) {
-  if (run.fore.some(f => f.pet)) return;
-  const viola = !run.viola && run.t > 25 && Math.random() < .07; let kind = viola ? 'husky' : PETS[Math.floor(Math.random() * PETS.length)]; if (kind === run.lastKind) kind = kind === 'corgi' ? 'spaniel' : 'corgi';
-  run.lastPet = run.t; run.lastKind = kind; if (viola) run.viola = true;
-  const h = front.HEIGHT[kind], z = zOf({ husky: 172, cat: 176 }[kind] || 170, h), pace = run.speed / PPM;
-  if (!viola && beside === 'pub' && Math.random() < .5) { run.fore.push({ kind, pet: 1, z, yaw: Math.PI + .5, x: edgeX(z) + 1.1, v: 0, seed: Math.random(), mind: 1 }); return; }   // waits by the table
-  const cat = kind === 'cat', v = cat ? .75 : pace - rnd(.95, 1.25);
-  run.fore.push({ kind, pet: 1, z, yaw: cat && Math.random() < .6 ? Math.PI + .22 : -.24, x: edgeX(z) + .8, v, seed: Math.random(), mind: Math.random() < .7 });
+  if (run.fore.some(f => f.pet || f.toy) || (run.t > run.toyAt - 6 && toyNext())) return;   // a toy sits by itself, so the path is kept clear for it
+  const mine = friends(), pal = mine.length && Math.random() < Math.min(.72, .42 + mine.length * .04) ? mine[Math.floor(Math.random() * mine.length)] : null;
+  const viola = !pal && !run.viola && run.t > 25 && Math.random() < .07; let kind = viola ? 'husky' : pal && !(mine.length > 1 && pal.kind === run.lastKind) ? pal.kind : PETS[Math.floor(Math.random() * PETS.length)]; if (kind === run.lastKind && !(pal && pal.kind === kind)) kind = kind === 'corgi' ? 'spaniel' : 'corgi';
+  run.lastPet = run.t; run.lastKind = kind; if (viola || kind === 'husky') run.viola = true;
+  const h = front.HEIGHT[kind], z = zOf({ husky: 172, cat: 176, tabby: 176, lilac: 176, raven: 178 }[kind] || 170, h), pace = run.speed / PPM;
+  if (kind !== 'husky' && kind !== 'horse' && kind !== 'pelican' && beside === 'pub' && Math.random() < .5) { run.fore.push({ kind, pet: 1, z, yaw: Math.PI + .5, x: edgeX(z) + 1.1, v: 0, seed: Math.random(), mind: 1 }); return; }   // waits by the table
+  const cat = kind === 'cat' || kind === 'tabby' || kind === 'lilac', bird = kind === 'raven' || kind === 'pelican', v = cat ? .75 : bird ? (kind === 'raven' ? 1.1 : .5) : pace - rnd(.95, 1.25);
+  run.fore.push({ kind, pet: 1, z, yaw: cat && Math.random() < .6 ? Math.PI + .22 : -.24, x: edgeX(z) + .8, v, seed: Math.random(), mind: Math.random() < .7, friend: pal && pal.kind === kind ? pal.id : null });
 }
 // The animals live by the clock, not by her steps: they go on when she has stopped.
 function livePets(dt) {
   for (const f of run.fore) {
+    if (f.up != null) { f.up += dt; const a = Math.min(1, f.up / .62); f.y = Math.sin(a * Math.PI) * .42; f.yaw = -.12 + ease(a) * Math.PI * 2; f.hearts = f.up; }   // found: it jumps for joy
     if (f.v) f.x += f.v * dt * Math.cos(f.yaw) / Math.abs(Math.cos(f.yaw));
     if (f.mind) { const near = Math.abs(f.x) < edgeX(f.z) * .75, to = near ? (Math.cos(f.yaw) < 0 ? 1 : -1) * .75 : 0; f.look = (f.look || 0) + (to - (f.look || 0)) * Math.min(1, dt * 3.2); }   // it looks up at us as it goes by
   }
@@ -656,6 +674,7 @@ function drawFore(top) {
   for (const f of run.fore) {
     const x = xOnScreen(f), dy = RISE * DEPTH / f.z - RISE;
     if (f.statue) { const l = statueLayer(f.statue, f.fresh); if (l) blit(l, x - SW / 2, top + Math.min(dy, 104) - (SH - 24)); continue; }
+    if (f.toy) { const im = sewing && sewing.id === f.toy ? sewing.pic : null, s = 108; if (im && im.complete && im.naturalWidth) shadow(x - 10, top + dy - 3, 84); if (im && im.complete && im.naturalWidth) cx.drawImage(im, x - s / 2, top + dy - s * .94 - (f.got ? Math.sin(Math.min(1, f.up / .62) * Math.PI) * 26 : 0), s, s); continue; }
     const k = KINDS[f.kind]; if (k) { const l = foreLayer(k.old), m = 1.5; cx.drawImage(l.c, x - FW * m / 2, top + dy - (FH - 12) * m, FW * m, FH * m); }
   }
 }
@@ -694,6 +713,8 @@ function draw() {
 
 // Name the landmark nearest the middle of the screen, fading in and out.
 function caption() {
+  const toy = run.fore.find(f => f.toy); if (toy && toy.got) { const a = Math.min(1, toy.up * 4) * Math.min(1, (toy.x + edgeX(toy.z) + 1.2) * 2.5); if (a > 0) { const p = PLUSH[toy.toy]; return { l: { id: 'toy-' + p.id, name: p.name, place: 'A soft toy', note: 'for her window seat' }, a }; } }
+  const pal = run.fore.find(f => f.friend && f.kind !== 'husky' && (!run.told.includes(f.friend) || f.telling)); if (pal) { const a = Math.min(1, (edgeX(pal.z) + .1 - Math.abs(pal.x)) * 2.5); if (a > 0) { if (!pal.telling) { pal.telling = true; run.told.push(pal.friend); } const p = PLUSH[pal.friend]; return { l: { id: 'pal-' + p.id, name: p.name, place: p.what, note: 'out for some air' }, a }; } }
   const v = run.fore.find(f => f.kind === 'husky'); if (v) { const a = Math.min(1, (edgeX(v.z) + .1 - Math.abs(v.x)) * 2.5); if (a > 0) return { l: { id: 'viola', name: 'Viola', place: 'Husky', note: 'London knows her' }, a }; }
   const { FAR } = L(), k = landK(FAR), o = along();
   let best = null, bd = Infinity;
@@ -822,16 +843,16 @@ function loop() {
   raf = requestAnimationFrame(f);
 }
 
-const alive = dt => { clock += dt; if (front) livePets(dt); else run.fore = run.fore.filter(f => f.x > -edgeX(f.z) - 2.4); };
+const alive = dt => { clock += dt; if (front) livePets(dt); else { for (const f of run.fore) if (f.up != null) f.up += dt; run.fore = run.fore.filter(f => f.x > -edgeX(f.z) - 2.4); } };
 // A phone that falls behind gives something up, a step at a time (ui/jog-fore.js).
 let slow = 0;
 function keepUp(dt) {
   slow = slow * .97 + (dt > .027 ? .03 : 0); if (!front || run.t < 3 || slow < .55) return;
-  slow = 0; if (!front.ease()) { front.el.remove(); front = null; run.fore = run.fore.filter(f => f.statue || KINDS[f.kind]); }
+  slow = 0; if (!front.ease()) { front.el.remove(); front = null; run.fore = run.fore.filter(f => f.statue || f.toy || KINDS[f.kind]); }
 }
 function bringFront() {
   if (front || !open) return;
-  warmFore().then(f => { if (!f || f.lost || front || !open) return; front = f; $('jogOcha').after(f.el); slow = 0; size(); });
+  warmFore().then(f => { if (!f || f.lost || front || !open) return; front = f; $('jogOcha').after(f.el); slow = 0; bringFriends(); size(); });
 }
 
 // She ran into something. The world stops, the thing reacts and so does she; only then the card comes.
@@ -857,7 +878,7 @@ function finish(fell) {
   draw();
   const money = run.got * coinValue(), seconds = run.t, metres = run.dist;
   const best = metres > S.jogBest;
-  const gained = jogged({ coins: money, seconds, metres, bag: run.bag, last: run.lastId, found: run.found });
+  const gained = jogged({ coins: money, seconds, metres, bag: run.bag, last: run.lastId, found: run.found, toys: run.toys });
   const finds = run.found.map(id => STATUE[id].name), nextFind = statueNext(S.statues), km = S.jogTotal / 1000;
   const seen = run.seen, list = seen.length > 1 ? `${seen.slice(0, -1).join(', ')} and ${seen.at(-1)}` : seen[0];
   const list2 = run.viola ? ' Viola trotted along for a while.' : '';
@@ -869,6 +890,7 @@ function finish(fell) {
     <h2>${seconds < 8 ? 'A short one.' : seconds < 40 ? 'A good jog.' : 'What a run.'}</h2>
     <p class="muted">${esc(where)}${list2}</p>
     ${finds.length ? `<div class="jogfind"><span class="eyebrow">New for her shelf</span>${run.found.map(id => `<span><img src="${statueUrl(id)}" alt=""><b>${esc(STATUE[id].name)}</b></span>`).join('')}</div>` : ''}
+    ${run.toys.length ? `<div class="jogfind"><span class="eyebrow">New on her window seat</span>${run.toys.map(id => `<span><img src="${plushPic(id)}" alt=""><b>${esc(PLUSH[id].name)}</b></span>`).join('')}</div>` : ''}
     <p class="muted jogkm">${km < 10 ? km.toFixed(2) : km.toFixed(1)} km jogged in all · ${S.statues.length} of ${STATUES.length} statues found${nextFind ? ` · the next waits at about ${nextFind.km} km` : ''}</p>
     <div class="perday">
       <div><b class="num">+${Math.round(gained)}</b>focus, now ${Math.round(S.focus)}</div>
@@ -884,7 +906,7 @@ function finish(fell) {
   el.querySelector('#jogHome').onclick = close;
 }
 
-function reset() { ochaPlay('E040', { loop: true }); run = fresh(); setOut(); STATUES.filter(x => !(S.statues || []).includes(x.id)).slice(0, 3).forEach(x => statuePic(x.id)); makeClouds(); draw(); renderPanel(); }
+function reset() { ochaPlay('E040', { loop: true }); run = fresh(); setOut(); sewToy(); if (front) bringFriends(); STATUES.filter(x => !(S.statues || []).includes(x.id)).slice(0, 3).forEach(x => statuePic(x.id)); makeClouds(); draw(); renderPanel(); }
 
 function size() {
   if (!cv || !open) return;

@@ -66,6 +66,7 @@ const SHELL = [
   'src/ui/tailor.js',
   'src/ui/street3d.js',
   'src/ui/jog-fore.js',
+  'src/content/plushies.js', 'src/screens/plushies.js', 'src/ui/plush-jog.js', 'src/ui/plush-made.js', 'src/ui/plush-room.js', 'src/ui/plush-scene.js', 'src/ui/plush-shape.js', 'src/ui/plush-soft.js', 'src/ui/plush-work.js', 'styles/plush.css',
   'assets/street.webp',
   'assets/jog/pets.bin',
   'src/ui/street-letters.js',
