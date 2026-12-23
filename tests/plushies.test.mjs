@@ -6,11 +6,12 @@ import { BODIES } from '../src/ui/plush-bodies.js';
 import { SHEETS } from '../src/ui/critter-sheets.js';
 import { Pile } from '../src/ui/plush-soft.js';
 
-test('twelve soft toys, one more for every ten buildings', () => {
-  assert.equal(PLUSHIES.length, 12); assert.deepEqual(PLUSHIES.map(p => p.at), Array.from({ length: 12 }, (_, i) => 10 * (i + 1)));
-  assert.equal(plushDue([], 9), null); assert.equal(plushDue([], 10).id, PLUSHIES[0].id);
-  assert.equal(plushDue([PLUSHIES[0].id], 19), null); assert.equal(plushDue([PLUSHIES[0].id], 20).id, PLUSHIES[1].id);
-  assert.equal(plushDue(PLUSHIES.map(p => p.id), 120), null);
+test('twelve soft toys, one more for every ten buildings, by lot', () => {
+  assert.equal(PLUSHIES.length, 12); const ids = PLUSHIES.map(p => p.id);
+  assert.equal(plushDue([], 9), null); assert.equal(plushDue(['viola'], 19), null); assert.equal(plushDue(ids, 120), null);
+  // whichever she has, every one of the others can come, and none she has
+  const seen = new Set(); for (let i = 0; i < 100; i++) seen.add(plushDue(['viola', 'romeo'], 30, () => i / 100).id); assert.equal(seen.size, 10); assert.ok(!seen.has('viola') && !seen.has('romeo'));
+  const have = []; for (let b = 1; b <= 120; b++) { const p = plushDue(have, b); if (p) have.push(p.id); assert.equal(have.length, Math.floor(b / 10)); } assert.deepEqual([...have].sort(), [...ids].sort());
 });
 test('each toy has a body, a picture, a live animal and a story', () => {
   const heavy = f => statSync(new URL(f, import.meta.url)).size; let all = 0;
