@@ -68,6 +68,7 @@ main.full #scr-counter.on { height: 100%; padding: 0 8px max(10px, env(safe-area
 
 /* Ocha and the slips */
 .who { position: absolute; left: 0; right: 0; bottom: 26px; z-index: 2; pointer-events: none; display: flex; justify-content: center; filter: drop-shadow(0 3px 5px rgba(70,50,90,.28)); }
+.who[data-live] { height: 138%; }
 .who img { width: 124px; height: auto; display: block; }
 .who.happy { animation: hop .5s ease-out; }
 @keyframes hop { 40% { transform: translateY(-7px) rotate(-1.5deg); } }

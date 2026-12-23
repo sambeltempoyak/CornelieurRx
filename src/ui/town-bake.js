@@ -12,6 +12,7 @@
 //   bake.touch(x, r)        the objects near x changed: repaint those tiles; resolves when shown
 //   bake.look(x)            where the player is looking: those tiles are painted first
 //   bake.done()             true when nothing waits
+//   bake.check()            look for tiles that lost their picture (or never got one) and paint them again
 
 const XMLNS = 'xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"';
 const PAD = 230; // how far outside its tile an object may still show in it (its art is wider than its footprint)
@@ -29,6 +30,7 @@ export function townBake({ ground, objects, W, H, tile = 480 }) {
   const img = { g: strip(ground), o: strip(objects) };
   const want = { g: new Set(), o: new Set() };   // tiles waiting for paint
   const waiters = [];                            // { tiles: Set of 'o3', go }
+  const fails = {};                              // how often a tile could not be painted; after three times it waits for the next check()
   let base = '', defs = '', objs = [], k = 2, focus = W / 2, busy = false, gen = 0, cv = null;
 
   const all = set => { for (let i = 0; i < n; i++) set.add(i); };
@@ -45,8 +47,9 @@ export function townBake({ ground, objects, W, H, tile = 480 }) {
     const mine = gen, { tw, svg } = source(layer, i);
     return new Promise(done => {
       const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' })), pic = new Image();
-      const put = src => { const el = img[layer][i], old = el.dataset.u; el.onload = el.onerror = () => { if (old) URL.revokeObjectURL(old); done(); }; el.dataset.u = src.startsWith('blob:') ? src : ''; el.src = src; };
-      pic.onerror = () => { URL.revokeObjectURL(url); done(); };
+      const lost = () => { const key = layer + i; if ((fails[key] = (fails[key] || 0) + 1) <= 3) want[layer].add(i); done(); };
+      const put = src => { const el = img[layer][i], old = el.dataset.u, end = () => { if (old && old !== src) URL.revokeObjectURL(old); }; el.onload = () => { end(); fails[layer + i] = 0; done(); }; el.onerror = () => { end(); lost(); }; el.dataset.u = src.startsWith('blob:') ? src : ''; el.src = src; };
+      pic.onerror = () => { URL.revokeObjectURL(url); lost(); };
       pic.onload = () => {
         if (mine !== gen && layer === 'g') { URL.revokeObjectURL(url); return done(); }
         try {
@@ -54,9 +57,8 @@ export function townBake({ ground, objects, W, H, tile = 480 }) {
           const w = Math.round(tw * k), h = Math.round(H * k);
           if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
           const cx = cv.getContext('2d'); cx.clearRect(0, 0, w, h); cx.drawImage(pic, 0, 0, w, h);
-          URL.revokeObjectURL(url);
           // the ground has no holes, so it can be a small JPEG-like picture; what stands on it needs its see-through parts
-          cv.toBlob(b => { if (b) put(URL.createObjectURL(b)); else done(); }, 'image/webp', layer === 'g' ? 0.86 : 0.9);
+          cv.toBlob(b => { if (b) { URL.revokeObjectURL(url); put(URL.createObjectURL(b)); } else put(url); }, 'image/webp', layer === 'g' ? 0.86 : 0.9);
         } catch (e) { put(url); }   // a browser that will not let the canvas be read: show the drawing itself
       };
       pic.src = url;
@@ -102,6 +104,10 @@ export function townBake({ ground, objects, W, H, tile = 480 }) {
       pump(); return p;
     },
     look(x) { focus = x; pump(); },
+    check() {
+      for (const layer of ['g', 'o']) img[layer].forEach((el, i) => { if (!want[layer].has(i) && (!el.dataset.u || (el.complete && !el.naturalWidth))) { fails[layer + i] = 0; want[layer].add(i); } });
+      if (base) pump();
+    },
     done: () => !busy && !want.g.size && !want.o.size,
     tiles: n,
   };

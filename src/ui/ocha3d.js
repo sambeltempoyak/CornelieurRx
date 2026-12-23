@@ -25,9 +25,9 @@ const ROOM = [['E052', 'cool', '*'], ['E053', 'cool', '*'], ['E054', 'smile', '*
 // make her dance everytime the player deliver the drug"). Each starts and ends in his idle pose; faces stay closed-mouthed.
 const DANCE = ['soft', 'smile', 'soft', 'beam', 'smile', 'beam', 'smile', 'beam', 'soft', 'smile', 'soft', 'wink'].map((f, i) => ['E' + (141 + i), f]);
 const SCENES = {
-  home: { cam: [0, 1.4, 2.45, 1.38], loop: 'E080', rest: CITY, faces: ['rest', 'soft', 'rest', 'curious', 'rest', 'smile', 'wink'] },
-  wardrobe: { cam: [0.3, 1.42, 4.5, 0.955], loop: 'E080', rest: ROOM, faces: ['cool', 'soft', 'pout', 'cool'], turn: true, gap: [11, 9] },
-  boutique: { cam: [0.15, 1.42, 4.5, 0.955], loop: 'E080', rest: ROOM, faces: ['cool', 'soft', 'curious'], turn: true, gap: [11, 9] },
+  home: { room: [0.45, 0.2], cam: [0, 1.4, 2.45, 1.38], loop: 'E080', rest: CITY, faces: ['rest', 'soft', 'rest', 'curious', 'rest', 'smile', 'wink'] },
+  wardrobe: { room: [0.3, 0.05], cam: [0.3, 1.42, 4.5, 0.955], loop: 'E080', rest: ROOM, faces: ['cool', 'soft', 'pout', 'cool'], turn: true, gap: [11, 9] },
+  boutique: { room: [0.3, 0.05], cam: [0.15, 1.42, 4.5, 0.955], loop: 'E080', rest: ROOM, faces: ['cool', 'soft', 'curious'], turn: true, gap: [11, 9] },
   // the street is drawn from her own eye level: a level camera at her eyes, so the horizon runs through the middle of this picture
   street: { cam: [0, 1.6, 7, 1.6], loop: 'E080', rest: CITY, faces: ['soft', 'curious', 'rest', 'smile', 'curious'] },
   cards: { cam: [0.5, 1.38, 3.3, 1.24], loop: 'E080', rest: BOARD, faces: ['hmm', 'cool', 'curious', 'pout'] },
@@ -304,16 +304,48 @@ export async function openKit(base, from = null) {
   }
   function frame(now) {
     raf = requestAnimationFrame(frame);
-    if (!host || document.hidden || now - last < 30) return;   // about thirty pictures a second is plenty for her
+    if (!host || document.hidden || now - last < (air ? 12 : 30)) return;   // about thirty pictures a second is plenty for her; while the page moves with her she keeps its pace
     const dt = Math.min(0.1, (now - last) / 1000); last = now;   // a late picture moves her on by the time that really passed
     tick(dt);
     if (yawTo !== null) { yaw += (yawTo - yaw) * Math.min(1, dt * 2.4); if (Math.abs(yawTo - yaw) < 0.004) { yaw = yawTo; yawTo = null; } figure.rotation.y = yaw; }   // a slow turn asked for by a button
+    if (air) glide(now);
     R.render(scene, cam);
     if (globalThis.CRX_LIGHT_METER) globalThis.CRX_LIGHT_METER(now);   // the test switch times her pictures
   }
+  // Her box on a page says how big she is and where; the picture itself reaches past it (`room`: how much of the box's width on each
+  // side and of its height above), so an arm held out or a head of hair is never cut off at the edge of the box.
   function fit() {
-    if (!host) return; const w = host.clientWidth, h = host.clientHeight; if (!w || !h) return;
-    R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix();
+    if (!host || air) return; const w = host.clientWidth, h = host.clientHeight; if (!w || !h) return;
+    const [side, top] = (on && on.room) || [0, 0], mx = Math.round(w * side), my = Math.round(h * top), s = cv.style;
+    s.position = mx || my ? 'absolute' : ''; s.left = mx || my ? `${-mx}px` : ''; s.top = mx || my ? `${-my}px` : ''; s.width = mx || my ? `${w + 2 * mx}px` : ''; s.height = mx || my ? `${h + my}px` : '';
+    R.setSize(w + 2 * mx, h + my, false); cam.setViewOffset(w, h, -mx, -my, w + 2 * mx, h + my);
+  }
+  /* Between two pages (ui/flow.js) she is on neither: lift() takes her picture onto a layer over both, at exactly the size and place she
+     had, and land() glides camera, size and place into the box and scene the new page gave her. A view is all of that in numbers: her box
+     on the layer, and the camera by its angle round her, distance, height, the height it looks at, and the nod and turn of her head. */
+  let air = null, lookY = 1;
+  const viewNow = b => ({ ...b, a: Math.atan2(cam.position.x, cam.position.z), d: Math.hypot(cam.position.x, cam.position.z), cy: cam.position.y, ty: lookY, nod, turnTo, yaw: Math.atan2(Math.sin(yaw), Math.cos(yaw)) });
+  const boxOn = (el, layer) => { const r = el && el.isConnected ? el.getBoundingClientRect() : null, l = layer.getBoundingClientRect(); return r && r.width && r.height ? { x: r.left - l.left, y: r.top - l.top, w: r.width, h: r.height } : null; };
+  function show(v) {
+    cam.position.set(Math.sin(v.a) * v.d, v.cy, Math.cos(v.a) * v.d); cam.lookAt(0, v.ty, 0); nod = v.nod; turnTo = v.turnTo; figure.rotation.y = v.yaw;
+    cam.setViewOffset(v.w, v.h, -v.x, -v.y, air.W, air.H);
+  }
+  function glide(now) {
+    const { from, to, ms } = air; if (!to) { if (from) show(from); return; }
+    if (!air.t0) air.t0 = now; const x = Math.min(1, (now - air.t0) / ms), k = x * x * x * (x * (6 * x - 15) + 10), v = {};
+    if (x >= 1) return void down();
+    if (x > 0.45 && once && !on.mirror && !air.stay) { moving = false; start(loopCode, { fade: ms * 0.55 / 1000 }); }   // her move melts into standing, so she arrives where her box is
+    for (const n in to) v[n] = from[n] + (to[n] - from[n]) * k;
+    v.h = from.h * Math.pow(to.h / from.h, k); v.w = v.h * (from.w / from.h + (to.w / to.h - from.w / from.h) * k);   // she grows evenly, not in a rush at one end
+    if (k > 0.5) figure.scale.x = on.mirror ? -1 : 1;   // the run is seen from her side, mirrored: changed half way through her turn
+    air.now = v; show(v);
+  }
+  // into the new page's box: the same picture, now part of the page
+  function down() {
+    if (!air) return; const { to, done } = air; air = null;
+    if (to) { cam.position.set(Math.sin(to.a) * to.d, to.cy, Math.cos(to.a) * to.d); cam.lookAt(0, to.ty, 0); nod = to.nod; turnTo = to.turnTo; figure.scale.x = on.mirror ? -1 : 1; }
+    if (host) { host.appendChild(cv); fit(); R.render(scene, cam); }
+    if (done) done();
   }
   async function dress(outfit, hair) {
     want = { outfit, hair };
@@ -327,11 +359,11 @@ export async function openKit(base, from = null) {
     restPose(); const a = start(loopCode, { fade: 0 }); if (a) a.time = t;
   }
   function setScene(name) {
-    on = SCENES[name] || SCENES.home; loopCode = on.loop; chain = 0; talkLeft = 0; saying = false; if (!on.mirror) stand(fresh(idles)); nextRest = rnd(8, 6); nextLook = rnd(2, 3); look = LOOKS.rest;
-    const [x, y, z, ty] = on.cam; cam.position.set(x, y, z); cam.lookAt(0, ty, 0); nod = on.mirror ? 0 : Math.atan2(1.6 - y, Math.hypot(x, z)); turnTo = on.mirror ? 0 : 0.6 * Math.atan2(x, z);
-    yaw = 0; yawTo = null; figure.rotation.y = 0; figure.scale.x = on.mirror ? -1 : 1;
+    on = SCENES[name] || SCENES.home; loopCode = on.loop; chain = 0; talkLeft = 0; saying = false; if (!on.mirror && !(air && air.stay)) stand(fresh(idles)); nextRest = rnd(8, 6); nextLook = rnd(2, 3); look = LOOKS.rest;
+    const [x, y, z, ty] = on.cam; cam.position.set(x, y, z); cam.lookAt(0, ty, 0); lookY = ty; nod = on.mirror ? 0 : Math.atan2(1.6 - y, Math.hypot(x, z)); turnTo = on.mirror ? 0 : 0.6 * Math.atan2(x, z);
+    yaw = 0; yawTo = null; figure.rotation.y = 0; if (!air) figure.scale.x = on.mirror ? -1 : 1;
     shadow.visible = !on.mirror;
-    if (body) start(loopCode, { fade: 0.4 });
+    if (body && !(air && once && !on.mirror)) start(loopCode, { fade: 0.4 });   // a move begun on the old page is finished on the new one
   }
   // drag to turn her, in the wardrobe
   let dragX = null, yawTo = null;
@@ -343,13 +375,13 @@ export async function openKit(base, from = null) {
   return {
     sheet,
     mount(el, { scene: name = 'home', outfit, hair } = {}) {
-      host = el; el.appendChild(cv); if (ro) ro.disconnect(); ro = new ResizeObserver(fit); ro.observe(el); fit();
+      host = el; if (air) air.next = name; else el.appendChild(cv); if (ro) ro.disconnect(); ro = new ResizeObserver(fit); ro.observe(el); fit();
       cv.style.touchAction = (SCENES[name] || {}).turn ? 'pan-y' : ''; cv.style.pointerEvents = (SCENES[name] || {}).turn ? 'auto' : 'none';
-      setScene(name);
+      if (!air) setScene(name); fit();
       if (outfit !== want.outfit || hair !== want.hair) dress(outfit, hair);
       if (!raf) { last = performance.now(); raf = requestAnimationFrame(frame); }
     },
-    unmount() { host = null; cancelAnimationFrame(raf); raf = 0; if (ro) ro.disconnect(); cv.remove(); },
+    unmount() { air = null; host = null; cancelAnimationFrame(raf); raf = 0; if (ro) ro.disconnect(); cv.remove(); },
     dress,
     // the main cloth of each outfit in a colour of the player's own ({ id: '#rrggbb' }; none = as it was made)
     dye(all) { colours = { ...all }; return body ? paint(body) : Promise.resolve(); },
@@ -362,6 +394,25 @@ export async function openKit(base, from = null) {
     // leaving this page: a short move toward where she is going, one of several at random. Returns its length in milliseconds
     // (0 when there is none), so the page can let it show before its own wipe covers her.
     go(dest) { const l = GO[dest]; if (!l || !body || !on || on.mirror) return 0; const code = pick(l.filter(c => clipBy(c))); if (!code) return 0; st = ''; saying = false; talkLeft = 0; chain = 9; nextRest = 30; const a = start(code, { loop: false, fade: 0.15 }); if (!a) return 0; moving = false; setLook(dest === 'jog' ? 'beam' : 'smile', 2); return Math.round(a.getClip().duration / a.timeScale * 1000); },
+    // Off her page and onto `layer`, looking exactly as she did. stay: the same page only gives her another box.
+    lift(layer, stay = false) {
+      if (!body || !on) return false; const was = air; const b = was ? null : boxOn(host, layer), r = layer.getBoundingClientRect();
+      air = { layer, stay, W: r.width, H: r.height, from: was ? was.now || was.from : b && viewNow(b), next: stay ? 'same' : null };
+      if (was && was.done) was.done();
+      layer.appendChild(cv); Object.assign(cv.style, { position: 'absolute', left: '0', top: '0', width: '100%', height: '100%' });
+      R.setSize(air.W, air.H, false); if (air.from) show(air.from); else cam.setViewOffset(10, 10, 1e4, 0, air.W, air.H);
+      R.render(scene, cam); return true;
+    },
+    // Into the box the new page has for her, in `ms`. Resolves when she is there. enter: where she comes from when the old page did not show
+    // her, in widths of her box. Without a box on the new page she goes back to the old one and leaves with it.
+    land(ms, enter = -1.2) {
+      if (!air) return Promise.resolve(); const b = air.next && boxOn(host, air.layer);
+      if (!b) { if (air.from) air.to = air.from; down(); return Promise.resolve(); }
+      if (!air.stay) setScene(air.next);
+      air.to = viewNow(b); air.from ||= { ...air.to, x: b.x + enter * b.w }; air.ms = Math.max(1, ms); air.t0 = 0;
+      show(air.from); return new Promise(done => { air.done = done; });
+    },
+    drop: down,
     // the jog ended on something: what she does about it, by the thing she hit. She holds the last pose until the next play().
     // Returns the move's length in milliseconds, 0 when the kit has none (the page then falls back to its own ending).
     fail(kind) { const code = FAIL[kind]; if (!code || !body || !clipBy(code)) return 0; const a = start(code, { loop: false, fade: 0.12 }); if (!a) return 0; hold = true; setLook(kind === 'cat' ? 'smile' : kind === 'pigeon' ? 'curious' : 'pout', 4); return Math.round(a.getClip().duration / a.timeScale * 1000); },
