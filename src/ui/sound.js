@@ -124,6 +124,10 @@ export const FX = {
   drop: (c, o, t) => { tone(c, o, { t, f: 190, f2: 80, d: 0.14, peak: 0.34 }); hiss(c, o, { t, d: 0.07, peak: 0.08, type: 'lowpass', f: 900 }); bar(c, o, t + 0.06, 67, 0.14, 0.2); },
   // the wardrobe
   wear: (c, o, t) => { hiss(c, o, { t, d: 0.13, a: 0.05, peak: 0.32, f: 1800, f2: 3600, q: 0.7 }); hiss(c, o, { t: t + 0.16, d: 0.16, a: 0.05, peak: 0.28, f: 3200, f2: 1500, q: 0.7 }); bell(c, o, t + 0.3, 91, 0.08, 0.4); },
+  // the window seat: soft toys land, are picked up, and one squeaks when it is patted
+  plush: (c, o, t, { v = .5 } = {}) => { tone(c, o, { t, f: 118 + Math.random() * 26, f2: 62, d: 0.11, peak: 0.10 + 0.16 * v }); hiss(c, o, { t, d: 0.09, a: 0.012, peak: 0.05 + 0.09 * v, type: 'lowpass', f: 760 }); },
+  hug: (c, o, t) => { hiss(c, o, { t, d: 0.12, a: 0.04, peak: 0.13, f: 1500, f2: 900, q: 0.7 }); tone(c, o, { t, f: 240, f2: 330, d: 0.08, peak: 0.08 }); },
+  squeak: (c, o, t) => { const f = 760 + Math.random() * 220; tone(c, o, { t, f, f2: f * 1.55, d: 0.07, peak: 0.13, type: 'triangle' }); tone(c, o, { t: t + 0.09, f: f * 1.45, f2: f * 0.95, d: 0.1, peak: 0.10, type: 'triangle' }); },
   // the jog
   jump: (c, o, t) => { tone(c, o, { t, f: 290, f2: 620, d: 0.14, peak: 0.22, type: 'triangle' }); },
   land: (c, o, t) => { tone(c, o, { t, f: 140, f2: 70, d: 0.07, peak: 0.14 }); },

@@ -104,7 +104,8 @@ const THINGS = {
     return b.done();
   },
 };
-const HEIGHT = { books: .86, bench: .9, pub: .9, foxglove: 1.35, husky: .86, corgi: .62, spaniel: .7, cat: .5, sitcat: .4 };
+const FINE = { cat: 190, sitcat: 190, tabby: 190, lilac: 190, raven: 190, fox: 150, sheep: 70, donkey: 120, horse: 110 };   // how fine the coat is
+const HEIGHT = { books: .86, bench: .9, pub: .9, foxglove: 1.35, husky: .86, corgi: .62, spaniel: .7, cat: .5, sitcat: .4, tabby: .5, lilac: .5, pug: .55, fox: .72, sheep: .8, goat: .95, donkey: 1.32, horse: 1.72, raven: .42, pelican: .92 };
 
 /* ---------- the paving ---------- */
 const paving = U => new T.ShaderMaterial({ uniforms: U, depthWrite: false, depthTest: false,
@@ -146,9 +147,19 @@ function readPets(buf) {
   return out;
 }
 // How each one goes. q(bone, x, y, z) turns a bone from where it rests; a leg turned by +z swings forward. o: { t, v, mode, seed }
-const LEGS = [9, 12, 15, 18];
+const LEGS = [9, 12, 15, 18], CATS = new Set(['cat', 'tabby', 'lilac']), CALM = new Set(['fox', 'sheep', 'goat', 'donkey', 'horse', 'pug']);
+// On two legs: the raven hops along with its wings half open, the pelican rolls from foot to foot like a sailor
+function flutter(q, o, pet, t, s, look) {
+  const raven = pet.name === 'raven', breath = .012 * Math.sin(t * 2.3 + s);
+  if (!o.v) { q(0, 0, 0, breath); q(2, 0, look * .3, 0); q(3, .16 * Math.sin(t * .7 + s), look * .8 + .35 * Math.sin(t * .9 + s), .1 * Math.sin(t * 1.3)); q(5, 0, 0, .06 * Math.sin(t * 1.7)); return 0; }
+  if (raven) { const f = (t * 2.6 + s) % 1, air = f < .62 ? Math.sin(f / .62 * Math.PI) : 0, crouch = f >= .62 ? Math.sin((f - .62) / .38 * Math.PI) : 0; for (const b of [9, 12]) { q(b, 0, 0, .5 * air - .35 * crouch); q(b + 1, 0, 0, -.7 * air + .5 * crouch); q(b + 2, 0, 0, .1 * air); } q(0, 0, 0, .1 * air - .12 * crouch); q(7, -.75 * air - .1, 0, .2 * air); q(8, .75 * air + .1, 0, .2 * air); q(3, 0, look * .8, -.12 * air + .1 * crouch); q(4, 0, 0, -.2 * air); return air * .085 - crouch * .012; }
+  const w = Math.min(11, Math.abs(o.v) / .062 * .55), f = t * w + s; for (const [b, k] of [[9, 0], [12, Math.PI]]) { const c = Math.max(0, Math.cos(f + k)); q(b, 0, 0, .5 * Math.sin(f + k) + .1 * c); q(b + 1, 0, 0, -.75 * c * c); q(b + 2, 0, 0, .5 * c * c); }
+  q(0, .1 * Math.sin(f), .08 * Math.sin(f), 0); q(2, -.07 * Math.sin(f), look * .3, .05 * Math.sin(2 * f)); q(3, -.04 * Math.sin(f), look * .8, -.05 * Math.sin(2 * f)); q(7, -.05 - .06 * Math.abs(Math.sin(f)), 0, 0); q(8, .05 + .06 * Math.abs(Math.sin(f)), 0, 0); return Math.abs(Math.sin(f)) * .012;
+}
 function gait(q, o, pet) {
-  const t = o.t, s = o.seed * 9, small = pet.name === 'cat', leg = pet.joints[9] ? pet.joints[9][1] - pet.joints[11][1] + .04 : 1, look = o.look || 0, wagT = pet.name === 'husky' ? .5 : 1; let up = 0;
+  const t = o.t, s = o.seed * 9, small = CATS.has(pet.name), leg = pet.joints[9] ? pet.joints[9][1] - pet.joints[11][1] + .04 : 1, look = o.look || 0, wagT = pet.name === 'husky' ? .5 : CALM.has(pet.name) ? .3 : 1; let up = 0;
+  if (pet.toy) { q(0, .03 * Math.sin(t * 2.2), .05 * Math.sin(t * 1.1), 0); return 0; }
+  if (pet.name === 'raven' || pet.name === 'pelican') return flutter(q, o, pet, t, s, look);
   if (o.v) {
     const v = Math.abs(o.v), run = !small && v > 1.2, A = run ? .52 : .4, w = Math.min(15, v / (A * leg) * (run ? .82 : 1)), f = t * w + s, off = run ? [0, Math.PI, Math.PI, 0] : [Math.PI * .5, Math.PI * 1.5, 0, Math.PI];
     LEGS.forEach((b, i) => { const p = f + off[i], sw = Math.max(0, Math.cos(p)), back = i > 1, B = run ? 1.15 : .8; q(b, 0, 0, A * Math.sin(p) * (back ? 1.05 : 1) + (back ? .16 : .1) * sw); q(b + 1, 0, 0, -B * sw * sw * (back ? .75 : 1) + (back ? .12 : 0) * (1 - sw)); q(b + 2, 0, 0, (back ? .55 : -.55) * B * sw * sw); });
@@ -188,7 +199,7 @@ async function make() {
   const pave = add(floor, paving(U), 0); pave.visible = true; pave.material.side = T.DoubleSide;
   const pool = {}; let level = 0; try { level = Math.min(2, +localStorage.getItem('crx-jog') || 0); } catch (e) { /* private window */ }
   function piece(kind) {
-    if (pets[kind]) { const m = furMat(U, kind === 'cat' || kind === 'sitcat' ? 190 : 135); return { pet: pets[kind], bones: m.uniforms.bones.value, body: add(pets[kind].body, m, 2), shade: add(pets[kind].flat, furShade(U, m.uniforms.bones), 1) }; }
+    if (pets[kind]) { const m = furMat(U, FINE[kind] || (pets[kind].toy ? 120 : 135)); return { pet: pets[kind], bones: m.uniforms.bones.value, body: add(pets[kind].body, m, 2), shade: add(pets[kind].flat, furShade(U, m.uniforms.bones), 1) }; }
     if (geo[kind]) return { body: add(geo[kind], mat, 2), shade: add(geo[kind], thingShade(U), 1) };
     return null;
   }
@@ -223,5 +234,8 @@ async function make() {
     deepest, depthAt, zoomAt,
   };
   cv.addEventListener('webglcontextlost', () => { fore.lost = true; });
+  // more animals, once the run is under way: a file as tools/jog/pets.mjs writes them, or a soft toy (ui/plush-jog.js)
+  fore.join = buf => { for (const [k, p] of Object.entries(readPets(buf))) { pets[k] ||= p; if (!fore.pets.includes(k)) fore.pets.push(k); } };
+  fore.joinToy = (kind, t) => { if (!pets[kind]) { const at = k => new T.BufferAttribute(t[k], t[k].length / t.n), g = shells => { const q = shells ? new T.InstancedBufferGeometry() : new T.BufferGeometry(); for (const [k, norm] of [['position'], ['nn'], ['col', 1], ['bi'], ['bw', 1], ['fur']]) { const a = at(k); a.normalized = !!norm; q.setAttribute(k, a); } q.setIndex(new T.BufferAttribute(t.index, 1)); if (shells) { q.setAttribute('shell', new T.InstancedBufferAttribute(Float32Array.from({ length: SHELLS }, (_, i) => i / (SHELLS - 1)), 1)); q.instanceCount = SHELLS; } return q; }; pets[kind] = { name: kind, toy: 1, joints: [[0, 0, 0]], parent: [-1], body: g(true), flat: g(false) }; HEIGHT[kind] = t.height; } };
   return fore;
 }

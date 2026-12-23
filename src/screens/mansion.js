@@ -12,6 +12,7 @@ import { mountWardrobe, refreshWardrobe, leaveWardrobe } from './wardrobe.js';
 import { mansionSvg } from '../ui/buildings/index.js';
 import { renderCards } from './committee.js';
 import { studyRoom, studyTap } from './study.js';
+import { mountPlushies, leavePlushies, plushHers } from './plushies.js';
 import { onAccount } from '../core/account.js';
 import { HONOURS } from '../content/honours.js';
 import { honourSvg } from '../ui/shelf-art.js';
@@ -21,7 +22,9 @@ import { statueUrl } from '../ui/statue-art.js';
 
 const SHOW_ALL = (() => { try { return new URLSearchParams(location.search).get('shelf') === 'all'; } catch (e) { return false; } })(); // ?shelf=all shows the full shelf, to judge the design
 const TABS = [['wardrobe', 'Wardrobe'], ['titles', 'Shelf'], ['cards', 'Letters'], ['study', 'Study']];
-let tab = 'wardrobe', nav = null;
+// A fifth room, once there is something in it.
+const rooms = () => plushHers().length ? [...TABS.slice(0, 2), ['toys', 'Plushies'], ...TABS.slice(2)] : TABS;
+let tab = 'wardrobe', nav = null, seated = '';
 
 // Her achievements: twenty-four honours, one for each title, three to a board beside one of her own things.
 // What she has not earned stands in the dark; the next one has a lamp on it. Each opens its story.
@@ -66,13 +69,18 @@ function openHonour(at) {
 }
 
 function render() {
-  $('mansionTabs').innerHTML = TABS.map(([id, name]) => `<button data-mtab="${id}" class="${tab === id ? 'on' : ''}" aria-current="${tab === id ? 'page' : 'false'}">${name}${id === 'cards' && S.caseNow ? '<i class="dot"></i>' : ''}</button>`).join('');
+  const T = rooms(), hers = plushHers().join(); if (!T.some(t => t[0] === tab)) tab = 'wardrobe';
+  if (tab === 'toys' && seated === hers && $('mansionBody').dataset.room === 'toys') return;   // the heap keeps itself
+  if (seated) { leavePlushies(); seated = ''; }
+  $('mansionTabs').classList.toggle('five', T.length > 4);
+  $('mansionTabs').innerHTML = T.map(([id, name]) => `<button data-mtab="${id}" class="${tab === id ? 'on' : ''}" aria-current="${tab === id ? 'page' : 'false'}">${name}${id === 'cards' && S.caseNow ? '<i class="dot"></i>' : ''}</button>`).join('');
   const body = $('mansionBody');
   if (tab === 'cards') { body.innerHTML = '<div id="cardsRoom" class="cards"></div>'; renderCards(); }
   else if (tab === 'wardrobe') mountWardrobe(body, () => { leaveWardrobe(); nav('shops'); });   // her dressing room keeps itself up to date
+  else if (tab === 'toys') { seated = hers; mountPlushies(body); }
   else body.innerHTML = tab === 'titles' ? titles() : studyRoom();
   body.classList.toggle('room', tab === 'wardrobe');
-  body.classList.toggle('den', tab !== 'wardrobe'); body.dataset.room = tab;
+  body.classList.toggle('bay', tab === 'toys'); body.classList.toggle('den', tab !== 'wardrobe' && tab !== 'toys'); body.dataset.room = tab;
   body.scrollTop = 0;
 }
 
@@ -95,5 +103,5 @@ export function initMansion(navigate) {
     if (tab !== 'cards') render();
   });
   onAccount(() => { if (scr.classList.contains('on') && tab === 'study') render(); });
-  return { show(room) { if (TABS.some(t => t[0] === room)) tab = room; render(); } };
+  return { show(room) { if (rooms().some(t => t[0] === room)) tab = room; render(); }, hide() { if (seated) { leavePlushies(); seated = ''; $('mansionBody').innerHTML = ''; } } };
 }
