@@ -1,6 +1,6 @@
 // The things on her achievement shelf, drawn in a 60 x 72 box that stands on
 // y = 70. Light comes from the right, as everywhere in the game. A piece she
-// has not earned is a pale outline where it will stand.
+// has not earned stands in the dark until she does.
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 let uid = 0;
 function grad(c, dark = 0.3) {
@@ -8,7 +8,7 @@ function grad(c, dark = 0.3) {
   return { id, def: `<linearGradient id="${id}" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".35" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#3A2A4A" stop-opacity="${dark}"/></linearGradient>` };
 }
 // shape with its colour, then the light laid over it
-const lit = (shape, c, dark) => { const g = grad(c, dark); return `<defs>${g.def}</defs>${shape.replace('/>', ` fill="${c}"/>`)}${shape.replace('/>', ` fill="url(#${g.id})"/>`)}`; };
+export const lit = (shape, c, dark) => { const g = grad(c, dark); return `<defs>${g.def}</defs>${shape.replace('/>', ` fill="${c}"/>`)}${shape.replace('/>', ` fill="url(#${g.id})"/>`)}`; };
 const text = (x, y, s, size = 5, c = '#4A3A3C', extra = '') => `<text x="${x}" y="${y}" text-anchor="middle" font-size="${size}" font-family="Fraunces, Georgia, serif" font-weight="650" fill="${c}" ${extra}>${esc(s)}</text>`;
 const ribbon = (c) => `<path d="M24 8h12l-2 22h-8z" fill="${c}"/><path d="M28 8h4l-.6 22h-2.800z" fill="#fff" opacity=".45"/>`;
 const disc = (cy, r, c) => lit(`<circle cx="30" cy="${cy}" r="${r}"/>`, c, 0.4) + `<circle cx="30" cy="${cy}" r="${r - 3}" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width=".8"/>`;
@@ -40,11 +40,5 @@ const KIND = {
   sign: o => `<rect x="28.500" y="40" width="3" height="30" fill="#5E6B6E"/>` + lit('<rect x="4" y="22" width="52" height="20" rx="2.500"/>', '#FBF8F3', 0.15) + `<rect x="6" y="24" width="48" height="16" rx="1.500" fill="none" stroke="${o.tint}" stroke-width="1.200"/>` + text(30, 33, o.word || '', 5.2, o.tint) + text(30, 38.500, 'UNIVERSITY', 2.800, '#C8605C', 'letter-spacing=".6"'),
   mortar: o => `<path d="M34 30l12-20" stroke="${o.tint}" stroke-width="5" stroke-linecap="round"/><path d="M34 30l12-20" stroke="#fff" stroke-opacity=".4" stroke-width="1.500" stroke-linecap="round"/>` + lit('<path d="M10 30h40c0 18-6 28-14 30h-12c-8-2-14-12-14-30z"/>', o.tint, 0.45) + lit('<rect x="7" y="26" width="46" height="6" rx="3"/>', o.tint, 0.3) + lit('<path d="M20 60h20l3 10H17z"/>', o.tint, 0.5),
 };
-const BLANK = {
-  flat: '<rect x="12" y="24" width="36" height="46" rx="2"/>', round: '<circle cx="30" cy="46" r="15"/><path d="M24 12h12l-2 20h-8z"/>', tall: '<path d="M20 70V34c0-12 20-12 20 0v36z"/>',
-};
-const SHAPE = { card: 'flat', paper: 'flat', plaque: 'flat', cert: 'flat', magazine: 'flat', scroll: 'flat', book: 'flat', gold: 'flat', sign: 'flat', medal: 'round', cross: 'round', globe: 'round', medallion: 'round', case: 'flat', diploma: 'flat' };
-export function honourSvg(h, got = true) {
-  if (!got) return `<g fill="rgba(255,255,255,.16)" stroke="rgba(255,244,230,.5)" stroke-width="1" stroke-dasharray="3 3">${BLANK[SHAPE[h.kind] || 'tall']}</g>`;
-  return (KIND[h.kind] || KIND.cup)(h);
-}
+// A piece she has not earned yet is drawn the same; the page keeps it in the dark (rooms.css).
+export const honourSvg = h => (KIND[h.kind] || KIND.cup)(h);
