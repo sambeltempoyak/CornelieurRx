@@ -9,6 +9,7 @@ import { MeshoptDecoder } from '../../vendor/three/meshopt_decoder.module.js';
 import { softLight, addNormals, lightOn } from './ocha-light.js';
 import { dyeable } from './ocha-dye.js';
 import { legGuard } from './ocha-legs.js';
+import { standOf, fitLegs } from './ocha-knee.js';
 import { hairBody, liveHair } from './ocha-hair.js';
 import { openMoves, openFit } from './moves-pack.js';
 
@@ -39,7 +40,7 @@ const SCENES = {
   street: { air: { x: 0.006, gust: 0.011 }, world: true, cam: [0, 1.6, 2.65, 1.6], loop: 'E080', rest: CITY, faces: ['soft', 'curious', 'rest', 'smile', 'curious'] },
   cards: { cam: [0.5, 1.38, 3.3, 1.24], loop: 'E080', rest: BOARD, faces: ['hmm', 'cool', 'curious', 'pout'] },
   // at the match-3 she is a big half body, like a passport photo; `wide` is where the camera steps back to while she dances
-  counter: { room: [0.6, 0.12], cam: [0.25, 1.44, 2.05, 1.265], wide: [0.5, 1.42, 4.2, 0.93], aside: 30, loop: 'E080', rest: BOARD, faces: ['cool', 'hmm', 'soft', 'curious'], gap: [3, 3.5] },
+  counter: { room: [0.6, 0.12], cam: [0.25, 1.44, 2.05, 1.265], wide: [0.5, 1.42, 4.2, 0.93], aside: 42, loop: 'E080', rest: BOARD, faces: ['cool', 'hmm', 'soft', 'curious'], gap: [3, 3.5] },
   jog: { air: { gust: 0.012 }, cam: [-5.4, 1.0, 0, 1.0], loop: 'E040', rest: [], faces: [], mirror: true },
 };
 // She stands in poses Ejak set himself in Pawon's pose editor: '' her idle (left leg crossed), 'u' left hand up, 'o' legs open,
@@ -185,12 +186,15 @@ export async function openKit(base, from = null, first = {}) {
   }).catch(e => { delete hairs[h.id]; throw e; });   // a lost file is asked for again next time
   /* outfits: each brings its own skeleton; the head hangs on whichever one is worn */
   const worn = {}; let body = null;
+  // the legs her clips were made on, and those of an outfit: joints as they stand, and the points of its shoes (kit sheet, legsheet.py). A kit without them: the clips as they are
+  const walk = sheet.game.legs, madeOn = walk && standOf(walk.rest, walk.soles[walk.of]);
+  const standOn = (id, rest) => { if (!walk || !walk.soles[id]) return null; const at = n => { const x = rest.find(([o]) => o.name.replace(/^mixamorig:?/, '') === n); return [x[1].toArray(), x[2].toArray()]; }; return standOf([at('Hips'), ...['Left', 'Right'].flatMap(s => ['UpLeg', 'Leg', 'Foot', 'ToeBase'].map(b => at(s + b)))], walk.soles[id]); };
   const loadBody = f => worn[f.id] ||= get(f.glb).then(g => {
     const r = g.scene, dyes = [], side = T.FrontSide; /* closed skins, seen from outside only: else the lining shows where it pokes through */ r.traverse(o => { if (o.isMesh) { o.material = unlit(o.material, side); dyes.push(dyeable(o.material)); o.frustumCulled = false; } }); r.updateMatrixWorld(true);
     let hb, hips; r.traverse(o => { if (o.isBone && /Head$/.test(o.name)) hb = o; if (o.isBone && /Hips$/.test(o.name)) hips = o; });
     hb.userData.rest = hb.position.clone();
     const rest = []; r.traverse(o => { if (o.isBone) rest.push([o, o.position.clone(), o.quaternion.clone()]); });
-    return { f, r, dyes, hb, hipBone: hips, inv: hb.matrixWorld.clone().invert(), hips: hips.position.clone(), rest, mix: new T.AnimationMixer(r), clips: {}, legs: legGuard({ r }), round: sheet.hair.some(h => h.live) ? hairBody(r) : null };
+    return { f, r, dyes, hb, stand: standOn(f.id, rest), hipBone: hips, inv: hb.matrixWorld.clone().invert(), hips: hips.position.clone(), rest, mix: new T.AnimationMixer(r), clips: {}, legs: legGuard({ r }), round: sheet.hair.some(h => h.live) ? hairBody(r) : null };
   }).catch(e => { delete worn[f.id]; throw e; });
   /* the tailor: another colour for the main cloth of an outfit (ocha-dye.js). colours = { outfit id: '#rrggbb' } */
   let colours = {}; const cloths = {};
@@ -200,9 +204,10 @@ export async function openKit(base, from = null, first = {}) {
     const map = hex ? await (cloths[id] ||= tex(d.map).catch(() => { delete cloths[id]; return null; })) : null;
     if ((colours[id] || null) === hex) b.dyes.forEach(x => x.set(hex, map, d.soft || 1));
   };
-  // a game clip fitted to this outfit's skeleton: hips height, the shorter neck, soles on the floor, hair sway
+  // a game clip fitted to this outfit's skeleton: hips height, her legs and shoes (ocha-knee.js), the shorter neck, soles on the floor, hair sway
   const clipFor = (b, a) => b.clips[a.name + '|' + (hairOn && hairOn.sway[a.name] ? hairOn.id : '')] ||= (() => {
     const c = a.clone(), sw = hairOn && hairOn.sway[a.name]; if (sw) c.tracks.push(...sw.tracks);
+    if (b.stand) fitLegs(c, madeOn, b.stand);
     const lift = -((b.f.floor_mm || {})[a.name]?.[0] || 0) / 1000, k = b.hips.y / game.rest[1], old = game.rest, fit = ((game.fit && game.fit.outfits[b.f.id]) || {})[a.name.split(' ')[0]];
     for (const t of c.tracks) {
       if (/Hips\.position$/.test(t.name)) { const v = t.values; for (let i = 0; i < v.length; i += 3) { v[i] = b.hips.x + (v[i] - old[0]) * k; v[i + 1] = b.hips.y + (v[i + 1] - old[1]) * k + lift; v[i + 2] = b.hips.z + (v[i + 2] - old[2]) * k; } }

@@ -6,6 +6,7 @@
 // a little where a leg would not reach. It writes the six leg bones and the hips' place after the mixer, and gives the mixer's own
 // values back before its next update.
 import * as T from '../../vendor/three/three.module.min.js';
+import { Leg } from './ocha-knee.js';
 
 const V = T.Vector3, Q = T.Quaternion, Y = new V(0, 1, 0), WIDE = 0.108, CROSS = 0.06;
 const ease = x => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * x * (x * (6 * x - 15) + 10));
@@ -56,8 +57,8 @@ function ways(A, B, ya, yb) {
   return out;
 }
 
-/* The way of the feet, as a list of steps { i: 0 left 1 right, from, to, pass, len: seconds, last }. A stance is { hips: Quaternion, feet: [{ p, q, k }, { p, q, k }] }:
-   ankle, how the foot is turned, knee. shoe: { toes: [from each ankle to the ball of the foot, in the foot's own turn], flat: [each foot's turn when it stands flat, facing front] }. Exported for the tests. */
+/* The way of the feet, as a list of steps { i: 0 left 1 right, from, to, pass, len: seconds, last }. A stance is { hips: Quaternion, feet: [{ p, q, out, tw }, { p, q, out, tw }] }:
+   ankle, how the foot is turned, how far the kneecap looks outwards of where her hips look, how far the shin is turned round itself (radians). shoe: { toes: [from each ankle to the ball of the foot, in the foot's own turn], flat: [each foot's turn when it stands flat, facing front] }. Exported for the tests. */
 const AHEAD = { toes: [new V(0, -0.1, 0.13), new V(0, -0.1, 0.13)], flat: [new Q(), new Q()] };
 export function plan(A, B, shoe = AHEAD) {
   const face = q => { const f = new V(0, 0, 1).applyQuaternion(q); return Math.atan2(f.x, f.z); }, ya = face(A.hips); let yb = face(B.hips); yb = ya + Math.atan2(Math.sin(yb - ya), Math.cos(yb - ya));
@@ -67,7 +68,7 @@ export function plan(A, B, shoe = AHEAD) {
   const W = ways(foot(A, ya), foot(B, yb), ya, yb), now = [...A.feet], lastOf = [0, 1].map(i => W.map(w => w.i).lastIndexOf(i)), floor = Math.min(...A.feet.map(f => f.p.y), ...B.feet.map(f => f.p.y));
   W.forEach((w, n) => {
     let to = B.feet[w.i]; const last = n === lastOf[w.i];
-    if (!last) { const h = new Q().setFromAxisAngle(Y, w.yaw), p = new V(w.at[0], floor, w.at[1]); to = { p, q: h.clone().multiply(shoe.flat[w.i]), k: new V(w.i ? 0.022 : -0.022, 0.42, 0.12).applyQuaternion(h).add(p) }; }
+    if (!last) { const h = new Q().setFromAxisAngle(Y, w.yaw), p = new V(w.at[0], floor, w.at[1]); to = { p, q: h.clone().multiply(shoe.flat[w.i]), out: TOE / 2, tw: 0 }; }
     out.push({ i: w.i, from: now[w.i], to, pass: w.pass, last, len: Math.min(0.86, 0.5 + 1.05 * now[w.i].p.distanceTo(to.p) + 0.5 * Math.abs(w.pass)) }); now[w.i] = to;
   });
   // a foot that hardly moves is not a step, but it still turns into its place
@@ -77,16 +78,16 @@ export function plan(A, B, shoe = AHEAD) {
 // when each step runs, in seconds: the next one begins while the last is coming to rest. Both ends of a step are nearly still, so one foot always stands
 export function times(steps) { let t = 0; const l = steps.map(s => { const r = [t, t + s.len]; t += s.len * (1 - OVER); return r; }); return { l, all: l.length ? l[l.length - 1][1] : 1 }; }
 /* Where both feet are at u (0 to 1) on that way. `fwd`: the direction she faces. The travelling foot points, passes close to the ankle that
-   stands and comes down on the ball first; its knee goes forward and in, never out. */
+   stands and comes down on the ball first; its knee looks forward, never out. */
 export function along(steps, A, u, fwd, shoe = AHEAD) {
-  const feet = A.feet.map(f => ({ p: f.p.clone(), q: f.q.clone(), k: f.k.clone() })), { l, all } = times(steps), side = new V(fwd.z, 0, -fwd.x);
+  const feet = A.feet.map(f => ({ p: f.p.clone(), q: f.q.clone(), out: f.out || 0, tw: f.tw || 0 })), { l, all } = times(steps);
   steps.forEach((s, n) => {
     const x = (u * all - l[n][0]) / (l[n][1] - l[n][0]); if (x <= 0) return;
     const v = ease(x), f = feet[s.i], e = Math.sin(Math.PI * v), L = s.from.p.distanceTo(s.to.p);
     f.p.lerpVectors(s.from.p, s.to.p, v).addScaledVector(Y, Math.min(0.04, 0.012 + 0.1 * L + 0.1 * Math.abs(s.pass)) * e ** 0.8).addScaledVector(fwd, s.pass * e);
-    f.k.lerpVectors(s.from.k, s.to.k, v).addScaledVector(fwd, (0.8 * s.pass + 0.13) * e).addScaledVector(side, s.last ? 0 : (s.i ? 0.03 : -0.03) * e); f.q.slerpQuaternions(s.from.q, s.to.q, v);
+    f.out = (s.from.out || 0) * (1 - v) + (s.to.out || 0) * v - (s.last ? 0 : 0.05 * e); f.q.slerpQuaternions(s.from.q, s.to.q, v); f.tw = (s.from.tw || 0) * (1 - v) + (s.to.tw || 0) * v;
     const point = L > 0.015 ? 24 * Math.min(1, L / 0.1) * (x < 0.34 ? ease(x / 0.34) : x > 0.6 ? 1 - ease((x - 0.6) / (n === steps.length - 1 ? 0.4 : 0.46)) : 1) : 0;
-    if (point > 0.05) { const t = shoe.toes[s.i].clone().applyQuaternion(f.q), ax = new V(t.z, 0, -t.x).normalize(), r = new Q().setFromAxisAngle(ax, point * Math.PI / 180), d = t.clone().sub(t.clone().applyQuaternion(r)); f.p.add(d); f.q.premultiply(r); f.k.addScaledVector(d, 0.5); }      // the heel comes up over the ball of the foot
+    if (point > 0.05) { const t = shoe.toes[s.i].clone().applyQuaternion(f.q), ax = new V(t.z, 0, -t.x).normalize(), r = new Q().setFromAxisAngle(ax, point * Math.PI / 180), d = t.clone().sub(t.clone().applyQuaternion(r)); f.p.add(d); f.q.premultiply(r); }      // the heel comes up over the ball of the foot
   });
   return feet;
 }
@@ -142,12 +143,9 @@ export function legGuard(body, hipName = 'Hips') {
   const toes = legs.map(l => { const t = l[2].children.find(o => o.isBone); return t ? t.position.clone() : new V(); });
   const shoe = { toes, flat: null };
   const tip = (f, i) => Math.min(...[1, 1.75].map(k => toes[i].clone().multiplyScalar(k).applyQuaternion(f.q).y)) + f.p.y;      // how high the front of a shoe is
-  const all = [hips, ...legs.flat()], len = legs.map(l => [l[1].position.length(), l[2].position.length()]);
+  const all = [hips, ...legs.flat()], own = legs.map((l, i) => new Leg([...l, l[2].children.find(o => o.isBone)].map(b => b && { p: b.position.clone(), q: b.quaternion.clone() }), hips.quaternion.clone(), i ? -1 : 1)), len = own.map(l => [l.l1, l.l2]);      // built before anything plays: this is how she stands at rest
   // a stance read from local turns: hips' place and turn, then the six leg bones'
-  const joins = new Map(), stance = (hp, hq, ql) => ({ at: hp.clone(), hips: hq.clone(), feet: legs.map((l, i) => {
-    const q = hq.clone().multiply(ql[i * 3]), a = l[0].position.clone().applyQuaternion(hq).add(hp), k = l[1].position.clone().applyQuaternion(q).add(a);
-    q.multiply(ql[i * 3 + 1]); const p = l[2].position.clone().applyQuaternion(q).add(k); return { p, k, q: q.multiply(ql[i * 3 + 2]) };
-  }) });
+  const joins = new Map(), stance = (hp, hq, ql) => ({ at: hp.clone(), hips: hq.clone(), feet: own.map((l, i) => l.read(hp, hq, ql.slice(3 * i, 3 * i + 3))) });
   const live = () => stance(hips.position, hips.quaternion, legs.flat().map(b => b.quaternion));
   // the same out of a clip at a moment, without playing it
   function reader(clip) {
@@ -157,15 +155,7 @@ export function legGuard(body, hipName = 'Hips') {
   }
   shoe.flat = live().feet.map(f => f.q);      // read before anything plays: she stands as she was made, both feet flat
   let run = null, kept = null, place = null;
-  const turnTo = (from, to, world) => new Q().setFromUnitVectors(from.normalize(), to.normalize()).multiply(world);
-  function solve(i, hp, hq, f) {
-    const [U, M, F] = legs[i], [l1, l2] = len[i], a = U.position.clone().applyQuaternion(hq).add(hp), d = f.p.clone().sub(a), D = Math.min(Math.max(d.length(), 0.02), (l1 + l2) * 0.9995), n = d.normalize();
-    const h = f.k.clone().sub(a); h.addScaledVector(n, -h.dot(n)); if (h.length() < 1e-4) h.set(0, 0, 1).applyQuaternion(hq); h.normalize();
-    const c = Math.max(-1, Math.min(1, (l1 * l1 + D * D - l2 * l2) / (2 * l1 * D))), m = a.clone().addScaledVector(n, l1 * c).addScaledVector(h, l1 * Math.sqrt(1 - c * c));
-    let w = hq.clone().multiply(U.quaternion); w = turnTo(M.position.clone().applyQuaternion(w), m.clone().sub(a), w); U.quaternion.copy(hq.clone().invert().multiply(w));
-    let v = w.clone().multiply(M.quaternion); v = turnTo(F.position.clone().applyQuaternion(v), a.clone().addScaledVector(n, D).sub(m), v); M.quaternion.copy(w.clone().invert().multiply(v));
-    F.quaternion.copy(v.invert().multiply(f.q));
-  }
+  const hip = new V(), solve = (i, hp, hq, f) => own[i].solve(hip.copy(own[i].up).applyQuaternion(hq).add(hp), hq, f, legs[i].map(b => b.quaternion));
   return {
     get busy() { return !!run; },
     /* a blend into `action` begins; `fade` in seconds, `from`: what she was doing, `most`: the seconds her feet may take at the most.
@@ -205,7 +195,7 @@ export function legGuard(body, hipName = 'Hips') {
       if (!run) return; run.t += dt; const u = run.t / run.secs; if (u >= 1) { run = null; return; }
       kept = legs.flat().map(b => b.quaternion.clone()); place = hips.position.clone();
       const now = run.read(run.action.time), fwd = new V(0, 0, 1).applyQuaternion(heading(hips.quaternion)), feet = along(run.steps, run.A, u, fwd, shoe), w = u ** 5;
-      feet.forEach((f, i) => { const g = now.feet[i], e = run.B.feet[i]; f.p.addScaledVector(g.p, w).addScaledVector(e.p, -w); f.k.addScaledVector(g.k, w).addScaledVector(e.k, -w); f.q.slerp(g.q, w); f.p.y += Math.max(0, Math.min(tip(run.A.feet[i], i), tip(e, i)) - tip(f, i)); });      // a foot that comes down from its toes does not dip under the floor
+      feet.forEach((f, i) => { const g = now.feet[i], e = run.B.feet[i]; f.p.addScaledVector(g.p, w).addScaledVector(e.p, -w); f.out += (g.out - e.out) * w; f.q.slerp(g.q, w); f.tw += (g.tw - e.tw) * w; f.p.y += Math.max(0, Math.min(tip(run.A.feet[i], i), tip(e, i)) - tip(f, i)); });      // a foot that comes down from its toes does not dip under the floor
       // her weight over the foot that stays, and her hips a little lower where a leg would not reach
       if (run.lean) { const x = Math.min(run.lean.length - 1.001, run.t * 30), i = Math.floor(x), [p, q] = [run.lean[i], run.lean[i + 1]]; hips.position.x += p[0] + (q[0] - p[0]) * (x - i); hips.position.z += p[1] + (q[1] - p[1]) * (x - i); }
       let low = 0; feet.forEach((f, i) => { const a = legs[i][0].position.clone().applyQuaternion(hips.quaternion).add(hips.position).sub(f.p), full = (len[i][0] + len[i][1]) * 0.997; low = Math.max(low, a.y - Math.sqrt(Math.max(1e-4, full * full - a.x * a.x - a.z * a.z))); });
