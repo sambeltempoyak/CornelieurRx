@@ -33,12 +33,12 @@ for i, (pk, ws, size, sp, more) in FACE.items():
 open(HERE + '/styles/titles.css', 'w').write('\n'.join(css) + '\n'); open(HERE + '/assets/titles/LICENCES.txt', 'w').write('Each file is a cut-down copy of an open typeface, taken from the @fontsource packages on npm.\nSIL Open Font Licence 1.1 (https://openfontlicense.org) or Apache Licence 2.0, as each line says.\n\n' + '\n'.join(lic) + '\n')
 print(len(css) - 1, 'faces', total // 1024, 'KB')
 
-# The signs in the street are drawn in its perspective (src/ui/street-art.js), so they need outlines, not a font:
+# The signs in the street are built in 3D (src/ui/street3d.js), so they need outlines, not a font:
 # each word as glyphs [advance, path], y up, a capital letter 100 units high.
 from fontTools.pens.boundsPen import BoundsPen
 from fontTools.pens.svgPathPen import SVGPathPen
 from fontTools.pens.transformPen import TransformPen
-SIGNS = {'dorothy': ("Dorothy's",), 'mauveine': ('MAUVEINE',), 'bell': ('Jacob', 'Bell'), 'barber': ('Barber', '&', 'Surgeon'), 'C011': ('Opening', 'one day')}
+SIGNS = {'mauveine': ('MAUVEINE', 'DOROTHY\u2019S', 'JACOB', 'BELL', 'BARBER', 'SURGEON', '&'), 'C011': ('Opening', 'one day')}
 out = ['// Written by tools/titles.py: the outlines of the lettering on the shop signs. Do not edit by hand.', 'export const LETTERS = {']
 for i, words in SIGNS.items():
     pk, ws = FACE[i][:2]; f = TTFont(f'{SRC}/{pk}/files/{pk}-latin-{ws}.woff2'); gs = f.getGlyphSet(); cm = f.getBestCmap(); b = BoundsPen(gs); gs[cm[ord(next(c for c in words[0] if c.isupper()))]].draw(b); k = 100 / b.bounds[3]

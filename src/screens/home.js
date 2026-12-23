@@ -11,8 +11,8 @@ import { levelCost, stagesBuilt, titleOf, nextTitle, backdropStage, mansionStage
 import { gbp } from '../sim/economy.js';
 import { buildingSvg, mansionSvg } from '../ui/buildings/index.js';
 import { CITY, cityBase, cityItems, lot as lotSvg } from '../ui/buildings/art.js';
-import { showOcha, ochaSay, ochaTalk, ochaTap } from '../ui/ocha.js';
-import { $, esc, sheet, closeSheet } from '../ui/dom.js';
+import { showOcha, ochaSay, ochaTalk, ochaTap, ochaLift, ochaLand } from '../ui/ocha.js';
+import { $, esc, sheet, closeSheet, reducedMotion } from '../ui/dom.js';
 import { ICON } from '../ui/icons.js';
 import { streetLife } from '../ui/street-life.js';
 import { townBake } from '../ui/town-bake.js';
@@ -415,10 +415,20 @@ const WHERE = [
 ];
 let offWhere = null, opens = 0, whereAt = 0; // whereAt: when the menu opened; the touch that opened it must not also press what appears under it
 const justOpened = () => performance.now() - whereAt < 400;
-function where(show = !$('scr-home').classList.contains('where'), lotIx = -1, ask = null) {
+// She steps forward, or back: her box changes at once, and she glides from the one to the other.
+let herLayer = null;
+function step(show, still) {
+  const scr = $('scr-home');
+  if (still || reducedMotion()) { scr.classList.toggle('where', show); return; }
+  const layer = herLayer ||= Object.assign(document.createElement('div'), { className: 'herlayer' });
+  if (!layer.isConnected) scr.insertBefore(layer, $('homeSay'));
+  const up = ochaLift(layer, true); scr.classList.toggle('where', show);
+  if (up) ochaLand(show ? 460 : 380);
+}
+function where(show = !$('scr-home').classList.contains('where'), lotIx = -1, ask = null, still = false) {
   const scr = $('scr-home'), el = $('homeWhere');
   if (show === scr.classList.contains('where')) return;
-  scr.classList.toggle('where', show); el.hidden = !show;
+  step(show, still); el.hidden = !show;
   if (!show) { if (offWhere) { offWhere(); offWhere = null; } el.innerHTML = ''; el.classList.remove('invest', 'ask'); return; }
   const invest = lotIx >= 0; el.classList.toggle('invest', invest); el.classList.toggle('ask', !!ask); whereAt = performance.now();
   // once in a while the pharmacy sounds worse than it is
@@ -497,7 +507,7 @@ export function initHome(navigate) {
       const got = titlesEarned(S.levels);
       if (got.length > (S.titles || 0)) announce(got[got.length - 1], got.length);
     },
-    hide() { clearTimeout(lineTimer); clearTimeout(hideTimer); where(false); },
+    hide() { clearTimeout(lineTimer); clearTimeout(hideTimer); where(false, -1, null, true); },
     announce: () => { const got = titlesEarned(S.levels); if (got.length > (S.titles || 0)) announce(got[got.length - 1], got.length); },
   };
 }
