@@ -39,7 +39,9 @@ function fresh() {
     caseNow: null, caseAt: -1,                  // the dilemma waiting in the town, and the plot its asker stands on
     boon: null,                                 // { id, pct }: a ladder whose next level costs less, after a good answer
     owned: [OUTFITS[0].id], wear: OUTFITS[0].id,
-    dyes: {},               // outfits the tailor has dyed: id -> '#rrggbb'
+    dyes: {},               // the colour an outfit is worn in now: id -> '#rrggbb' (none = as it was made)
+    colours: {},            // every colour the tailor has made for her: id -> ['#rrggbb', ...], the oldest first
+    dropped: {},            // the ones she gave away, so that an older save does not bring them back (in both lists: ordered again since)
     hairs: [HAIR[0].id], hair: HAIR[0].id,
     seenMeds: {},
     intro: false,
@@ -98,6 +100,17 @@ function twoPurses(s, raw) {
   if (typeof raw.note !== 'string') s.note = s.shifts > 0 && !has('purse') ? 'purses' : '';
 }
 
+// The colours she has had made. Until v0.20.0 an outfit had one, in `dyes`: whatever is worn is always one of hers. An older
+// copy of the game may still change `dyes` alone, so this is looked at every time. Nothing asks whether the outfit itself is
+// known here: colours of one that is kept for later wait with it.
+const HEX = /^#[0-9a-f]{6}$/i;
+const hexes = v => [...new Set(list(v).filter(c => typeof c === 'string' && HEX.test(c)).map(c => c.toLowerCase()))];
+const byOutfit = v => Object.fromEntries(Object.entries(v && typeof v === 'object' && !Array.isArray(v) ? v : {}).map(([id, l]) => [id, hexes(l)]).filter(([, l]) => l.length));
+function herColours(s, raw) {
+  s.colours = byOutfit(raw.colours); s.dropped = byOutfit(raw.dropped);
+  for (const [id, c] of Object.entries(raw.dyes && typeof raw.dyes === 'object' ? raw.dyes : {})) if (hexes([c]).length) s.colours[id] = hexes([...(s.colours[id] || []), c]);
+}
+
 export function migrate(raw) {
   if (!raw || typeof raw !== 'object') return fresh();
   const s = Object.assign(fresh(), raw);
@@ -115,6 +128,7 @@ export function migrate(raw) {
   delete s.plots;
   if (!OUTFITS.some(o => o.id === s.wear)) s.wear = OUTFITS[0].id;
   s.dyes = Object.fromEntries(Object.entries(raw.dyes && typeof raw.dyes === 'object' ? raw.dyes : {}).filter(([id, c]) => s.owned.includes(id) && /^#[0-9a-f]{6}$/i.test(c)));
+  herColours(s, raw);
   if (!HAIR.some(h => h.id === s.hair)) s.hair = HAIR[0].id;
   twoPurses(s, raw);
   const got = titlesEarned(s.levels, s.known).map(t => t.at);
@@ -248,17 +262,38 @@ export function wearHair(id) {
 export function buyOutfit(o) {
   if (S.owned.includes(o.id) || S.purse < o.price) return false;
   S.purse -= o.price; S.owned.push(o.id); S.wear = o.id;
-  if (o.dye) S.dyes = { ...S.dyes, [o.id]: o.dye };   // ordered in a colour of her own
+  if (o.dye) addColour(o.id, o.dye);   // ordered in a colour of her own; o.price then holds the tailor's part too
   save(); emit('wardrobe');
   return true;
 }
 
-// The tailor dyes something she owns (hex), or gives it back its first colour (null, free).
-export function dyeOutfit(id, hex, fee = 0) {
-  if (!S.owned.includes(id) || (hex && S.purse < fee)) return false;
-  const { [id]: was, ...rest } = S.dyes;
-  if (hex && hex !== was) S.purse -= fee;
-  S.dyes = hex ? { ...rest, [id]: hex } : rest;
+// A new colour from the tailor joins the others, and she wears it.
+function addColour(id, hex) {
+  const c = hex.toLowerCase();
+  S.colours = { ...S.colours, [id]: [...(S.colours[id] || []).filter(x => x !== c), c] };
+  S.dyes = { ...S.dyes, [id]: c };
+}
+export const coloursOf = id => S.colours[id] || [];
+// The tailor makes a new colour for something she owns.
+export function orderColour(id, hex, fee) {
+  if (!S.owned.includes(id) || !HEX.test(hex) || coloursOf(id).includes(hex.toLowerCase()) || S.purse < fee) return false;
+  S.purse -= fee; addColour(id, hex); S.wear = id;
+  save(); emit('wardrobe');
+  return true;
+}
+// She puts it on in a colour she has (null: as it was made). Always free.
+export function wearColour(id, hex) {
+  const c = hex && hex.toLowerCase(); if (!S.owned.includes(id) || (c && !coloursOf(id).includes(c))) return false;
+  const { [id]: was, ...rest } = S.dyes; S.dyes = c ? { ...rest, [id]: c } : rest; S.wear = id;
+  save(); emit('wardrobe');
+  return true;
+}
+// She gives a colour away. The one it was made in is not in the list, so it can never go.
+export function dropColour(id, hex) {
+  const c = String(hex).toLowerCase(), l = coloursOf(id); if (!l.includes(c)) return false;
+  const { [id]: a, ...rest } = S.colours, left = l.filter(x => x !== c); S.colours = left.length ? { ...rest, [id]: left } : rest;
+  S.dropped = { ...S.dropped, [id]: [...(S.dropped[id] || []).filter(x => x !== c), c] };
+  if ((S.dyes[id] || '').toLowerCase() === c) { const { [id]: b, ...others } = S.dyes; S.dyes = others; }
   save(); emit('wardrobe');
   return true;
 }
