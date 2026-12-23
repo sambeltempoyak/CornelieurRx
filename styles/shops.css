@@ -8,6 +8,8 @@
 /* ---------- Oxford Street at night ---------- */
 /* One canvas with the whole street and her in it (src/ui/street3d.js); a finger across it looks along the street. */
 .shtown { position: absolute; inset: 0; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; } .shtown:active { cursor: grabbing; }
+/* for a phone that cannot draw it: a still of the same street, seen through the same lens */
+.shtown.flat { background: #241B3C url(../assets/street.webp) center / cover; }
 .shher { position: absolute; inset: 0; animation: shIn .5s ease-out; } .shher canvas { width: 100%; height: 100%; display: block; pointer-events: none !important; }
 @keyframes shIn { from { opacity: 0; } }
 #scr-shops:has(.shtown) .shhead { user-select: none; -webkit-user-select: none; background: linear-gradient(rgba(22,14,46,.62), rgba(22,14,46,0)); padding-bottom: 22px; pointer-events: none; } #scr-shops:has(.shtown) .shhead .back { pointer-events: auto; }

@@ -15,7 +15,7 @@ import { onBack } from '../ui/back.js';
 import { showOcha, hideOcha, ochaPlay, ochaTry, ochaHas, ochaIs3d, ochaTurn, ochaDye, ochaCloth, ochaWorld } from '../ui/ocha.js';
 import { tailor } from '../ui/tailor.js';
 import { SHOPS, shopById, shopRoom } from '../ui/shop-art.js';
-import { street as makeStreet, warmStreet, alone } from '../ui/street3d.js';
+import { street as makeStreet, flatStreet, warmStreet, alone } from '../ui/street3d.js';
 
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const L = () => stagesBuilt(S.levels);
@@ -40,7 +40,7 @@ const colsOf = s => (s.kind === 'hair' ? ['#F2A2B4', '#B79AE0', '#F6E7D3'] : sto
 const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 // She stands on the crossing in the middle of the road and the street is built round her, so one camera sees both. A finger drawn across the
 // page swings it; a shop is entered by its front or its sign. The buttons are the same four doors for a keyboard or a screen reader.
-let town = null, going = false;
+let town = null, going = false, broken = '';   // broken: why this phone gets the still picture instead
 function street() {
   inside = null; going = false;
   scr.innerHTML = `<div class="shtown" id="shTown"><div class="shher" id="shOcha"></div>
@@ -48,9 +48,10 @@ function street() {
     return `<button class="shdoor" data-shop="${s.id}" aria-label="${esc(s.name)}, ${esc(s.label)}. ${left.length ? `${left.length} new, from ${gbp(from)}` : 'Everything here is hers'}">${esc(s.name)}</button>`; }).join('')}
       <i class="shveil" id="shVeil"></i></div>
     <header class="shhead"><button class="back" id="shBack" aria-label="Back to the town">${ICON.back}</button><h1>Oxford Street</h1><div class="rm-purse">${ICON.coin}<b class="num" id="shPurse">${gbp(S.coins)}</b></div></header>`;
-  town = makeStreet(SHOPS, colsOf); town.open(); ochaWorld(town);
+  const flat = why => { console.warn('The street is shown as a picture:', why); if (!scr.querySelector('#shTown')) return; town = flatStreet(); $('shTown').classList.add('flat'); ochaWorld(town); };
+  if (broken) flat(broken); else try { town = makeStreet(SHOPS, colsOf); town.onfail = why => { broken = why; setTimeout(() => flat(why)); }; town.open(); ochaWorld(town); } catch (e) { flat(broken = e.message); }
   const el = scr.querySelector('#shOcha'); showOcha(el, { scene: 'street' });
-  if (!ochaIs3d()) alone(town, el);
+  if (!ochaIs3d() && !town.flat) alone(town, el);
   look(scr.querySelector('#shTown'));
 }
 // drag to look, tap to choose
@@ -208,7 +209,7 @@ export function initShops(navigate) {
   scr.addEventListener('click', onClick);
   swipes(scr);
   on(what => { if (what === 'tick' || !scr.classList.contains('on')) return; const p = scr.querySelector('#shPurse'); if (p) p.textContent = gbp(S.coins); });
-  setTimeout(() => warmStreet(SHOPS, colsOf), 6000);   // built little by little while she is at home, so the street opens at once
+  setTimeout(() => { try { warmStreet(SHOPS, colsOf); } catch (e) { broken = e.message; } }, 6000);   // built little by little while she is at home, so the street opens at once
   return {
     show(id) { if (id && SHOPS.some(s => s.id === id)) enter(id); else street(); },
     hide() { if (inside) { if (offIn) { offIn(); offIn = null; } hideOcha(scr.querySelector('#shOcha')); ochaTry(S.wear, S.hair); inside = null; } else { const h = scr.querySelector('#shOcha'); if (h) hideOcha(h); } ochaWorld(null); going = false; scr.innerHTML = ''; },

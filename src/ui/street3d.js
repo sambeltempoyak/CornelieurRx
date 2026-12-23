@@ -302,6 +302,18 @@ function people(U, n, seed) {
     fragmentShader: `uniform vec3 eye; varying vec3 vC, vW; ${HAZE} void main(){ gl_FragColor = vec4(haze(vC, distance(vW, eye), vW.y), 1.); ${OUT} }` })); m.frustumCulled = false; return m;
 }
 
+/* ---------- the look from the crossing: the lens, where her box sits in it, and which door a finger is on ---------- */
+const lookout = () => ({ W: 1, H: 1, F: 520,
+    // the lens for a page of this size: 520 px of a picture 860 tall, and where on the page the horizon sits
+    lens(width, height) { const k = Math.min(height / 860 * 1.3, Math.max(width / 400, height / 860)), F = 520 * k; return { F, fov: 2 * Math.atan(height / 2 / F) * 180 / Math.PI, hy: Math.min(height / 2 + (HORIZON - .5) * 860 * k, height - 356 * k) }; },   // on a short page the horizon rises, so her shoes stay in the picture
+    // the same said about her box on a page, for ui/ocha3d.js when she arrives here or leaves
+    view(b) { const l = this.lens(b.w, b.h); return { fov: l.fov, y: b.y + l.hy - b.h / 2 }; },
+    cam: null, fit(cam, width, height) { const l = this.lens(width, height); this.cam = cam; this.W = width; this.H = height; this.F = l.F; cam.near = .1; cam.far = 260; cam.aspect = width / height; cam.fov = l.fov; cam.clearViewOffset(); cam.projectionMatrix.elements[9] = 2 * l.hy / height - 1; cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert(); },
+    // which shop is at this point of the picture (0..1 across and down)? -1 none, 4 a shop still to come
+    pick(x, y, cam = this.cam) { const r = new T.Raycaster(); r.setFromCamera(new T.Vector2(x * 2 - 1, 1 - y * 2), cam); const o = r.ray.origin, d = r.ray.direction; let best = -1, near = 1e9; UNITS.forEach((q, i) => { const far = i % 2, bz = -(far ? 36.6 : 23.4), t = (bz - o.z) / d.z; if (t > 0 && t < near) { const px = o.x + d.x * t, py = o.y + d.y * t; if (px * q.s > HALF - 3.6 && px * q.s < HALF && py > 5.6 && py < 16.4) { best = i; near = t; } } });
+      for (const s of [-1, 1]) { const t = (s * HALF - o.x) / d.x; if (t <= 0 || t > near) continue; const z = -(o.z + d.z * t), y1 = o.y + d.y * t; if (y1 < -.5 || y1 > 13) continue; const i = UNITS.findIndex(q => q.s === s && z >= q.z && z < q.z + q.L); if (i >= 0) { best = i; near = t; } else if (z > 1 && z < 12.2) { best = 4; near = t; } } return best; },
+});
+
 /* ---------- the whole street ---------- */
 // who stands where: side, distance to the near end, length, and the block's style
 export const UNITS = [{ s: -1, z: 12.2, L: 13, style: 0, seed: 4 }, { s: -1, z: 25.2, L: 12.4, style: 2, seed: 8 }, { s: 1, z: 12.2, L: 13, style: 1, seed: 6 }, { s: 1, z: 25.2, L: 12.4, style: 0, seed: 11 }];
@@ -316,7 +328,7 @@ let kept = null, making = null;
 export function street(shops, colsOf) { if (kept) return kept; making ||= makeSteps(shops, colsOf); let q; do q = making.next(); while (!q.done); making = null; return (kept = q.value); }
 export function warmStreet(shops, colsOf) {
   if (kept || making) return; making = makeSteps(shops, colsOf); const idle = window.requestIdleCallback || (f => setTimeout(f, 60));
-  const step = () => { if (kept || !making) return; const q = making.next(); if (q.done) { kept = q.value; making = null; } else idle(step); }; idle(step);
+  const step = () => { if (kept || !making) return; let q; try { q = making.next(); } catch (e) { making = null; return; } if (q.done) { kept = q.value; making = null; } else idle(step); }; idle(step);
 }
 export const makeStreet = (shops, colsOf) => { const g = makeSteps(shops, colsOf); let q; do q = g.next(); while (!q.done); return q.value; };
 function* makeSteps(shops, colsOf) {
@@ -335,13 +347,13 @@ function* makeSteps(shops, colsOf) {
   // lamp posts, with wreaths
   B.shop = 0; for (const s of [-1, 1]) for (const z of [9.5, 20, 31, 43, 57, 73]) { B.s = s; B.z = z; const w = HALF - KERB - .55; B.turn(0, w, [[.2, 0], [.16, .5], [.07, .8], [.055, 4.6]], '#2B2342', { seg: 7, half: false }); B.box(-.05, .05, 4.55, 4.65, w - .7, w + .7, '#2B2342'); for (const q of [-.66, .66]) { B.turn(0, w + q, [[.1, 4.62], [.2, 4.75], [.22, 5.1], [.05, 5.35]], '#FFE8BE', { seg: 7, half: false, own: 1 }); const p = B.at(0, 4.95, w + q); G.add(p.x, p.y, p.z, 2.6, '#8A5A34'); G.add(p.x, p.y, p.z, .9, '#FFD79A'); } wreath(B, G, 0, 3.4, w + .08, .42); }
   // Christmas lights: curtains of light hung across the road, longest at the sides and in the middle, a star at each foot
-  for (let k = 0; k < 9; k++) { const z = -(15.5 + k * 11.2 + k * k * .3), y = 13.2, a = V(-HALF + .6, y, z), b = V(HALF - .6, y, z), n = 26; G.string(a, b, 60, .9, .13, WARM); for (let i = 1; i < n; i++) { const t = i / n, x = a.x + (b.x - a.x) * t, top = y - .9 * 4 * t * (1 - t), len = 1.1 + 1.7 * Math.pow(Math.abs(Math.cos(t * TAU)), 1.5) + (i % 2) * .5, m = Math.round(len / .3); for (let j = 1; j < m; j++) G.add(x, top - j * .3, z, .095, j % 4 ? '#FFCF80' : '#FFEBC0'); G.add(x, top - len, z, i % 2 ? .95 : .62, i % 4 === 1 ? '#FFE9C8' : '#FFC765', 1); } }
-  yield; group.add(B.mesh(city), G.points(lightMat(U))); yield;
+  let near = 0; for (let k = 0; k < 9; k++) { if (k === 4) near = G.p.length / 3; const z = -(15.5 + k * 11.2 + k * k * .3), y = 13.2, a = V(-HALF + .6, y, z), b = V(HALF - .6, y, z), n = 26; G.string(a, b, 60, .9, .13, WARM); for (let i = 1; i < n; i++) { const t = i / n, x = a.x + (b.x - a.x) * t, top = y - .9 * 4 * t * (1 - t), len = 1.1 + 1.7 * Math.pow(Math.abs(Math.cos(t * TAU)), 1.5) + (i % 2) * .5, m = Math.round(len / .3); for (let j = 1; j < m; j++) G.add(x, top - j * .3, z, .095, j % 4 ? '#FFCF80' : '#FFEBC0'); G.add(x, top - len, z, i % 2 ? .95 : .62, i % 4 === 1 ? '#FFE9C8' : '#FFC765', 1); } }
+  yield; const lights = G.points(lightMat(U)); group.add(B.mesh(city), lights); yield;
   // traffic
   const busM = busGeo(), bus = [busM.mesh(city), null], bus2 = new T.Mesh(bus[0].geometry, city), cab = cabGeo().mesh(city), cab2 = new T.Mesh(cab.geometry, city), cab3 = new T.Mesh(cab.geometry, city); bus2.frustumCulled = cab2.frustumCulled = cab3.frustumCulled = false; group.add(bus[0], bus2, cab, cab2, cab3);
   const HL = new Lights(); for (const [x, y, c, s] of [[-.95, .72, '#FFE9C4', 1.5], [.95, .72, '#FFE9C4', 1.5]]) HL.add(x, y, .06, s, c); const HC = new Lights(); for (const x of [-.56, .56]) HC.add(x, .74, .06, 1, '#FFE9C4'); const TL = new Lights(); for (const x of [-.7, .7]) TL.add(x * .8, .73, -4.6, .7, '#FF4A40'); const lm = lightMat(U);
   bus[0].add(HL.points(lm)); bus2.add(HL.points(lm)); cab.add(HC.points(lm)); cab2.add(TL.points(lm)); cab3.add(TL.points(lm));
-  group.add(people(U, 44, 9));
+  const walkers = people(U, 44, 9); group.add(walkers);
   // snow, a little, falling through the lights
   const sn = new T.BufferGeometry(), sp = [], sr = dice(3); for (let i = 0; i < 420; i++) sp.push(sr(), sr(), sr()); sn.setAttribute('position', new T.Float32BufferAttribute(sp, 3)); const snow = new T.Points(sn, new T.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false, vertexShader: 'uniform float time, px; varying float vA; void main(){ vec3 q = position; float s = .5 + q.x * .5; vec3 w = vec3((q.x - .5) * 18. + sin(time * .6 * s + q.z * 30.) * .4, mod(q.y * 14. - time * .62 * s, 14.), -.6 - q.z * 26.); vec4 m = viewMatrix * vec4(w, 1.); gl_Position = projectionMatrix * m; float d = -m.z; vA = smoothstep(.5, 2.5, d) * (1. - smoothstep(18., 28., d)); gl_PointSize = clamp((.018 + .02 * q.x) * px / max(d, .4), 1.2, 9.); }', fragmentShader: `varying float vA; void main(){ float r = length(gl_PointCoord - .5); gl_FragColor = vec4(1., .95, .92, vA * .8 * smoothstep(.5, .15, r)); ${OUT} }` })); snow.frustumCulled = false; snow.renderOrder = 5; group.add(snow);
   // the sky: indigo above, rose and apricot where the street ends, a few stars and the moon
@@ -362,27 +374,25 @@ function* makeSteps(shops, colsOf) {
   const gm = new T.Mesh(new T.PlaneGeometry(2 * HALF + 8, 170), ground2); gm.rotation.x = -Math.PI / 2; gm.position.set(0, 0, -78); gm.frustumCulled = false; group.add(gm);
 
   /* camera: it stands at her eye height and swings round her, so the fronts turn into view and she stays the middle of the picture */
-  const mc = new T.PerspectiveCamera(), LIM = .62, still = matchMedia('(prefers-reduced-motion: reduce)').matches; let ease = 7, since = 0, yaw = 0, goal = 0, vel = 0, held = false, walk = null, clock = 0, tm = 0, W = 1, H = 1; const lit = [0, 0, 0, 0], want = [0, 0, 0, 0];
+  const mc = new T.PerspectiveCamera(), LIM = .62, still = matchMedia('(prefers-reduced-motion: reduce)').matches; let ease = 7, since = 0, yaw = 0, goal = 0, vel = 0, held = false, walk = null, clock = 0; const lit = [0, 0, 0, 0], want = [0, 0, 0, 0];
   const P0 = V(), look = V();
-  let slow = 0, level = 0, skip = 0;   // a phone that cannot keep up: first a smaller mirror every other picture, then fewer pixels
+  // A phone that cannot keep up, by the time its own pictures take: first a smaller mirror every other picture, then a third of the people and
+  // the near lights only, then fewer pixels, and at last the still picture (flatStreet). It remembers where it ended.
+  let slow = 0, level = 0, skip = 0; const KEY = 'crx-street';
+  function step(n) { level = n; slow = 0; if (n > 1) { walkers.geometry.instanceCount = 16; lights.geometry.setDrawRange(0, near); } snow.userData.off = n > 1; snow.visible = n < 2; if (n > 2) w.ratio = 1.2; try { localStorage.setItem(KEY, Math.min(n, 3)); } catch (e) { /* private window */ } if (n > 3) w.fail('too slow'); }
   const w = {
-    ratio: 2, group, unit: UNITS, limit: LIM,
+    ...lookout(), ratio: 2, group, unit: UNITS, limit: LIM,
     get yaw() { return yaw; },
     // drag: radians to add; let go with the speed it had
     drag(d) { if (!held) { yaw = goal = Math.atan2(P0.x, P0.z); since = 9; } held = true; ease = 7; goal = Math.max(-LIM * 1.08, Math.min(LIM * 1.08, goal + d)); }, drop(v) { held = false; if (!still) vel = Math.max(-2.4, Math.min(2.4, v)); }, turnTo(y) { ease = 7; held = false; vel = 0; goal = Math.max(-LIM, Math.min(LIM, y)); },
     // a fresh visit: lights down, back on the crossing, then one slow look to either side, which shows it has depth
-    open() { walk = null; want.fill(0); lit.fill(0); held = false; vel = 0; yaw = goal = 0; ease = 7; since = 0; },
+    open() { walk = null; want.fill(0); lit.fill(0); held = false; vel = 0; yaw = goal = 0; ease = 7; since = 0; skip = 1; slow = 0; },
     setLit(i, v = 1) { want.fill(0); if (i >= 0) want[i] = v; },
     // walk up to a shop's door; ms long
     walkTo(i, ms) { const q = UNITS[i]; walk = { t: 0, ms: ms / 1000, x: q.s * (HALF - 3.4), z: -(q.z + q.L * .5) + 1.5, yaw: -q.s * 1.12 }; },
-    // the lens for a page of this size: 520 px of a picture 860 tall, and where on the page the horizon sits
-    lens(width, height) { const k = Math.min(height / 860 * 1.3, Math.max(width / 400, height / 860)), F = 520 * k; return { F, fov: 2 * Math.atan(height / 2 / F) * 180 / Math.PI, hy: Math.min(height / 2 + (HORIZON - .5) * 860 * k, height - 356 * k) }; },   // on a short page the horizon rises, so her shoes stay in the picture
-    // the same said about her box on a page, for ui/ocha3d.js when she arrives here or leaves
-    view(b) { const l = w.lens(b.w, b.h); return { fov: l.fov, y: b.y + l.hy - b.h / 2 }; },
-    cam: null, fit(cam, width, height) { const l = w.lens(width, height); w.cam = cam; W = width; H = height; w.F = l.F; cam.near = .1; cam.far = 260; cam.aspect = width / height; cam.fov = l.fov; cam.clearViewOffset(); cam.projectionMatrix.elements[9] = 2 * l.hy / height - 1; cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert(); },
     // before every picture. figure: Ocha, turned to stay with the camera
     frame(R, scene, cam, figure, dt) {
-      slow = slow * .96 + (dt > .048 ? .04 : 0); if (slow > .6 && clock > 2.5 && level < 2) { level++; slow = 0; if (level === 2) w.ratio = 1.2; }
+      slow = slow * .96 + (dt > .048 ? .04 : 0); if (slow > .6 && since > 2.5 && level < 4) { since = 9; step(level + 1); }
       clock += dt; U.time.value = still ? 4 : clock; if (!held) { if (Math.abs(vel) > .01) { goal += vel * dt; vel *= Math.exp(-dt * 3.4); } goal = Math.max(-LIM, Math.min(LIM, goal)); } yaw += (goal - yaw) * (1 - Math.exp(-dt * (held ? 22 : ease)));
       for (let i = 0; i < 4; i++) { const f = want[i] > lit[i] ? 7 : 4; lit[i] += (want[i] - lit[i]) * (1 - Math.exp(-dt * f)); const fl = want[i] && lit[i] < .8 && lit[i] > .25 ? .7 + .3 * Math.sin(clock * 60) : 1; U.lit.value.setComponent(i, .32 + .68 * lit[i] * fl); }
       since += dt; const b = still ? 0 : Math.sin(clock * .5) * .006 * Math.min(1, since / 3) + (since > .9 && since < 7.9 ? .13 * Math.sin((since - .9) / 7 * TAU) * Math.sin((since - .9) / 7 * Math.PI) : 0) * (held ? 0 : 1); let cy = yaw + b; P0.set(Math.sin(cy) * DIST, EYE + (still ? 0 : Math.sin(clock * .8) * .004), Math.cos(cy) * DIST);
@@ -391,16 +401,22 @@ function* makeSteps(shops, colsOf) {
       // traffic: a bus waits at the crossing, another comes on behind it, cabs drive away down the left
       const loop = (a, L) => ((clock * a) % L); bus[0].position.set(2.9, 0, -23); bus2.position.set(3.0, 0, -(88 - Math.min(42, loop(2.2, 64)))); cab.position.set(2.8, 0, -36); cab2.rotation.y = cab3.rotation.y = Math.PI; cab2.position.set(-3.0, 0, -(8 + loop(4.4, 90))); cab3.position.set(-3.1, 0, -(8 + (loop(4.4, 90) + 41) % 90));
       // the mirror
-      mc.projectionMatrix.copy(cam.projectionMatrix); mc.projectionMatrixInverse.copy(cam.projectionMatrixInverse); mc.position.set(P0.x, -P0.y, P0.z); mc.rotation.copy(cam.rotation); mc.updateMatrixWorld(); const rw = Math.max(128, Math.round(W * (level ? .45 : .7))), rh = Math.max(128, Math.round(H * (level ? .45 : .7))); if (rt.width !== rw || rt.height !== rh) rt.setSize(rw, rh);
+      mc.projectionMatrix.copy(cam.projectionMatrix); mc.projectionMatrixInverse.copy(cam.projectionMatrixInverse); mc.position.set(P0.x, -P0.y, P0.z); mc.rotation.copy(cam.rotation); mc.updateMatrixWorld(); const rw = Math.max(128, Math.round(w.W * (level ? .45 : .7))), rh = Math.max(128, Math.round(w.H * (level ? .45 : .7))); if (rt.width !== rw || rt.height !== rh) rt.setSize(rw, rh);
       if (level && (skip = 1 - skip)) return;   // the matrix is set with the picture it belongs to
-      gm.visible = snow.visible = false; const was = R.getRenderTarget(), px = U.px.value; U.px.value = w.F * .7; R.setRenderTarget(rt); R.clear(); R.render(scene, mc); R.setRenderTarget(was); U.px.value = px; gm.visible = snow.visible = true; ground2.uniforms.rm.value.multiplyMatrices(BIAS, mc.projectionMatrix).multiply(mc.matrixWorldInverse);
+      gm.visible = snow.visible = false; const was = R.getRenderTarget(), px = U.px.value; U.px.value = w.F * .7; R.setRenderTarget(rt); R.clear(); R.render(scene, mc); R.setRenderTarget(was); U.px.value = px; gm.visible = true; snow.visible = !snow.userData.off; ground2.uniforms.rm.value.multiplyMatrices(BIAS, mc.projectionMatrix).multiply(mc.matrixWorldInverse);
     },
-    // which shop is at this point of the picture (0..1 across and down)? -1 none, 4 a shop still to come
-    pick(x, y, cam = w.cam) { const r = new T.Raycaster(); r.setFromCamera(new T.Vector2(x * 2 - 1, 1 - y * 2), cam); const o = r.ray.origin, d = r.ray.direction; let best = -1, near = 1e9; UNITS.forEach((q, i) => { const far = i % 2, bz = -(far ? 36.6 : 23.4), t = (bz - o.z) / d.z; if (t > 0 && t < near) { const px = o.x + d.x * t, py = o.y + d.y * t; if (px * q.s > HALF - 3.6 && px * q.s < HALF && py > 5.6 && py < 16.4) { best = i; near = t; } } });
-      for (const s of [-1, 1]) { const t = (s * HALF - o.x) / d.x; if (t <= 0 || t > near) continue; const z = -(o.z + d.z * t), y1 = o.y + d.y * t; if (y1 < -.5 || y1 > 13) continue; const i = UNITS.findIndex(q => q.s === s && z >= q.z && z < q.z + q.L); if (i >= 0) { best = i; near = t; } else if (z > 1 && z < 12.2) { best = 4; near = t; } } return best; },
-    dispose() { rt.dispose(); group.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); },
+    // something went wrong: the page puts the still picture in its place
+    onfail: null, fail(why) { const f = w.onfail; w.onfail = null; if (f) f(why); },
+    // she has left: the graphics memory is given back; the shapes stay, and are sent again on the next visit
+    rest() { rt.dispose(); group.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); },
   };
+  try { const n = +localStorage.getItem(KEY) || 0; if (n > 1) step(Math.min(3, n) - 1);   // one step better than last time, in case that was a bad moment } catch (e) { /* private window */ }
   return w;
+}
+// The same place without its shapes: the camera and the doors, before a still picture of the street (assets/street.webp, in the page's style).
+export function flatStreet() {
+  const no = () => {};
+  return { ...lookout(), flat: true, ratio: 2, group: new T.Group(), unit: UNITS, limit: 0, drag: no, drop: no, turnTo: no, open: no, setLit: no, walkTo: no, rest: no, fail: no, frame(R, scene, cam, figure) { cam.position.set(0, EYE, DIST); cam.rotation.set(0, 0, 0); cam.updateMatrixWorld(); if (figure) figure.visible = true; } };
 }
 // The street on its own, for as long as she is still arriving: a picture of it in el, until something else is put there.
 export function alone(w, el) {

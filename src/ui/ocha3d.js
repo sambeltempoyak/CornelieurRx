@@ -436,7 +436,7 @@ export async function openKit(base, from = null) {
     turn(quarters = 1) { yawTo = quarters ? (yawTo === null ? yaw : yawTo) + quarters * Math.PI / 2 : Math.round(yaw / (2 * Math.PI)) * 2 * Math.PI; },
     has: id => sheet.outfits.some(o => o.id === id) || sheet.hair.some(h => h.id === id),
     // the place around her, for scenes that have one (null takes it away)
-    world(w) { if (world === w) return; if (world) scene.remove(world.group); world = w; if (w) { scene.add(w.group); w.group.visible = !!(on && on.world); } fit(); },
+    world(w) { if (world === w) return; if (world) { scene.remove(world.group); world.rest(); } world = w; R.debug.onShaderError = w && !w.flat ? () => w.fail('shader') : null; if (w) { scene.add(w.group); w.group.visible = !!(on && on.world); } fit(); },
     // for checks: put a clip at a time and draw one picture
     shot(code, t = 0, lookName) { st = ''; saying = false; if (body) restPose(); const a = start(code, { fade: 0 }); if (a) { a.timeScale = 1; unaim(); body.mix.setTime(t); aim(); if (lookName) { look = LOOKS[lookName] || JSON.parse(lookName); lookFor = 9; } faceTick(); } fit(); draw(0); },
     // for checks: move her own clock on by dt seconds and draw (the page's clock is not used)
