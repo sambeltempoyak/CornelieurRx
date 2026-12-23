@@ -292,3 +292,19 @@ test('outfits by kind: every piece has a tier, a dearer kind costs more, the fir
   }
   assert.ok(outfitTierPrice(1, 0, 0) <= 3 * shiftIncome(0)); // a gym set is within reach in her first days
 });
+
+test('a shelf with gaps: nothing stands in a gap, tiles fall past it, and it survives a restock', async () => {
+  const { createBoard, step, findMove, swap, reshuffle, HOLE, maskOf, igniteFor } = await import('../src/sim/match3.js');
+  let seed = 11; const rng = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const mask = ['...#...', '...#...', '...#...', '.......', '#.....#', '.......', '..#.#..', '.......'];
+  const g = createBoard(8, 7, 5, rng, 2, mask);
+  assert.deepEqual(maskOf(g), mask);
+  for (let n = 0; n < 60; n++) {
+    const mv = findMove(g); if (!mv) { reshuffle(g, 5, rng); continue; }
+    swap(g, mv[0], mv[1]);
+    let moved = mv, ignite = igniteFor(g, mv[0], mv[1]), res;
+    while ((res = step(g, 5, rng, moved, { ignite }))) { moved = []; ignite = []; assert.ok(res.cleared.every(t => t.k !== HOLE)); }
+    assert.deepEqual(maskOf(g), mask);
+    assert.ok(g.flat().every(t => t && (t.k === HOLE || t.k >= -1)));
+  }
+});

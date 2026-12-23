@@ -43,3 +43,16 @@
   with pictures, and what changes from shift to shift.
 - A shift no longer ends when the moves run out. The line of light is a quick-hands bonus (`PAY.spareMove` per move of light left);
   the shift lasts until everyone is served. `DIAL.moves` now sets how long the light lasts.
+
+## Every shift different (23 Dec)
+
+All dials are at the end of `src/sim/balance.js`.
+- **Shelves** (`SHELVES`, `shelfFor`): each story keeps one shelf shape for its three shifts: the plain 7 by 7 box first, then a tall 7 by 9,
+  two cabinets, a long 8 by 8 counter, a window shelf, steps, a cross, an hourglass. A shape is rows of text, `#` for a gap. In the engine a
+  gap is a `HOLE` tile: nothing stands there, nothing clears it, pills fall past it. Orders grow with the number of places on the shelf.
+- **Days** (`DAYS`, `dayFor`): from the third shift most shifts are a kind of day: delivery day (many parcels, each one opened pays),
+  rush hour (three slips, small orders), bulk order (two very large orders), compounding day (each special piece made pays).
+- **The mixture** (`MIX`, `mixBatch`): numbers on three of the pills in the sign. Any pill of the class counts. A finished batch pays
+  `MIX.pay` of a shift's income times the batch number, then a bigger batch begins.
+- Extras are paid on top of the slips, so a shift can now earn roughly 10 to 40 percent more than `shiftIncome`; turn `MIX.pay` and
+  the days' `per` down if the journey feels too quick.
