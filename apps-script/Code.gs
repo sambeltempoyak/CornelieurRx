@@ -636,6 +636,29 @@ function apiLoadSave(token) {
   return { save: f ? f.getBlob().getDataAsString('UTF-8') : '', savedAt: savedAt_(u) };
 }
 
+/**
+ * Spare copies, made before a save is replaced (60 PLAYERS/backups):
+ *   save-<id>-day1..7.json   the game as it stood at the first save of that weekday, a week back
+ *   save-<id>-v<n>.json      the last game before its shape changed to a newer version; never replaced
+ *   save-<id>-before-<date>.json   the game just before one with fewer buildings took its place
+ * To put one back: copy its text into 60 PLAYERS/saves/save-<id>.json and add 1 to saved_at on the player's row.
+ * If no copy can be made, the save is refused and the phone tries again later: an old game is never lost for a new one.
+ */
+function buildings_in_(s) { var l = (s && s.levels) || {}; return Object.keys(l).reduce(function (n, k) { return n + (Number(l[k]) || 0); }, 0); }
+function spare_(u, before, save, at) {
+  var was = new Date(savedAt_(u) || 0).toISOString().slice(0, 10), now = new Date(at).toISOString(), names = [];
+  if (was !== now.slice(0, 10)) names.push('day' + (new Date(at).getUTCDay() || 7));
+  if (Number(save.v || 0) > Number(before.v || 0)) names.push('v' + (Number(before.v) || 0));
+  if (buildings_in_(save) < buildings_in_(before)) names.push('before-' + now.slice(0, 16).replace(':', ''));
+  if (!names.length) return;
+  var dir = child_(DriveApp.getFolderById(prop_('FOLDER_PLAYERS', true)), 'backups'), text = JSON.stringify(before);
+  names.forEach(function (n) {
+    var name = 'save-' + u.id + '-' + n + '.json';
+    if (n.charAt(0) === 'v' && dir.getFilesByName(name).hasNext()) return;
+    putFile_(dir, name, text);
+  });
+}
+
 // base: the savedAt this device last saw. If another device saved since, the
 // save is refused with CONFLICT (unless force), so one phone never silently
 // overwrites a newer game from another.
@@ -650,6 +673,9 @@ function apiPutSave(token, json, stats, base, force, view) {
   stats = stats || {};
   var at = Date.now(), file = saveFile_(u, true), before = null;
   try { before = JSON.parse(file.getBlob().getDataAsString('UTF-8')); } catch (e) { /* unreadable: counts as a first save */ }
+  // An old copy of the game, still open somewhere, may not write over a save of a newer kind.
+  if (before && Number(before.v) > Number(save.v || 0)) throw new Error('OLD_GAME|Your game was saved by a newer version. Close this one and open it again to update.');
+  if (before && before.levels) spare_(u, before, save, at);
   file.setContent(json);
   setRow_(u._row, {
     saved_at: at, save_kb: Math.round(json.length / 102.4) / 10, last_played: new Date(at),

@@ -34,9 +34,16 @@ export function planner(run) {
 
 const n = v => +v || 0;
 const has = (a, b) => (Array.isArray(b) ? b : []).every(x => (Array.isArray(a) ? a : []).includes(x));
+// What a game holds, with the things it only keeps for a later version (store.js, s.kept).
+function withKept(g) {
+  g = g || {}; const k = g.kept; if (!k) return g;
+  const levels = { ...(g.levels || {}) };
+  for (const [id, lv] of Object.entries(k.levels || {})) levels[id] = Math.max(n(levels[id]), n(lv));
+  return { ...g, levels, owned: [...(g.owned || []), ...(k.owned || [])], hairs: [...(g.hairs || []), ...(k.hairs || [])] };
+}
 // Game a holds everything game b has reached: then b can go without asking anyone.
 export function covers(a, b) {
-  a = a || {}; b = b || {};
+  a = withKept(a); b = withKept(b);
   return ['shifts', 'jogs', 'jogTotal', 'health'].every(k => n(a[k]) >= n(b[k]) - 1e-6)
     && Object.entries(b.levels || {}).every(([id, lv]) => n((a.levels || {})[id]) >= n(lv))
     && ['owned', 'hairs', 'statues', 'plushies'].every(k => has(a[k], b[k]))

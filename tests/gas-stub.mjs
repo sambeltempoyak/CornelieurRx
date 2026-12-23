@@ -51,7 +51,7 @@ export function makeServer({ props = {}, tokeninfo = () => ({ code: 400, body: '
     };
   };
   const ctx = {
-    console, JSON, Date, Math, String, Number, Array, Object, Error, RegExp, isNaN, encodeURIComponent,
+    console, JSON, get Date() { return globalThis.Date; }, Math, String, Number, Array, Object, Error, RegExp, isNaN, encodeURIComponent,
     Logger: { log() {} },
     PropertiesService: { getScriptProperties: () => ({ getProperty: k => P[k] ?? null, setProperty: (k, v) => { P[k] = String(v); }, setProperties: o => Object.assign(P, o), getProperties: () => ({ ...P }) }) },
     CacheService: { getScriptCache: () => ({ get: k => cache.get(k) ?? null, put: (k, v) => cache.set(k, v), putAll: o => Object.entries(o).forEach(([k, v]) => cache.set(k, v)), getAll: ks => Object.fromEntries(ks.filter(k => cache.has(k)).map(k => [k, cache.get(k)])) }) },

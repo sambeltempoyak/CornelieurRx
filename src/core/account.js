@@ -10,7 +10,7 @@
 // whole plan: docs/autosave.md). If another phone went further, that game is
 // taken; the player is asked only when each game has something the other lacks.
 import { CFG } from './config.js';
-import { S, on, replaceState, reset } from './store.js';
+import { S, VERSION, lost, on, replaceState, reset } from './store.js';
 import { ledgerView } from './ledger.js';
 import { AWAY, SMALL_WAIT, covers, planner, retryWait, waitFor } from './autosave.js';
 import { rankOf, stagesBuilt } from '../sim/campus.js';
@@ -129,6 +129,8 @@ async function firstSync() {
 let asking = null; // the choice in front of the player; nothing goes up until it is made
 async function settle(got, mine) {
   const cloud = got.save ? JSON.parse(got.save) : null;
+  // A save from a newer game than this one: neither read nor overwritten here.
+  if (cloud && +cloud.v > VERSION) throw new ServerError('OLD_GAME', 'Your game was saved by a newer version. Close this one and open it again to update.');
   if (!cloud || (mine && covers(S, cloud))) { await push(true); return 'phone'; }
   if (covers(cloud, S)) { take(cloud, got.savedAt); return 'cloud'; }
   if (covers(S, cloud)) { await push(true); return 'phone'; }
@@ -207,6 +209,8 @@ async function look() {
 
 export function initAccount() {
   restore();
+  // The game on this phone is gone but the sign-in is not: forget the last sync, so the cloud save is fetched and not overwritten.
+  if (lost && signedIn()) { Object.assign(ACC, { syncedAt: null, dirty: false }); keep(); }
   try { if (signedIn() && !localStorage.getItem(OWNER)) localStorage.setItem(OWNER, whoIs(ACC.user)); } catch (e) { /* fine */ }
   on(what => {
     if (what === 'tick' || !signedIn()) return;

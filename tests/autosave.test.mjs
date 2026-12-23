@@ -163,3 +163,40 @@ test('the sheet takes text as text, survives an older game, and never costs a sa
   assert.equal(r.ok, true); assert.equal(JSON.parse(server.call('loadSave', key).result.save).coins, 99);
   assert.equal(server.call('putSave', key, '[]', {}, r.result.savedAt, false).code, 'BAD_SAVE');
 });
+
+const spares = () => { const d = server.folder(server.props.FOLDER_PLAYERS).getFoldersByName('backups'); if (!d.hasNext()) return []; const it = d.next().getFiles(), out = []; while (it.hasNext()) { const f = it.next(); out.push([f.getName().replace(/^save-.{13}-/, '').replace('.json', ''), JSON.parse(f.getBlob().getDataAsString())]); } return out; };
+
+test('a phone whose game is damaged fetches the cloud save and keeps the damaged text', async t => {
+  clock(t); const a = await phone();
+  await a.acc.googleSignIn(token('hal')); a.st.gain({ coins: 1e6 }); a.st.upgrade('rnd'); await pass(t, 30000);
+  a.store.set('crx-save-05', '{"v":4,"coins":12,');
+  const b = await phone(a.store); assert.equal(b.st.S.levels.rnd, 0);
+  b.st.gain({ coins: 3 });                                          // she plays before the server has answered
+  await pass(t, 30000); await b.open(); await settle();
+  assert.equal(b.st.S.levels.rnd, 1); assert.equal(b.asked.length, 0);
+  assert.equal(server.tab('Saves').find(r => r.player === 'hal').buildings, 1);
+  assert.equal(a.store.get('crx-save-05-damaged'), '{"v":4,"coins":12,');
+});
+
+test('an older game neither reads nor overwrites a save of a newer kind', async t => {
+  clock(t); const a = await phone();
+  await a.acc.googleSignIn(token('ivy')); a.st.gain({ coins: 50 }); await pass(t, 30000);
+  const key = a.acc.ACC.token, now = server.call('loadSave', key).result;
+  const newer = { ...JSON.parse(now.save), v: 5, coins: 77 };
+  assert.equal(server.call('putSave', key, JSON.stringify(newer), {}, now.savedAt, false).ok, true);
+  assert.equal(spares().filter(([n]) => n === 'v4').length, 1);
+  a.st.gain({ coins: 1 }); await pass(t, 30000);
+  assert.equal(JSON.parse(server.call('loadSave', key).result.save).coins, 77);
+  assert.match(a.acc.ACC.error, /newer version/); assert.equal(a.st.S.coins, 4051);
+  assert.equal(server.call('putSave', key, now.save, {}, 0, true).code, 'OLD_GAME');
+});
+
+test('spare copies: one a weekday, and one whenever buildings would disappear', t => {
+  clock(t); const key = server.call('google', token('jon')).result.token; let base = null;
+  const put = (coins, rnd) => { const r = server.call('putSave', key, JSON.stringify({ v: 4, coins, levels: { rnd }, lots: [] }), {}, base, false); assert.equal(r.ok, true); base = r.result.savedAt; };
+  const mine = c => spares().filter(([, s]) => s.coins === c).map(([n]) => n.replace(/\d.*/, ''));
+  t.mock.timers.setTime(Date.parse('2027-01-04T10:00:00Z')); put(901, 5);
+  t.mock.timers.setTime(Date.parse('2027-01-04T11:00:00Z')); put(902, 5); assert.deepEqual(mine(901), []);
+  t.mock.timers.setTime(Date.parse('2027-01-05T09:00:00Z')); put(903, 6); assert.deepEqual(mine(902), ['day']);
+  t.mock.timers.setTime(Date.parse('2027-01-05T10:00:00Z')); put(904, 1); assert.deepEqual(mine(903), ['before-']);
+});

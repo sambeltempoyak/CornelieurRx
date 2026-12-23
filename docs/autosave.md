@@ -52,6 +52,30 @@ change is `apiPutSave`: the phone's side can stay as it is.
 - **Two accounts, one phone.** The first player's game is put aside on the phone, with its unsent changes, and comes
   back when they sign in again. The second player starts from their own cloud save or a new game.
 
+## Before a rebuild
+
+A player's game outlives every version of this code. Any change to the architecture, the content or the server keeps
+these rules:
+
+1. **Every earlier save opens, with nothing missing.** `tests/saves/` holds games written by earlier versions;
+   `tests/saves.test.mjs` opens each one. Never edit or delete them, never weaken that test to get a change through.
+2. **Add, do not rename or remove.** Ids (pillars, outfits, hair, statues, plushies), fields of the save, the order of the
+   plots and the storage key `crx-save-05` are promises. If one must change, translate the old one in `migrate()`
+   (`src/core/store.js`), raise `VERSION`, and first add a save made by the version before to `tests/saves/`.
+3. **New fields and ids** go into the list with `node tools/save_shape.mjs`. The tests fail until they are in it, and the
+   tool refuses to drop anything.
+4. **The server first understands both shapes, then the game changes.** Players open old copies for days. A game older
+   than the save it meets neither reads nor overwrites it, and says to open the game again.
+5. **Moving to another server or store:** copy `60 PLAYERS/saves` first, bring every file across, open them all with the
+   new code, and compare with the ledger (money, buildings, finds) before the old one is switched off.
+
+What catches a mistake anyway:
+
+- What a version does not know (an outfit taken out, a pillar renamed) waits in the save under `kept` and comes back.
+- A damaged field falls back alone. A damaged save on a phone is set aside and the cloud's is fetched.
+- The server keeps spare copies in `60 PLAYERS/backups` before it replaces a save: one per weekday, the last one before a
+  change of shape, and one whenever the new game has fewer buildings. How to put one back: above `spare_` in `Code.gs`.
+
 ## Safety
 
 The save file is written before the ledger, and a ledger that fails never fails a save; the next save writes the line
