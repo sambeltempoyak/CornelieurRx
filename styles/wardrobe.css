@@ -10,7 +10,7 @@
 .rm-veil { position: absolute; inset: 0; pointer-events: none; opacity: 0; background: radial-gradient(closest-side at 50% 55%, rgba(255,233,201,.9), rgba(255,233,201,0)); }
 .rm-veil.go { animation: rmVeil .7s ease-out; }
 @keyframes rmVeil { 0% { opacity: 0; } 25% { opacity: 1; } 100% { opacity: 0; } }
-.rm-ocha canvas { pointer-events: none !important; touch-action: pan-y !important; }   /* a swipe changes her clothes; the turn button turns her */
+.rm-ocha canvas { pointer-events: none !important; touch-action: pan-y !important; }   /* the whole room takes the finger (ui/turntable.js) */
 .rm-stage[data-swipe] { touch-action: pan-y; outline: none; }
 .rm-purse { display: inline-flex; align-items: center; gap: 5px; background: rgba(255,250,243,.92); border-radius: 999px; padding: 6px 12px 6px 7px; box-shadow: 0 2px 10px rgba(30,20,15,.22); font-size: 14px; color: var(--forest); }
 .rm-purse svg { width: 20px; height: 20px; }
@@ -27,13 +27,12 @@
 .rm-pill { border: 0; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px 0 12px; border-radius: 999px; background: linear-gradient(135deg, #38554F, #233A36); color: #F6E7D3; font-weight: 650; font-size: 13.5px; box-shadow: 0 4px 12px rgba(30,20,15,.3); }
 .rm-pill svg { width: 20px; height: 20px; }
 .rm-pill i { font-style: normal; font-size: 11.5px; font-weight: 700; background: #F0D08A; color: #3A2A22; border-radius: 999px; min-width: 20px; height: 20px; display: grid; place-items: center; padding: 0 5px; }
-/* the two arrows beside her, and the turn button */
-.rm-arrow, .rm-round { position: absolute; border: 0; width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; background: rgba(255,250,243,.9); color: #3A2A22; box-shadow: 0 4px 14px rgba(30,20,15,.28); z-index: 2; transition: transform .12s; }
-.rm-arrow svg { width: 26px; height: 26px; } .rm-round svg { width: 22px; height: 22px; }
+/* the two arrows beside her */
+.rm-arrow { position: absolute; border: 0; width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; background: rgba(255,250,243,.9); color: #3A2A22; box-shadow: 0 4px 14px rgba(30,20,15,.28); z-index: 2; transition: transform .12s; }
+.rm-arrow svg { width: 26px; height: 26px; }
 .rm-arrow { top: 46%; margin-top: -26px; } .rm-arrow.l { left: 10px; } .rm-arrow.r { right: 10px; }
-.rm-arrow:active, .rm-round:active { transform: scale(.92); }
-.rm-round.turn { right: 14px; bottom: calc(var(--foot) + 14px); width: 44px; height: 44px; background: rgba(52,37,29,.62); color: #F6E7D3; box-shadow: none; }
-.rm-round[hidden] { display: none; }
+.rm-arrow:active { transform: scale(.92); }
+.rm-hint { position: absolute; left: 50%; bottom: calc(var(--foot) + 4px); width: 124px; margin-left: -62px; z-index: 1; pointer-events: none; color: #FFF1DC; filter: drop-shadow(0 1px 3px rgba(40,22,18,.6)); opacity: 0; animation: rmHint 2.6s 1.4s ease-in-out 3; } .turned .rm-hint { display: none; } @keyframes rmHint { 0%, 100% { opacity: 0; transform: translateX(-12px); } 30%, 70% { opacity: .95; } 50% { transform: translateX(12px); } }
 /* the one card under her feet: what she has on, or what it costs */
 .rm-stage { --foot: 92px; }
 .rm-stage[data-swipe] .rm-set { bottom: var(--foot); height: calc(100% - var(--foot)); }
@@ -43,7 +42,15 @@
 .rm-foot.bare::before { content: ""; position: absolute; left: 0; right: 0; bottom: 100%; height: 56px; pointer-events: none; background: #8F6C50; -webkit-mask: linear-gradient(transparent, #000); mask: linear-gradient(transparent, #000); }
 .wr-name { font-weight: 400; font-size: calc(31px * var(--ts, 1)); line-height: 1.05; text-align: center; text-shadow: 0 2px 10px rgba(40,24,20,.6); } .wr-name[data-long] { font-size: calc(26px * var(--ts, 1)); }
 .rm-foot[data-from] .wr-name { animation: nameIn .28s ease-out; } .rm-foot[data-from="l"] .wr-name { animation-name: nameInL; }
-.wr.dyeing .rm-stage { --foot: 252px; } .wr.dyeing .rm-foot { justify-content: flex-start; background: linear-gradient(#8F6C50, #4A3429 30%); }
+.wr .rm-stage { --foot: 128px; } .wr .rm-foot { touch-action: none; background: linear-gradient(#8F6C50, #5E4334); }
+.wr-name, .pay-price, .paycard { translate: var(--slide, 0); transition: translate .22s ease-out; }
+/* the colours it has, on the floor under its name (ui/hues.js) */
+.hues { max-width: 100%; display: flex; align-items: center; } .hue-row { display: flex; min-width: 0; overflow-x: auto; overscroll-behavior: contain; scrollbar-width: none; touch-action: pan-x; } .hue-row::-webkit-scrollbar { display: none; }
+.hue { flex: none; width: 44px; height: 46px; border: 0; background: none; padding: 0; display: grid; place-items: center; }
+.hue i { width: 28px; height: 28px; border-radius: 50%; background: radial-gradient(circle at 68% 26%, rgba(255,255,255,.55), rgba(255,255,255,0) 46%), var(--c); box-shadow: 0 0 0 2px rgba(255,241,220,.75), 0 3px 6px rgba(30,14,20,.4); transition: transform .16s; } .hue.on i { transform: scale(1.12); box-shadow: 0 0 0 2.5px #5E4334, 0 0 0 5px #FFE3B8, 0 3px 6px rgba(30,14,20,.4); }
+.hue-do { flex: none; width: 44px; height: 46px; border: 0; background: none; padding: 0; color: #FFE9D0; display: grid; place-items: center; } .hue-do svg { width: 22px; height: 22px; } .hue-do.tail svg { box-sizing: border-box; width: 34px; height: 34px; padding: 6px; border-radius: 50%; color: #fff; background: linear-gradient(120deg, #7A3E9A, #C24F7C 60%, #DE7A4E); }
+.hue-bye { width: 100%; min-height: 46px; display: flex; align-items: center; gap: 4px; } .hue-bye > i { flex: none; width: 26px; height: 26px; margin-right: 5px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 2px rgba(255,241,220,.85); } .hue-bye p { flex: 1; min-width: 0; margin: 0; display: flex; flex-direction: column; } .hue-bye b { font: 600 14.5px/1.15 var(--display); } .hue-bye small { font: 500 12px/1.2 var(--body); opacity: .85; }
+.hue-bye button { flex: none; min-height: 44px; padding: 0 8px; border: 0; background: none; color: inherit; font: 650 13px var(--body); } .hue-bye button[data-bye] { text-decoration: underline; text-underline-offset: 4px; }
 .btq .rm-foot { background: linear-gradient(#B9A38D, #8E7662); }
 .rm-card { width: 100%; max-width: 420px; min-height: 64px; display: flex; align-items: center; gap: 10px; background: rgba(255,250,243,.95); border-radius: 18px; padding: 8px 12px; box-shadow: 0 6px 18px rgba(30,20,15,.3); color: var(--forest); }
 .rm-card .thumb { flex: none; width: 46px; height: 50px; display: grid; place-items: center; }
@@ -86,7 +93,7 @@
 @keyframes tagDrop { from { transform: translateY(-26px); opacity: 0; } to { transform: none; opacity: 1; } }
 .tagwrap.snip { animation: tagFall .7s ease-in forwards; }
 @keyframes tagFall { to { transform: translateY(160px) rotate(40deg); opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .tag2, .rm-foot .rm-card .txt b, .rm-veil.go, .rm-set.step .rm-ocha { animation: none !important; } .cur i { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .tag2, .rm-foot .rm-card .txt b, .rm-veil.go, .rm-hint, .hue i, .rm-set.step .rm-ocha { animation: none !important; } .cur i { transition: none; } }
 
 /* the header is of the room's own walnut and warm light */
 #scr-wardrobe { background: linear-gradient(90deg, #4A3429, #6E4F3C 60%, #7F5E49); }

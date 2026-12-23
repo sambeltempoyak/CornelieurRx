@@ -100,7 +100,8 @@ place on the shelf.
   real case it names; four texts were corrected. What was missing was not a price but what it costs to run a building and what
   it earns, which is now the share above.
 - **Clothes**: gym sets £95 to £190, casual £210 to £390, smart £520 to £920, designer £2,400 to £8,800, evening £18,000 to
-  £70,000; hair £55 to £95; the tailor's dye £35. The whole wardrobe is about £200,000 and passes through her purse once.
+  £70,000; hair £55 to £95; the tailor's new colour from £8 to £14,000: a share of the
+  outfit's price that grows from 7% at £70 to 20% from £1,000 (`tailorFee`), and £35 for the dress she arrived in. The whole wardrobe is about £200,000 and passes through her purse once.
 
 ## The way through
 

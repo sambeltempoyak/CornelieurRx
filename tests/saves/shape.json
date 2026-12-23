@@ -35,6 +35,8 @@
   "owned": "list",
   "wear": "string",
   "dyes": "object",
+  "colours": "object",
+  "dropped": "object",
   "hairs": "list",
   "hair": "string",
   "seenMeds": "object",

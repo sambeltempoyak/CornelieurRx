@@ -77,6 +77,9 @@ export function ochaShow(kind) { if (three) three.show(kind); }
 export function ochaTalk(on = true) { if (three) three.talk(on); }
 // Turn her by quarter turns, slowly (0 = face front again).
 export function ochaTurn(quarters = 1) { if (three) three.turn(quarters); }
+// Turned by a finger, in radians, and the swing that is left when it lets go (ui/turntable.js).
+export function ochaSpin(by) { if (three && three.spin) three.spin(by); }
+export function ochaCoast(by) { if (three && three.coast) three.coast(by); }
 // She is about to leave for another page ('jog', 'counter', 'wardrobe', 'shops', 'home'): her own move, if she has
 // one for it. Answers { code, ms }: the clip and its length, so the page can follow her hand (ui/flow.js); null = none.
 // For 'plushies' and 'study' also { marks, x }, and it takes { toy, follow }: see go() in ui/ocha3d.js.

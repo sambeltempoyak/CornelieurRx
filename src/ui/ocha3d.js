@@ -594,6 +594,9 @@ export async function openKit(base, from = null, first = {}) {
     dance,
     // a quarter turn (or any part of one), eased; turn(0) brings her to face front again
     turn(quarters = 1) { yawTo = quarters ? (yawTo === null ? yaw : yawTo) + quarters * Math.PI / 2 : Math.round(yaw / (2 * Math.PI)) * 2 * Math.PI; },
+    // turned by a finger: by so many radians at once, and what is left of the swing when it lets go. Nearly in front becomes in front.
+    spin(by) { yawTo = null; yaw += by; figure.rotation.y = yaw; },
+    coast(by = 0) { const to = yaw + by, front = Math.round(to / (2 * Math.PI)) * 2 * Math.PI; yawTo = Math.abs(to - front) < 0.3 ? front : to; },
     has: id => sheet.outfits.some(o => o.id === id) || sheet.hair.some(h => h.id === id),
     // the place around her, for scenes that have one (null takes it away)
     world(w) { if (world === w) return; if (world) { scene.remove(world.group); world.rest(); } world = w; R.debug.onShaderError = w && !w.flat ? () => w.fail('shader') : null; if (w) { scene.add(w.group); w.group.visible = !!(on && on.world); } fit(); },

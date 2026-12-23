@@ -546,7 +546,9 @@ const onBench = (b, side = Math.random() < .5) => ({ kind: 'ginger', seat: 1, z:
 // Soft toys are finds too, and a secret: one more can turn up for every ten buildings in her town (content/plushies.js). It sits on
 // the promenade by itself and is hers when it reaches the middle of the screen.
 let toyPic = null;
-const toyNext = () => plushDue([...S.plushies, ...run.toys], stagesBuilt(S.levels));
+// Which toy comes is drawn by lot, once: it stays the same one until she has found it.
+let lot = null;
+const toyNext = () => { const have = [...S.plushies, ...run.toys], d = plushDue(have, stagesBuilt(S.levels)); return (lot = d && lot && !have.includes(lot.id) ? lot : d); };
 function fetchToy() { const d = toyNext(); if (!d || (toyPic && toyPic.id === d.id)) return; const im = new Image(); im.src = plushPic(d.id); toyPic = { id: d.id, im }; }
 const TOY = .8;   // metres: a big toy, so it is seen in passing
 function sendToy() {

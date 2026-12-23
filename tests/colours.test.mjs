@@ -1,0 +1,46 @@
+// Several colours for one outfit: none she paid for is ever lost, and the one it was made in always stays.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+globalThis.localStorage ||= { getItem: () => null, setItem() {} };
+const { migrate, replaceState, orderColour, wearColour, dropColour, coloursOf, buyOutfit } = await import('../src/core/store.js');
+const { covers } = await import('../src/core/autosave.js');
+const { OUTFITS, tailorFee, DYE_FEE } = await import('../src/content/outfits.js');
+const old = () => JSON.parse(readFileSync(new URL('./saves/v0.20.0.json', import.meta.url)));
+const live = async () => (await import('../src/core/store.js')).S;
+
+test('a colour bought before v0.21.0 is worn as before and is in her list', () => {
+  const raw = old(), s = migrate(raw);
+  assert.deepEqual(s.dyes, raw.dyes); for (const [id, c] of Object.entries(raw.dyes)) assert.deepEqual(s.colours[id], [c]);
+});
+test('ordering, wearing and giving away', async () => {
+  replaceState(old()); let s = await live(); const p = s.purse;
+  assert.ok(orderColour('C012', '#AA3344', 46)); assert.equal((await live()).purse, p - 46);
+  assert.deepEqual(coloursOf('C012'), ['#2a5ca8', '#aa3344']); assert.equal((await live()).dyes.C012, '#aa3344');
+  assert.ok(!orderColour('C012', '#aa3344', 46), 'never paid twice'); assert.ok(!orderColour('C004', '#aa3344', 1), 'not hers'); assert.ok(!orderColour('C012', '#112233', 1e9), 'not enough money');
+  assert.ok(wearColour('C012', null)); assert.ok(!('C012' in (await live()).dyes)); assert.equal(coloursOf('C012').length, 2);
+  assert.ok(!wearColour('C012', '#010203')); assert.ok(wearColour('C012', '#2a5ca8')); assert.equal((await live()).purse, p - 46);
+  const before = structuredClone(await live());
+  assert.ok(dropColour('C012', '#2a5ca8')); s = await live(); assert.ok(!('C012' in s.dyes)); assert.deepEqual(coloursOf('C012'), ['#aa3344']);
+  assert.ok(covers(s, before)); assert.ok(!covers(before, s), 'one she gave away does not come back from an older save'); assert.ok(!dropColour('C012', null));
+  assert.deepEqual(migrate(structuredClone(s)), s);
+  const without = structuredClone(s); assert.ok(orderColour('C012', '#2a5ca8', 46)); s = await live();
+  assert.ok(covers(s, without)); assert.ok(!covers(without, s), 'ordered again after that, it is hers');
+});
+test('a paid colour is not lost between two phones or in an older copy of the game', async () => {
+  replaceState(old()); const a = structuredClone(await live()); orderColour('C001', '#123456', 35); const b = structuredClone(await live());
+  assert.ok(covers(b, a)); assert.ok(!covers(a, b));
+  const s = migrate({ ...b, dyes: { ...b.dyes, C001: '#abcdef' } });   // the older copy dyed it once more
+  assert.deepEqual(s.colours.C001, ['#8ccdb2', '#123456', '#abcdef']);
+  assert.deepEqual(migrate({ ...b, colours: { ...b.colours, C999: ['#123456'] } }).colours.C999, ['#123456']);
+  assert.deepEqual(migrate({ ...b, colours: 5, dropped: [null] }).colours.C001, ['#123456']);
+});
+test('ordered with a new outfit', async () => {
+  replaceState(old()); const o = OUTFITS.find(x => x.id === 'C020'), p = (await live()).purse, price = o.price + tailorFee(o.id);
+  assert.ok(buyOutfit({ ...o, price, dye: '#EBA3AE' })); assert.equal((await live()).purse, p - price); assert.deepEqual(coloursOf('C020'), ['#eba3ae']);
+});
+test("the tailor's fee grows with the outfit", () => {
+  const paid = OUTFITS.filter(o => o.price).sort((a, b) => a.price - b.price).map(o => [o.price, tailorFee(o.id)]);
+  paid.forEach(([p, f], i) => { assert.ok(f / p > .065 && f / p < .205, `${p}: ${f}`); if (i) assert.ok(f >= paid[i - 1][1]); });
+  assert.equal(tailorFee('C001'), DYE_FEE);
+});
