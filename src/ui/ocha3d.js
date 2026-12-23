@@ -28,15 +28,19 @@ const SCENES = {
   wardrobe: { cam: [0.3, 1.42, 4.5, 0.955], loop: 'E080', rest: ROOM, faces: ['cool', 'soft', 'pout', 'cool'], turn: true, gap: [11, 9] },
   boutique: { cam: [0.15, 1.42, 4.5, 0.955], loop: 'E080', rest: ROOM, faces: ['cool', 'soft', 'curious'], turn: true, gap: [11, 9] },
   cards: { cam: [0.5, 1.38, 3.3, 1.24], loop: 'E080', rest: BOARD, faces: ['hmm', 'cool', 'curious', 'pout'] },
-  counter: { cam: [0.4, 1.4, 2.9, 1.3], loop: 'E080', rest: [...BOARD, ...DANCE], faces: ['cool', 'hmm', 'soft', 'curious'], gap: [0.8, 1.6] },
+  counter: { cam: [0.4, 1.4, 2.9, 1.3], loop: 'E080', rest: [...BOARD, ...DANCE], faces: ['cool', 'hmm', 'soft', 'curious'], gap: [0.8, 1.6], dance: true },
   jog: { cam: [-5.4, 1.0, 0, 1.0], loop: 'E040', rest: [], faces: [], mirror: true },
 };
 // She stands in poses Ejak set himself in Pawon's pose editor: '' her idle (left leg crossed), 'u' left hand up, 'o' legs open,
 // and the two she talks in: 't' (left hand mid, legs crossed) and 'x' (legs open, explaining). They are where a move starts and
-// lands; in the wardrobe, where the older moves come back to the pose she left, a stepping clip changes her pose now and then.
-const STEP = { '': [['E099', 'u'], ['E077', 'o']], u: [['E079', '']], o: [['E076', '']] }, STAY = { '': [36, 26], u: [18, 12], o: [22, 14] }, TALK = 7,
-  SAY = { '': ['E097', 't'], u: ['E078', 't'], o: ['E075', 'x'] }, SAID = { t: ['E098', ''], x: ['E074', 'o'] },   // into the pose she talks in, and back out of it
-  QUIET = [];
+// lands. She meets the player in a different one each time she comes to a page.
+// Which poses there are comes from the kit sheet (game.poses, written by poseset.py): idle = the ones she stands in (loop clip E080 + id),
+// talk = the ones she goes to when a bubble opens, steps = the clip from one to another ('u>o'). A new pose is one more entry
+// there and needs no change here. This is what an older kit without that list has.
+const POSES = { idle: ['', 'u', 'o'], talk: ['t', 'x'], steps: { '>u': 'E099', '>o': 'E077', 'u>': 'E079', 'o>': 'E076', '>t': 'E097', 'u>t': 'E078', 'o>x': 'E075', 't>': 'E098', 'x>o': 'E074' } };
+// she keeps one pose for about 10 seconds, then steps into another; a bubble holds her in a talking pose for TALK seconds at most.
+// Where she dances (every dance starts in her idle, '') she stays longer in that one, moving all the while, and comes back to it soon.
+const STAY = [10, 2], DANCING = [[18, 8], [5, 3]], TALK = 7;
 // what she does when a screen asks for a mood: always the face, and now and then a small gesture with it
 const MOODS = { smile: { face: 'smile' }, wink: { face: 'wink' }, think: { face: 'hmm' }, proud: { face: 'beam' }, soft: { face: 'shy' }, cheer: { face: 'beam' }, back: { face: 'beam' } };
 // Faces with her lips together. Her resting face already carries a small smile, so these only move her lips and lids a
@@ -168,11 +172,11 @@ export async function openKit(base, from = null) {
   })();
 
   /* playing: one stance for the scene, and now and then a small gesture that melts back into it */
-  let hold = false, st = '', moving = false, after = null, nod = 0, turnTo = 0, nextStep = 60, chain = 0, lastRest = '', talkLeft = 0, on = null, act = null, loopCode = 'E080', once = null, face = null, nextRest = 9, sinceGesture = 99, want = { outfit: null, hair: null }, raf = 0, last = 0, yaw = 0, host = null, ro = null;
+  let hold = false, st = '', moving = false, after = null, nod = 0, turnTo = 0, nextStep = 60, chain = 0, lastRest = '', talkLeft = 0, saying = false, shown = [], on = null, act = null, loopCode = 'E080', once = null, face = null, nextRest = 9, sinceGesture = 99, want = { outfit: null, hair: null }, raf = 0, last = 0, yaw = 0, host = null, ro = null;
   const rnd = (a, b) => a + Math.random() * b, pick = l => l[Math.floor(Math.random() * l.length)];
   function start(code, { loop = true, fade = 0.6 } = {}) {
     hold = false;
-    const a = (code === 'E080' && clipBy(code + st)) || clipBy(code) || (loop && clipBy('E001')); if (!a || !body) return null;
+    const a = (code === 'E080' && st && !saying && exact('E081' + st)) || (code === 'E080' && exact(code + st)) || clipBy(code) || (loop && clipBy('E001')); if (!a || !body) return null;
     const next = body.mix.clipAction(clipFor(body, a));
     next.reset(); next.setLoop(loop ? T.LoopRepeat : T.LoopOnce, loop ? Infinity : 1); next.clampWhenFinished = !loop; const code4 = a.name.slice(0, 4); next.timeScale = FIT[code4] ? a.duration / FIT[code4] : paceOf(code4); if (on && on.mirror) fade = Math.min(fade, loop ? 0.12 : QUICK);
     if (act && act !== next) { next.crossFadeFrom(act, fade, false); } next.play();
@@ -180,10 +184,20 @@ export async function openKit(base, from = null) {
     if (!loop) sinceGesture = 0;
     return next;
   }
-  // into the pose she talks in (his "left hand mid, leg crossed"), by the stepping clip from wherever she stands
+  /* which pose she stands in */
+  const poses = sheet.game.poses || POSES, exact = code => game.clips.find(a => a.name.split(' ')[0] === code), stepTo = to => exact(poses.steps[st + '>' + to] || '-');
+  const idles = poses.idle.filter(id => exact('E080' + id));
+  try { const was = localStorage.getItem('crx-ocha-pose'), id = was === '-' ? '' : was; if (was && idles.includes(id)) { st = id; shown.push(id); } } catch (e) { /* private window */ }   // the pose of her last visit, so this one opens with another
+  // a pose she has not been seen in lately: the last ones shown are left out, as many as the list can spare
+  function fresh(l) { const skip = shown.slice(-Math.max(1, Math.min(2, l.length - 2))), m = l.filter(id => !skip.includes(id) && id !== st); return pick(m.length ? m : l.filter(id => id !== st)); }
+  const stay = () => rnd(...(on && on.dance ? DANCING[st ? 1 : 0] : STAY));
+  function stand(id) { st = id; nextStep = stay(); if (shown[shown.length - 1] !== id) { shown.push(id); if (shown.length > 6) shown.shift(); } try { localStorage.setItem('crx-ocha-pose', id || '-'); } catch (e) { /* private window */ } }
+  // walk into another pose; without a stepping clip she stays where she is
+  function change(to, fade = 0.4) { const c = to !== undefined && to !== st && stepTo(to); if (!c || !start(c.name.split(' ')[0], { loop: false, fade })) { nextStep = stay(); return false; } moving = false; stand(to); return true; }
+  // into one of the poses she talks in, unless she already stands in one
   function talk(sec) {
-    if (!body || !on || on.mirror || !on.rest.length) return; talkLeft = sec; if (SAID[st]) return;
-    const [c, to] = SAY[st]; if (start(c, { loop: false, fade: 0.4 })) st = to;
+    if (!body || !on || on.mirror || !on.rest.length) return; talkLeft = Math.min(sec, TALK); if (saying) return; saying = true;
+    if (poses.talk.includes(st)) { if (!once) start(loopCode, { fade: 0.8 }); nextStep = Math.max(nextStep, talkLeft); } else change(pick(poses.talk.filter(stepTo)));
   }
   // Her head is keyed level. A page's camera sits below her face (most on the city page, where she is close), which reads as chin up;
   // so she nods by the angle the camera looks up at her. Measured against the concept image with face landmarks (tools: meas/measure.py).
@@ -249,17 +263,18 @@ export async function openKit(base, from = null) {
   }
   function tick(dt) {
     if (!body) return;
-    unaim(); body.mix.update(dt); aim(); sinceGesture += dt; talkLeft -= dt;
+    unaim(); body.mix.update(dt); aim(); sinceGesture += dt; talkLeft -= dt; nextStep -= dt;
     if (after && (after[1] -= dt) < 0) { setLook(after[0], 3.6); after = null; }   // the face that belongs to the second half of a move
-    const rest = () => { const l = on.rest.filter(r => r[2] === '*' || r[2] === st), m = l.filter(r => r[0] !== lastRest), r = pick(m.length ? m : l); if (!r) return; lastRest = r[0]; if (start(r[0], { loop: false, fade: r[2] === '*' ? 0.7 : 0.5 })) { setLook(r[1], 4); after = r[4] ? [...r[4]] : null; moving = true; if (r[3] !== undefined) st = r[3]; } };
+    const rest = () => { const l = on.rest.filter(r => r[2] === '*' || r[2] === st), m = l.filter(r => r[0] !== lastRest), r = pick(m.length ? m : l); if (!r) return false; lastRest = r[0]; if (start(r[0], { loop: false, fade: r[2] === '*' ? 0.7 : 0.5 })) { setLook(r[1], 4); after = r[4] ? [...r[4]] : null; moving = true; if (r[3] !== undefined && r[3] !== st) stand(r[3]); } return true; };
     if (once && act && !act.isRunning() && !hold) {
-      if (on && on.rest.length && moving && chain < 2 && !SAID[st] && Math.random() < 0.4) { chain++; rest(); }   // now and then one move flows into another
+      if (on && on.rest.length && nextStep < 0 && !saying && change(on.dance && st ? '' : fresh(idles.filter(stepTo)))) chain = 0;   // she has stood in this one long enough: straight on into another
+      else if (on && on.rest.length && moving && chain < 2 && !saying && Math.random() < 0.4 && on.rest.some(r => r[2] === '*' || r[2] === st)) { chain++; rest(); }   // now and then one move flows into another
       else { chain = 0; moving = false; const was = act.getClip().duration, nx = start(loopCode, { fade: 0.8 }); if (nx && on && on.mirror) nx.time = was % nx.getClip().duration; }   // the jog picks up on the step the leap landed on
     }
     else if (!once && on) {
-      if (SAID[st] && talkLeft <= 0) { const [c, to] = SAID[st]; start(c, { loop: false, fade: 0.4 }); st = to; nextStep = rnd(...STAY[st]); nextRest = Math.max(nextRest, 6); }   // she has said it: back to her idle
-      else if (!SAID[st] && on.rest.length && on.rest[0][2] === '*' && (nextStep -= dt) < 0) { const [c, to] = pick(STEP[st]); if (start(c, { loop: false, fade: 0.4 })) st = to; nextStep = rnd(...STAY[st]); nextRest = Math.max(nextRest, 5); }
-      else if (on.rest.length && (nextRest -= dt) < 0 && !SAID[st]) { nextRest = rnd(...(on.gap || [9, 8])); rest(); }
+      if (saying && talkLeft <= 0) { saying = false; start(loopCode, { fade: 0.8 }); nextStep = Math.min(nextStep, rnd(2, 2)); }   // she has said it: soon into another pose
+      else if (!saying && on.rest.length && nextStep < 0) { change(on.dance && st ? '' : fresh(idles.filter(stepTo))); nextRest = Math.max(nextRest, on.gap && on.gap[0] < 3 ? 0.5 : 4); }
+      else if (on.rest.length && (nextRest -= dt) < 0 && !saying) { nextRest = rnd(...(on.gap || [9, 8])); if (!rest()) nextStep = Math.min(nextStep, 0.5); }   // no move starts here: change the pose instead
       else if (on.faces.length && (nextLook -= dt) < 0) setLook(pick(on.faces), rnd(2.4, 2));
     }
     faceTick(dt);
@@ -288,7 +303,7 @@ export async function openKit(base, from = null) {
     restPose(); const a = start(loopCode, { fade: 0 }); if (a) a.time = t;
   }
   function setScene(name) {
-    on = SCENES[name] || SCENES.home; loopCode = on.loop; st = ''; chain = 0; talkLeft = 0; nextStep = rnd(...STAY['']); nextRest = on.gap && on.gap[0] < 3 ? rnd(...on.gap) : rnd(8, 6); nextLook = rnd(2, 3); look = LOOKS.rest;
+    on = SCENES[name] || SCENES.home; loopCode = on.loop; chain = 0; talkLeft = 0; saying = false; if (!on.mirror) stand(fresh(idles)); nextRest = on.gap && on.gap[0] < 3 ? rnd(...on.gap) : rnd(8, 6); nextLook = rnd(2, 3); look = LOOKS.rest;
     const [x, y, z, ty] = on.cam; cam.position.set(x, y, z); cam.lookAt(0, ty, 0); nod = on.mirror ? 0 : Math.atan2(1.6 - y, Math.hypot(x, z)); turnTo = on.mirror ? 0 : 0.6 * Math.atan2(x, z);
     yaw = 0; yawTo = null; figure.rotation.y = 0; figure.scale.x = on.mirror ? -1 : 1;
     shadow.visible = !on.mirror;
@@ -313,25 +328,27 @@ export async function openKit(base, from = null) {
     unmount() { host = null; cancelAnimationFrame(raf); raf = 0; if (ro) ro.disconnect(); cv.remove(); },
     dress,
     // a mood always shows on her face; a gesture joins it only when she has been still for a while
-    mood(m) { const d = MOODS[m]; if (!d || !body || (on && on.mirror)) return; setLook(d.face, 4); if (!SAID[st]) return talk(TALK); talkLeft = Math.max(talkLeft, TALK); },
+    mood(m) { const d = MOODS[m]; if (!d || !body || (on && on.mirror)) return; setLook(d.face, 4); talk(TALK); },
     // she is saying something (a line in her bubble): true holds the talking pose until false, a number holds it that many seconds
-    talk(v = true) { if (v === false) talkLeft = 0; else talk(v === true ? 600 : +v || TALK); },
-    play(code, { loop = false, face: f } = {}) { if (!body) return; f = f || (!loop && CALM[code]); if (loop) loopCode = code; else if (SAID[st]) { const to = SAID[st][1]; st = to; talkLeft = 0; } if (start(code, { loop, fade: 0.7 })) moving = false; if (f) setLook(f, 4.5); },
+    talk(v = true) { if (v === false) talkLeft = Math.min(talkLeft, 0); else talk(v === true ? TALK : +v || TALK); },
+    play(code, { loop = false, face: f } = {}) { if (!body) return; f = f || (!loop && CALM[code]); if (loop) loopCode = code; else { saying = false; talkLeft = 0; } if (start(code, { loop, fade: 0.7 })) moving = false; if (f) setLook(f, 4.5); },
     // leaving this page: a short move toward where she is going, one of several at random. Returns its length in milliseconds
     // (0 when there is none), so the page can let it show before its own wipe covers her.
-    go(dest) { const l = GO[dest]; if (!l || !body || !on || on.mirror) return 0; const code = pick(l.filter(c => clipBy(c))); if (!code) return 0; st = ''; talkLeft = 0; chain = 9; nextRest = 30; const a = start(code, { loop: false, fade: 0.15 }); if (!a) return 0; moving = false; setLook(dest === 'jog' ? 'beam' : 'smile', 2); return Math.round(a.getClip().duration / a.timeScale * 1000); },
+    go(dest) { const l = GO[dest]; if (!l || !body || !on || on.mirror) return 0; const code = pick(l.filter(c => clipBy(c))); if (!code) return 0; st = ''; saying = false; talkLeft = 0; chain = 9; nextRest = 30; const a = start(code, { loop: false, fade: 0.15 }); if (!a) return 0; moving = false; setLook(dest === 'jog' ? 'beam' : 'smile', 2); return Math.round(a.getClip().duration / a.timeScale * 1000); },
     // the jog ended on something: what she does about it, by the thing she hit. She holds the last pose until the next play().
     // Returns the move's length in milliseconds, 0 when the kit has none (the page then falls back to its own ending).
     fail(kind) { const code = FAIL[kind]; if (!code || !body || !clipBy(code)) return 0; const a = start(code, { loop: false, fade: 0.12 }); if (!a) return 0; hold = true; setLook(kind === 'cat' ? 'smile' : kind === 'pigeon' ? 'curious' : 'pout', 4); return Math.round(a.getClip().duration / a.timeScale * 1000); },
     // she was tapped: a small pleased start in the pose she stands in (only her face when she is mid-sentence)
-    tap() { if (!body || !on || on.mirror) return 0; setLook(pick(['smile', 'wink', 'curious']), 2.5); if (SAID[st] || once) return 0; const a = start('E124' + st, { loop: false, fade: 0.2 }); if (a) { moving = false; nextRest = Math.max(nextRest, 6); } return a ? Math.round(a.getClip().duration * 1000) : 0; },
+    tap() { if (!body || !on || on.mirror) return 0; setLook(pick(['smile', 'wink', 'curious']), 2.5); if (saying || once) return 0; const a = start('E124' + st, { loop: false, fade: 0.2 }); if (a) { moving = false; nextRest = Math.max(nextRest, 6); } return a ? Math.round(a.getClip().duration * 1000) : 0; },
     // a quarter turn (or any part of one), eased; turn(0) brings her to face front again
     turn(quarters = 1) { yawTo = quarters ? (yawTo === null ? yaw : yawTo) + quarters * Math.PI / 2 : Math.round(yaw / (2 * Math.PI)) * 2 * Math.PI; },
     has: id => sheet.outfits.some(o => o.id === id) || sheet.hair.some(h => h.id === id),
     // for checks: put a clip at a time and draw one picture
-    shot(code, t = 0, lookName) { if (body) restPose(); const a = start(code, { fade: 0 }); if (a) { a.timeScale = 1; unaim(); body.mix.setTime(t); aim(); if (lookName) { look = LOOKS[lookName] || JSON.parse(lookName); lookFor = 9; } faceTick(); } fit(); R.render(scene, cam); },
+    shot(code, t = 0, lookName) { st = ''; saying = false; if (body) restPose(); const a = start(code, { fade: 0 }); if (a) { a.timeScale = 1; unaim(); body.mix.setTime(t); aim(); if (lookName) { look = LOOKS[lookName] || JSON.parse(lookName); lookFor = 9; } faceTick(); } fit(); R.render(scene, cam); },
     // for checks: move her own clock on by dt seconds and draw (the page's clock is not used)
     step(dt) { tick(dt); fit(); R.render(scene, cam); },
+    // for checks: the pose she is in, whether she is talking, and what plays
+    pose: () => [st, saying, act && act.getClip().name],
     cam, canvas: cv, clips: () => game.clips.map(a => a.name),
     // for checks: how far her head tips forward, in degrees (headtest)
     tilt() { if (!body) return 0; body.r.updateWorldMatrix(true, true); const v = new T.Vector3(0, 0, 1).applyQuaternion(body.hb.getWorldQuaternion(new T.Quaternion())); return -Math.asin(v.y) * 180 / Math.PI; },
