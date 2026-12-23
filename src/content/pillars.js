@@ -47,12 +47,12 @@ export const PILLARS = [
     "building": "Alkaloid bench",
     "price": 15000,
     "stage": "First pure compound isolated from a plant",
-    "example": "Friedrich Serturner's pharmacy, Paderborn, about 1804",
+    "example": "Friedrich Sertürner's pharmacy, Paderborn, about 1804",
     "look": "Timber-framed German town pharmacy with a back-room bench: Paderborn",
     "history": "A young pharmacist's assistant isolated morphine crystals from opium. It was the first pure active substance taken from a plant. Quinine followed in Paris in 1820.",
     "learn": "A plant holds many chemicals, but often one does the work. Isolating the active ingredient makes exact dosing possible.",
     "basis": "A bench with fume cupboard, balance, glassware and solvents for isolation work costs about 15,000 pounds.",
-    "paper": "Krishnamurti C, Rao SC (2016). The isolation of morphine by Serturner. Indian Journal of Anaesthesia 60(11):861-862.",
+    "paper": "Krishnamurti C, Rao SC (2016). The isolation of morphine by Sertürner. Indian Journal of Anaesthesia 60(11):861-862.",
     "url": ""
    },
    {

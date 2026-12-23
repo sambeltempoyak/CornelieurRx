@@ -86,3 +86,15 @@
 @media (max-height: 720px) { .dr-in { grid-template-columns: repeat(5, 1fr); gap: 4px; } .dr-in > * { height: 70px; } .dr-in svg { width: 40px; height: 36px; } .dr-in span { font-size: 9.5px; } .dr-head { padding: 22px 18px 9px; } .dr-note { min-height: 120px; padding-top: 14px; } }
 .dr-in span { hyphens: auto; }
 @media (max-width: 370px) { .dr-in button { padding: 5px 0 0; } .dr-in span { font-size: 9px; letter-spacing: -.01em; } }
+
+/* honours in the dark until they are hers; the next one under a lamp; her own things between them */
+.den .piece:not(.got) svg, .honour.dark svg { filter: brightness(0) drop-shadow(1.2px -.8px 0 #E7A9A6) opacity(.36); }
+.den .piece.next svg { filter: brightness(.62) sepia(.35) drop-shadow(1.2px -.8px 0 #FFE3B4); animation: none; }
+.den .piece.next::before { content: ""; position: absolute; left: -12%; right: -12%; top: -34px; bottom: 0; background: linear-gradient(180deg, rgba(255,222,160,0), rgba(255,214,150,.5)); clip-path: polygon(40% 0, 60% 0, 100% 100%, 0 100%); }
+.den .piece svg { position: relative; }
+.den .piece.got::before { content: ""; position: absolute; left: 0; right: 0; bottom: -4px; height: 70%; background: radial-gradient(50% 50% at 55% 60%, rgba(255,214,170,.42), transparent); }
+.den .shelf .piece:not(.got) em { bottom: -26px; height: auto; font: 600 11.5px/1 var(--body); color: #E9C6CB; }
+.den .own { display: flex; justify-content: center; align-items: flex-end; min-width: 0; position: relative; z-index: 1; }
+.den .own svg { width: 100%; max-width: 88px; height: auto; display: block; overflow: visible; filter: drop-shadow(-4px 3px 3px rgba(30,16,36,.4)); }
+.den .shelf .board { margin-bottom: 40px; }
+#cardsRoom { flex: 1 0 auto; display: flex; flex-direction: column; }
