@@ -15,6 +15,8 @@ import { showOcha, ochaSay, ochaTalk, ochaTap, ochaLift, ochaLand } from '../ui/
 import { $, esc, sheet, closeSheet, reducedMotion } from '../ui/dom.js';
 import { ICON } from '../ui/icons.js';
 import { streetLife } from '../ui/street-life.js';
+import { postDue, openPost } from './keepsakes.js';
+import { openRow } from '../ui/row.js';
 import { townBake } from '../ui/town-bake.js';
 import { sfx, soundButton } from '../ui/sound.js';
 import { fullButton } from '../ui/fullscreen.js';
@@ -84,7 +86,7 @@ function plantCase() {
 }
 function askers() {
   const sv = $('homeScene'); if (!sv) return; sv.querySelectorAll('.asker').forEach(e => e.remove());
-  const c = plantCase(), pill = $('homeAsk'); if (pill) pill.hidden = !c;
+  const c = plantCase(), pill = $('homeAsk'); if (pill) pill.hidden = !c; $('homePost').hidden = !postDue();
   if (!c) return;
   over('asker', S.caseAt, `<ellipse cx="150" cy="204" rx="15" ry="5" fill="rgba(60,30,90,.35)"/><path d="M142 204l2-26h12l2 26z" fill="#7654BE"/><path d="M140 180q10-12 20 0l-2 14h-16z" fill="#C24A78"/><circle cx="150" cy="166" r="8.500" fill="#F3C9A8"/><path d="M141.500 164q8-12 17 0q-8-5-17 0z" fill="#4A3A5C"/>
     <g class="q"><path d="M150 146l-7-10h-9a7 7 0 0 1-7-7v-22a7 7 0 0 1 7-7h32a7 7 0 0 1 7 7v22a7 7 0 0 1-7 7h-9z" fill="#FFF6EE" stroke="#C24A78" stroke-width="3"/><text x="150" y="128" text-anchor="middle" font-family="Georgia, serif" font-weight="700" font-size="28" fill="#C24A78">?</text></g>`);
@@ -195,26 +197,10 @@ function buy(id, lotIx) {
   const n = stagesBuilt(S.levels), neu = was !== drawnStage && (CITY.fixed || []).filter(f => f.at === n && f.name)[0];
   say({ text: `${l.building}. ${p.measure.name}: ${l.stage.charAt(0).toLowerCase() + l.stage.slice(1)}.${neu ? ` And look: ${neu.name} has joined the Quarter.` : ''}`, mood: 'proud' }, 7000);
 }
-// Opened from a measure on top (her newest level) or from a building (that level).
-function openPillar(id, { lot } = {}) {
-  const p = PILLAR[id], lv = S.levels[id] || 0, maxed = lv >= MAX_LEVEL, cost = levelCost(id, lv), nx = maxed ? null : p.levels[lv];
-  const have = p.levels.slice(0, lv).map((l, i) => `<button class="lotrow" data-level="${i + 1}">${pic(id, i + 1)}<span class="col"><span class="eyebrow">Level ${i + 1}</span><b>${esc(l.building)}</b><span class="muted">${esc(l.stage)}</span></span><i class="chev" aria-hidden="true">›</i></button>`).reverse().join('');
-  const el = sheet(`
-    <span class="eyebrow" style="color:${p.color};filter:brightness(.62)">${esc(p.short)} · ${esc(p.measure.name)}</span>
-    <h2>${esc(p.full)}</h2>
-    <p class="muted">${esc(p.summary)}</p>
-    ${nx ? `<div class="lvnext"><div class="row" style="align-items:flex-start">${pic(id, lv + 1)}<div class="col"><span class="eyebrow">${lv ? 'Next' : 'First'} · level ${lv + 1}</span><b>${esc(nx.building)}</b><span class="muted">Modelled on: ${esc(nx.example)}</span><span class="reach">${esc(p.measure.name)}: ${esc(nx.stage)}</span></div></div>
-      <button class="btn" id="lvBuy" ${S.coins < cost ? 'disabled' : ''}>${gbp(cost)} · ${lv ? 'Build it' : 'Break ground'}</button>
-      ${S.boon && S.boon.id === id ? '<span class="muted center">10% less, thanks to a good answer in the town.</span>' : ''}
-      ${S.coins < cost ? `<span class="muted center">${gbp(cost - S.coins)} more to go. A shift at the counter or a jog will help.</span>` : ''}
-      <details><summary>Why it costs that</summary><p class="muted">${esc(nx.basis)}</p></details></div>` : '<p class="learn">All fifteen levels stand.</p>'}
-    <h3 class="sec">${lv ? `Already built · ${lv} of ${MAX_LEVEL}` : 'Nothing built here yet'}</h3>
-    ${lv ? `<div class="lotlist">${have}</div>` : '<p class="muted">What she builds on this ladder will be listed here, each with its story.</p>'}
-    ${lv + 1 < MAX_LEVEL ? `<details class="ladderbox"><summary>Still to come</summary><ol class="lvlist" start="${lv + 2}">${p.levels.slice(lv + 1).map(l => `<li><b>${esc(l.building)}</b><span>${gbp(l.price)}</span></li>`).join('')}</ol></details>` : ''}`);
-  const b = el.querySelector('#lvBuy');
-  if (b) b.onclick = () => buy(id, lot);
-  el.querySelectorAll('[data-level]').forEach(r => { r.onclick = () => { closeSheet(); setTimeout(() => openBuilding(id, +r.dataset.level, true), 260); }; });
-}
+// A part of her work, as the street of its fifteen buildings (ui/row.js): from a measure on top it opens at the
+// next one to build, from a building in the town at that one.
+const openPillar = (id, { lot, at } = {}) => openRow(id, { at, buy: x => buy(x, lot), find: findInCity });
+const openBuilding = (id, n) => openPillar(id, { at: n });
 // London's own blocks: a landmark, a royal park or a Victorian street that opens as she builds.
 const KIND = { landmark: 'London landmark', park: 'Royal park', street: 'Victorian street' };
 function openFixed(f) {
@@ -222,27 +208,6 @@ function openFixed(f) {
   sheet(`<span class="eyebrow">${esc(KIND[f.kind] || 'London')}</span><h2>${open_ ? esc(f.name) : 'A green lot, for now'}</h2>
     ${open_ ? (f.note ? `<p class="learn">${esc(f.note)}</p>` : '') + `<p class="muted">It joined the Quarter once ${f.at} of her buildings stood. It belongs to the city, so it stays where it is.</p>`
       : `<p class="learn">${esc(f.name)} will stand here.</p><div class="waitbar"><i style="width:${Math.round(100 * n / f.at)}%"></i></div><p class="muted">It opens when ${f.at} of her buildings stand. She has ${n}.</p>`}`);
-}
-// The source of a story, as small as it can be read: name, year, journal, and a way to open it.
-function cite(id, n) {
-  const c = PAPERS[id + ':' + n]; if (!c) return '';
-  return `<a class="cite" href="${esc(c[1])}" target="_blank" rel="noopener noreferrer" title="${esc(PILLAR[id].levels[n - 1].paper)}">${esc(c[0])}</a>`;
-}
-// Where the paper backs only the lesson, the history line carries a source of its own.
-function story(id, n) {
-  const c = HISTORY[id + ':' + n];
-  return c ? `<a class="cite" href="${esc(c[1])}" target="_blank" rel="noopener noreferrer">${esc(c[0])}</a>` : '';
-}
-// A building she has: what it is, its story, what it taught. The next investment lives in the row on top.
-function openBuilding(id, n, fromLadder) {
-  const p = PILLAR[id], l = p.levels[n - 1];
-  const el = sheet(`<div class="honour">${pic(id, n)}<div><span class="eyebrow" style="color:${p.color};filter:brightness(.62)">${esc(TAG[id] || p.short)} · level ${n} of ${MAX_LEVEL}</span><h2>${esc(l.building)}</h2><span class="muted">Modelled on: ${esc(l.example)}</span></div></div>
-    <div class="real"><span class="eyebrow">Its story</span><span>${esc(l.history)}</span>${story(id, n)}</div>
-    <div class="real"><span class="eyebrow">Worth knowing</span><span>${esc(l.learn)}</span>${cite(id, n)}</div>
-    <div class="reachline"><span class="eyebrow">${esc(p.measure.name)}</span><span>${esc(l.stage)}</span></div>
-    ${fromLadder ? `<div class="row"><button class="btn ghost" id="bBack" style="flex:1">Back to ${esc(TAG[id] || p.short)}</button><button class="btn" id="bFind" style="flex:1.3">Find it in the city</button></div>` : ''}`);
-  const f = el.querySelector('#bFind'); if (f) f.onclick = () => { closeSheet(); findInCity(id, n); };
-  const k = el.querySelector('#bBack'); if (k) k.onclick = () => { closeSheet(); setTimeout(() => openPillar(id), 260); };
 }
 // Slide to a building and make it plain which one it is: a ring pulses on its ground and it hops twice.
 function findInCity(id, n) {
@@ -459,6 +424,7 @@ export function initHome(navigate) {
     <div class="homesay" id="homeSay" aria-live="polite" role="button" aria-label="Tap for another word"></div>
     <div class="wheremenu" id="homeWhere" role="menu" aria-label="Where to?" hidden></div>
     <button class="askpill" id="homeAsk" hidden><i aria-hidden="true">?</i><span>A question waits</span></button>
+    <button class="askpill post" id="homePost" hidden><i aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M6 10h20v13H6z" fill="#FFF8EE"/><path d="M6 10l10 8 10-8" fill="none" stroke="#B8567A" stroke-width="2" stroke-linejoin="round"/></svg></i><span>The morning post</span></button>
     <button class="wherehint" id="homeHint" aria-label="Where to? Choose what she does next"><i aria-hidden="true">${PILLS}</i><span>Where to?</span></button>`;
   const box = $('homeCity');
   box.addEventListener('pointerdown', down); box.addEventListener('pointermove', move);
@@ -473,6 +439,7 @@ export function initHome(navigate) {
   $('homeOcha').onclick = () => where();
   $('homeHint').onclick = () => where();
   $('homeAsk').onclick = goToAsker;
+  $('homePost').onclick = () => { openPost(); $('homePost').hidden = true; };
   $('homeVeil').onclick = () => { if (!justOpened()) where(false); };
   $('homeWhere').addEventListener('click', e => {
     if (justOpened()) return;
@@ -502,7 +469,7 @@ export function initHome(navigate) {
       const back = Date.now() - lastSeen > 30 * 60e3; lastSeen = Date.now();
       // she waits for a sheet to close before she speaks
       const hello = () => { if (!$('scr-home').classList.contains('on')) return; if ($('scrim').classList.contains('on')) return void setTimeout(hello, 700); say(pickLine(why || (back ? 'back' : undefined))); };
-      hello();
+      if (why === 'ask') setTimeout(goToAsker, 900); else hello();
       // a title she has not been told about yet
       const got = titlesEarned(S.levels);
       if (got.length > (S.titles || 0)) announce(got[got.length - 1], got.length);

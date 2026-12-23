@@ -149,8 +149,8 @@ test('focus: jogging helps more the longer she runs, and bands change the counte
   assert.ok(jogFocus(60) >= 20 && jogFocus(60) <= 40, `60 s gives ${jogFocus(60)}`);
   assert.equal(clampFocus(140), 100); assert.equal(clampFocus(-3), 0);
   const hi = focusBand(90), lo = focusBand(5);
-  assert.ok(hi.hintDelay && hi.refreshes > 0 && hi.moves > 0);
-  assert.ok(lo.hintDelay === null && lo.refreshes === 0 && lo.moves < 0 && lo.crates > 0);
+  assert.ok(hi.starters > lo.starters && hi.hintDelay < lo.hintDelay);
+  assert.ok(lo.hintDelay > 0 && !('crates' in lo) && !('moves' in lo)); // being tired never makes it harder
 });
 
 import { LANDMARKS, drawFromBag } from '../src/content/thames.js';
@@ -307,4 +307,53 @@ test('a shelf with gaps: nothing stands in a gap, tiles fall past it, and it sur
     assert.deepEqual(maskOf(g), mask);
     assert.ok(g.flat().every(t => t && (t.k === HOLE || t.k >= -1)));
   }
+});
+
+import * as loop from '../src/sim/loop.js';
+import { shake, wantedMoves, HOLE as GAP } from '../src/sim/match3.js';
+import { SHELVES as ALL_SHELVES } from '../src/sim/balance.js';
+
+test('the loop copes with a save that has never heard of it', () => {
+  assert.deepEqual(loop.toolsOf({}), { tweezers: 0, shaker: 0 });
+  assert.deepEqual(loop.toolsOf({ tools: { tweezers: 99, shaker: -4, x: 1 } }), { tweezers: loop.TOOL_CAP, shaker: 0 });
+  assert.equal(loop.servedOf({}, 'p01'), 0);
+  assert.equal(loop.postDue({ shifts: 0 }), false);
+  assert.equal(loop.postDue({ shifts: 3 }), true);
+  assert.equal(loop.postDue({ shifts: 3, post: { day: '2026-12-23', n: 1 } }, '2026-12-23'), false);
+  assert.equal(loop.postDue({ shifts: 3, post: { day: '2026-12-01', n: 1 } }, '2026-12-23'), true);
+});
+test('a full drawer takes no more tools', () => {
+  assert.equal(loop.addTool({ tools: { tweezers: loop.TOOL_CAP } }, 'tweezers'), null);
+  assert.equal(loop.addTool({}, 'shaker').shaker, 1);
+});
+test('clients become regulars at the counts written down, and never go back', () => {
+  const s = { clients: {} }; const steps = [];
+  for (let i = 1; i <= 25; i++) { const r = loop.serveClient(s, 'p01'); s.clients = r.clients; if (r.step >= 0) steps.push(i); }
+  assert.deepEqual(steps, loop.REGULARS.map(r => r.at));
+  assert.equal(loop.regularLevel(25), 4); assert.equal(loop.regularNext(25), null);
+});
+test('the post tells every story once before it repeats', () => {
+  const total = 115, seen = new Set(Array.from({ length: total }, (_, n) => loop.postStory(n, total)));
+  assert.equal(seen.size, total);
+});
+test('two different days are offered, never the one just worked', () => {
+  for (let n = 2; n < 40; n++) for (const last of ['plain', 'delivery', 'rush', 'bulk', 'craft']) {
+    const [a, b] = loop.dayChoices(n, last, Math.random());
+    assert.ok(a && b && a !== b && a !== last && b !== last);
+  }
+});
+test('a shake keeps every pill, every special and every gap, and can be played', () => {
+  for (const sh of ALL_SHELVES) {
+    const g = createBoard(sh.rows.length, sh.rows[0].length, 6, Math.random, 5, sh.rows);
+    loop.placeStarters(g, 2);
+    const count = () => g.flat().map(t => t.k + (t.s || '')).sort().join();
+    const was = count(), gaps = g.map(r => r.map(t => t.k === GAP)).flat().join();
+    shake(g, 6, Math.random, [0, 1]);
+    assert.equal(count(), was); assert.equal(g.map(r => r.map(t => t.k === GAP)).flat().join(), gaps);
+    assert.ok(!hasMatch(g) && findMove(g) && wantedMoves(g, [0, 1]) > 0);
+  }
+});
+test('the tweezers lift one touching group', () => {
+  const g = createBoard(7, 7, 5, Math.random);
+  const c = loop.cluster(g, 3, 3); assert.ok(c.length >= 1 && c.every(x => g[x.r][x.c].k === g[3][3].k));
 });

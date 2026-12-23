@@ -63,3 +63,31 @@ Tapping the story sign opens its page: picture on the left, a short paragraph on
 world, and the classes on the shelf. Text is in `src/content/story-facts.js` (20 storylines, 115 true stories, five or six each). A different
 one shows each time the page opens; "Another true story" turns to the next. Each was written from general knowledge; 16 of the less
 familiar ones were looked up by search to confirm the event or study exists, none was read in full at its source.
+
+## Rendered pills, a tray and jars (23 Dec, later)
+
+No cards and no paper. Each look is made once in code and kept as a picture; nothing is downloaded.
+- `src/ui/pill-bake.js`: a small WebGL2 ray marcher renders each pill, parcel and the jar once, at screen size, lit warm from the right with a lilac
+  bounce from the left. Without WebGL2 the drawn pills and a plain jar stand in. Special pieces carry their picture and a gold rim, not the letter.
+- `src/ui/tray.js`: the porcelain shelf around any outline; the line of light runs along its rim.
+- `src/ui/jar.js`: an order is a glass jar that fills with its own pills and gets its lid when it is complete.
+- `src/ui/fx.js`: one canvas for what flies (crumbs, the snake, the drop, the splash). It only runs while something is in the air.
+- The desk has a fixed height, so the shelf never jumps when an order changes.
+
+## What ties the shifts together (23 Dec, later)
+
+Rules in `src/sim/loop.js`, tests in `tests/sim.test.mjs`, pages in `src/screens/keepsakes.js`. Every rule only gives: nothing expires, no streaks, no timers.
+Each can be taken out alone:
+
+| Mechanic | Where to turn it off |
+| --- | --- |
+| A finished mixture leaves a tool (tweezers, shaker), up to three of each | `TOOL_CAP = 0` |
+| Two kinds of day to choose from at closing time | return one day from `dayChoices` |
+| Regulars: a thank-you after 2, 5, 10 and 20 orders; the client book | empty `REGULARS` |
+| The morning post: a true story, half a shift's money and a tool, on the first visit of a day | `postDue` returns false |
+| A jog leaves one or two special pieces on the next shelf; being tired no longer makes anything harder | `starters` in `sim/focus.js` |
+| A shift waits as she left it, also after the game is closed (`crx-m3-shift` on the phone) | `keepShift` in `screens/counter.js` |
+| No swaps left: the pills are shaken and special pieces kept, where the shelf used to be dealt again | `shake` in `sim/match3.js` |
+
+New saved keys: `tools`, `clients`, `post`. Older saves have none of them and are read as empty. `node tools/balance.mjs` now also plays the whole loop:
+about 20 moves a shift, 18 after a jog; mixtures, days and flair add about a fifth to the slips, thank-yous about an eighth more.

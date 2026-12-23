@@ -165,7 +165,7 @@ export function hallSvg(mode = 'day') {
   o += gift(TX, TY + 30, 62, 36, '#B5CBE6', '#F6C3C2') + gift(TX - 46, TY + 36, 34, 24, '#F9C7C6', '#FFF4E4') + gift(TX + 47, TY + 37, 36, 22, '#CFE0BE', '#F4AEB4') + gift(TX + 24, TY + 46, 26, 16, '#FBE7CF', '#C3AEE4') + gift(TX - 20, TY + 47, 24, 18, '#D9CBEF', '#FFF4E4');
 
   /* petals on the floor, butterflies in the air */
-  for (let i = 0; i < 26; i++) { const y = 470 + rnd() * 360, k = (y - 400) / 60; o += flower(n1(rnd() * W), n1(y), n1(1.6 + k * .9), tones[i % 5]); }
+  for (let i = 0; i < 26; i++) { const y = 470 + rnd() * 360, k = (y - 400) / 60, x = rnd() * W; if (y < 640 || x < 96) o += flower(n1(x), n1(y), n1(1.6 + k * .9), tones[i % 5]); }
   o += butterfly(60, 236, .62, -18) + butterfly(322, 262, .5, 20, '#C9B6EE', '#FBD3B0') + butterfly(258, 176, .42, 30, '#A9CBEE', '#F9C9D0') + butterfly(112, 150, .36, -30, '#FBD79B', '#F9C9D0');
   o += `<rect width="${W}" height="${H}" fill="url(#haze)"/>`;
 
