@@ -74,7 +74,7 @@ export async function openSeat(cv, { onHit, onTap, onHold } = {}) {
     R.setPixelRatio(Math.min(level ? 1.25 : 2, window.devicePixelRatio || 1)); R.setSize(W, H, false);
     unit = Math.min(W / roomFor(count), H / tallFor(count)); const tall = H / unit, wide = W / unit, foot = .62, far = tall / 2 / Math.tan(FOV / 2 * Math.PI / 180);
     cam.aspect = W / H; const mid = tall / 2 - foot; cam.position.set(0, mid + far * Math.sin(LOOK), far * Math.cos(LOOK)); cam.lookAt(0, mid, 0); cam.near = far - 3; cam.far = far + 4; cam.updateProjectionMatrix(); cam.updateMatrixWorld();
-    for (const t of toys.values()) t.u.fine.value = hair(); pile.width(Math.min(wide - .14, 9)); pile.ceil = tall + 60; wake();
+    for (const t of toys.values()) t.u.fine.value = hair(); pile.width(Math.min(wide - .14, 9)); pile.ceil = tall + 1.6; wake();
   }
   const point = e => { const b = cv.getBoundingClientRect(); ray.setFromCamera(new T.Vector2((e.clientX - b.left) / b.width * 2 - 1, 1 - (e.clientY - b.top) / b.height * 2), cam); const o = ray.ray.origin, d = ray.ray.direction, k = (.12 - o.z) / d.z; return [o.x + d.x * k, o.y + d.y * k]; };
   const hair = () => Math.min(170, Math.max(70, unit * R.getPixelRatio() / 2.3));   // threads stay about as thin on every screen

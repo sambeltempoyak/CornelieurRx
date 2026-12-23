@@ -938,7 +938,7 @@ function openRun() {
   document.body.classList.add('jogging');
   if (run.state === 'over') { $('jogOver').hidden = true; reset(); }
   showOcha($('jogOcha'), { scene: 'jog' });
-  bringFront(); size(); requestAnimationFrame(size);
+  sewToy(); bringFront(); size(); requestAnimationFrame(size);
 }
 // Leaving mid-run banks the run first and shows what she gained.
 function bank() {
