@@ -6,8 +6,10 @@
 import * as T from '../../vendor/three/three.module.min.js';
 import { Pile } from './plush-soft.js';
 import { BODIES } from './plush-bodies.js';
+import { toyFiles, unitFor, FOOT } from './plush-files.js';
+import { unpack } from './plush-toy.js';
 
-const BALLS = 8, STAND = 30, NEAR = 8, FOV = 20, LOOK = .115, FOOT = .62;   // LOOK: how much we look down on the seat
+const BALLS = 8, STAND = 30, NEAR = 8, FOV = 20, LOOK = .115;   // LOOK: how much we look down on the seat
 const LIGHT = 'const vec3 KEY = vec3(.545, .666, .509), SKY = vec3(-.46, .55, -.70);';
 // how much light and how much open air reach a point, past the round parts of other toys: x light, y air
 const past = n => `uniform vec4 stand[${n}]; vec2 past(vec3 p, vec3 n){ float li = 1., air = 1.; for (int i = 0; i < ${n}; i++) { vec4 s = stand[i]; if (s.w <= 0.) continue; vec3 v = s.xyz - p; float d2 = dot(v, v), r2 = s.w * s.w; if (d2 > 9. * r2 + 1.) continue; float d = sqrt(d2) + 1e-4;
@@ -39,15 +41,6 @@ function seat() {
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(n, 3)); g.setAttribute('edge', new T.Float32BufferAttribute(e, 1)); g.setIndex(ix); return g;
 }
 
-const roomFor = n => [2.1, 2.1, 2.3, 2.5, 2.65, 2.75][n] ?? Math.min(3.05, 2.75 + (n - 5) * .045), tallFor = n => Math.min(4.9, 2.6 + n * .22);   // a few sit close to us, twelve have room
-const file = (id, end) => new URL(`../../assets/plush/body/${id}.${end}`, import.meta.url).href;
-async function body(id) {
-  const [buf, im] = await Promise.all([fetch(file(id, 'bin')).then(r => { if (!r.ok) throw new Error(id); return r.arrayBuffer(); }), new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error(id)); i.src = file(id, 'webp'); })]);
-  const [n, m] = new Uint16Array(buf, 0, 2), g = new T.BufferGeometry(); let o = 4; const part = (A, k) => { const a = new A(buf.slice(o, o + n * k * A.BYTES_PER_ELEMENT)); o += a.byteLength; return a; };
-  g.setAttribute('position', new T.BufferAttribute(part(Int16Array, 3), 3)); g.setAttribute('skin', new T.BufferAttribute(part(Uint16Array, 2), 2, true)); g.setAttribute('nn', new T.BufferAttribute(part(Int8Array, 4), 4, true)); g.setAttribute('bi', new T.BufferAttribute(part(Uint8Array, 4), 4)); g.setAttribute('bw', new T.BufferAttribute(part(Uint8Array, 4), 4, true)); g.setIndex(new T.BufferAttribute(new Uint16Array(buf.slice(o, o + m * 2)), 1));
-  const t = new T.Texture(im); t.colorSpace = T.NoColorSpace; t.flipY = false; t.generateMipmaps = true; t.minFilter = T.LinearMipmapLinearFilter; t.needsUpdate = true; return { g, t };
-}
-
 export async function openSeat(cv, { onHit, onTap, onHold, steady } = {}) {
   const R = new T.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, powerPreference: 'low-power' }); R.outputColorSpace = T.LinearSRGBColorSpace; R.setClearColor(0, 0);
   const scene = new T.Scene(), cam = new T.PerspectiveCamera(FOV, 1, .5, 60), pile = new Pile(3), toys = new Map(), ray = new T.Raycaster(), st = Array.from({ length: STAND }, () => new T.Vector4()), own = new Array(STAND);
@@ -58,7 +51,7 @@ export async function openSeat(cv, { onHit, onTap, onHold, steady } = {}) {
   function size() {
     W = cv.clientWidth; H = cv.clientHeight; if (!W || !H || dead) return;
     R.setPixelRatio(Math.min(coarse ? 1.25 : 2, window.devicePixelRatio || 1)); R.setSize(W, H, false);
-    unit = Math.min(W / roomFor(count), H / tallFor(count)); const tall = H / unit, far = tall / 2 / Math.tan(FOV / 2 * Math.PI / 180), mid = tall / 2 - FOOT;
+    unit = unitFor(W, H, count); const tall = H / unit, far = tall / 2 / Math.tan(FOV / 2 * Math.PI / 180), mid = tall / 2 - FOOT;
     cam.aspect = W / H; cam.position.set(0, mid + far * Math.sin(LOOK), far * Math.cos(LOOK)); cam.lookAt(0, mid, 0); cam.near = far - 3; cam.far = far + 4; cam.updateProjectionMatrix(); cam.updateMatrixWorld();
     pile.width(Math.min(W / unit - .14, 9)); pile.ceil = tall + 1.6; wake();
   }
@@ -80,7 +73,7 @@ export async function openSeat(cv, { onHit, onTap, onHold, steady } = {}) {
     raf = 0; if (dead) return; const dt = Math.min(.034, Math.max(0, now - last) / 1000 || .016); last = now;
     pile.step(dt); if (pile.hits.length && onHit) onHit(Math.max(...pile.hits)); const moving = paint(dt);
     slow = slow * .96 + (dt > .029 ? .04 : 0); if (slow > .6 && !coarse && !steady) { coarse = true; try { localStorage.setItem('crx-plush-coarse', '1'); } catch (e) { /* private window */ } size(); }
-    if (!pile.asleep || moving) raf = requestAnimationFrame(frame);
+    if ((!pile.asleep && !pile.wait) || moving) raf = requestAnimationFrame(frame);
   }
   function wake() { pile.wake(); if (!raf && !dead) { last = performance.now(); raf = requestAnimationFrame(frame); } }
 
@@ -95,11 +88,14 @@ export async function openSeat(cv, { onHit, onTap, onHold, steady } = {}) {
   return {
     pile, toys, wake, paint, size,
     async bring(id, spot) {
-      const { g, t: map } = await body(id); if (dead || toys.has(id)) { g.dispose(); map.dispose(); return toys.get(id); }
+      const { g, t: map } = unpack(await toyFiles(id)); if (dead || toys.has(id)) { g.dispose(); map.dispose(); return toys.get(id); }
       const m = cloth({ map: { value: map }, stand: { value: Array.from({ length: NEAR }, () => new T.Vector4()) }, at: { value: new T.Vector4(0, 0, 0, 1) }, turn: { value: new T.Vector2(1, 0) }, face: { value: new T.Vector2() }, off: { value: Array.from({ length: BALLS }, () => new T.Vector2()) }, lift: { value: 0 } });
       const mesh = new T.Mesh(g, m); mesh.frustumCulled = false; scene.add(mesh); const t = { id, mesh, map, u: m.uniforms, body: pile.add(id, BODIES[id].balls, spot.x, spot.y, spot.a), up: 0, to: 0, yaw: 0, nod: 0 }; toys.set(id, t); wake(); return t;
     },
+    // everything the first picture needs is made ready here, while nothing on the page moves yet
+    async ready() { for (const t of toys.values()) R.initTexture(t.map); try { if (R.compileAsync) await R.compileAsync(scene, cam); } catch (e) { /* the first picture does it */ } if (!dead) paint(); },
     room(n) { count = Math.max(1, n); size(); return { half: pile.half, top: H / unit - FOOT }; },
+    at(x, y) { const b = cv.getBoundingClientRect(); return point({ clientX: b.left + x, clientY: b.top + y }); },
     settle(frames = 900) { for (let i = 0; i < frames && pile.step(); i++); paint(); },   // for those who asked for no motion
     poke(id) { const t = toys.get(id); if (t) { pile.hop(t.body); wake(); } },
     where() { return Object.fromEntries([...toys].map(([id, t]) => [id, [+(t.body.x / pile.half).toFixed(3), +t.body.y.toFixed(3), +t.body.a.toFixed(3)]])); },

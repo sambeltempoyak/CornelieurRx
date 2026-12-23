@@ -13,6 +13,8 @@ export class Pile {
     const t = { id, x, y, a: angle, mx, my, M, grab: null, p: balls.map((b, i) => { const X = x + b[0] * c - b[1] * s, Y = y + b[0] * s + b[1] * c; return { qx: b[0] - mx, qy: b[1] - my, r: b[2], k: b[3], m: w[i], x: X, y: Y, ox: X, oy: Y, vx: 0, vy: 0, gx: X, gy: Y }; }) };
     this.middle(t); t.R = Math.max(...t.p.map(b => Math.hypot(b.qx, b.qy) + b.r * 1.55)); this.toys.push(t); this.wake(); return t;
   }
+  // put a toy somewhere else, whole and turned by a; v: how fast it is falling, spin: how fast it turns
+  place(t, x, y, { v = 0, a = 0, spin = 0 } = {}) { const c = Math.cos(a), s = Math.sin(a); for (const b of t.p) { const dx = b.qx * c - b.qy * s, dy = b.qx * s + b.qy * c; b.x = b.ox = x + dx; b.y = b.oy = y + dy; b.vx = -dy * spin; b.vy = dx * spin - v; } t.a = a; this.middle(t); this.wake(); }
   wake() { this.still = 0; this.age = 0; this.asleep = false; }
   width(w) { this.half = w / 2; this.wake(); }
   // which toy is under this point, the nearest one winning
