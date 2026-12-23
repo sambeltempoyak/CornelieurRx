@@ -97,7 +97,8 @@ export async function openKit(base, from = null) {
   const get = f => at(f).then(u => L.loadAsync(u)).then(g => { if (!plain) g.scene.traverse(o => { if (o.isMesh) addNormals(o.geometry); }); return g; });
   const tex = async (f, srgb) => { const t = await TL.loadAsync(await at(f)); t.flipY = false; if (srgb) t.colorSpace = T.SRGBColorSpace; return t; };
   // the light is already in every picture; ocha-light.js lays a soft coloured key and bounce over it
-  const unlit = m => { const b = new T.MeshBasicMaterial({ name: m.name, map: m.emissiveMap || m.map, side: T.DoubleSide }); return plain ? b : softLight(b); };
+  const OPEN_CLOTH = ['C005'];   // outfits are closed skins, drawn from outside only: else the lining shows where it pokes through. This one has an open hem
+  const unlit = (m, side = T.DoubleSide) => { const b = new T.MeshBasicMaterial({ name: m.name, map: m.emissiveMap || m.map, side }); return plain ? b : softLight(b); };
 
   const cv = document.createElement('canvas'); cv.className = 'ocha3d';
   const R = new T.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, powerPreference: 'low-power' });
@@ -155,7 +156,7 @@ export async function openKit(base, from = null) {
   /* outfits: each brings its own skeleton; the head hangs on whichever one is worn */
   const worn = {}; let body = null;
   const loadBody = f => worn[f.id] ||= get(f.glb).then(g => {
-    const r = g.scene, dyes = []; r.traverse(o => { if (o.isMesh) { o.material = unlit(o.material); dyes.push(dyeable(o.material)); o.frustumCulled = false; } }); r.updateMatrixWorld(true);
+    const r = g.scene, dyes = [], side = OPEN_CLOTH.includes(f.id) ? T.DoubleSide : T.FrontSide; r.traverse(o => { if (o.isMesh) { o.material = unlit(o.material, side); dyes.push(dyeable(o.material)); o.frustumCulled = false; } }); r.updateMatrixWorld(true);
     let hb, hips; r.traverse(o => { if (o.isBone && /Head$/.test(o.name)) hb = o; if (o.isBone && /Hips$/.test(o.name)) hips = o; });
     hb.userData.rest = hb.position.clone();
     const rest = []; r.traverse(o => { if (o.isBone) rest.push([o, o.position.clone(), o.quaternion.clone()]); });
