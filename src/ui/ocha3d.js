@@ -21,6 +21,10 @@ const CITY = [['E101', 'curious', '', 'u', ['soft', 3.3]], ['E102', 'smile', 'u'
 const BOARD = [['E111', 'hmm', '', '', ['pout', 2.6]], ['E112', 'hmm', '', '', ['curious', 1.5]], ['E113', 'curious', '', 'u', ['beam', 0.9]], ['E114', 'soft', 'u', '', ['pout', 2.6]],
   ['E115', 'curious', '', 'o', ['hmm', 2.4]], ['E116', 'beam', 'o', '', ['smile', 2.8]], ['E117', 'hmm', 'u', 'o', ['soft', 3.4]]];
 const ROOM = [['E052', 'cool', '*'], ['E053', 'cool', '*'], ['E054', 'smile', '*'], ['E059', 'soft', '*'], ['E058', 'shy', '*'], ['E051', 'cool', '*'], ['E038', 'smile', '*']];
+// The kit sheet can bring its own list (game.moves: city, board, room, dance), made from recorded people (docs in the kit's source, moves.py).
+// Then the rows above are not used. A room row's fifth item says which clothes or moment it suits: dress skirt coat set shorts hair any buy.
+const SUITS = { wide: 'coat', set: 'any', shorts: 'any', dress: 'any', skirt: 'any', coat: 'any', hair: 'any', buy: 'any' };   // what to look for when a kind has none
+const OLD_SHOW = { dress: ['E059', 'E054', 'E052'], skirt: ['E059', 'E052', 'E053'], coat: ['E053', 'E052', 'E038'], hair: ['E058', 'E052'], any: ['E053', 'E052', 'E038'], buy: ['E055', 'E071', 'E014'] };
 // her dances at the match-3 (the kit's clips-dance.glb): one for every medicine delivered, and none in between (Ejak, 23 Dec: "just
 // make her dance everytime the player deliver the drug"). Each starts and ends in his idle pose; faces stay closed-mouthed.
 const DANCE = ['soft', 'smile', 'soft', 'beam', 'smile', 'beam', 'smile', 'beam', 'soft', 'smile', 'soft', 'wink'].map((f, i) => ['E' + (141 + i), f]);
@@ -60,6 +64,8 @@ const CALM = { E059: 'soft', E054: 'smile', E052: 'cool', E053: 'cool', E038: 's
 // The older gestures were keyed brisk; played a little slower they read as smooth instead of busy.
 // her moves for leaving the town page, by where she goes (the kit's clips-go.glb): hop to the river, walk off to the left, pull the next page in, turn on her toes
 const GO = { jog: ['E121'], counter: ['E122'], wardrobe: ['E123', 'E125'], shops: ['E125', 'E123'], boutique: ['E125', 'E123'] };
+// These two end standing in his first pose, so they are played to the end while she glides; the page need not wait longer than this for them.
+const WHOLE = ['E123', 'E125'], GO_MS = 1000;
 // how a jog ends, by what she ran into (clips-go.glb): pets the cat, rears back from the pigeon, holds her shin, trips forward onto her hands
 const FAIL = { cat: 'E131', pigeon: 'E132', bench: 'E133', cone: 'E134', board: 'E134', bike: 'E134' };
 const PACE = { E040: 1, E041: 1, E042: 1, E043: 1, E045: 0.8, E047: 1, E010: 0.8, E001: 0.8, E050: 0.8 }, paceOf = code => PACE[code] || (code >= 'E074' ? 1 : 0.8);
@@ -111,6 +117,7 @@ export async function openKit(base, from = null) {
   // turns of the upper arms per clip (fit.json, made by fitoutfit.py from that outfit's own mesh) that keep hands and sleeves out of the cloth.
   if (sheet.game.fit) game.fit = await at(sheet.game.fit).then(u => fetch(u)).then(r => (r.ok ? r.json() : null)).catch(() => null);
   for (const x of sheet.game.more || []) { try { game.clips.push(...(await get(x.clips)).animations); } catch (e) { console.warn('clips missing:', x.clips); } }
+  if (sheet.game.moves) { const m = sheet.game.moves; for (const [scene, l] of [['home', m.city], ['street', m.city], ['cards', m.board], ['counter', m.board], ['wardrobe', m.room], ['boutique', m.room]]) if (l && SCENES[scene]) SCENES[scene].rest = l; if (m.dance) DANCE.splice(0, DANCE.length, ...m.dance); }
   const clipBy = code => game.clips.find(a => a.name.split(' ')[0] === code) || game.clips.find(a => a.name.startsWith(code));
 
   /* the head: closed-lid paint by blink, the worn hair's shadow, dark scalp and hidden parts */
@@ -152,7 +159,7 @@ export async function openKit(base, from = null) {
     let hb, hips; r.traverse(o => { if (o.isBone && /Head$/.test(o.name)) hb = o; if (o.isBone && /Hips$/.test(o.name)) hips = o; });
     hb.userData.rest = hb.position.clone();
     const rest = []; r.traverse(o => { if (o.isBone) rest.push([o, o.position.clone(), o.quaternion.clone()]); });
-    return { f, r, dyes, hb, inv: hb.matrixWorld.clone().invert(), hips: hips.position.clone(), rest, mix: new T.AnimationMixer(r), clips: {} };
+    return { f, r, dyes, hb, hipBone: hips, inv: hb.matrixWorld.clone().invert(), hips: hips.position.clone(), rest, mix: new T.AnimationMixer(r), clips: {} };
   });
   /* the tailor: another colour for the main cloth of an outfit (ocha-dye.js). colours = { outfit id: '#rrggbb' } */
   let colours = {}; const cloths = {};
@@ -271,6 +278,17 @@ export async function openKit(base, from = null) {
     U.bl.value = getKey('eyeBlinkLeft'); U.br.value = getKey('eyeBlinkRight');
     headG.scene.updateWorldMatrix(true, false); U.headInv.value.copy(headG.scene.matrixWorld).invert();
   }
+  // She shows what she has on: a move that suits that kind of clothes, one she has not just made, and from the pose she stands in when there is one.
+  function play(code, { loop = false, face: f } = {}) { if (!body) return; f = f || (!loop && CALM[code]); if (loop) loopCode = code; else { saying = false; talkLeft = 0; } if (start(code, { loop, fade: 0.7 })) moving = false; if (f) setLook(f, 4.5); }
+  const showed = [];
+  function display(kind) {
+    if (!body || !on || on.mirror) return; let l = [];
+    for (let k = kind; k && !l.length; k = SUITS[k]) l = on.rest.filter(r => Array.isArray(r[4]) && r[4].includes(k) && exact(r[0]));
+    if (!l.length) { const old = (OLD_SHOW[kind] || OLD_SHOW.any).filter(c => clipBy(c)); if (old.length) play(pick(old)); return; }
+    const m = l.filter(r => !showed.includes(r[0])), n = m.length ? m : l, here_ = n.filter(r => r[2] === st), r = pick(here_.length ? here_ : n);
+    showed.push(r[0]); if (showed.length > 6) showed.shift(); saying = false; talkLeft = 0; after = null;
+    if (start(r[0], { loop: false, fade: r[2] === st ? 0.45 : 0.7 })) { moving = false; lastRest = r[0]; setLook(r[1], 4.5); stand(r[3]); nextRest = rnd(...(on.gap || [9, 8])); }
+  }
   // A dance, straight from whatever pose she is in, not one of the last few. Asked for again while she is still at it, she adds one more when it ends.
   let dancing = false, encore = false; const danced = [];
   function dance() {
@@ -282,11 +300,12 @@ export async function openKit(base, from = null) {
     dancing = true; encore = false; saying = false; talkLeft = 0; moving = false; after = null; if (st) stand(''); setLook(d[1], 5);
     nextStep = Math.max(nextStep, a.getClip().duration + 3); return Math.round(a.getClip().duration * 1000);
   }
+  const hip = new T.Vector3();
   function tick(dt) {
     if (!body) return;
     unaim(); body.mix.update(dt); aim(); sinceGesture += dt; talkLeft -= dt; nextStep -= dt;
     if (after && (after[1] -= dt) < 0) { setLook(after[0], 3.6); after = null; }   // the face that belongs to the second half of a move
-    const rest = () => { const l = on.rest.filter(r => r[2] === '*' || r[2] === st), m = l.filter(r => r[0] !== lastRest), r = pick(m.length ? m : l); if (!r) return false; lastRest = r[0]; if (start(r[0], { loop: false, fade: r[2] === '*' ? 0.7 : 0.5 })) { setLook(r[1], 4); after = r[4] ? [...r[4]] : null; moving = true; if (r[3] !== undefined && r[3] !== st) stand(r[3]); } return true; };
+    const rest = () => { const l = on.rest.filter(r => (r[2] === '*' || r[2] === st) && String(r[4]) !== 'buy'), m = l.filter(r => r[0] !== lastRest), r = pick(m.length ? m : l); if (!r) return false; lastRest = r[0]; if (start(r[0], { loop: false, fade: r[2] === '*' ? 0.7 : 0.5 })) { setLook(r[1], 4); after = r[4] && typeof r[4][1] === 'number' ? [...r[4]] : null; moving = true; if (r[3] !== undefined && r[3] !== st) stand(r[3]); } return true; };
     if (once && act && !act.isRunning() && !hold) {
       const again = dancing && encore; dancing = false;
       if (again) dance();
@@ -300,6 +319,7 @@ export async function openKit(base, from = null) {
       else if (on.rest.length && (nextRest -= dt) < 0 && !saying) { nextRest = rnd(...(on.gap || [9, 8])); if (!rest()) nextStep = Math.min(nextStep, 0.5); }   // no move starts here: change the pose instead
       else if (on.faces.length && (nextLook -= dt) < 0) setLook(pick(on.faces), rnd(2.4, 2));
     }
+    if (body) { hip.setFromMatrixPosition(body.hipBone.matrixWorld); shadow.position.set(hip.x, 0, hip.z); }   // her steps carry her a little: her shadow goes with her
     faceTick(dt);
   }
   function frame(now) {
@@ -344,7 +364,7 @@ export async function openKit(base, from = null) {
     const { from, to, ms } = air; if (!to) { if (from) show(from); return; }
     if (!air.t0) air.t0 = now; const x = Math.min(1, (now - air.t0) / ms), k = x * x * x * (x * (6 * x - 15) + 10), v = {};
     if (x >= 1) return void down();
-    if (x > 0.45 && once && !on.mirror && !air.stay) { moving = false; start(loopCode, { fade: ms * 0.55 / 1000 }); }   // her move melts into standing, so she arrives where her box is
+    if (x > 0.45 && once && !on.mirror && !air.stay && !WHOLE.includes(once.slice(0, 4))) { moving = false; start(loopCode, { fade: ms * 0.55 / 1000 }); }   // her move melts into standing, so she arrives where her box is
     for (const n in to) v[n] = from[n] + (to[n] - from[n]) * k;
     v.fov = from.fov === to.fov ? to.fov : 2 * DEG * Math.atan(Math.pow(Math.tan(from.fov / 2 / DEG), 1 - k) * Math.pow(Math.tan(to.fov / 2 / DEG), k)); v.h = from.h * Math.pow(to.h / from.h, k); v.w = v.h * (from.w / from.h + (to.w / to.h - from.w / from.h) * k);   // she grows evenly, not in a rush at one end
     if (k > 0.5) figure.scale.x = on.mirror ? -1 : 1;   // the run is seen from her side, mirrored: changed half way through her turn
@@ -369,7 +389,7 @@ export async function openKit(base, from = null) {
     restPose(); const a = start(loopCode, { fade: 0 }); if (a) a.time = t;
   }
   function setScene(name) {
-    on = SCENES[name] || SCENES.home; loopCode = on.loop; chain = 0; talkLeft = 0; saying = false; if (!on.mirror && !(air && air.stay)) stand(fresh(idles)); nextRest = rnd(8, 6); nextLook = rnd(2, 3); look = LOOKS.rest;
+    on = SCENES[name] || SCENES.home; loopCode = on.loop; chain = 0; talkLeft = 0; saying = false; if (!on.mirror && !(air && air.stay)) stand(air && once && WHOLE.includes(once.slice(0, 4)) ? '' : fresh(idles)); nextRest = rnd(8, 6); nextLook = rnd(2, 3); look = LOOKS.rest;
     const [x, y, z, ty] = on.cam; cam.position.set(x, y, z); cam.lookAt(0, ty, 0); lookY = ty; nod = on.mirror ? 0 : Math.atan2(1.6 - y, Math.hypot(x, z)); turnTo = on.mirror ? 0 : 0.6 * Math.atan2(x, z);
     yaw = 0; yawTo = null; figure.visible = true; figure.rotation.y = 0; if (!air) figure.scale.x = on.mirror ? -1 : 1;
     shadow.visible = !on.mirror;
@@ -400,14 +420,14 @@ export async function openKit(base, from = null) {
     mood(m) { const d = MOODS[m]; if (!d || !body || (on && on.mirror)) return; setLook(d.face, 4); talk(TALK); },
     // she is saying something (a line in her bubble): true holds the talking pose until false, a number holds it that many seconds
     talk(v = true) { if (v === false) talkLeft = Math.min(talkLeft, 0); else talk(v === true ? TALK : +v || TALK); },
-    play(code, { loop = false, face: f } = {}) { if (!body) return; f = f || (!loop && CALM[code]); if (loop) loopCode = code; else { saying = false; talkLeft = 0; } if (start(code, { loop, fade: 0.7 })) moving = false; if (f) setLook(f, 4.5); },
+    play, show: display,
     // leaving this page: a short move toward where she is going, one of several at random. Returns its length in milliseconds
     // (0 when there is none), so the page can let it show before its own wipe covers her.
-    go(dest) { const l = GO[dest]; if (!l || !body || !on || on.mirror) return 0; const code = pick(l.filter(c => clipBy(c))); if (!code) return 0; st = ''; saying = false; talkLeft = 0; chain = 9; nextRest = 30; const a = start(code, { loop: false, fade: 0.15 }); if (!a) return 0; moving = false; setLook(dest === 'jog' ? 'beam' : 'smile', 2); return Math.round(a.getClip().duration / a.timeScale * 1000); },
+    go(dest) { const l = GO[dest]; if (!l || !body || !on || on.mirror) return 0; const code = pick(l.filter(c => clipBy(c))); if (!code) return 0; st = ''; saying = false; talkLeft = 0; chain = 9; nextRest = 30; const a = start(code, { loop: false, fade: 0.15 }); if (!a) return 0; moving = false; setLook(dest === 'jog' ? 'beam' : 'smile', 2); const len = a.getClip().duration / a.timeScale * 1000; return Math.round(WHOLE.includes(code) ? Math.min(GO_MS, len) : len); },
     // Off her page and onto `layer`, looking exactly as she did. stay: the same page only gives her another box.
     lift(layer, stay = false) {
       if (!body || !on) return false; const was = air; const b = was ? null : boxOn(host, layer), r = layer.getBoundingClientRect();
-      air = { layer, stay, W: r.width, H: r.height, from: was ? was.now || was.from : b && viewNow(b), next: stay ? 'same' : null };
+      air = { layer, stay, W: r.width, H: r.height, from: was ? was.now || was.from : b && figure.visible ? viewNow(b) : null, next: stay ? 'same' : null };
       if (was && was.done) was.done();
       if (!was && b && here()) still(host, host.clientWidth, host.clientHeight);
       if (world) world.group.visible = false;
@@ -416,12 +436,12 @@ export async function openKit(base, from = null) {
       R.render(scene, cam); return true;
     },
     // Into the box the new page has for her, in `ms`. Resolves when she is there. enter: where she comes from when the old page did not show
-    // her, in widths of her box. Without a box on the new page she goes back to the old one and leaves with it.
+    // her, in widths of her box; 0 is a step further back in the same place. Without a box on the new page she goes back to the old one and leaves with it.
     land(ms, enter = -1.2) {
       if (!air) return Promise.resolve(); const b = air.next && boxOn(host, air.layer);
       if (!b) { if (air.from) air.to = air.from; down(); return Promise.resolve(); }
       if (!air.stay) setScene(air.next);
-      air.to = viewNow(b); air.from ||= { ...air.to, x: b.x + enter * b.w }; air.ms = Math.max(1, ms); air.t0 = 0;
+      air.to = viewNow(b); air.from ||= enter ? { ...air.to, x: b.x + enter * b.w } : { ...air.to, x: b.x + b.w * .05, y: b.y + b.h * .085, w: b.w * .9, h: b.h * .9 }; air.ms = Math.max(1, ms); air.t0 = 0;
       show(air.from); return new Promise(done => { air.done = done; });
     },
     drop: down,
