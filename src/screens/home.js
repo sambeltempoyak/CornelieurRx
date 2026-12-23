@@ -3,7 +3,7 @@
 // pillar is its own building: she taps an empty plot and chooses what to build
 // there, and a long press moves a building to another plot. The eight measures
 // stay on top, and Ocha and the two ways to play stay at the bottom.
-import { PAPERS } from '../content/paper-links.js';
+import { PAPERS, HISTORY } from '../content/paper-links.js';
 import { S, on, upgrade, swapLots, patch, MANSION, LOTS } from '../core/store.js';
 import { PILLARS, PILLAR, MAX_LEVEL, TOTAL_LEVELS } from '../content/pillars.js';
 import { LINES } from '../content/lines.js';
@@ -228,11 +228,16 @@ function cite(id, n) {
   const c = PAPERS[id + ':' + n]; if (!c) return '';
   return `<a class="cite" href="${esc(c[1])}" target="_blank" rel="noopener noreferrer" title="${esc(PILLAR[id].levels[n - 1].paper)}">${esc(c[0])}</a>`;
 }
+// Where the paper backs only the lesson, the history line carries a source of its own.
+function story(id, n) {
+  const c = HISTORY[id + ':' + n];
+  return c ? `<a class="cite" href="${esc(c[1])}" target="_blank" rel="noopener noreferrer">${esc(c[0])}</a>` : '';
+}
 // A building she has: what it is, its story, what it taught. The next investment lives in the row on top.
 function openBuilding(id, n, fromLadder) {
   const p = PILLAR[id], l = p.levels[n - 1];
   const el = sheet(`<div class="honour">${pic(id, n)}<div><span class="eyebrow" style="color:${p.color};filter:brightness(.62)">${esc(TAG[id] || p.short)} · level ${n} of ${MAX_LEVEL}</span><h2>${esc(l.building)}</h2><span class="muted">Modelled on: ${esc(l.example)}</span></div></div>
-    <div class="real"><span class="eyebrow">Its story</span><span>${esc(l.history)}</span></div>
+    <div class="real"><span class="eyebrow">Its story</span><span>${esc(l.history)}</span>${story(id, n)}</div>
     <div class="real"><span class="eyebrow">Worth knowing</span><span>${esc(l.learn)}</span>${cite(id, n)}</div>
     <div class="reachline"><span class="eyebrow">${esc(p.measure.name)}</span><span>${esc(l.stage)}</span></div>
     ${fromLadder ? `<div class="row"><button class="btn ghost" id="bBack" style="flex:1">Back to ${esc(TAG[id] || p.short)}</button><button class="btn" id="bFind" style="flex:1.3">Find it in the city</button></div>` : ''}`);
