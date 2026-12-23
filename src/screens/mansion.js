@@ -15,6 +15,7 @@ import { studyRoom, studyTap } from './study.js';
 import { onAccount } from '../core/account.js';
 import { HONOURS } from '../content/honours.js';
 import { honourSvg } from '../ui/shelf-art.js';
+import { THINGS, thingSvg } from '../ui/shelf-things.js';
 import { STATUES, STATUE, statueNext } from '../content/statues.js';
 import { statueUrl } from '../ui/statue-art.js';
 
@@ -22,18 +23,21 @@ const SHOW_ALL = (() => { try { return new URLSearchParams(location.search).get(
 const TABS = [['wardrobe', 'Wardrobe'], ['titles', 'Shelf'], ['cards', 'Letters'], ['study', 'Study']];
 let tab = 'wardrobe', nav = null;
 
-// Her achievements: a shelf of twenty-four things, one for each title. What she
-// has not earned is an empty place; each piece opens its story.
+// Her achievements: twenty-four honours, one for each title, three to a board beside one of her own things.
+// What she has not earned stands in the dark; the next one has a lamp on it. Each opens its story.
+const OWN = Object.keys(THINGS);
 function titles() {
   const built = stagesBuilt(S.levels), now = titleOf(S.levels), all = SHOW_ALL;
-  const next = TITLES.find(t => !titleMet(S.levels, t));
+  const next = all ? null : TITLES.find(t => !titleMet(S.levels, t));
   const piece = t => { const got = all || titleMet(S.levels, t);
-    return `<button class="piece ${got ? 'got' : ''} ${t === next && !all ? 'next' : ''}" data-honour="${t.at}" aria-label="${got ? esc(t.name) : 'Not earned yet: at ' + t.at + ' levels'}"><svg viewBox="0 0 60 72" aria-hidden="true">${got ? '<ellipse cx="24" cy="70" rx="22" ry="3" fill="url(#shShade)"/>' : ''}${honourSvg(HONOURS[t.at], got)}</svg><em>${got ? esc(t.name) : t.at}</em></button>`; };
-  const rows = []; for (let i = 0; i < TITLES.length; i += 4) rows.push(TITLES.slice(i, i + 4));
-  return `<div class="shelfhead"><span class="eyebrow">${all ? TITLES.length : titlesEarned(S.levels).length} of ${TITLES.length} on the shelf · ${built} of ${TOTAL_LEVELS} levels</span><h2>${esc(now ? now.name : 'An empty shelf, for now')}</h2>
-      <p class="muted">${next && !all ? `Next: at ${next.at} levels.` : 'Every place is filled.'}</p></div>
-    <svg width="0" height="0" style="position:absolute"><defs><linearGradient id="shShade" x1="1" y1="0" x2="0" y2="0"><stop offset="0" stop-color="#3A2A4A" stop-opacity=".45"/><stop offset="1" stop-color="#C8705C" stop-opacity="0"/></linearGradient></defs></svg>
-    <div class="shelf">${rows.map(r => `<div class="board">${r.map(piece).join('')}</div>`).join('')}</div>${finds()}`;
+    return `<button class="piece ${got ? 'got' : ''} ${t === next ? 'next' : ''}" data-honour="${t.at}" aria-label="${got ? esc(t.name) : 'Not earned yet: at ' + t.at + ' levels'}"><svg viewBox="0 0 60 72" aria-hidden="true">${honourSvg(HONOURS[t.at])}</svg><em>${got ? esc(t.name) : t.at}</em></button>`; };
+  const boards = OWN.map((k, i) => { const own = `<i class="own" title="${esc(THINGS[k][0])}"><svg viewBox="0 0 60 72" aria-hidden="true">${thingSvg(k)}</svg></i>`, row = TITLES.slice(i * 3, i * 3 + 3).map(piece);
+    row.splice([3, 0, 2, 0, 3, 1, 3, 0][i], 0, own); return `<div class="board">${row.join('')}</div>`; });
+  const g = next && titleGaps(S.levels, next), short = g ? g.pillars.filter(x => x.have < x.need) : [], left = next ? Math.max(0, next.at - built) : 0;
+  return `<div class="shelfhead"><h2>${esc(now ? now.name : 'A shelf with room on it')}</h2>
+      <p class="muted">${next ? (left ? `${left} more ${left === 1 ? 'building' : 'buildings'} to the next honour.` : `The next honour waits for ${short.length > 3 ? `${short.length} parts of her work` : short.map(x => `${esc(PILLAR[x.id].short)} at level ${x.need}`).join(' and ')}.`) : 'Every place is filled.'}</p></div>
+    <svg width="0" height="0" style="position:absolute"><defs><radialGradient id="thGlow"><stop offset="0" stop-color="#FFD58A" stop-opacity=".75"/><stop offset="1" stop-color="#FFB070" stop-opacity="0"/></radialGradient></defs></svg>
+    <div class="shelf">${boards.join('')}</div>${finds()}`;
 }
 // What she has come upon while jogging: thirty statues of London. Only an outline until she finds one.
 function finds() {
@@ -56,7 +60,7 @@ function openHonour(at) {
   const needs = g.pillars.length === 8 ? [`<i class="${g.pillars.every(x => x.have >= x.need) ? 'ok' : ''}">every pillar at level ${g.pillars[0].need}</i>`]
     : g.pillars.map(x => `<i class="${x.have >= x.need ? 'ok' : ''}">${esc(PILLAR[x.id].short)} ${x.need}</i>`);
   const why = g.pillars.length === 8 ? 'every part of her work' : g.pillars.map(x => PILLAR[x.id].full).join(g.pillars.length > 2 ? ', ' : ' and ');
-  sheet(`<div class="honour"><svg viewBox="0 0 60 72" aria-hidden="true">${honourSvg(h, got)}</svg><div><span class="eyebrow">${got ? 'On her shelf' : 'An empty place'} · ${t.at} levels</span><h2>${got ? esc(t.name) : 'Not hers yet'}</h2>${got ? `<p class="learn">${esc(t.meaning)}</p>` : ''}</div></div>
+  sheet(`<div class="honour ${got ? '' : 'dark'}"><svg viewBox="0 0 60 72" aria-hidden="true">${honourSvg(h)}</svg><div><span class="eyebrow">${got ? 'On her shelf' : 'An empty place'} · ${t.at} levels</span><h2>${got ? esc(t.name) : 'Not hers yet'}</h2>${got ? `<p class="learn">${esc(t.meaning)}</p>` : ''}</div></div>
     ${got ? `<div class="real"><span class="eyebrow">Its story</span><span>${esc(h.story)}</span></div><div class="real"><span class="eyebrow">Why it is hers</span><span>It came at ${t.at} levels, carried by ${esc(why)}.</span></div>`
       : `<p class="muted">Something will stand here when she has built ${t.at} levels and these are in place:</p><span class="needs"><i class="${built >= t.at ? 'ok' : ''}">${t.at} levels</i>${needs.join('')}</span>`}`);
 }
