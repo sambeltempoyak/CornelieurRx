@@ -24,6 +24,7 @@ import { ochaDance } from '../ui/ocha.js';
 import { bakePill, canBake, forgetPills } from '../ui/pill-bake.js';
 import { paintTray, RIM as RIM1 } from '../ui/tray.js';
 import { Jar } from '../ui/jar.js';
+import { paperSvg, headOf, fitWords, fitLine, soft } from '../ui/papers.js';
 import { fxMount, fxSize, fxClear, crumbs, sparks as sparkle, flash, ring as ringOut, splash, drop as dropFly, snake as snakeOut, fly as flyPill } from '../ui/fx.js';
 
 let ROWS = 7, COLS = 7; // set by the shelf of the day (SHELVES in sim/balance.js)
@@ -233,7 +234,7 @@ function flair(combo, chain, at, pair) {
 }
 
 /* ---------- the drawer of tools ---------- */
-// They hang on the front of the counter, only while she has some. Using one is never a move.
+// They wait under the two round buttons at the top, only while she has some. Using one is never a move.
 let tool = null;
 function renderTools(fresh = null) {
   const have = toolsOf(S), el = $('tools');
@@ -421,14 +422,27 @@ function slipHtml(p, slot) {
   if (!p) return `<div class="slip empty"></div>`;
   const med = MED[p.med], c = CLASS[p.cls], hide = p.mode === 2 && !p.known;
   const what = hide ? p.condition : med.name;
-  const line = p.tier ? `${packs(p.packs)} packs · ${what}` : what;
   const left = Math.max(0, p.need - p.landed), fresh = !p.shown; p.shown = true;
   const place = p.known
     ? `<div class="glass"><canvas class="jar"></canvas><div class="wants" aria-label="${left} more">${chip(c)}<b class="num">${left || '✓'}</b></div></div>`
-    : `<div class="glass asks"><p>${p.mode === 1 ? 'Which class?' : 'What does it need?'}</p><div class="choices pills">${p.choices.map(id => `<button data-slot="${slot}" data-val="${id}" aria-label="${esc(CLASS[id].name)}" ${p.wrong.includes(id) ? 'disabled' : ''}>${chip(CLASS[id])}</button>`).join('')}</div></div>`;
-  // Under the jar, on the front of the counter: the class (that is the lesson) or the way past the question, and the pay.
-  const under = p.known ? `<span class="cls">${esc(c.name)}</span>` : `<button class="skipq" data-slot="${slot}" data-val="skip" aria-label="Skip the question and show the class">Skip</button>`;
-  return `<div class="slip ${p.done ? 'done' : ''} ${fresh ? 'new' : ''} t${p.tier}"><div class="who4"><div class="nm" ${p.who ? `data-who="${esc(p.who)}" role="button" tabindex="0"` : ''}><span>${esc(slipName(p.name))}</span><i class="mark">${seal(p.tier)}${stars(p)}</i></div><div class="say">${esc(line)}</div></div>${place}<div class="plinth">${under}<b class="num pay">${gbp(payOf(p))}</b></div></div>`;
+    : `<div class="glass asks"><div class="choices pills">${p.choices.map(id => `<button data-slot="${slot}" data-val="${id}" aria-label="${esc(CLASS[id].name)}" ${p.wrong.includes(id) ? 'disabled' : ''}>${chip(CLASS[id])}</button>`).join('')}</div><button class="skipq" data-slot="${slot}" data-val="skip" aria-label="Skip the question and show the class">Skip</button></div>`;
+  // Everything about the order is on its paper (ui/papers.js): who, what, the class (that is the lesson) and the pay.
+  const ask = p.known ? esc(soft(c.name)) : p.mode === 1 ? 'Which class?' : 'What does it need?';
+  return `<div class="slip ${p.done ? 'done' : ''} ${fresh ? 'new' : ''} t${p.tier}">
+    <div class="paper" ${p.who ? `data-who="${esc(p.who)}" role="button" tabindex="0"` : ''}><div class="art"></div>
+      <div class="head"><span>${esc(headOf(p.tier, clientOf(p)))}</span>${stars(p)}</div>
+      <div class="words"><b class="nm">${esc(slipName(p.name))}</b>${p.tier ? `<span class="qty num">${packs(p.packs)} packs</span>` : ''}<span class="say">${esc(soft(what))}</span><span class="cls ${p.known ? '' : 'q'}">${ask}</span></div>
+      <b class="num pay">${gbp(payOf(p))}</b><i class="sent" aria-hidden="true">Sent</i></div>${place}</div>`;
+}
+const clientOf = p => CLIENTS.find(c => c.id === p.who) || null;
+// The papers are drawn, and their words fitted, once their size on screen is known.
+function dressPapers() {
+  document.querySelectorAll('#slips .paper').forEach(el => {
+    const i = [...$('slips').children].indexOf(el.parentElement), p = shift.slots[i], w = el.offsetWidth, h = el.offsetHeight, key = w + 'x' + h;
+    if (!p || !w || el.dataset.at === key) return;
+    el.dataset.at = key; el.querySelector('.art').innerHTML = paperSvg(p.tier, clientOf(p), w, h, i); fitWords(el.querySelector('.words'));
+    fitLine(el.querySelector('.pay'), w - [58, 50, 50, 50, 64][p.tier]); const hd = el.querySelector('.head'); fitLine(hd.firstElementChild, hd.clientWidth - parseFloat(getComputedStyle(hd).paddingRight) - (hd.children[1] ? hd.children[1].offsetWidth + 4 : 0));
+  });
 }
 // The jars of the known orders, one to a slot.
 let jars = [];
@@ -465,7 +479,7 @@ function renderDesk() {
   $('slips').parentElement.classList.toggle('three', shift.slots.length > 2);
   $('slips').innerHTML = shift.slots.map(slipHtml).join('');
   mountJars(); renderWho();
-  requestAnimationFrame(() => $('slips').querySelectorAll('.who4').forEach(el => { const g = el.nextElementSibling, room = g ? g.offsetTop - 2 : 0; if (room > 20) el.classList.toggle('long', el.offsetHeight > room + 6); }));   // a very long name is set smaller, never cut
+  dressPapers();
   requestAnimationFrame(size); // the desk may have changed height
   renderLegend();
 }
@@ -537,7 +551,7 @@ function size() {
   cv.style.width = CELL * COLS + 'px'; cv.style.height = CELL * ROWS + 'px';
   cx.setTransform(dpr, 0, 0, dpr, 0, 0);
   if (bakedAt !== CELL * dpr) { bakedAt = CELL * dpr; sprites.clear(); }
-  bakeGround(dpr); fxSize(); jars.forEach(j => { if (j && j.cv.isConnected && (j.cv.clientWidth !== j.w || j.cv.clientHeight !== j.h)) { j.size(); j.draw(); } }); draw();
+  dressPapers(); bakeGround(dpr); fxSize(); jars.forEach(j => { if (j && j.cv.isConnected && (j.cv.clientWidth !== j.w || j.cv.clientHeight !== j.h)) { j.size(); j.draw(); } }); draw();
 }
 // The tray (ui/tray.js) is painted on its own canvas behind the pills. Gaps are left clear, so the hall and its tree show through.
 let trayKey = '';
@@ -859,7 +873,8 @@ export function initCounter(navigate) {
       <svg class="sugar r" viewBox="0 0 70 50" aria-hidden="true">${leaf(46, 34, 1.1, 190)}${flower(56, 34, 9, '#FBD9A6')}${butterfly(42, 20, .95, 16, '#F7BCCB', '#FFF0CE')}</svg></div>
     <div class="story"><button class="stamp" id="eventStamp"></button><div class="formulary" id="legend" role="group" aria-label="On the shelf today"></div></div>
     <div class="boardwrap" id="boardWrap"><div class="mbox"><canvas id="tray" aria-hidden="true"></canvas><svg class="rimlight" id="light" role="img"><defs><linearGradient id="rimg" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE9A8"/><stop offset=".5" stop-color="#FF9FB6"/><stop offset="1" stop-color="#B58CF0"/></linearGradient></defs><path class="halo" pathLength="100"/><path class="lit" pathLength="100"/></svg><canvas id="board" aria-label="Medicine shelf, coloured by formulary class. Swipe a tile into its neighbour to line up three."></canvas><svg class="charm bow" viewBox="-30 -16 60 50" aria-hidden="true">${bow(0, 0, 1, '#F4BFC0')}</svg><svg class="charm pull" viewBox="0 0 96 30" aria-hidden="true"><rect x="8" y="3" width="80" height="12" rx="3" fill="#E9CE96" stroke="#B48F4E" stroke-width="1"/><path d="M18 9C18 30 78 30 78 9" fill="none" stroke="#A8823F" stroke-width="6" stroke-linecap="round"/><path d="M18 8C18 28 78 28 78 8" fill="none" stroke="#E6C785" stroke-width="4.500" stroke-linecap="round"/><circle cx="18" cy="9" r="2.200" fill="#A8823F"/><circle cx="78" cy="9" r="2.200" fill="#A8823F"/></svg></div></div>
-    <div class="desk"><div class="booth"><div class="tools" id="tools" role="group" aria-label="Tools"></div><div class="who" id="deskWho"></div><div class="front"><span>Pharmacist</span></div></div><div class="slips" id="slips"></div></div>
+    <div class="tools" id="tools" role="group" aria-label="Tools"></div>
+    <div class="desk"><div class="booth"><div class="who" id="deskWho"></div></div><div class="slips" id="slips"></div></div>
     <div class="bloom" aria-hidden="true"></div><canvas id="fx" aria-hidden="true"></canvas>`;
   setHall('night'); // always the lilac dawn hall
   skin = SKINS[S.skin] ? S.skin : 'macaron'; $('scr-counter').dataset.skin = skin;
@@ -877,6 +892,7 @@ export function initCounter(navigate) {
   });
   $('eventStamp').onclick = storyPage;
   $('tools').onclick = e => { const b = e.target.closest('[data-tool]'); if (b) takeTool(b.dataset.tool); };
+  $('slips').addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.paper[data-who]')) { e.preventDefault(); e.target.click(); } });
   $('slips').addEventListener('click', e => {
     const w = e.target.closest('[data-who]'); if (w && !busy) { openBook(w.dataset.who); return; }
     const ch = e.target.closest('[data-val]');

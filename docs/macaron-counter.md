@@ -91,3 +91,20 @@ Each can be taken out alone:
 
 New saved keys: `tools`, `clients`, `post`. Older saves have none of them and are read as empty. `node tools/balance.mjs` now also plays the whole loop:
 about 20 moves a shift, 18 after a jog; mixtures, days and flair add about a fifth to the slips, thank-yous about an eighth more.
+
+## The papers (23 Dec, midday)
+The striped counter is gone. Each order is a paper with its jar standing in front of it on the floor of the hall, and the paper carries everything: sender, name, packs, medicine, class and pay.
+
+| Sender (scale in the Clients sheet) | Paper |
+|---|---|
+| 1 neighbours | till receipt with torn edges and a barcode |
+| 2 clinics, pharmacies, schools | invoice with an ink stamp; a school writes on lined paper |
+| 3 hospitals | formal cream letter with a crest and a wax seal |
+| 4 national bodies | ministry letter with the country's flag as a postage stamp and a gold seal |
+| 5 world bodies | airmail letter with a stamp of its own work and a postmark |
+
+- `src/ui/papers.js` draws the paper as SVG at its real size on screen (`paperSvg`), so nothing is stretched. The sign in a stamp follows the client's kind (`BY`). The signs are invented: no real emblem, never the red cross.
+- `fitWords` makes the words smaller until they fit: a line with a word wider than the paper by itself, then all lines together for the height. Long words may break at their joints (`soft`). Nothing is cut. Checked with all 78 clients, the longest medicines and class names, two and three orders, on five screen sizes.
+- A delivered order gets a "Sent" stamp. Tapping a paper opens the client book.
+- The tools wait under the two round buttons at the top.
+- Ocha is a big half body that runs off the bottom of the screen. While she dances the camera steps back to `wide` (`SCENES.counter` in `ui/ocha3d.js`), all of her shows, and it comes close again when the last dance ends.
