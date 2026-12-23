@@ -309,6 +309,17 @@ function removeAutoPublish() {
   ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'autoPublish') ScriptApp.deleteTrigger(t); });
 }
 
+// Her kit folder is read again every ten minutes, so a file added or replaced in
+// 70 PRIVATE/kit reaches phones by itself. The version only changes when a file did.
+function installKitWatch() {
+  removeKitWatch();
+  ScriptApp.newTrigger('indexKit').timeBased().everyMinutes(10).create();
+  Logger.log('Her kit folder will be read again every ten minutes.');
+}
+function removeKitWatch() {
+  ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'indexKit') ScriptApp.deleteTrigger(t); });
+}
+
 /* ---------------- web app ---------------- */
 
 function out_(obj) {
