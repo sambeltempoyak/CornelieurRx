@@ -91,8 +91,8 @@ test('clothes cost what clothes cost: dearer one by one, kinds in order, and a p
   assert.ok(OUTFITS.reduce((n, o) => n + o.price, 0) > 100 * herShift(119, 23));
 });
 
-test('back pay: ten days at the most, nothing less than a new game has', () => {
-  assert.equal(backPay(0, 0, 0), START_PURSE); assert.equal(backPay(40, 5, 400), backPay(40, 5, 10)); assert.ok(backPay(40, 5, 3) < backPay(40, 5, 10));
+test('back pay: three days at the most, a dress and never a whole wardrobe, nothing less than a new game has', () => {
+  assert.equal(backPay(0, 0, 0), START_PURSE); assert.equal(backPay(40, 5, 400), backPay(40, 5, 3)); assert.ok(backPay(40, 5, 2) < backPay(40, 5, 3));
   assert.ok(backPay(119, 23, 400) < OUTFITS.at(-1).price / 3);
   assert.ok(herDay(0) >= 4 * 10 && shiftPlan(0).clients >= 3);
 });

@@ -1,4 +1,4 @@
-# The economy (v0.18.0)
+# The economy (since v0.18.0)
 
 Three things are counted, and each has one job.
 
@@ -33,7 +33,7 @@ All numbers are in `src/sim/economy.js`; clothes in `src/content/outfits.js`; ti
 
 | Buildings | Usual client | One order | Her part | Real size to compare |
 | --- | --- | --- | --- | --- |
-| 0 | a person | £10 to £48 | £8 to £12 | one pack and the work of dispensing it |
+| 0 to 7 | a person | £11 to £48 | £7 to £12 | one pack and the work of dispensing it |
 | 8 to 29 | clinic, pharmacy | £150 to £2,000 | £17 to £100 | some months of one medicine for one pharmacy |
 | 30 to 59 | hospital, city | £2,000 to £100,000 | £100 | up to a few years of one medicine for one hospital |
 | 60 to 94 | national body | £100,000 to £10 million | £100 | one medicine for a whole country |
@@ -74,7 +74,7 @@ The building sheet shows how the part earns, with one real case and its source (
 
 | | Pays | Real example |
 | --- | --- | --- |
-| Her part of an order | £10 to £100 | |
+| Her part of an order | £7 to £100 | |
 | "Which class?" answered right the first time | £14 | England pays a pharmacist £14 for a talk about a new medicine |
 | The condition slip answered right | £17 | England pays £17 for treating a common illness |
 | A dilemma in the town, whatever she answers | £28, £83, £165, £325 by reach | public members of a research panel get £27.50 an hour, £82.50 for half a day, £165 for a day; a meeting of the Commission on Human Medicines pays £325 |
@@ -117,12 +117,12 @@ as before the change.
 | 95 | 215 | £11 million | £143 million | £1,380 | 1.5 billion |
 | 119 | 269 | £355 million | £3.7 billion | £1,500 | 8.25 billion |
 
-First gym set after 4 shifts, first smart dress after 32, first designer coat after 44, the last evening dress after about 230.
+First gym set after 4 shifts, first smart dress after 32, first designer coat after 44, the last evening piece, the fur coat, after about 230.
 
 ## Older games
 
 Opened once by `twoPurses()` in `src/core/store.js`: the whole old balance stays with the Foundation, her purse opens with the pay
-of her last ten shifts, and she is as well known as others with as many buildings, at least enough for every title she had.
+of her last three shifts, which is a dress and not a whole wardrobe, and she is as well known as others with as many buildings, at least enough for every title she had.
 Clothes she owns stay hers. A sheet tells her about it once. Tests: `tests/saves.test.mjs`, `tests/autosave.test.mjs`.
 
 ## Left out, on purpose or for want of a source
@@ -147,6 +147,7 @@ Looked up on 23 December 2026.
 - Charity pay: [Civil Society](https://civilsociety.co.uk/news/average-ceo-pay-at-uks-largest-charities-rises-to-192000.html)
 - Foundations that hold companies: [Wellcome](https://wellcome.org/about-us/history-wellcome), [Novo Nordisk Foundation](https://novonordiskfonden.dk/en/who-we-are/ownership/)
 - How each part earns: links in `src/content/earns.js`
-- Clothes: [high street](https://uk.style.yahoo.com/why-high-street-clothes-now-165507584.html), [couture](https://www.thefashionlaw.com/haute-couture-by-the-numbers/), [a couture dress at €100,000](https://hypebeast.com/2023/7/balenciaga-couture-52nd-collection-demna-prices-buy-looks); hair: [Whito](https://whito.co.uk/hairdressers/uk-haircut-price-index/); dye: [The Pricer](https://www.thepricer.org/how-much-does-it-cost-to-dye-a-dress/)
+- The four corrected building texts: [Sanofi's Modulus](https://www.sanofi.com/en/media-room/press-releases/2024/2024-09-10-15-00-00-2943876) in place of [the plant AstraZeneca gave up](https://pharmaphorum.com/news/astrazeneca-abandons-plan-ps450m-vaccine-plant-uk); [tuition fees](https://www.gov.uk/government/publications/tuition-fees-and-student-support-2026-to-2027-academic-year/changes-to-tuition-fees-2026-to-2027-academic-year-and-2027-to-2028-academic-year); [the Crick Institute](https://www.consultancy.uk/news/amp/12828/the-queen-opens-the-francis-crick-institute-in-london); [the Royal London and Barts](https://pmc.ncbi.nlm.nih.gov/articles/PMC1403271)
+- Clothes: an average dress from £69 to £338 by shop, and luxury coats from £2,000 to £6,000 ([Telegraph, 2024](https://uk.style.yahoo.com/why-high-street-clothes-now-165507584.html)); a couture evening dress from $50,000 to $300,000 ([The Fashion Law, 2019](https://www.thefashionlaw.com/haute-couture-by-the-numbers/)), one at [€100,000](https://hypebeast.com/2023/7/balenciaga-couture-52nd-collection-demna-prices-buy-looks); a cut and blow-dry £55 ([Whito, 2026](https://whito.co.uk/hairdressers/uk-haircut-price-index/)); dyeing a simple dress $40 to $100 ([The Pricer](https://www.thepricer.org/how-much-does-it-cost-to-dye-a-dress/))
 - How many people: [ONS](https://www.ons.gov.uk/peoplepopulationandcommunity/populationandmigration/populationestimates/bulletins/annualmidyearpopulationestimates/mid2025), [Edinburgh](https://citypopulation.de/en/uk/admin/scotland/S12000036__city_of_edinburgh), [Birmingham](https://www.ciphr.com/infographics/biggest-cities-in-the-uk-by-population), [countries](https://worldometers.info/population/most-populous-countries/), [the world](https://datareportal.com/reports/digital-2026-global-population-trends)
 - The 50p coin: [NHS England](https://www.england.nhs.uk/nhs-75-50p-coin)
