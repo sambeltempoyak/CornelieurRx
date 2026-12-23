@@ -44,7 +44,7 @@ function street() {
       ${SHOPS.map((s, i) => { const left = forSale(s), from = left.length ? Math.min(...left.map(x => priceOf(s, x.id))) : 0;
     return `<button class="shdoor p${i}" data-shop="${s.id}" style="--i:${i}" aria-label="${esc(s.name)}, ${esc(s.label)}. ${left.length ? `${left.length} new, from ${gbp(from)}` : 'Everything here is hers'}"><span class="shsign"><b class="t-${s.id}">${esc(s.name)}</b><em>${esc(s.label)}</em><small>${left.length ? `from ${gbp(from)}` : 'all hers'}</small></span></button>`; }).join('')}
       <button class="shsoon l" data-soon="1" aria-label="An empty shop"></button><button class="shsoon r" data-soon="1" aria-label="An empty shop"></button>
-      </div><div class="shher" id="shOcha"></div></div>
+      <div class="shher" id="shOcha"></div></div></div>
     <header class="shhead"><button class="back" id="shBack" aria-label="Back to the town">${ICON.back}</button><h1>Oxford Street</h1><div class="rm-purse">${ICON.coin}<b class="num" id="shPurse">${gbp(S.coins)}</b></div></header>`;
   showOcha(scr.querySelector('#shOcha'), { scene: 'street' });
 }

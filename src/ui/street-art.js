@@ -6,7 +6,7 @@
 //   shop places, as Ejak marked them on his photograph of Oxford Street:
 //   the first and largest on the left, then the second; the third and largest
 //   on the right, then the fourth further in; two empty shops far down.
-const VX = 200, VY = 462, F = 520, HALF = 5.1, EYE = 2.1;   // vanishing point, focal length, half the street, eye height
+const VX = 200, VY = 462, F = 520, HALF = 5.1, EYE = 1.6;   // vanishing point, focal length, half the street, eye height (hers: every head on the pavement, and her own, meets the horizon)
 const f1 = n => n.toFixed(1);
 // metres to the picture: x across (right is plus), y up from the pavement, z away from us
 const pt = (x, y, z) => [VX + F * x / z, VY - F * (y - EYE) / z];
@@ -142,8 +142,8 @@ export function streetArt(shops, cols) {
   const stars = Array.from({ length: 34 }, (_, i) => `<circle cx="${(i * 97) % 400}" cy="${(i * 61) % 300}" r="${i % 5 ? .8 : 1.4}" fill="#FFF1D2" opacity="${.35 + (i % 4) * .15}"/>`).join('');
   const road = [[-.12, .12]].map(([a, b]) => Array.from({ length: 9 }, (_, i) => { const z = 9 + i * i * 1.3 + i * 4; return poly([[a, 0, z], [b, 0, z], [b, 0, z + 2.2], [a, 0, z + 2.2]], '#FFE2C4', ' opacity=".5"'); }).join('')).join('');
   // the zebra she stands on, and the lights that lie on the wet road
-  const zebra = Array.from({ length: 9 }, (_, i) => { const x = -4.4 + i * 1.04; return poly([[x, 0, 2.75], [x + .52, 0, 2.75], [x + .52, 0, 4.3], [x, 0, 4.3]], '#FFEEDC', ' opacity=".34"'); }).join('');
-  const kerb = s => poly([[s * HALF, 0, 9], [s * HALF, 0, 160], [s * (HALF - 2.3), 0, 160], [s * (HALF - 2.3), 0, 9]], '#9C7C92', ' opacity=".75"') + poly([[s * (HALF - 2.3), 0, 9], [s * (HALF - 2.3), 0, 160], [s * (HALF - 2.45), 0, 160], [s * (HALF - 2.45), 0, 9]], '#FFE2C4', ' opacity=".55"');
+  const zebra = Array.from({ length: 9 }, (_, i) => { const x = -4.4 + i * 1.04; return poly([[x, 0, 2.15], [x + .52, 0, 2.15], [x + .52, 0, 3.7], [x, 0, 3.7]], '#FFEEDC', ' opacity=".34"'); }).join('');
+  const kerb = s => poly([[s * HALF, 0, 5.5], [s * HALF, 0, 160], [s * (HALF - 2.3), 0, 160], [s * (HALF - 2.3), 0, 5.5]], '#9C7C92', ' opacity=".75"') + poly([[s * (HALF - 2.3), 0, 5.5], [s * (HALF - 2.3), 0, 160], [s * (HALF - 2.45), 0, 160], [s * (HALF - 2.45), 0, 5.5]], '#FFE2C4', ' opacity=".55"');
   const row = s => EMPTY.filter(p => p[0] === s).map(p => floors(s, p[1], p[2], 4, 77 + s, 17) + empty(p)).join('')
     + PLACES.map((p, i) => [p, i]).filter(([p]) => p[0] === s).reverse().map(([p, i]) => floors(s, p[1] - (i % 2 ? 0 : 4.5), p[2], i % 2 ? 5 : 4, 11 + i * 7, i % 2 ? 18 : 20) + `<g class="stshop" data-place="${i}">${front(shops[i], p, cols(shops[i]))}</g>`).join('');
   return `<svg viewBox="0 0 400 860" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${defs(shops)}
@@ -153,7 +153,7 @@ export function streetArt(shops, cols) {
   ${kerb(-1)}${kerb(1)}${row(-1)}${row(1)}
   ${PLACES.map((p, i) => spill(shops[i], p)).join('')}${road}${zebra}
   ${lights(64, 11.5, 2, 5)}${lights(40, 11.8, 2, 9)}${lamp(-1, 60)}${lamp(1, 60)}
-  ${bus(1.7, 40)}${walker(-3.6, 40, '#5B4C86', '#E9A98C')}${walker(-3.2, 33, '#8E5468')}${walker(3.7, 36, '#4D5C8C')}${walker(3.4, 27, '#7A4F78', '#F0D08A')}${walker(-3.9, 19, '#3F5C6E', '#F2A2B4')}
+  ${bus(2.05, 26)}${walker(-3.6, 40, '#5B4C86', '#E9A98C')}${walker(-3.2, 33, '#8E5468')}${walker(3.7, 36, '#4D5C8C')}${walker(3.4, 27, '#7A4F78', '#F0D08A')}${walker(-3.9, 19, '#3F5C6E', '#F2A2B4')}
   ${lamp(-1, 23.5)}${lamp(1, 23.5)}${lights(23.4, 11.4, 2.2, 3)}
   ${[[60, 640, '#F6A96E'], [342, 652, '#F2A2B4'], [150, 600, '#FFD9A0'], [262, 604, '#F6A96E'], [110, 760, '#B79AE0'], [306, 772, '#F6A96E']].map(([x, y, c]) => `<ellipse cx="${x}" cy="${y}" rx="13" ry="58" fill="${c}" opacity=".2" filter="url(#stB14)"/>`).join('')}
   </svg>`;
