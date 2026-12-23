@@ -42,10 +42,19 @@ export function closeSheet() {
   const scrim = $('scrim');
   if (!scrim.classList.contains('on')) return;
   scrim.classList.remove('on');
+  leave(scrim, scrim.firstElementChild);
   scrim.innerHTML = '';
   noBack();
   const fn = onClose; onClose = null;
   if (fn) fn();
+}
+// The card itself is gone at once, so another can open; what slides away is only its picture.
+function leave(scrim, el) {
+  if (!el || reducedMotion() || /100%/.test(el.style.transform)) return;
+  const out = document.createElement('div'), y = el.scrollTop;
+  out.className = 'scrim on going'; out.style.background = getComputedStyle(scrim).background; out.inert = true; out.setAttribute('aria-hidden', 'true');
+  out.appendChild(el); scrim.after(out); el.scrollTop = y;
+  setTimeout(() => out.remove(), 230);
 }
 // A card is pulled down by its top edge to close it.
 function swipeDown(el, closable) {

@@ -59,7 +59,7 @@ function art(ix) {
   return lotSvg(ix);
 }
 const place = (q, f = 1) => `translate(${(q.x - CITY.tile / 2 * f).toFixed(1)} ${(q.y - 170 * K * f).toFixed(1)}) scale(${K * f})`;
-const plotObj = ix => { const q = CITY.plots[ix]; return { x: q.x, r: 70, y: q.y, svg: `<g transform="${place(q)}">${art(ix)}</g>` }; };
+const plotObj = ix => { const q = CITY.plots[ix]; return { x: q.x, r: 70, y: q.y, is: ix, svg: `<g transform="${place(q)}">${art(ix)}</g>` }; };
 const NS = 'http://www.w3.org/2000/svg';
 // The few live things drawn over the painted town: the glow on plots she can build on, a plot in her hand, a new building arriving.
 function over(cls, ix, inner, f = 1) {
@@ -111,8 +111,8 @@ function scene() {
   const stage = backdropStage(S.levels), m = CITY.mansion, n = stagesBuilt(S.levels);
   objs = [
     ...CITY.plots.map((q, ix) => plotObj(ix)),
-    { x: m.x, r: 130, y: m.y, svg: `<g transform="${place(m, m.scale || 1)}">${mansionSvg(mansionStage(S.levels))}</g>` },
-    ...cityItems(stage, n, { ship: (S.levels.clinical || 0) >= 1 }).map(it => ({ x: it.x, r: it.r || 0, y: it.y, svg: it.svg })),
+    { x: m.x, r: 130, y: m.y, is: 'house', svg: `<g transform="${place(m, m.scale || 1)}">${mansionSvg(mansionStage(S.levels))}</g>` },
+    ...cityItems(stage, n, { ship: (S.levels.clinical || 0) >= 1 }).map(it => ({ x: it.x, r: it.r || 0, y: it.y, is: it.is, svg: it.svg })),
   ];
   if (!bake) bake = townBake({ ground: $('townGround'), objects: $('townObjects'), soft: $('townSoft'), W: CITY.w, H: CITY.h });
   box.scrollLeft = seen ? keep * scale : m.x * scale - box.clientWidth / 2;
@@ -204,10 +204,8 @@ const openBuilding = (id, n) => openPillar(id, { at: n });
 // London's own blocks: a landmark, a royal park or a Victorian street that opens as she builds.
 const KIND = { landmark: 'London landmark', park: 'Royal park', street: 'Victorian street' };
 function openFixed(f) {
-  const n = stagesBuilt(S.levels), open_ = f.at <= n;
-  sheet(`<span class="eyebrow">${esc(KIND[f.kind] || 'London')}</span><h2>${open_ ? esc(f.name) : 'A green lot, for now'}</h2>
-    ${open_ ? (f.note ? `<p class="learn">${esc(f.note)}</p>` : '') + `<p class="muted">It joined the Quarter once ${f.at} of her buildings stood. It belongs to the city, so it stays where it is.</p>`
-      : `<p class="learn">${esc(f.name)} will stand here.</p><div class="waitbar"><i style="width:${Math.round(100 * n / f.at)}%"></i></div><p class="muted">It opens when ${f.at} of her buildings stand. She has ${n}.</p>`}`);
+  sheet(`<span class="eyebrow">${esc(KIND[f.kind] || 'London')}</span><h2>${esc(f.name)}</h2>${f.note ? `<p class="learn">${esc(f.note)}</p>` : ''}
+    <p class="muted">It joined the Quarter once ${f.at} of her buildings stood. It belongs to the city, so it stays where it is.</p>`);
 }
 // Slide to a building and make it plain which one it is: a ring pulses on its ground and it hops twice.
 function findInCity(id, n) {
@@ -271,18 +269,48 @@ function say(line, ms) {
 }
 
 /* ---------- drag the street, tap a plot, long press to move a building ---------- */
-function open(ix) {
-  const b = ix >= 0 && built(ix);
-  if (ix < 0) nav('mansion'); else if (b && S.caseNow && ix === S.caseAt && CASE[S.caseNow]) where(true, -1, CASE[S.caseNow]); else if (b) openBuilding(b.id, b.n); else openLot(ix);
+// A tap opens what the finger is on, and only what stands there: her building, her house, one of London's own, the
+// ship. An empty plot asks what to build. A landmark still to come, a small park or a road opens nothing.
+function open(is, cx, cy) {
+  if (is === 'house') return nav('mansion');
+  if (is === 'ship') return openBuilding(CITY.ship.pillar, CITY.ship.level);
+  if (typeof is === 'number') { const b = built(is); return b ? openBuilding(b.id, b.n) : openLot(is); }
+  const f = is && CITY.fixed.find(x => x.id === is);
+  if (f) openFixed(f); else ripple(cx, cy);
 }
-// Which plot is under a point of the city (its own units): the diamond on the ground, or the body of what stands on it.
-// -1 is her house, -2 nothing. The nearest to the front wins.
-function plotAt(x, y) {
-  let best = -2, by = -1;
-  const hit = (q, f, tall) => { const dx = Math.abs(x - q.x) / (CITY.tile / 2 * f), dy = (y - q.y) / (CITY.tile / 4 * f); return dx + Math.abs(dy) <= 1 || (tall && dx < 0.72 && dy < 0 && dy > -tall); };
-  CITY.plots.forEach((q, i) => { if (q.y > by && hit(q, 1, S.lots[i] ? 2.6 : 0)) { best = i; by = q.y; } });
-  const m = CITY.mansion; if (m.y > by && hit(m, m.scale || 1, 1.6)) best = -1;
-  return best;
+// The touch was felt, there is just nothing here yet.
+function ripple(cx, cy) {
+  if (reducedMotion()) return;
+  const town = $('homeTown'), r = town.getBoundingClientRect(), el = document.createElement('i');
+  el.className = 'townripple'; el.style.left = cx - r.left + 'px'; el.style.top = cy - r.top + 'px'; town.appendChild(el);
+  el.animate([{ transform: 'translate(-50%,-50%) scale(.3)', opacity: .9 }, { transform: 'translate(-50%,-50%) scale(1)', opacity: 0 }], { duration: 420, easing: 'ease-out' }).onfinish = () => el.remove();
+}
+// What is under a point of the screen. The town on screen is a set of pictures, so the drawings that reach this point
+// are put back for a moment, unseen, and the browser says which of them is on top there, to the pixel.
+// Shadows do not count. Beside a drawing its own plot still answers, then whatever is within a finger's width.
+const REACH = [9, 17];
+function thingAt(cx, cy) {
+  const box = cityEl(), r = box.getBoundingClientRect(), x = (cx - r.left + box.scrollLeft) / scale, y = (cy - r.top) / scale, pad = REACH[1] / scale;
+  const near = objs.map((o, i) => [o, i]).filter(([o]) => Math.abs(o.x - x) < o.r + 40 + pad && (o.y >= 90000 ? y > CITY.h * 0.78 : o.y > y - 90 - pad && o.y < y + 270)).sort((a, b) => a[0].y - b[0].y);
+  const sv = document.createElementNS(NS, 'svg');
+  sv.setAttribute('viewBox', `0 0 ${CITY.w} ${CITY.h}`); sv.setAttribute('preserveAspectRatio', 'none');
+  sv.style.cssText = 'opacity:0;pointer-events:visiblePainted';
+  sv.innerHTML = near.map(([o, i]) => `<g data-ob="${i}">${o.svg}</g>`).join('');
+  $('homeTown').appendChild(sv);
+  const faint = el => { let o = 1; for (let e = el; e && e !== sv; e = e.parentNode) o *= +(e.getAttribute('opacity') ?? 1); return o < 0.5; };
+  const painted = (px, py) => { for (const el of document.elementsFromPoint(px, py)) if (el !== sv && sv.contains(el) && !faint(el)) return objs[+el.closest('[data-ob]').dataset.ob]; return null; };
+  const ground = () => {
+    for (let i = 0; i < CITY.plots.length; i++) { const q = CITY.plots[i]; if (Math.abs(x - q.x) / (CITY.tile / 2) + Math.abs(y - q.y) / (CITY.tile / 4) <= 1) return i; }
+    const m = CITY.mansion, on = (q, f) => Math.abs(x - q.x) / (CITY.tile * f) + Math.abs(y - q.y) / (CITY.tile / 2 * f) <= 1;
+    if (on(m, 1)) return 'house';
+    const f = CITY.fixed.find(q => !q.bridge && q.at <= stagesBuilt(S.levels) && on(q, 1)); return f ? f.id : undefined;
+  };
+  try {
+    const hit = painted(cx, cy); if (hit && hit.is !== undefined) return hit.is;
+    const g = ground(); if (g !== undefined) return g;
+    for (const d of REACH) for (let k = 0; k < 8; k++) { const o = painted(cx + d * Math.cos(k * Math.PI / 4), cy + d * Math.sin(k * Math.PI / 4)); if (o && o.is !== undefined) return o.is; }
+    return undefined;
+  } finally { sv.remove(); }
 }
 function nearest(x, y, not) {
   let best = -1, bd = (CITY.tile * 0.62) ** 2;
@@ -291,7 +319,8 @@ function nearest(x, y, not) {
 }
 function hold() {
   const d = ptr; if (!d || d.mode) return;
-  d.mode = 'drag';
+  const is = thingAt(d.cx, d.cy); if (typeof is !== 'number' || !built(is)) return;
+  d.ix = is; d.mode = 'drag';
   d.ghost = over('plot ghost', d.ix, '<polygon points="0,170 100,120 200,170 100,220"/>');
   d.el = over('plot held', d.ix, `<g class="in"><g class="art">${art(d.ix)}</g></g>`);
   sfx('pick');
@@ -316,14 +345,13 @@ function carry() {
     if (d.mark) $('homeScene').insertBefore(d.mark, d.el);
   }
 }
-const cityPoint = e => { const box = cityEl(), r = box.getBoundingClientRect(); return [(e.clientX - r.left + box.scrollLeft) / scale, (e.clientY - r.top) / scale]; };
 function down(e) {
   // a touch whose end never arrived must not leave the town deaf to the next one
   if (ptr) { if (ptr.mode === 'drag' || e.timeStamp - ptr.t0 < 60) return; clearTimeout(ptr.timer); ptr = null; }
   cancelAnimationFrame(glide);
-  const box = cityEl(), [x, y] = cityPoint(e);
-  ptr = { t0: e.timeStamp, far: 0, id: e.pointerId, el: null, ix: plotAt(x, y), x0: e.clientX, y0: e.clientY, cx: e.clientX, cy: e.clientY, sx: box.scrollLeft, mode: '', over: -1, vx: 0, t: e.timeStamp };
-  if (ptr.ix >= 0 && built(ptr.ix)) ptr.timer = setTimeout(hold, HOLD_MS);
+  const box = cityEl();
+  ptr = { t0: e.timeStamp, far: 0, id: e.pointerId, el: null, ix: -1, x0: e.clientX, y0: e.clientY, cx: e.clientX, cy: e.clientY, sx: box.scrollLeft, mode: '', over: -1, vx: 0, t: e.timeStamp };
+  ptr.timer = setTimeout(hold, HOLD_MS);
   try { box.setPointerCapture(e.pointerId); } catch (x) { /* fine */ }
 }
 function move(e) {
@@ -354,20 +382,11 @@ function up(e) {
     return;
   }
   if (e.type === 'pointercancel') return;
-  const box = cityEl(), r = box.getBoundingClientRect(), x = (e.clientX - r.left + box.scrollLeft) / scale, y = (e.clientY - r.top) / scale;
+  // where the finger came down is where it aimed
+  const box = cityEl(), r = box.getBoundingClientRect(), x = (d.x0 - r.left + box.scrollLeft) / scale, y = (d.y0 - r.top) / scale;
   // the one who waits with a question stands in front of the building, and a tap on them or their bubble is for them
-  if (S.caseNow && S.caseAt >= 0 && CASE[S.caseNow]) { const q = CITY.plots[S.caseAt], ax = q.x + 50 * K, ay = q.y - 20 * K; if (Math.abs(x - ax) < 42 * K && Math.abs(y - ay) < 60 * K) return where(true, -1, CASE[S.caseNow]); }
-  if (d.ix > -2) return open(d.ix);
-  // not a plot: perhaps one of London's own blocks
-  const sh = CITY.ship; if (sh && hasShip() && Math.abs(x - sh.x) < CITY.tile * 0.9 && Math.abs(y - sh.y) < CITY.tile * 0.5) return openBuilding(sh.pillar, sh.level);
-  let best = null, bd = 1;
-  for (const f of CITY.fixed || []) { const q = Math.abs(x - f.x) / (CITY.tile * 1.08) + Math.abs(y - (f.y - 22)) / (CITY.tile * 0.7); if (q < bd) { bd = q; best = f; } }
-  if (best) return openFixed(best);
-  // a touch that lands on a road or a garden beside something still opens the nearest thing
-  let near = -2, nd = 1.7;
-  CITY.plots.forEach((q, i) => { const k = Math.abs(x - q.x) / (CITY.tile / 2) + Math.abs(y - (q.y - (S.lots[i] ? 14 : 0))) / (CITY.tile / 4); if (k < nd) { nd = k; near = i; } });
-  for (const f of CITY.fixed || []) { const q = 1.2 * (Math.abs(x - f.x) / (CITY.tile * 1.08) + Math.abs(y - (f.y - 22)) / (CITY.tile * 0.7)); if (q < nd) { nd = q; best = f; near = -2; } }
-  if (near >= 0) open(near); else if (best) openFixed(best);
+  if (S.caseNow && S.caseAt >= 0 && CASE[S.caseNow]) { const q = CITY.plots[S.caseAt], ax = q.x + 50 * K, ay = q.y - 20 * K; if (Math.abs(x - ax) < 32 * K && Math.abs(y - ay) < 62 * K) return where(true, -1, CASE[S.caseNow]); }
+  open(thingAt(d.x0, d.y0), d.x0, d.y0);
 }
 
 /* ---------- tap her: she steps forward and offers what to do next ---------- */

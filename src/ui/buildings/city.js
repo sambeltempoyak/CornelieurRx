@@ -14,8 +14,9 @@
 //                         x, y = the centre of a plot's ground diamond (of the block, for fixed); plots run outward from her house
 //   cityBase(stage, o)    everything drawn under the buildings; o.built = levels unlocked (0..120), o.far === false leaves the sky out
 //   cityFar(stage)        sky, hills and far skyline alone, for parallax
-//   cityItems(stage, n, o) [{ y, svg, x?, r? }] to sort in depth with the buildings; n = levels unlocked (0..120);
+//   cityItems(stage, n, o) [{ y, svg, x?, r?, is? }] to sort in depth with the buildings; n = levels unlocked (0..120);
 //                         o.ship = true once she owns CITY.ship's level, and the ship is moored in the river.
+//                         is = the id of the landmark, park, street or bridge that stands there ('ship' for the ship), only once it stands;
 //                         x is the middle of the item and r how far it reaches to each side (for hiding what is off screen);
 //                         y -1 = street life, drawn under every building; y 99999 = the embankment's buses and trams;
 //                         y 100000 = the bridges, which stand in front of them
@@ -286,7 +287,7 @@ export function cityItems(stage = 0, built, o = {}) {
   for (const b of BLOCKS) {
     if (b.type === 'fixed') {
       const f = b.fix, on = n >= f.at, v = hash(b.r + 5, b.k, 3) % 6;
-      out.push({ x: f1(b.x * S), r: 150, y: f1((b.y + 100) * S), svg: on ? tileSvg(f.id, f.fn, b.x, b.y, f.kind === 'landmark' ? 1.14 : 1) : tileSvg('md' + v, () => meadow(v), b.x, b.y) });
+      out.push({ x: f1(b.x * S), r: 150, y: f1((b.y + 100) * S), ...(on ? { is: f.id } : {}), svg: on ? tileSvg(f.id, f.fn, b.x, b.y, f.kind === 'landmark' ? 1.14 : 1) : tileSvg('md' + v, () => meadow(v), b.x, b.y) });
     } else if (b.type === 'plots') {
       for (const t of tilesOf(b)) if (!b.lots.has(t.n)) { const v = hash(b.r + 9, b.k, t.n) % 6; out.push({ x: f1(t.x * S), r: 75, y: f1((t.y + 50) * S), svg: tileSvg('pk' + v, () => pocket(v), t.x, t.y) }); }
     } else if (b.type === 'back') {
@@ -309,8 +310,8 @@ export function cityItems(stage = 0, built, o = {}) {
     out.push({ x: f1(x * S), r: 135, y: f1((y + 96) * S), svg: `<g transform="scale(${S})">${ts.map(([tx, ty, q, z]) => `<use href="#cqw${q}" transform="translate(${f1(tx)} ${f1(ty)}) scale(${f1(z)})"/>`).join('')}</g>` });
   }
   // the bridges, once their landmark stands (the road of each deck starts on the embankment road's river edge, on its street's line), and her ship when she owns it
-  for (const sp of SPANS) if (n >= sp.at) { const y = EMB + 54 + sp.zt * 7.5, x = sp.v - 2 * (EMB + 54) - 18; out.push({ x: f1(x * S), r: 80, y: 90000, svg: mouth(x, sp.id === 'millennium') }, { x: f1((x - 170) * S), r: 150, y: 100000, svg: tileSvg(sp.id, sp.fn, x, y) }); }   // the junction lies under the buses and trams, the bridge stands in front of them
-  if (o.ship) out.push({ x: f1(SHIP.x * S), r: 90, y: 90001, svg: `<g class="cq-bob" style="transform-origin:${f1(SHIP.x * S)}px ${f1(SHIP.y * S)}px">${tileSvg('ship', riverShip, SHIP.x, SHIP.y, 1)}</g>` });
+  for (const sp of SPANS) if (n >= sp.at) { const y = EMB + 54 + sp.zt * 7.5, x = sp.v - 2 * (EMB + 54) - 18; out.push({ x: f1(x * S), r: 80, y: 90000, svg: mouth(x, sp.id === 'millennium') }, { x: f1((x - 170) * S), r: 150, y: 100000, is: sp.id, svg: tileSvg(sp.id, sp.fn, x, y) }); }   // the junction lies under the buses and trams, the bridge stands in front of them
+  if (o.ship) out.push({ x: f1(SHIP.x * S), r: 90, y: 90001, is: 'ship', svg: `<g class="cq-bob" style="transform-origin:${f1(SHIP.x * S)}px ${f1(SHIP.y * S)}px">${tileSvg('ship', riverShip, SHIP.x, SHIP.y, 1)}</g>` });
 
   // the woods along the top, over the cars that come out of them
   for (const gx of GAPS) {
