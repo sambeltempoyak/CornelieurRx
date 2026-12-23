@@ -19,6 +19,8 @@ import { onAccount } from '../core/account.js';
 import { soundToggles } from '../ui/sound.js';
 import { HONOURS } from '../content/honours.js';
 import { honourSvg } from '../ui/shelf-art.js';
+import { STATUES, STATUE, statueNext } from '../content/statues.js';
+import { statueUrl } from '../ui/statue-art.js';
 
 const SHOW_ALL = (() => { try { return new URLSearchParams(location.search).get('shelf') === 'all'; } catch (e) { return false; } })(); // ?shelf=all shows the full shelf, to judge the design
 const TABS = [['wardrobe', 'Wardrobe'], ['titles', 'Shelf'], ['cards', 'Cards'], ['study', 'Study']];
@@ -35,7 +37,22 @@ function titles() {
   return `<div class="shelfhead"><span class="eyebrow">${all ? TITLES.length : titlesEarned(S.levels).length} of ${TITLES.length} on the shelf · ${built} of ${TOTAL_LEVELS} levels</span><h2>${esc(now ? now.name : 'An empty shelf, for now')}</h2>
       <p class="muted">${next && !all ? `Next: at ${next.at} levels.` : 'Every place is filled.'}</p></div>
     <svg width="0" height="0" style="position:absolute"><defs><linearGradient id="shShade" x1="1" y1="0" x2="0" y2="0"><stop offset="0" stop-color="#3A2A4A" stop-opacity=".45"/><stop offset="1" stop-color="#C8705C" stop-opacity="0"/></linearGradient></defs></svg>
-    <div class="shelf">${rows.map(r => `<div class="board">${r.map(piece).join('')}</div>`).join('')}</div>`;
+    <div class="shelf">${rows.map(r => `<div class="board">${r.map(piece).join('')}</div>`).join('')}</div>${finds()}`;
+}
+// What she has come upon while jogging: thirty statues of London. Only an outline until she finds one.
+function finds() {
+  const have = S.statues || [], all = SHOW_ALL, n = all ? STATUES.length : have.length, next = statueNext(have), km = (S.jogTotal || 0) / 1000;
+  const piece = s => { const got = all || have.includes(s.id);
+    return `<button class="find ${got ? 'got' : ''}" data-statue="${s.id}" aria-label="${got ? esc(s.name) : 'Not found yet'}"><img src="${statueUrl(s.id)}" alt="" loading="lazy" draggable="false"><em>${got ? esc(s.name) : '?'}</em></button>`; };
+  const rows = []; for (let i = 0; i < STATUES.length; i += 5) rows.push(STATUES.slice(i, i + 5));
+  return `<div class="shelfhead finds"><span class="eyebrow">${n} of ${STATUES.length} found on her jogs · ${km < 10 ? km.toFixed(2) : km.toFixed(1)} km in all</span><h2>Statues of London</h2>
+      <p class="muted">${next && !all ? `They wait along the river, further and further apart. The next one at about ${next.km} km.` : 'She has found them all.'}</p></div>
+    <div class="shelf">${rows.map(r => `<div class="board five">${r.map(piece).join('')}</div>`).join('')}</div>`;
+}
+function openStatue(id) {
+  const s = STATUE[id]; if (!s) return; const got = SHOW_ALL || (S.statues || []).includes(id);
+  sheet(`<div class="honour statue"><img class="${got ? '' : 'sil'}" src="${statueUrl(id)}" alt=""><div><span class="eyebrow">${got ? (s.med ? 'Medicine and pharmacy' : 'Found on a jog') : 'Not found yet'}</span><h2>${got ? esc(s.name) : 'Somewhere along the river'}</h2>${got ? `<span class="muted">${esc(s.by)} · ${esc(s.place)} · ${esc(s.year)}</span>` : ''}</div></div>
+    ${got ? `<div class="real"><span class="eyebrow">Its story</span><span>${esc(s.story)}</span></div>` : `<p class="muted">It comes by once she has jogged about ${s.km} km in all. So far: ${((S.jogTotal || 0) / 1000).toFixed(2)} km.</p>`}`);
 }
 function openHonour(at) {
   const t = TITLES.find(x => x.at === at), h = HONOURS[at]; if (!t) return;
@@ -84,6 +101,7 @@ export function initMansion(navigate) {
   $('mansionBack').onclick = () => { leaveWardrobe(); nav('home'); };
   scr.addEventListener('click', e => {
     const hb = e.target.closest('[data-honour]'); if (hb) { openHonour(+hb.dataset.honour); return; }
+    const sb = e.target.closest('[data-statue]'); if (sb) { openStatue(sb.dataset.statue); return; }
     const t = e.target.closest('[data-mtab]'); if (t) { if (tab === 'wardrobe' && t.dataset.mtab !== tab) { leaveWardrobe(); $('mansionBody').innerHTML = ''; } tab = t.dataset.mtab; render(); return; }
     const d = e.target.closest('button'); if (!d) return;
     const ds = d.dataset;

@@ -10,6 +10,8 @@ import { ochaFail } from '../ui/ocha.js';
 import { S, on, jogged } from '../core/store.js';
 import { OUTFITS } from '../content/outfits.js';
 import { GAP, LEAD, landmark, drawFromBag } from '../content/thames.js';
+import { STATUE, STATUES, statueDue, statueNext } from '../content/statues.js';
+import { statuePic, statueUrl } from '../ui/statue-art.js';
 import { focusBand, bandText, jogFocus } from '../sim/focus.js';
 import { rankOf, stagesBuilt } from '../sim/campus.js';
 import { gbp, jogCoinValue } from '../sim/economy.js';
@@ -44,7 +46,7 @@ const OBSTACLES = [
 const coinValue = () => jogCoinValue(stagesBuilt(S.levels));
 
 function fresh() {
-  return { state: 'ready', t: 0, speed: 160, dist: 0, y: 0, vy: 0, obs: [], coins: [], fore: [], nextFore: 120, lastStatue: '', got: 0, nextObs: 1.4, nextCoin: 0.8, step: 0, scroll: 0,
+  return { state: 'ready', t: 0, speed: 160, dist: 0, y: 0, vy: 0, obs: [], coins: [], fore: [], nextFore: 120, lastStatue: '', found: [], lastFind: -9, got: 0, nextObs: 1.4, nextCoin: 0.8, step: 0, scroll: 0,
     marks: [], nextX: LEAD, bag: Array.isArray(S.jogBag) ? S.jogBag.slice() : [], lastId: S.jogLast || null, seen: [] };
 }
 // How far the far bank has slid by, in skyline units.
@@ -523,22 +525,8 @@ function drawPaving() {
 /* ---------- the promenade nearer to us: things that go by in front ---------- */
 // Each thing is painted once into its own small layer (base at the middle of its bottom edge) and slid past
 // a little faster than the path. Statues are rare and never the same twice running; each wears a small plate.
-const STATUES = {
-  banksy: ['Blind Patriotism', 'Banksy · Waterloo Place, 2026'],
-  meeting: ['The Meeting Place', 'Paul Day · St Pancras, 2007'],
-  nightingale: ['Florence Nightingale', 'A. G. Walker · Waterloo Place, 1915'],
-  victoria: ['Queen Victoria', 'C. B. Birch · Blackfriars Bridge, 1896'],
-  eros: ['Eros (Anteros)', 'Alfred Gilbert · Piccadilly Circus, 1893'],
-  boadicea: ['Boadicea and Her Daughters', 'T. Thornycroft · Westminster Bridge, 1902'],
-  newton: ['Newton', 'Eduardo Paolozzi · British Library, 1995'],
-};
 const BRONZE = '#5E6B5F', BRONZE_L = '#84927F', STONE = '#CFC4B4', STONE_D = '#A99C8C';
-const plinth = (w, h) => { cx.fillStyle = shadow(0, 0, w + 26); cx.beginPath(); cx.ellipse(-8, 0, w * 0.8 + 10, 5, 0, 0, Math.PI * 2); cx.fill(); const g = cx.createLinearGradient(-w / 2, 0, w / 2, 0); g.addColorStop(0, STONE_D); g.addColorStop(1, STONE); cx.fillStyle = g; cx.fillRect(-w / 2, -h, w, h); cx.fillStyle = '#E2D8C8'; cx.fillRect(-w / 2 - 2, -h - 3, w + 4, 3); cx.fillRect(-w / 2 - 2, -3, w + 4, 3); };
 const bronze = () => { const g = cx.createLinearGradient(-20, 0, 20, 0); g.addColorStop(0, '#3F4A42'); g.addColorStop(0.6, BRONZE); g.addColorStop(1, BRONZE_L); return g; };
-const person = (x, base, h, lean = 0) => { // a standing figure, feet at base
-  cx.beginPath(); cx.ellipse(x + lean * h * 0.5, base - h * 0.93, h * 0.075, h * 0.085, 0, 0, Math.PI * 2); cx.fill();
-  cx.beginPath(); cx.moveTo(x - h * 0.11, base); cx.lineTo(x - h * 0.13 + lean * h * 0.4, base - h * 0.8); cx.quadraticCurveTo(x + lean * h * 0.45, base - h * 0.88, x + h * 0.13 + lean * h * 0.4, base - h * 0.8); cx.lineTo(x + h * 0.11, base); cx.closePath(); cx.fill();
-};
 const FORE = {
   tub() { cx.fillStyle = shadow(0, 1, 30); cx.beginPath(); cx.ellipse(-8, 1, 28, 5.5, 0, 0, Math.PI * 2); cx.fill();
     cx.fillStyle = '#B9A994'; cx.beginPath(); cx.moveTo(-16, -16); cx.lineTo(16, -16); cx.lineTo(12, 0); cx.lineTo(-12, 0); cx.closePath(); cx.fill(); cx.fillStyle = '#CDBFAB'; cx.fillRect(-17, -18, 34, 3.5);
@@ -568,67 +556,51 @@ const FORE = {
     cx.fillStyle = shadow(30, 3, 60); cx.beginPath(); cx.ellipse(-8, 3, 46, 7, 0, 0, Math.PI * 2); cx.fill();
     for (const [x, y, w] of [[-34, -2, 16], [-12, 3, 20], [16, 2, 18], [36, -3, 12]]) { const g = cx.createLinearGradient(x - w / 2, 0, x + w / 2, 0); g.addColorStop(0, STONE_D); g.addColorStop(1, STONE); cx.fillStyle = g; cx.beginPath(); cx.roundRect(x - w / 2, y - 9, w, 9, 2); cx.fill(); cx.fillStyle = '#E2D8C8'; cx.fillRect(x - w / 2, y - 10, w, 2); }
     cx.fillStyle = bronze(); cx.beginPath(); cx.moveTo(-6, -8); cx.bezierCurveTo(-14, -22, -2, -34, 4, -24); cx.bezierCurveTo(12, -30, 14, -14, 6, -8); cx.closePath(); cx.fill(); cx.fillStyle = '#F3EADC'; cx.beginPath(); cx.arc(1, -19, 3, 0, Math.PI * 2); cx.fill(); },
-  // ---- statues (all stylised, about one and a half times her height) ----
-  banksy() { plinth(30, 34); cx.translate(0, -37); cx.fillStyle = '#4A4F57';
-    person(2, 0, 46, 0.12); cx.beginPath(); cx.moveTo(6, -2); cx.lineTo(20, 4); cx.lineTo(22, 1); cx.lineTo(9, -6); cx.fill(); // the foot stepping off into air
-    cx.strokeStyle = '#3A3E44'; cx.lineWidth = 1.6; cx.beginPath(); cx.moveTo(12, -20); cx.lineTo(16, -70); cx.stroke();
-    const g = cx.createLinearGradient(-14, 0, 18, 0); g.addColorStop(0, '#6A707A'); g.addColorStop(1, '#9AA0A8'); cx.fillStyle = g;
-    cx.beginPath(); cx.moveTo(16, -69); cx.bezierCurveTo(4, -64, 2, -50, -10, -38); cx.bezierCurveTo(-2, -36, 6, -40, 14, -46); cx.closePath(); cx.fill(); },
-  meeting() { plinth(34, 20); cx.translate(0, -23); cx.fillStyle = bronze(); person(-5, 0, 70, 0.07); person(7, 0, 64, -0.08);
-    cx.beginPath(); cx.moveTo(-10, -50); cx.quadraticCurveTo(2, -40, 13, -47); cx.lineTo(13, -41); cx.quadraticCurveTo(2, -34, -10, -44); cx.fill(); },
-  nightingale() { plinth(24, 46); cx.translate(0, -49); cx.fillStyle = bronze();
-    cx.beginPath(); cx.moveTo(-11, 0); cx.quadraticCurveTo(-8, -26, -4, -36); cx.lineTo(4, -36); cx.quadraticCurveTo(8, -26, 11, 0); cx.closePath(); cx.fill();
-    cx.beginPath(); cx.ellipse(0, -41, 3.6, 4.2, 0, 0, Math.PI * 2); cx.fill(); cx.beginPath(); cx.moveTo(4, -32); cx.lineTo(12, -36); cx.lineTo(12, -33); cx.lineTo(5, -28); cx.fill();
-    cx.fillStyle = '#F3D58A'; cx.beginPath(); cx.arc(13, -38, 2.4, 0, Math.PI * 2); cx.fill(); cx.fillStyle = 'rgba(243,213,138,.3)'; cx.beginPath(); cx.arc(13, -38, 6, 0, Math.PI * 2); cx.fill(); },
-  victoria() { plinth(28, 42); cx.translate(0, -45); cx.fillStyle = bronze();
-    cx.beginPath(); cx.moveTo(-13, 0); cx.quadraticCurveTo(-10, -24, -5, -34); cx.lineTo(5, -34); cx.quadraticCurveTo(10, -24, 13, 0); cx.closePath(); cx.fill();
-    cx.beginPath(); cx.ellipse(0, -39, 3.8, 4.4, 0, 0, Math.PI * 2); cx.fill(); cx.beginPath(); cx.moveTo(-4, -43); cx.lineTo(-3, -48); cx.lineTo(-1, -45); cx.lineTo(0, -49); cx.lineTo(1, -45); cx.lineTo(3, -48); cx.lineTo(4, -43); cx.fill();
-    cx.strokeStyle = BRONZE; cx.lineWidth = 1.6; cx.beginPath(); cx.moveTo(9, -8); cx.lineTo(11, -40); cx.stroke(); cx.beginPath(); cx.arc(11, -42, 2.2, 0, Math.PI * 2); cx.fill(); cx.beginPath(); cx.arc(-8, -24, 3, 0, Math.PI * 2); cx.fill(); },
-  eros() { // the fountain's bronze basin and the winged archer on one foot, in aluminium
-    cx.fillStyle = shadow(20, 1, 50); cx.beginPath(); cx.ellipse(-8, 1, 34, 5, 0, 0, Math.PI * 2); cx.fill();
-    cx.fillStyle = bronze(); cx.beginPath(); cx.moveTo(-22, 0); cx.lineTo(-16, -12); cx.lineTo(16, -12); cx.lineTo(22, 0); cx.closePath(); cx.fill(); cx.beginPath(); cx.moveTo(-12, -12); cx.quadraticCurveTo(0, -30, 12, -12); cx.fill(); cx.fillRect(-4, -44, 8, 20); cx.beginPath(); cx.ellipse(0, -44, 9, 3, 0, 0, Math.PI * 2); cx.fill();
-    cx.translate(0, -47); const g = cx.createLinearGradient(-12, 0, 12, 0); g.addColorStop(0, '#8E979C'); g.addColorStop(1, '#D4DADD'); cx.fillStyle = g; cx.strokeStyle = '#B9C1C5'; cx.lineCap = 'round';
-    cx.lineWidth = 2.4; cx.beginPath(); cx.moveTo(0, 0); cx.lineTo(3, -12); cx.moveTo(3, -12); cx.lineTo(-8, -6); cx.stroke(); // one leg down, one flung back
-    cx.beginPath(); cx.moveTo(1, -11); cx.lineTo(8, -22); cx.lineTo(12, -20); cx.lineTo(5, -10); cx.fill(); cx.beginPath(); cx.arc(11, -24, 2.6, 0, Math.PI * 2); cx.fill();
-    cx.beginPath(); cx.moveTo(6, -20); cx.quadraticCurveTo(-6, -34, -12, -22); cx.quadraticCurveTo(-4, -22, 4, -16); cx.fill();
-    cx.lineWidth = 1.2; cx.beginPath(); cx.arc(15, -18, 7, -1.3, 1.3); cx.stroke(); cx.beginPath(); cx.moveTo(9, -19); cx.lineTo(17, -11); cx.stroke(); },
-  boadicea() { plinth(58, 30); cx.translate(0, -33); cx.fillStyle = bronze(); cx.strokeStyle = BRONZE; cx.lineCap = 'round';
-    for (const x of [14, 24]) { cx.beginPath(); cx.moveTo(x - 6, 0); cx.lineTo(x - 5, -12); cx.quadraticCurveTo(x, -24, x + 9, -22); cx.lineTo(x + 13, -30); cx.lineTo(x + 15, -22); cx.lineTo(x + 17, -14); cx.lineTo(x + 12, -12); cx.lineTo(x + 6, -10); cx.lineTo(x + 8, 0); cx.closePath(); cx.fill(); } // two rearing horses
-    cx.lineWidth = 1.4; cx.beginPath(); cx.arc(-14, -7, 7, 0, Math.PI * 2); cx.stroke(); cx.fillRect(-24, -13, 26, 4);
-    person(-12, -12, 30, 0); cx.lineWidth = 1.2; cx.beginPath(); cx.moveTo(-9, -34); cx.lineTo(-2, -52); cx.stroke(); // the queen, spear raised
-    person(-20, -12, 18, 0); person(-5, -12, 18, 0); },
-  newton() { plinth(34, 30); cx.translate(0, -33); cx.fillStyle = bronze(); // bent over his compasses
-    cx.fillRect(-14, -8, 12, 8); cx.beginPath(); cx.moveTo(-12, -8); cx.lineTo(-10, -22); cx.quadraticCurveTo(-2, -36, 10, -28); cx.lineTo(6, -22); cx.quadraticCurveTo(0, -24, -2, -16); cx.lineTo(8, -12); cx.lineTo(8, 0); cx.lineTo(3, 0); cx.lineTo(3, -8); cx.closePath(); cx.fill();
-    cx.beginPath(); cx.arc(12, -26, 4.4, 0, Math.PI * 2); cx.fill(); cx.strokeStyle = BRONZE_L; cx.lineWidth = 1.4; cx.beginPath(); cx.moveTo(10, -20); cx.lineTo(13, -2); cx.moveTo(10, -20); cx.lineTo(18, -2); cx.stroke(); },
 };
 const FW = 150, FH = 140; // a thing's layer: base at (FW / 2, FH - 12)
 function foreLayer(kind) {
-  return (cache.fore ||= {})[kind] ||= layer(FW, FH, () => {
-    cx.save(); cx.translate(FW / 2, FH - 12); cx.save(); FORE[kind](); cx.restore();
-    const st = STATUES[kind];
-    if (st) { // its plate
-      cx.textAlign = 'center'; cx.font = '650 5.2px Inter, system-ui, sans-serif'; const w = Math.max(cx.measureText(st[0]).width, cx.measureText(st[1]).width * 0.82) + 10;
-      cx.fillStyle = 'rgba(255,250,246,.94)'; cx.beginPath(); cx.roundRect(-w / 2, -16, w, 13, 2.5); cx.fill();
-      cx.fillStyle = '#4A3A5C'; cx.fillText(st[0], 0, -10.4); cx.font = '500 4.2px Inter, system-ui, sans-serif'; cx.fillStyle = '#6A5C80'; cx.fillText(st[1], 0, -5.2);
-    }
-    cx.restore();
+  return (cache.fore ||= {})[kind] ||= layer(FW, FH, () => { cx.save(); cx.translate(FW / 2, FH - 12); FORE[kind](); cx.restore(); });
+}
+// A statue: its drawing (made once into a picture) over a small name plate. A new find wears a ribbon.
+const SW = 170, SH = 160;
+function statueLayer(id, fresh) {
+  const im = statuePic(id); if (!im.complete || !im.naturalWidth) return null;
+  const key = id + (fresh ? '+' : '');
+  return (cache.statue ||= {})[key] ||= layer(SW, SH, () => {
+    const st = STATUE[id];
+    cx.drawImage(im, SW / 2 - 50, SH - 24 - 116.7, 100, 125);
+    cx.textAlign = 'center'; cx.font = '650 6px Inter, system-ui, sans-serif'; const sub = `${st.by.split(',')[0]} · ${st.year}`;
+    const w = Math.min(SW - 4, Math.max(cx.measureText(st.name).width, cx.measureText(sub).width * 0.8) + 12);
+    cx.fillStyle = 'rgba(255,250,246,.95)'; cx.beginPath(); cx.roundRect(SW / 2 - w / 2, SH - 21, w, 15, 3); cx.fill();
+    cx.fillStyle = '#4A3A5C'; cx.fillText(st.name, SW / 2, SH - 14.4, w - 6); cx.font = '500 4.8px Inter, system-ui, sans-serif'; cx.fillStyle = '#6A5C80'; cx.fillText(sub, SW / 2, SH - 8.6, w - 6);
+    if (fresh) { const g = cx.createLinearGradient(SW / 2 - 34, 0, SW / 2 + 34, 0); g.addColorStop(0, '#C4552F'); g.addColorStop(0.5, '#C24A78'); g.addColorStop(1, '#7654BE');
+      cx.fillStyle = g; cx.beginPath(); cx.roundRect(SW / 2 - 36, SH - 35, 72, 11, 5.5); cx.fill();
+      cx.fillStyle = '#fff'; cx.font = '700 5.6px Inter, system-ui, sans-serif'; cx.fillText('NEW · FOR HER SHELF', SW / 2, SH - 27.4); }
   });
 }
 const COMMON = ['tub', 'trough', 'scarfbench', 'books', 'beers', 'circle', 'books', 'beers', 'trough'];
+// Statues are finds. One she has run far enough for (kilometres in all, this jog counted) comes by once and is hers
+// when it reaches the middle of the screen; now and then one she already has goes by again.
 function stepFore(dx) {
-  run.fore.forEach(f => { f.x -= dx; });
-  run.fore = run.fore.filter(f => f.x > -FW);
+  run.fore.forEach(f => { f.x -= dx; if (f.fresh && !f.got && f.x < W * 0.5) { f.got = true; run.found.push(f.statue); sfx('title'); } });
+  run.fore = run.fore.filter(f => f.x > -SW);
   run.nextFore -= dx;
   if (run.nextFore > 0) return;
-  let kind;
-  if (run.t > 12 && Math.random() < 0.16) { const pool = Object.keys(STATUES).filter(k => k !== run.lastStatue); kind = run.lastStatue = pool[Math.floor(Math.random() * pool.length)]; }
+  const have = [...(S.statues || []), ...run.found], coming = run.fore.some(f => f.fresh);
+  const due = !coming && run.t > 5 && run.t - run.lastFind > 14 ? statueDue(have, (S.jogTotal || 0) + run.dist) : null;
+  let kind, statue = null, fresh = false;
+  if (due && statuePic(due.id).complete) { statue = due.id; fresh = true; run.lastFind = run.t; }
+  else if (run.t > 12 && have.length > 1 && Math.random() < 0.09) { const pool = have.filter(k => k !== run.lastStatue); statue = run.lastStatue = pool[Math.floor(Math.random() * pool.length)]; statuePic(statue); }
   else do { kind = COMMON[Math.floor(Math.random() * COMMON.length)]; } while (kind === run.lastFore);
-  run.lastFore = kind;
-  run.fore.push({ kind, x: W + FW / 2, dy: STATUES[kind] ? 96 : 58 + Math.random() * 36 });
+  if (kind) run.lastFore = kind;
+  run.fore.push({ kind, statue, fresh, x: W + SW / 2, dy: statue ? 104 : 58 + Math.random() * 36 });
   run.nextFore = rnd(170, 330);
 }
 function drawFore(top) {
-  for (const f of run.fore) blit(foreLayer(f.kind), f.x - FW / 2, top + f.dy - (FH - 12));
+  for (const f of run.fore) {
+    if (!f.statue) { blit(foreLayer(f.kind), f.x - FW / 2, top + f.dy - (FH - 12)); continue; }
+    const l = statueLayer(f.statue, f.fresh); if (l) blit(l, f.x - SW / 2, top + f.dy - (SH - 24));
+  }
 }
 
 function draw() {
@@ -813,7 +785,8 @@ function finish(fell) {
   draw();
   const money = run.got * coinValue(), seconds = run.t, metres = run.dist;
   const best = metres > S.jogBest;
-  const gained = jogged({ coins: money, seconds, metres, bag: run.bag, last: run.lastId });
+  const gained = jogged({ coins: money, seconds, metres, bag: run.bag, last: run.lastId, found: run.found });
+  const finds = run.found.map(id => STATUE[id].name), nextFind = statueNext(S.statues), km = S.jogTotal / 1000;
   const seen = run.seen, list = seen.length > 1 ? `${seen.slice(0, -1).join(', ')} and ${seen.at(-1)}` : seen[0];
   const where = seen.length ? `She ran past ${list}.` : 'Not past a landmark yet.';
   const band = focusBand(S.focus);
@@ -822,8 +795,10 @@ function finish(fell) {
     <span class="eyebrow">Jog over · ${Math.floor(metres)} m${best ? ' · a new best' : ''}</span>
     <h2>${seconds < 8 ? 'A short one.' : seconds < 40 ? 'A good jog.' : 'What a run.'}</h2>
     <p class="muted">${esc(where)}</p>
+    ${finds.length ? `<div class="jogfind"><span class="eyebrow">New for her shelf</span>${run.found.map(id => `<span><img src="${statueUrl(id)}" alt=""><b>${esc(STATUE[id].name)}</b></span>`).join('')}</div>` : ''}
+    <p class="muted jogkm">${km < 10 ? km.toFixed(2) : km.toFixed(1)} km jogged in all · ${S.statues.length} of ${STATUES.length} statues found${nextFind ? ` · the next waits at about ${nextFind.km} km` : ''}</p>
     <div class="perday">
-      <div><b class="num">+${gained}</b>focus, now ${Math.round(S.focus)}</div>
+      <div><b class="num">+${Math.round(gained)}</b>focus, now ${Math.round(S.focus)}</div>
       <div><b class="num">+${gbp(money)}</b>picked up</div>
     </div>
     <div class="boardfx"><b>${esc(band.name)} at the counter:</b> ${esc(bandText(band))}.</div>
@@ -836,7 +811,7 @@ function finish(fell) {
   el.querySelector('#jogHome').onclick = close;
 }
 
-function reset() { ochaPlay('E040', { loop: true }); run = fresh(); makeClouds(); draw(); renderPanel(); }
+function reset() { ochaPlay('E040', { loop: true }); run = fresh(); STATUES.filter(x => !(S.statues || []).includes(x.id)).slice(0, 3).forEach(x => statuePic(x.id)); makeClouds(); draw(); renderPanel(); }
 
 function size() {
   if (!cv || !open) return;

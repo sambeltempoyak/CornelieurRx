@@ -196,25 +196,25 @@ function openFixed(f) {
 }
 // A building she has: what it is, its story, what it taught. The next investment lives in the row on top.
 function openBuilding(id, n) {
-  const p = PILLAR[id], l = p.levels[n - 1], lv = S.levels[id] || 0;
-  const el = sheet(`<div class="honour">${pic(id, n)}<div><span class="eyebrow" style="color:${p.color};filter:brightness(.62)">${esc(p.full)} · level ${n} of ${MAX_LEVEL}</span><h2>${esc(l.building)}</h2><span class="muted">Modelled on: ${esc(l.example)}</span></div></div>
-    <div class="reachline"><span class="eyebrow">${esc(p.measure.name)}</span><span>${esc(l.stage)}</span></div>
+  const p = PILLAR[id], l = p.levels[n - 1];
+  sheet(`<div class="honour">${pic(id, n)}<div><span class="eyebrow" style="color:${p.color};filter:brightness(.62)">${esc(TAG[id] || p.short)} · level ${n} of ${MAX_LEVEL}</span><h2>${esc(l.building)}</h2><span class="muted">Modelled on: ${esc(l.example)}</span></div></div>
     <div class="real"><span class="eyebrow">Its story</span><span>${esc(l.history)}</span></div>
     <div class="real"><span class="eyebrow">Worth knowing</span><span>${esc(l.learn)}</span><span class="muted">${esc(l.paper)}</span></div>
-    ${lv < MAX_LEVEL ? `<button class="btn ghost" id="bNext">What comes next in ${esc(TAG[id] || p.short)}</button>` : ''}`);
-  const b = el.querySelector('#bNext'); if (b) b.onclick = () => { closeSheet(); openPillar(id); };
+    <div class="reachline"><span class="eyebrow">${esc(p.measure.name)}</span><span>${esc(l.stage)}</span></div>`);
 }
-const ASKS = ['Which one shall we invest in today?', 'What shall we build here?', 'Where do we grow next?', 'Which part of the work needs us most?', 'What would you like to develop today?', 'An empty plot. What do you see here?'];
+// An empty plot: she steps forward and asks, and the eight ladders stand beside her, each with the price of
+// its next level. One tap builds it right there.
+const ASKS = ['What shall we invest in?', 'What shall we build here?', 'Where do we grow next?', 'What does the work need most?', 'An empty plot. What goes here?'];
 function openLot(ix) {
-  const rows = PILLARS.map(p => {
-    const lv = S.levels[p.id] || 0; if (lv >= MAX_LEVEL) return '';
-    const cost = levelCost(p.id, lv), l = p.levels[lv];
-    return `<button class="lotrow" data-build="${p.id}" ${S.coins < cost ? 'disabled' : ''}>${pic(p.id, lv + 1)}<span class="col"><span class="eyebrow" style="color:${p.color};filter:brightness(.62)">${esc(TAG[p.id] || p.short)} · level ${lv + 1}</span><b>${esc(l.building)}</b></span><em>${gbp(cost)}</em></button>`;
+  if (!PILLARS.some(p => (S.levels[p.id] || 0) < MAX_LEVEL)) return toast('Everything is built. The Quarter is whole.', 2600);
+  where(true, ix);
+}
+function investMenu(ix) {
+  const rows = PILLARS.map((p, i) => {
+    const lv = S.levels[p.id] || 0, maxed = lv >= MAX_LEVEL, cost = maxed ? 0 : levelCost(p.id, lv), far = !maxed && S.coins < cost;
+    return `<button role="menuitem" data-build="${p.id}" data-lot="${ix}" class="${maxed ? 'full' : far ? 'far' : ''}" style="--i:${i}" ${maxed ? 'disabled' : ''} aria-label="${esc(p.full)}, ${maxed ? 'all levels built' : 'level ' + (lv + 1) + ', ' + gbp(cost)}"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SYMBOL[p.id] || ''}</svg></i><span><b>${esc(TAG[p.id] || p.short)}</b><em>${maxed ? 'all fifteen built' : 'level ' + (lv + 1)}</em></span>${maxed ? '' : `<u>${gbp(cost)}</u>`}</button>`;
   }).join('');
-  const el = sheet(`<div class="asks"><span class="eyebrow">Ocha asks</span><h2>${ASKS[Math.floor(Math.random() * ASKS.length)]}</h2></div>
-    <div class="lotlist">${rows || '<p class="learn">Everything is built. The Quarter is whole.</p>'}</div>
-    ${rows && !canAny() ? '<p class="muted center">Nothing within reach yet. A shift at the counter or a jog will help.</p>' : ''}`);
-  el.querySelectorAll('[data-build]').forEach(b => { b.onclick = () => buy(b.dataset.build, ix); });
+  return `<p class="whereask">${ASKS[Math.floor(Math.random() * ASKS.length)]}</p>${rows}${canAny() ? '' : '<p class="wherenote">Nothing within reach yet. A shift at the counter or a jog will help.</p>'}`;
 }
 
 /* ---------- her words ---------- */
@@ -353,17 +353,19 @@ const WHERE = [
   ['wardrobe', 'Check wardrobe', 'what she owns', WMARK('<path d="M12 8.500V7a2 2 0 1 0-2-2"/><path d="M12 8.500L3.500 15a1 1 0 0 0 .600 1.800h15.800a1 1 0 0 0 .600-1.800z"/>')],
   ['shops', 'Go shopping', 'six shops in town', WMARK('<path d="M5 8.500h14l-1 11.500H6z"/><path d="M9 8.500V7a3 3 0 0 1 6 0v1.500"/>')],
 ];
-let offWhere = null, opens = 0;
-function where(show = !$('scr-home').classList.contains('where')) {
+let offWhere = null, opens = 0, whereAt = 0; // whereAt: when the menu opened; the touch that opened it must not also press what appears under it
+const justOpened = () => performance.now() - whereAt < 400;
+function where(show = !$('scr-home').classList.contains('where'), lotIx = -1) {
   const scr = $('scr-home'), el = $('homeWhere');
   if (show === scr.classList.contains('where')) return;
   scr.classList.toggle('where', show); el.hidden = !show;
-  if (!show) { if (offWhere) { offWhere(); offWhere = null; } el.innerHTML = ''; return; }
+  if (!show) { if (offWhere) { offWhere(); offWhere = null; } el.innerHTML = ''; el.classList.remove('invest'); return; }
+  const invest = lotIx >= 0; el.classList.toggle('invest', invest); whereAt = performance.now();
   // once in a while the pharmacy sounds worse than it is
-  const egg = ++opens > 1 && Math.random() < 0.16;
-  el.innerHTML = WHERE.map(([go, name, sub, art], i) => `<button role="menuitem" data-go="${go}" ${egg && go === 'counter' ? 'data-egg="1"' : ''} style="--i:${i}"><i>${art}</i><span><b>${egg && go === 'counter' ? 'Do drugs' : name}</b><em>${egg && go === 'counter' ? 'the legal kind, behind a counter' : sub}</em></span></button>`).join('');
+  const egg = !invest && ++opens > 1 && Math.random() < 0.16;
+  el.innerHTML = invest ? investMenu(lotIx) : WHERE.map(([go, name, sub, art], i) => `<button role="menuitem" data-go="${go}" ${egg && go === 'counter' ? 'data-egg="1"' : ''} style="--i:${i}"><i>${art}</i><span><b>${egg && go === 'counter' ? 'Do drugs' : name}</b><em>${egg && go === 'counter' ? 'the legal kind, behind a counter' : sub}</em></span></button>`).join('');
   hush(false); clearTimeout(lineTimer);
-  if (!ochaTap()) ochaSay(egg ? 'wink' : 'smile');
+  if (!ochaTap()) ochaSay(invest ? 'think' : egg ? 'wink' : 'smile');
   sfx('tap');
   offWhere = onBack(() => { offWhere = null; where(false); });
 }
@@ -399,8 +401,15 @@ export function initHome(navigate) {
   });
   $('homeOcha').onclick = () => where();
   $('homeHint').onclick = () => where();
-  $('homeVeil').onclick = () => where(false);
-  $('homeWhere').addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) choose(b.dataset.go, b.dataset.egg); });
+  $('homeVeil').onclick = () => { if (!justOpened()) where(false); };
+  $('homeWhere').addEventListener('click', e => {
+    if (justOpened()) return;
+    const b = e.target.closest('[data-go]'); if (b) return choose(b.dataset.go, b.dataset.egg);
+    const inv = e.target.closest('[data-build]'); if (!inv) return;
+    const id = inv.dataset.build, lv = S.levels[id] || 0, cost = levelCost(id, lv);
+    if (S.coins < cost) return toast(`${gbp(cost - S.coins)} more to go for that one.`, 2200);
+    where(false); buy(id, +inv.dataset.lot);
+  });
   $('homeSay').onclick = e => { if (e.target.closest('#homeSayX')) return hush(true); quiet = 0; say(pickLine()); };
   window.addEventListener('resize', () => { if ($('scr-home').classList.contains('on')) scene(); else drawn = null; });
   on(what => {

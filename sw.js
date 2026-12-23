@@ -1,6 +1,6 @@
 // Offline shell. Bump CACHE whenever a file in SHELL changes.
 // Only caches named crx-v* are the shell's: her private files have their own (core/kit.js) and outlive an update.
-const CACHE = 'crx-v0.6.1';
+const CACHE = 'crx-v0.7.0';
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest', 'styles/app.css', 'styles/counter.css', 'styles/home.css', 'styles/wardrobe.css', 'styles/polish.css', 'styles/flow.css', 'styles/shops.css', 'styles/door.css',
   'assets/icon.svg', 'assets/icon-192.png', 'assets/icon-512.png',
@@ -9,6 +9,7 @@ const SHELL = [
   'src/content/events.js',
   'src/content/formulary.js',
   'src/content/honours.js',
+  'src/content/statues.js',
   'src/content/lines.js',
   'src/content/outfits.js',
   'src/content/pillars.js',
@@ -57,6 +58,7 @@ const SHELL = [
   'src/ui/street-life.js', 'src/ui/town-bake.js', 'src/ui/back.js', 'src/ui/flow.js', 'src/ui/fullscreen.js', 'src/ui/install.js', 'src/ui/shop-art.js', 'src/screens/shops.js',
   'src/ui/light-switch.js',
   'src/ui/shelf-art.js',
+  'src/ui/statue-art.js',
   'src/ui/room-art.js',
   'src/ui/sound-wire.js',
   'src/ui/sound.js',
