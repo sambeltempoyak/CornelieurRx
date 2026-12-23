@@ -1,7 +1,7 @@
 // The door: the first screen, before the town. Sign in with Google, be let in
 // (the owner's tick, or the friends' question while he keeps it on), then all
-// of her files come onto this phone behind one progress bar, and she says
-// hello. After that no screen waits for a file. A private build that carries
+// of what she needs at once comes onto this phone behind one progress bar, and she
+// says hello. Her other clothes follow while the game is played. A private build that carries
 // her files in a folder has no door.
 import { ACC, signedIn, googleSignIn, logout, post, refreshMe, onAccount } from '../core/account.js';
 import { googleButton, googleReady, googleForget } from '../core/google.js';
@@ -88,7 +88,7 @@ async function loading() {
   el.classList.add('met');
   const back = greetOcha(el.querySelector('.door-stage'));
   setTimeout(() => ochaSay('cheer'), 500);
-  const g = view(`<h2>Hello, ${first()}</h2><p class="muted">Everything is on your phone now. The town is waiting.</p>
+  const g = view(`<h2>Hello, ${first()}</h2><p class="muted">She is here, and her other clothes are on their way. The town is waiting.</p>
     <button class="btn" id="dIn">Come in</button>`);
   g.querySelector('#dIn').onclick = () => { back(); open(); };
 }

@@ -2,11 +2,13 @@
 // She is always her real figure: light head, outfit, hair, clips. Her files are
 // never in this repository. They come from a kit folder (a private build) or
 // from the server, for a signed-in account the owner approved; the door
-// (screens/door.js) brings them all onto the phone before the game opens.
+// (screens/door.js) brings what she needs at once onto the phone before the game
+// opens, and the rest of her wardrobe follows quietly while it is played.
 // Scenes: home, wardrobe, cards, jog. Moods: smile, wink, think, proud, soft, cheer.
 import { S } from '../core/store.js';
 import { CFG } from '../core/config.js';
 import { kitAllowed, openPrivateKit } from '../core/kit.js';
+import { toast } from './dom.js';
 
 let three = null, trying = null, host = null, hostOpts = null, world = null;
 
@@ -14,8 +16,16 @@ export const kitUrl = () => (globalThis.CRX_KIT || CFG.kit || '').replace(/\/?$/
 
 const put = el => { el.innerHTML = ''; three.dye(S.dyes); three.mount(el, { ...hostOpts, outfit: S.wear, hair: S.hair }); };
 
+// The rest of her wardrobe, one parcel at a time. A lost connection only means it is tried again later;
+// a piece asked for before it has arrived is fetched on its own.
+async function follow(kit, rest, tries = 0) {
+  try { await kit.load(rest, () => {}, 1); }
+  catch (e) { if (tries < 6 && e.code !== 'NOT_APPROVED' && e.code !== 'SIGNED_OUT') setTimeout(() => follow(kit, rest, tries + 1), 30000 * (tries + 1)); }
+}
+
 // Bring her in, once. With a kit folder her files are read from it as they are
-// needed; from the server they are all fetched first (onProgress(done, total) in bytes).
+// needed; from the server she comes first, in what she wears (onProgress(done, total) in
+// bytes), and her other outfits and haircuts after her.
 // Resolves to true when she can be shown.
 export function bringOcha(onProgress = () => {}) {
   if (three) return Promise.resolve(true);
@@ -25,10 +35,12 @@ export function bringOcha(onProgress = () => {}) {
       if (!kitAllowed()) throw new Error('This account does not receive her files.');
       kit = await openPrivateKit();
       if (!kit) throw new Error('Her files could not be reached. Check the connection and try again.');
-      await kit.all(onProgress);
+      const { wear, hair } = S, now = n => !/^[BC]\d{3}/.test(n) || n.startsWith(wear) || n.startsWith(hair);
+      await kit.load(now, onProgress);
+      setTimeout(() => follow(kit, n => !now(n)), 6000);
     }
     const m = await import('./ocha3d.js');
-    three = await m.openKit(kitUrl(), kit); if (world) three.world(world);
+    three = await m.openKit(kitUrl(), kit, { outfit: S.wear, hair: S.hair }); if (world) three.world(world);
     if (host) put(host);
     return true;
   })().finally(() => { trying = null; });
@@ -45,7 +57,7 @@ export function showOcha(el, opts = {}) {
 export function dressOcha() { if (three && host) { three.dye(S.dyes); three.dress(S.wear, S.hair); } }
 // Try something on without owning it (the boutique). Resolves when she wears it.
 // dyes: the colours to show it in, where they are not her own (the tailor's wheel).
-export function ochaTry(outfit = S.wear, hair = S.hair, dyes = S.dyes) { if (!three || !host) return Promise.resolve(); three.dye(dyes); return three.dress(outfit, hair); }
+export function ochaTry(outfit = S.wear, hair = S.hair, dyes = S.dyes) { if (!three || !host) return Promise.resolve(); three.dye(dyes); return Promise.resolve(three.dress(outfit, hair)).catch(e => { console.warn('not here yet:', e.message); toast('That one is still on its way. Try it again in a moment.'); }); }
 // Show the main cloth in other colours, { outfit id: '#rrggbb' }, without anything being saved.
 export function ochaDye(dyes = S.dyes) { return three ? three.dye(dyes) : Promise.resolve(); }
 // What the tailor can dye on this outfit: { name, col } or null.

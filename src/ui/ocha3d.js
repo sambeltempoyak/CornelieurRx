@@ -89,7 +89,8 @@ const FACE16 = {
 };
 
 // base: a folder address. from: instead of a folder, { url(name) } that resolves each file's address (the private kit, core/kit.js).
-export async function openKit(base, from = null) {
+// first: { outfit, hair } she arrives in, so nothing else has to be read for it.
+export async function openKit(base, from = null, first = {}) {
   const at = f => (from ? from.url(f) : Promise.resolve(base + encodeURIComponent(f)));
   const sheet = await at('kit.json').then(u => fetch(u)).then(r => { if (!r.ok) throw new Error('no kit at ' + base); return r.json(); });
   const L = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), TL = new T.TextureLoader();
@@ -152,7 +153,7 @@ export async function openKit(base, from = null) {
     const bones = []; g.scene.traverse(o => { if (o.isMesh) { o.material = unlit(o.material); o.frustumCulled = false; } if (o.isBone) bones.push([o, o.quaternion.clone()]); });
     const sway = {}; for (const sw of sws) if (sw) sw.animations.forEach(a => { sway[a.name] = a.tracks; });
     return { id: h.id, o: g.scene, sf, sh, mf, mh, bones, sway };
-  });
+  }).catch(e => { delete hairs[h.id]; throw e; });   // a lost file is asked for again next time
   /* outfits: each brings its own skeleton; the head hangs on whichever one is worn */
   const worn = {}; let body = null;
   const loadBody = f => worn[f.id] ||= get(f.glb).then(g => {
@@ -161,7 +162,7 @@ export async function openKit(base, from = null) {
     hb.userData.rest = hb.position.clone();
     const rest = []; r.traverse(o => { if (o.isBone) rest.push([o, o.position.clone(), o.quaternion.clone()]); });
     return { f, r, dyes, hb, hipBone: hips, inv: hb.matrixWorld.clone().invert(), hips: hips.position.clone(), rest, mix: new T.AnimationMixer(r), clips: {} };
-  });
+  }).catch(e => { delete worn[f.id]; throw e; });
   /* the tailor: another colour for the main cloth of an outfit (ocha-dye.js). colours = { outfit id: '#rrggbb' } */
   let colours = {}; const cloths = {};
   const clothOf = id => (sheet.game.dye || {})[id];
@@ -402,7 +403,7 @@ export async function openKit(base, from = null) {
   cv.addEventListener('pointermove', e => { if (dragX !== null) { yaw += (e.clientX - dragX) * 0.012; dragX = e.clientX; figure.rotation.y = yaw; } });
   cv.addEventListener('pointerup', () => { dragX = null; }); cv.addEventListener('pointercancel', () => { dragX = null; });
 
-  await dress(null, null);
+  await dress(first.outfit || null, first.hair || null);
   return {
     sheet,
     mount(el, { scene: name = 'home', outfit, hair } = {}) {
