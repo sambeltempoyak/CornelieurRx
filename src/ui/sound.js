@@ -24,8 +24,8 @@ let ac = null, master = null, sfxBus = null, musicBus = null, bandBus = null, tu
 // Nothing is fetched before her first touch, and then only one piece at a time:
 // each plays twice through, the next is fetched near the end and the two cross
 // over. Until the first arrives, when none can be had, and on the jog, the band plays.
-// 'code:ballad' is not a file: the slow piano and saxophone piece below, written as it plays.
-let TRACKS = [...['florist', 'cat-caffe', 'a-cup-of-tea', 'chill-lofi-inspired'].map(n => `assets/music/${n}.mp3`), 'code:ballad'];
+// The 'code:' pieces are not files: they are written as they play (see CODE below).
+let TRACKS = [...['florist', 'cat-caffe', 'a-cup-of-tea', 'chill-lofi-inspired', 'cue', 'bartender', 'rainy-forest', 'oceanside'].map(n => `assets/music/${n}.mp3`), 'code:ballad', 'code:latenight'];
 const CALM = { home: 1, mansion: 1, counter: 1, shops: 1 }, PLAYS = 1;
 // The pieces take turns in a shuffled order, each once through, and a visit never opens with the piece the last one heard.
 const TUNE_KEY = 'crx-tune';
@@ -317,6 +317,43 @@ export class Ballad {
   }
 }
 
+/* ---------- late night: the lo-fi band, slower, with the saxophone taking the tune ---------- */
+// The band keeps its own chords and kit; the horn (the ballad's, with its room) sings over them in
+// eight bar sections, breathes on the fourth and eighth bar, and every third section hands the
+// tune back to the band's own lead.
+const NIGHT_CELLS = [[[0, 6], [8, 5]], [[2, 2], [4, 9]], [[0, 12]], [[4, 4], [8, 7]], [[0, 3], [3, 3], [6, 8]], [[0, 5], [6, 2], [8, 6]], [[2, 10]]];
+export const NIGHT_BARS = 40, NIGHT_BPM = 66;
+export class LateNight extends Lofi {
+  constructor(c, out, t0 = c.currentTime + 0.1) {
+    const mix = c.createGain(); mix.gain.value = 0.65; mix.connect(out);
+    super(c, mix, t0);
+    this.mix = mix; this.m = { bpm: NIGHT_BPM, lead: 0, drums: 0.75, hats: 0.4, level: 1 };
+    this.horn = new Ballad(c, out, t0); this.horn.out.gain.value = 0.62; this.sax0 = 67; this.rest = false;
+  }
+  setMood() { /* one manner everywhere */ }
+  stop() { super.stop(); this.horn.stop(); try { this.mix.disconnect(); } catch (e) { /* fine */ } }
+  writeBar() {
+    const t0 = this.next, bar = this.bar, inSec = bar % 8, sec = Math.floor(bar / 8), s = 60 / NIGHT_BPM / 4;
+    const band = sec % 3 === 2; this.m.lead = band ? 0.3 : 0;
+    super.writeBar();
+    const breath = inSec === 3 || inSec === 7, sings = bar > 1 && !band && (breath ? chance(0.25) : !this.rest || chance(0.6));
+    if (sings) {
+      const ch = CH[this.song[bar % 4]], cells = NIGHT_CELLS[Math.floor(Math.random() * NIGHT_CELLS.length)];
+      cells.forEach(([i, n], k) => {
+        const long = n >= 5 || k === cells.length - 1;
+        this.sax0 = this.horn.pitch(ch, this.sax0, long);
+        this.horn.sax(t0 + i * s + (i % 4 === 2 ? 0.3 * s : 0) + rnd(0, 0.015), this.sax0, n * s * (long ? 0.95 : 0.88), long ? rnd(0.85, 1) : rnd(0.6, 0.8));
+      });
+    }
+    this.rest = !sings;
+  }
+}
+// The pieces written in code: how to make one, and how long it plays before the next takes over.
+const CODE = {
+  'code:ballad': { make: (c, out, t) => new Ballad(c, out, t), dur: BALLAD_BARS * 4 * 60 / BALLAD_BPM },
+  'code:latenight': { make: (c, out, t) => new LateNight(c, out, t), dur: NIGHT_BARS * 4 * 60 / NIGHT_BPM },
+};
+
 /* ---------- the live player ---------- */
 function ensure() {
   if (ac) return ac;
@@ -334,7 +371,7 @@ function ensure() {
 function musicLevel() { return prefs.music && mood && MOODS[mood] ? 0.75 * MOODS[mood].level : 0; }
 function loadTrack(i) {
   const t = { i, url: TRACKS[i], state: 'loading', played: 0 };
-  if (t.url.startsWith('code:')) { t.code = true; t.state = 'ready'; t.dur = BALLAD_BARS * 4 * 60 / BALLAD_BPM; return t; }
+  if (CODE[t.url]) { t.code = CODE[t.url]; t.state = 'ready'; t.dur = t.code.dur; return t; }
   fetch(t.url).then(r => (r.ok ? r.arrayBuffer() : Promise.reject(r.status)))
     // decoded at the file's own rate and in mono, so a piece stays near 15 to 20 MB of memory
     .then(a => new (globalThis.OfflineAudioContext || globalThis.webkitOfflineAudioContext)(1, 2, 32000).decodeAudioData(a))
@@ -347,7 +384,7 @@ function startTrack(t, when, fade) {
   t.g = ac.createGain(); t.g.gain.value = 0; t.g.gain.setValueAtTime(0, when); t.g.gain.setTargetAtTime(1, when, fade / 3); t.g.connect(tuneBus);
   try { localStorage.setItem(TUNE_KEY, t.url); } catch (e) { /* fine */ }
   if (t.code) { // written as it goes; a pause starts it afresh
-    const b = t.src = new Ballad(ac, t.g, when + 0.1); t.t0 = when; b.fill(when + 1);
+    const b = t.src = t.code.make(ac, t.g, when + 0.1); t.t0 = when; b.fill(when + 1);
     t.pump = setInterval(() => { if (t.src === b && ac.state === 'running') b.fill(ac.currentTime + 1); }, 200);
     return;
   }
