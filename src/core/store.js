@@ -18,6 +18,8 @@ function fresh() {
     health: 0,              // healthy years gained in total (her impact score)
     focus: FOCUS_START,     // Ocha's own health, 0-100; jogging raises it
     jogBest: 0, jogs: 0,
+    jogTotal: 0,            // metres jogged in all
+    statues: [],            // ids of the London statues she has come upon while jogging
     jogBag: [], jogLast: null, // landmarks still to come on the Thames jog, and the last one seen
     levels: Object.fromEntries(PILLARS.map(p => [p.id, 0])),
     lots: Array(LOTS).fill(null), // what stands on each plot of the Quarter: 'pillar:level' or nothing
@@ -131,12 +133,15 @@ export function tire(n = FOCUS_PER_SHIFT) {
 }
 
 // A finished jog: coins picked up, and focus from the time she ran.
-export function jogged({ coins, seconds, metres, bag, last }) {
+export function jogged({ coins, seconds, metres, bag, last, found }) {
   const before = S.focus;
   S.focus = clampFocus(S.focus + jogFocus(seconds));
   S.coins += coins;
   S.jogs++;
   S.jogBest = Math.max(S.jogBest, Math.floor(metres));
+  S.jogTotal = (S.jogTotal || 0) + Math.max(0, metres);
+  if (!Array.isArray(S.statues)) S.statues = [];
+  for (const id of found || []) if (!S.statues.includes(id)) S.statues.push(id);
   if (Array.isArray(bag)) { S.jogBag = bag; S.jogLast = last || null; }
   save(); emit('gain');
   return S.focus - before;
