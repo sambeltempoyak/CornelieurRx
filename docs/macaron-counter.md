@@ -56,3 +56,10 @@ All dials are at the end of `src/sim/balance.js`.
   `MIX.pay` of a shift's income times the batch number, then a bigger batch begins.
 - Extras are paid on top of the slips, so a shift can now earn roughly 10 to 40 percent more than `shiftIncome`; turn `MIX.pay` and
   the days' `per` down if the journey feels too quick.
+
+## The story page (23 Dec)
+
+Tapping the story sign opens its page: picture on the left, a short paragraph on what the story is about, one true story from the real
+world, and the classes on the shelf. Text is in `src/content/story-facts.js` (20 storylines, 115 true stories, five or six each). A different
+one shows each time the page opens; "Another true story" turns to the next. Each was written from general knowledge; 16 of the less
+familiar ones were looked up by search to confirm the event or study exists, none was read in full at its source.
