@@ -233,7 +233,7 @@ function flair(combo, chain, at, pair) {
 }
 
 /* ---------- the drawer of tools ---------- */
-// They hang above her on the left, only while she has some. Using one is never a move.
+// They hang on the front of the counter, only while she has some. Using one is never a move.
 let tool = null;
 function renderTools(fresh = null) {
   const have = toolsOf(S), el = $('tools');
@@ -390,7 +390,7 @@ function endShift() {
   const el = sheet(`
     <span class="eyebrow">Shift ${S.shifts} closed</span>
     <div class="tally"><b class="num" id="tallyPay" aria-label="${gbp(coins)}">${gbp(coins)}</b><span>earned, and <b class="num">${shift.health.toFixed(1)}</b> healthy years given</span></div>
-    <div class="served">${shift.sent.map((p, i) => `<figure style="--i:${i}"><canvas class="jar"></canvas><figcaption>${esc(slipName(p.name))}</figcaption></figure>`).join('')}</div>
+    <div class="served ${shift.sent.length < 6 ? 'few' : ''}">${shift.sent.map((p, i) => `<figure style="--i:${i}"><canvas class="jar"></canvas><figcaption>${esc(slipName(p.name))}</figcaption></figure>`).join('')}</div>
     <p class="extras">${[spare ? `${gbp(spare)} for quick hands` : '', shift.extra ? `${gbp(shift.extra)} in bonuses` : ''].filter(Boolean).join(' · ')}</p>
     ${waiting > 0 ? `<p class="extras">${lesson}</p>` : ''}
     ${next.length > 1 ? '<p class="nextq">What kind of day next?</p>' : ''}
@@ -465,6 +465,7 @@ function renderDesk() {
   $('slips').parentElement.classList.toggle('three', shift.slots.length > 2);
   $('slips').innerHTML = shift.slots.map(slipHtml).join('');
   mountJars(); renderWho();
+  requestAnimationFrame(() => $('slips').querySelectorAll('.who4').forEach(el => { const g = el.nextElementSibling, room = g ? g.offsetTop - 2 : 0; if (room > 20) el.classList.toggle('long', el.offsetHeight > room + 6); }));   // a very long name is set smaller, never cut
   requestAnimationFrame(size); // the desk may have changed height
   renderLegend();
 }

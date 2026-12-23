@@ -170,7 +170,7 @@ main.full #scr-counter.on { height: 100%; padding: 0 8px max(10px, env(safe-area
    No paper and no cards. The shelf is a porcelain tray (ui/tray.js) holding
    rendered pills (ui/pill-bake.js); one counter runs the width of the room, she
    stands behind it, and each order is a glass jar on top of it (ui/jar.js). */
-#scr-counter { --front: 54px; --slab: 12px; --deskh: 232px; --jar: 104px; }
+#scr-counter { --front: 54px; --slab: 12px; --deskh: 240px; --jar: 104px; }
 .desk.three { --deskh: 248px; --jar: 94px; }
 .mbox { position: relative; padding: 13px; }
 #tray { position: absolute; pointer-events: none; }
@@ -182,7 +182,7 @@ main.full #scr-counter.on { height: 100%; padding: 0 8px max(10px, env(safe-area
 .rimlight.low .lit { stroke-width: 2.2; }
 .mbox .bow { position: absolute; width: 54px; height: 45px; z-index: 2; pointer-events: none; filter: drop-shadow(0 3px 3px rgba(80,60,90,.3)); }
 
-.desk { flex: none; position: relative; height: var(--deskh); display: grid; grid-template-columns: 116px minmax(0, 1fr); gap: 4px; }
+.desk { flex: none; position: relative; height: var(--deskh); display: grid; grid-template-columns: 116px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 4px; }
 .desk::before { content: ""; position: absolute; left: -8px; right: -8px; bottom: -14px; height: calc(var(--front) + 14px); background:
   linear-gradient(180deg, rgba(96,52,110,.34) 0, rgba(96,52,110,0) 11px),
   linear-gradient(90deg, rgba(120,84,160,.16), rgba(255,240,226,.22)),
@@ -195,7 +195,8 @@ main.full #scr-counter.on { height: 100%; padding: 0 8px max(10px, env(safe-area
 .front { position: absolute; left: 0; right: 0; bottom: 0; height: var(--front); display: grid; place-items: center; z-index: 2; }
 .front span { font-family: var(--display); font-weight: 650; font-size: 13px; line-height: 21px; padding: 0 11px; border-radius: 11px; color: #5A3A20; background: linear-gradient(160deg, #FBECC2, #E3B968 55%, #F5DC9E); box-shadow: 0 0 0 1px #B98A3E, 0 1px 0 1px rgba(255,255,255,.7) inset, 0 2px 4px rgba(90,50,90,.3); }
 
-.slips { display: grid; gap: 4px; min-width: 0; z-index: 2; }
+#scr-counter { overflow: clip; }
+.slips { display: grid; grid-template-rows: minmax(0, 1fr); gap: 4px; min-width: 0; z-index: 2; }
 .slip { min-width: 0; display: grid; grid-template-rows: minmax(0, 1fr) var(--jar) var(--front); position: relative; box-shadow: none; }
 .slip.t3, .slip.t4 { box-shadow: none; }
 .slip.new { animation: arrive .5s cubic-bezier(.2,1.2,.4,1) both; }
@@ -204,6 +205,7 @@ main.full #scr-counter.on { height: 100%; padding: 0 8px max(10px, env(safe-area
 .slip .who4 { align-self: end; padding: 0 4px 3px; color: #3B2850; text-shadow: 0 0 6px rgba(255,246,250,.95), 0 0 2px rgba(255,246,250,.9); }
 .slip .nm { display: flex; align-items: flex-start; gap: 3px; font-family: var(--display); font-weight: 650; font-size: 14.5px; line-height: 1.08; }
 .slip .nm span { flex: 1; min-width: 0; overflow-wrap: break-word; }
+#scr-counter .who4.long .nm { font-size: 12px; line-height: 1; } #scr-counter .who4.long .say { font-size: 10.5px; line-height: 1.08; margin-top: 1px; }
 .slip .seal { flex: none; width: 21px; height: 21px; margin: -2px 0 0; }
 .slip .say { font-size: 12.5px; line-height: 1.18; margin-top: 2px; overflow-wrap: break-word; hyphens: auto; }
 .glass { position: relative; margin-bottom: 3px; min-height: 0; }
@@ -257,21 +259,23 @@ main.full #scr-counter.on { height: 100%; padding: 0 8px max(10px, env(safe-area
 .tally { text-align: center; }
 .sheet .tally > b { display: block; font: 700 46px/1.05 var(--display); background: linear-gradient(100deg, #C4552F, #C24A78 50%, #7654BE); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .tally span { color: #5C4A70; font-size: 14.5px; }
-.served { display: flex; justify-content: center; gap: 2px; margin: 12px 0 0; padding-bottom: 2px; }
-.served figure { margin: 0; flex: 0 1 78px; min-width: 0; text-align: center; animation: arrive .45s cubic-bezier(.2,1.2,.4,1) both; animation-delay: calc(var(--i) * 90ms + .15s); }
+.served { display: flex; flex-wrap: wrap; row-gap: 10px; justify-content: center; gap: 2px; margin: 12px 0 0; padding-bottom: 2px; }
+.served figure { margin: 0; flex: 0 0 min(78px, 24%); min-width: 0; text-align: center; animation: arrive .45s cubic-bezier(.2,1.2,.4,1) both; animation-delay: calc(var(--i) * 90ms + .15s); }
+.served.few { flex-wrap: nowrap; } .served.few figure { flex: 0 1 78px; }
 .served canvas { width: 100%; height: 72px; display: block; border-bottom: 5px solid #F1DBE6; box-shadow: 0 1px 0 #D9A860; }
 .served figcaption { hyphens: auto; font-size: 11px; line-height: 1.15; margin-top: 6px; padding: 0 3px; color: #5C4A70; overflow-wrap: break-word; }
 .sheet .extras { text-align: center; margin: 8px 0 2px; font-size: 13.5px; color: #5C4A70; }
 
-/* tools hang above her; the drawer shows only what is in it */
-.tools { position: absolute; left: 10px; top: 10px; z-index: 3; display: flex; gap: 6px; }
-.tools button { position: relative; width: 46px; height: 46px; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center; background: radial-gradient(circle at 60% 25%, #FFFFFF, #FBEAF0 60%, #E9D6F0); box-shadow: 0 0 0 1.5px #D9A860, 0 4px 8px rgba(84,46,110,.28); transition: transform .2s; }
+/* tools hang on the front of the counter, under her, in the plaque's place while there are any */
+.tools { position: absolute; left: 0; right: 0; bottom: 0; height: var(--front); z-index: 3; display: flex; align-items: center; justify-content: center; gap: 12px; }
+.tools:not(:empty) ~ .front { visibility: hidden; }
+.tools button { position: relative; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center; background: radial-gradient(circle at 60% 25%, #FFFFFF, #FBEAF0 60%, #E9D6F0); box-shadow: 0 0 0 1.5px #D9A860, 0 4px 8px rgba(84,46,110,.28); transition: transform .2s; }
 .tools svg { width: 32px; height: 32px; }
 .tools b { position: absolute; right: -4px; bottom: -3px; min-width: 18px; padding: 0 4px; border-radius: 9px; font-size: 12px; line-height: 18px; color: #fff; background: #7A4FA8; }
 .tools button.on { transform: translateY(-3px) scale(1.1); box-shadow: 0 0 0 3px #C24A78, 0 6px 14px rgba(150,50,110,.4); }
 .tools button.fresh { animation: gift .8s cubic-bezier(.2,1.4,.4,1); }
 @keyframes gift { 0% { transform: translateY(-90px) scale(.3); opacity: 0; } 60% { transform: scale(1.25); opacity: 1; } }
-.desk.three .tools { left: 4px; gap: 3px; } .desk.three .tools button { width: 42px; height: 42px; }
+.desk.three .tools { gap: 5px; } .desk.three .tools button { width: 40px; height: 40px; }
 /* a client she knows: one gold bead for each step (REGULARS in sim/loop.js) */
 .slip .mark { flex: none; display: grid; justify-items: center; font-style: normal; }
 .slip .known { display: flex; gap: 2px; margin-top: 2px; }
