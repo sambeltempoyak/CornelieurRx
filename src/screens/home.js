@@ -15,6 +15,7 @@ import { showOcha, ochaSay, ochaTalk, ochaTap, ochaLift, ochaLand } from '../ui/
 import { $, esc, sheet, closeSheet, reducedMotion } from '../ui/dom.js';
 import { ICON } from '../ui/icons.js';
 import { streetLife } from '../ui/street-life.js';
+import { postDue, openPost } from './keepsakes.js';
 import { openRow } from '../ui/row.js';
 import { townBake } from '../ui/town-bake.js';
 import { sfx, soundButton } from '../ui/sound.js';
@@ -85,7 +86,7 @@ function plantCase() {
 }
 function askers() {
   const sv = $('homeScene'); if (!sv) return; sv.querySelectorAll('.asker').forEach(e => e.remove());
-  const c = plantCase(), pill = $('homeAsk'); if (pill) pill.hidden = !c;
+  const c = plantCase(), pill = $('homeAsk'); if (pill) pill.hidden = !c; $('homePost').hidden = !postDue();
   if (!c) return;
   over('asker', S.caseAt, `<ellipse cx="150" cy="204" rx="15" ry="5" fill="rgba(60,30,90,.35)"/><path d="M142 204l2-26h12l2 26z" fill="#7654BE"/><path d="M140 180q10-12 20 0l-2 14h-16z" fill="#C24A78"/><circle cx="150" cy="166" r="8.500" fill="#F3C9A8"/><path d="M141.500 164q8-12 17 0q-8-5-17 0z" fill="#4A3A5C"/>
     <g class="q"><path d="M150 146l-7-10h-9a7 7 0 0 1-7-7v-22a7 7 0 0 1 7-7h32a7 7 0 0 1 7 7v22a7 7 0 0 1-7 7h-9z" fill="#FFF6EE" stroke="#C24A78" stroke-width="3"/><text x="150" y="128" text-anchor="middle" font-family="Georgia, serif" font-weight="700" font-size="28" fill="#C24A78">?</text></g>`);
@@ -423,6 +424,7 @@ export function initHome(navigate) {
     <div class="homesay" id="homeSay" aria-live="polite" role="button" aria-label="Tap for another word"></div>
     <div class="wheremenu" id="homeWhere" role="menu" aria-label="Where to?" hidden></div>
     <button class="askpill" id="homeAsk" hidden><i aria-hidden="true">?</i><span>A question waits</span></button>
+    <button class="askpill post" id="homePost" hidden><i aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M6 10h20v13H6z" fill="#FFF8EE"/><path d="M6 10l10 8 10-8" fill="none" stroke="#B8567A" stroke-width="2" stroke-linejoin="round"/></svg></i><span>The morning post</span></button>
     <button class="wherehint" id="homeHint" aria-label="Where to? Choose what she does next"><i aria-hidden="true">${PILLS}</i><span>Where to?</span></button>`;
   const box = $('homeCity');
   box.addEventListener('pointerdown', down); box.addEventListener('pointermove', move);
@@ -437,6 +439,7 @@ export function initHome(navigate) {
   $('homeOcha').onclick = () => where();
   $('homeHint').onclick = () => where();
   $('homeAsk').onclick = goToAsker;
+  $('homePost').onclick = () => { openPost(); $('homePost').hidden = true; };
   $('homeVeil').onclick = () => { if (!justOpened()) where(false); };
   $('homeWhere').addEventListener('click', e => {
     if (justOpened()) return;
@@ -466,7 +469,7 @@ export function initHome(navigate) {
       const back = Date.now() - lastSeen > 30 * 60e3; lastSeen = Date.now();
       // she waits for a sheet to close before she speaks
       const hello = () => { if (!$('scr-home').classList.contains('on')) return; if ($('scrim').classList.contains('on')) return void setTimeout(hello, 700); say(pickLine(why || (back ? 'back' : undefined))); };
-      hello();
+      if (why === 'ask') setTimeout(goToAsker, 900); else hello();
       // a title she has not been told about yet
       const got = titlesEarned(S.levels);
       if (got.length > (S.titles || 0)) announce(got[got.length - 1], got.length);

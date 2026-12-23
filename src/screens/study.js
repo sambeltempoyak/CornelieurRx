@@ -1,0 +1,85 @@
+// Her study: an apothecary's chest. One drawer for each class of the ATC, the code most formularies use;
+// a drawer pulls out and every medicine she has dispensed lies in its own compartment. On top of the chest
+// stand her papers (the account), her books (the reading list) and the wireless (sound and settings).
+import { S, reset } from '../core/store.js';
+import { MEDS, CLASSES } from '../content/formulary.js';
+import { SOURCES } from '../content/sources.js';
+import { esc, sheet, closeSheet } from '../ui/dom.js';
+import { classIcon } from '../ui/icons.js';
+import { serverCard, openServer } from './server.js';
+import { signedIn, ACC } from '../core/account.js';
+import { openAccount } from './account.js';
+import { soundToggles } from '../ui/sound.js';
+
+const inClass = id => MEDS.filter(m => m.cls === id), met = m => !!S.seenMeds[m.id];
+
+// The three things on top. Light from the right, shadow to the left, as in her dressing room.
+const DEFS = `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <linearGradient id="stA" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E89A8C"/><stop offset="1" stop-color="#8E3F62"/></linearGradient>
+  <linearGradient id="stB" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8F7BC4"/><stop offset="1" stop-color="#46356E"/></linearGradient>
+  <linearGradient id="stC" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F3C68E"/><stop offset="1" stop-color="#A9643F"/></linearGradient>
+  <linearGradient id="stW" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#C98F63"/><stop offset=".5" stop-color="#94593D"/><stop offset="1" stop-color="#5A3230"/></linearGradient>
+  <linearGradient id="stP" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF4E2"/><stop offset="1" stop-color="#D9BBAF"/></linearGradient>
+  <radialGradient id="stL" cx=".62" cy=".4" r=".7"><stop offset="0" stop-color="#FFE9B8"/><stop offset="1" stop-color="#D98A52"/></radialGradient></defs></svg>`;
+const PASS = `<svg viewBox="0 0 120 110" aria-hidden="true"><path d="M30 104l-22 4 6-6z" fill="#2A1830" opacity=".35"/><g transform="rotate(-7 62 66)"><rect x="30" y="20" width="62" height="84" rx="6" fill="url(#stA)"/><path d="M36 20v84" stroke="#5C2546" stroke-width="2" opacity=".5"/><circle cx="65" cy="52" r="15" fill="none" stroke="#F8D9A4" stroke-width="2.200"/><path d="M50 52h30M65 37c-9 9-9 21 0 30M65 37c9 9 9 21 0 30" fill="none" stroke="#F8D9A4" stroke-width="1.500"/><path d="M50 80h30M55 88h20" stroke="#F8D9A4" stroke-width="2.600" stroke-linecap="round"/></g></svg>`;
+const BOOKS = `<svg viewBox="0 0 120 110" aria-hidden="true"><path d="M16 105h92l-22-5H26z" fill="#2A1830" opacity=".35"/><rect x="14" y="86" width="92" height="18" rx="3" fill="url(#stB)"/><path d="M98 89v12M22 89v12" stroke="#E9CF9A" stroke-width="2"/><rect x="22" y="68" width="80" height="18" rx="3" fill="url(#stA)"/><path d="M30 71v12M36 71v12" stroke="#F8D9A4" stroke-width="1.600"/><rect x="17" y="53" width="78" height="15" rx="3" fill="url(#stC)"/><path d="M85 55v11" stroke="#6A3527" stroke-width="2"/>
+  <g transform="rotate(-5 60 44)"><path d="M58 48C46 39 32 38 20 42V22c13-4 27-2 38 7z" fill="url(#stP)"/><path d="M58 48c12-9 26-10 38-6V22c-13-4-27-2-38 7z" fill="#FFF4E2"/><path d="M27 28c9-2 17-1 25 4M27 34c9-2 17-1 25 4M66 32c8-5 16-6 24-4M66 38c8-5 16-6 24-4" fill="none" stroke="#A8829A" stroke-width="1.500"/></g></svg>`;
+const RADIO = `<svg viewBox="0 0 120 110" aria-hidden="true"><path d="M14 105h94l-20-4H22z" fill="#2A1830" opacity=".35"/><path d="M84 36L102 8" stroke="#E9CF9A" stroke-width="2"/><circle cx="102" cy="8" r="3" fill="#F8E2B4"/><rect x="12" y="34" width="96" height="70" rx="14" fill="url(#stW)"/><rect x="12.800" y="34.800" width="94.400" height="68.400" rx="13" fill="none" stroke="#FFD9A8" stroke-opacity=".5" stroke-width="1.400"/><circle cx="42" cy="69" r="22" fill="#4A2A34"/>${[-14, -7, 0, 7, 14].map(y => `<path d="M${42 - Math.sqrt(400 - y * y)} ${69 + y}h${2 * Math.sqrt(400 - y * y)}" stroke="#C7936C" stroke-width="2.200"/>`).join('')}<rect x="71" y="47" width="28" height="19" rx="4" fill="url(#stL)"/><path d="M75 60h20M90 50v13" stroke="#7A3A36" stroke-width="1.500"/><circle cx="78" cy="83" r="7" fill="url(#stC)"/><circle cx="94" cy="83" r="5" fill="url(#stC)"/></svg>`;
+
+export function studyRoom() {
+  const all = MEDS.length, got = MEDS.filter(met).length;
+  return `${DEFS}<div class="st"><div class="st-top">
+      <button data-st="acc">${PASS}<span>${signedIn() ? esc(ACC.user.name) : 'Sign in'}</span></button>
+      <button data-st="books">${BOOKS}<span>Reading list</span></button>
+      <button data-st="radio">${RADIO}<span>Settings</span></button></div>
+    <div class="st-chest"><p class="st-brass">The formulary · ${got} of ${all}</p>
+      <div class="st-drawers">${CLASSES.map(c => { const m = inClass(c.id), n = m.filter(met).length;
+    return `<button class="st-drawer ${n ? 'some' : ''}" data-drawer="${c.id}" style="--c:${c.col}" aria-label="${esc(c.full || c.name)}, ${n} of ${m.length}"><span class="st-plate"><i>${classIcon(c)}</i><b class="${c.plain.length > 34 ? 'long' : ''}">${esc(c.plain[0].toUpperCase() + c.plain.slice(1))}</b></span><em>${n}/${m.length}</em></button>`; }).join('')}</div></div>
+    <div class="st-feet"></div></div>`;
+}
+
+// What lies in a compartment: a tin, a jar, a bottle or a strip, always the same one for the same medicine.
+const THINGS = [
+  '<rect x="13" y="23" width="38" height="29" rx="8" fill="var(--c)"/><rect x="11" y="15" width="42" height="11" rx="4" fill="#F0CF9A"/><rect x="18" y="33" width="28" height="12" rx="2" fill="#FFF6EA"/>',
+  '<path d="M24 12h16v9l7 8v19a5 5 0 01-5 5H22a5 5 0 01-5-5V29l7-8z" fill="var(--c)"/><rect x="22" y="7" width="20" height="8" rx="2.500" fill="#6A3F4C"/><rect x="17" y="34" width="30" height="12" fill="#FFF6EA"/>',
+  '<ellipse cx="32" cy="35" rx="23" ry="18" fill="var(--c)"/><ellipse cx="32" cy="31" rx="23" ry="17" fill="#F0CF9A"/><ellipse cx="32" cy="31" rx="17" ry="12" fill="#FFF6EA"/>',
+  '<rect x="11" y="14" width="42" height="36" rx="5" fill="#DAD3E6"/><g fill="var(--c)"><circle cx="21" cy="25" r="5"/><circle cx="32" cy="25" r="5"/><circle cx="43" cy="25" r="5"/><circle cx="21" cy="39" r="5"/><circle cx="32" cy="39" r="5"/><circle cx="43" cy="39" r="5"/></g>'];
+const thing = m => `<svg viewBox="0 0 64 60" aria-hidden="true">${THINGS[[...m.id].reduce((a, c) => a + c.charCodeAt(0), 0) % 4]}<path d="M46 20v26" stroke="#fff" stroke-opacity=".5" stroke-width="3" stroke-linecap="round"/></svg>`;
+
+function openDrawer(id) {
+  const c = CLASSES.find(x => x.id === id), m = inClass(id), got = m.filter(met);
+  const note = x => (x ? `<h3>${esc(x.name)}</h3><p>${esc(x.why)}</p><small>For ${esc(x.use)}${x.atc ? ` · ATC ${esc(x.atc)}` : ''}</small>`
+    : `<h3>An empty drawer</h3><p>A medicine lies here once she has dispensed it at the counter.</p><small>ATC group ${esc(c.id)}</small>`);
+  const el = sheet(`<div class="dr" style="--c:${c.col}"><div class="dr-head"><i>${classIcon(c)}</i><h2>${esc(c.full || c.name)}</h2><em>${got.length}/${m.length}</em></div>
+    <div class="dr-in">${m.map(x => (met(x) ? `<button data-med="${x.id}">${thing(x)}<span>${esc(x.name)}</span></button>` : '<i></i>')).join('')}</div>
+    <div class="dr-note" aria-live="polite">${note(got[0])}</div></div>`);
+  el.classList.add('drawersheet');
+  const pick = b => { el.querySelectorAll('[data-med]').forEach(x => x.classList.toggle('on', x === b)); };
+  pick(el.querySelector('[data-med]'));
+  el.addEventListener('click', e => { const b = e.target.closest('[data-med]'); if (b) { pick(b); el.querySelector('.dr-note').innerHTML = note(m.find(x => x.id === b.dataset.med)); } });
+}
+
+function openBooks() {
+  sheet(`<h2>Reading list</h2><div class="st-list">${Object.values(SOURCES).map(s => `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.cite)}${s.checked ? '' : ' <small>not checked yet</small>'}</a>`).join('')}</div>`);
+}
+
+let toggles = null;
+function openRadio() {
+  const el = sheet(`<h2>Sound and settings</h2><div id="sndSlot"></div><div class="st-plain">${serverCard()}</div>
+    <div class="row spread"><button class="btn ghost small" id="resetBtn">Start again</button><span class="muted ver">${esc(document.documentElement.dataset.ver || '')}</span></div>`);
+  el.querySelector('#sndSlot').appendChild(toggles || (toggles = soundToggles()));
+  el.querySelector('#serverBtn').onclick = openServer;
+  el.querySelector('#resetBtn').onclick = () => {
+    const q = sheet(`<h2>Start again?</h2><p>This clears the purse, the buildings, the wardrobe and the notebook on this device.</p>
+      <div class="row"><button class="btn ghost" id="no" style="flex:1">Keep my town</button><button class="btn" id="yes" style="flex:1;background:var(--rose)">Start again</button></div>`);
+    q.querySelector('#no').onclick = closeSheet;
+    q.querySelector('#yes').onclick = () => { closeSheet(); reset(); };
+  };
+}
+
+// A tap anywhere in the study; true when it was one of ours.
+export function studyTap(target) {
+  const d = target.closest('[data-drawer]'); if (d) { openDrawer(d.dataset.drawer); return true; }
+  const t = target.closest('[data-st]'); if (!t) return false;
+  ({ acc: openAccount, books: openBooks, radio: openRadio })[t.dataset.st](); return true;
+}

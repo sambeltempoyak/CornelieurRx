@@ -165,7 +165,7 @@ details summary { cursor: pointer; font-weight: 650; font-size: 13.5px; color: v
 .piece svg { width: 100%; max-width: 84px; height: auto; display: block; filter: drop-shadow(-3px 2px 2px rgba(30,16,36,.3)); }
 .piece:not(.got) svg { filter: none; }
 .piece em { position: absolute; left: 0; right: 0; bottom: -33px; font: 650 8.5px/1.1 var(--body); font-style: normal; color: #FFEFE2; text-align: center; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; height: 19px; padding: 0 2px; z-index: 1; text-shadow: 0 1px 1px rgba(30,16,36,.6); }
-.piece:not(.got) em { color: rgba(255,239,226,.55); bottom: 22px; height: auto; display: block; font-size: 13px; font-family: var(--display); }
+.piece:not(.got) em { color: rgba(255,239,226,.82); bottom: 22px; height: auto; display: block; font-size: 13px; font-family: var(--display); }
 .board { margin-bottom: 36px; }
 .piece.next svg { animation: invite 2.4s ease-in-out infinite; }
 .piece:active { transform: translateY(1px); }

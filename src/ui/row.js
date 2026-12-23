@@ -20,11 +20,11 @@ const FAR = `<svg class="rw-far" viewBox="0 0 900 150" preserveAspectRatio="xMid
   <path opacity=".34" d="M0 150V96h30V84h24v12h40V70l14-10 14 10v26h44V88h30v8h26V60h8V34l4-16 4 16v26h8v36h54V78h36v18h30c0-26 16-40 34-42V40h4v14c18 2 34 16 34 42h44V80h26V66h22v14h30v16h38V50h12V24h10v26h12v46h46V82h50v14h32V72h30v24h44V90h50v60z"/>
   <path opacity=".5" d="M0 150v-34h52v-12h30v12h62v-20l22-12 22 12v20h70v-10h44v10h60v-22h16v-10h20v10h16v22h74v-14h58v14h66v-24l18-10 18 10v24h70v-12h40v12h58v-18h30v18h54v34z"/></svg>`;
 
-const link = c => (c ? `<a class="cite" href="${esc(c[1])}" target="_blank" rel="noopener noreferrer">${esc(c[0])}</a>` : '');
+const link = c => (c ? `<a class="rw-cite" href="${esc(c[1])}" target="_blank" rel="noopener noreferrer">${esc(c[0])}</a>` : '');
 
 function words(id, n, lot) {
   const p = PILLAR[id], l = p.levels[n - 1], lv = S.levels[id] || 0, key = id + ':' + n;
-  const head = `<p class="rw-of">${esc(p.measure.name)} · ${n} of ${MAX_LEVEL}</p><h2>${esc(l.building)}</h2><p class="rw-after">after ${esc(l.example)}</p>`;
+  const head = `<p class="rw-of">${esc(p.measure.name)} · ${n} of ${MAX_LEVEL}</p><h2>${esc(l.building)}</h2><p class="rw-after">after ${esc(l.example.replace(/^(A|An|The) /, x => x.toLowerCase()))}</p>`;
   if (n <= lv) return `${head}<p class="rw-stage">${esc(l.stage)}</p>
     <p class="rw-story">${esc(l.history)}${link(HISTORY[key])}</p>
     <p class="rw-learn">${esc(l.learn)}${link(PAPERS[key])}</p>
