@@ -4,10 +4,10 @@
 // there, and a long press moves a building to another plot. The eight measures
 // stay on top, and Ocha and the two ways to play stay at the bottom.
 import { PAPERS, HISTORY } from '../content/paper-links.js';
-import { S, on, upgrade, swapLots, patch, MANSION, LOTS } from '../core/store.js';
+import { S, on, upgrade, swapLots, newTitles, toldTitles, MANSION, LOTS } from '../core/store.js';
 import { PILLARS, PILLAR, MAX_LEVEL, TOTAL_LEVELS } from '../content/pillars.js';
 import { LINES } from '../content/lines.js';
-import { levelCost, stagesBuilt, titleOf, nextTitle, backdropStage, mansionStage, titlesEarned } from '../sim/campus.js';
+import { levelCost, stagesBuilt, titleOf, nextTitle, backdropStage, mansionStage } from '../sim/campus.js';
 import { gbp, folk, PAY } from '../sim/economy.js';
 import { buildingSvg, mansionSvg } from '../ui/buildings/index.js';
 import { CITY, cityBase, cityItems, lot as lotSvg } from '../ui/buildings/art.js';
@@ -489,22 +489,21 @@ export function initHome(navigate) {
       // she waits for a sheet to close before she speaks
       const hello = () => { if (!$('scr-home').classList.contains('on')) return; if ($('scrim').classList.contains('on')) return void setTimeout(hello, 700); say(pickLine(why || (back ? 'back' : undefined))); };
       if (why === 'ask') setTimeout(goToAsker, 900); else if (!to) hello();
-      // a title she has not been told about yet
-      const got = titlesEarned(S.levels, S.known);
-      if (tellPurses()) return;
-      if (got.length > (S.titles || 0)) announce(got[got.length - 1], got.length);
+      if (!tellPurses() && !to) announce();
     },
     hide() { clearTimeout(lineTimer); clearTimeout(hideTimer); closeSpot(true); where(false, -1, null, true); },
-    announce: () => { const got = titlesEarned(S.levels, S.known); if (got.length > (S.titles || 0)) announce(got[got.length - 1], got.length); },
+    announce,
   };
 }
 
-function announce(t, n) {
-  patch({ titles: n });
+// A title she has not been told about yet. When two or three came at once each has its own moment; of a whole row only the highest speaks.
+function announce() {
+  const all = newTitles(), t = all.length > 3 ? all.at(-1) : all[0]; if (!t) return;
+  toldTitles(all.length > 3 ? all : [t]);
   const nx = nextTitle(S.levels, S.known);
   const el = sheet(`<div class="titlecard">${ICON.star}<span class="eyebrow">A new title</span><h2>${esc(t.name)}</h2><p>${esc(t.meaning)}</p></div>
     <p class="muted center">Known by ${folk(S.known)} people, and ${gbp(PAY.honour)} more in her salary for every shift.${nx ? `<br>Next: ${esc(nx.name)}, when ${folk(nx.known)} know her name.` : ''}</p>
-    <div class="row"><button class="btn ghost" id="tSee" style="flex:1">See her titles</button><button class="btn" id="tOk" style="flex:1">Lovely</button></div>`);
+    <div class="row"><button class="btn ghost" id="tSee" style="flex:1">See her titles</button><button class="btn" id="tOk" style="flex:1">Lovely</button></div>`, { closed: () => setTimeout(() => { if ($('scr-home').classList.contains('on') && !$('scrim').classList.contains('on')) announce(); }, 450) });
   el.querySelector('#tOk').onclick = closeSheet;
   el.querySelector('#tSee').onclick = () => { closeSheet(); nav('mansion', 'titles'); };
   ochaSay('cheer');

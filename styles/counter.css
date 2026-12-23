@@ -258,9 +258,9 @@ main.full #scr-counter.on { height: 100%; padding: 0 8px max(10px, env(safe-area
 .bloom { position: absolute; inset: 0; z-index: 0; opacity: 0; pointer-events: none; background: radial-gradient(90% 55% at 50% 42%, rgba(255,226,170,.75), rgba(255,170,200,.35) 50%, rgba(255,170,200,0) 78%); }
 .rise { position: absolute; z-index: 5; pointer-events: none; transform: translate(-50%, -50%); white-space: nowrap; font: 700 30px/1 var(--display); color: #fff; -webkit-text-stroke: 5px #6A2D78; paint-order: stroke fill; filter: drop-shadow(0 3px 4px rgba(60,20,90,.4)); animation: wordRise 1.25s cubic-bezier(.2,.9,.3,1) both; }
 .rise.big { font-size: 34px; color: #FFE7A6; }
-.rise.money { font-size: 25px; color: #F6EDFF; -webkit-text-stroke-color: #5B3C9E; }
-.rise.hers { color: #FFF6DC; -webkit-text-stroke-color: #A63A5E; }
-.rise svg { width: .95em; height: .95em; margin: 0 5px -.1em 0; stroke: none; }
+.rise.money { --line: #5B3C9E; font-size: 25px; color: #F6EDFF; -webkit-text-stroke-color: var(--line); }
+.rise.hers { --line: #A63A5E; color: #FFF6DC; }
+.rise svg { width: .92em; height: .92em; margin: 0 7px -.08em 0; overflow: visible; } .rise svg * { stroke: var(--line); stroke-width: 5; stroke-linejoin: round; paint-order: stroke; }
 @keyframes wordRise { 0% { opacity: 0; transform: translate(-50%, -20%) scale(.5); } 18% { opacity: 1; transform: translate(-50%, -60%) scale(1.12); } 30% { transform: translate(-50%, -66%) scale(1); } 72% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -150%) scale(1); } }
 
 /* closing: the jars she sent, and what they came to */
@@ -278,6 +278,8 @@ main.full #scr-counter.on { height: 100%; padding: 0 8px max(10px, env(safe-area
 .served.few { flex-wrap: nowrap; } .served.few figure { flex: 0 1 78px; }
 .served canvas { width: 100%; height: 72px; display: block; border-bottom: 5px solid #F1DBE6; box-shadow: 0 1px 0 #D9A860; }
 .served figcaption { hyphens: auto; font-size: 11px; line-height: 1.15; margin-top: 6px; padding: 0 3px; color: #5C4A70; overflow-wrap: break-word; }
+/* a short phone after a busy shift: one row of small jars, so what comes next is in sight */
+@media (max-height: 700px) { .served canvas { height: 56px; } .served figcaption { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; } .served:not(.few) { flex-wrap: nowrap; } .served:not(.few) figure { flex: 0 1 46px; } .served:not(.few) canvas { height: 50px; } .served:not(.few) figcaption { display: none; } }
 .sheet .extras { text-align: center; margin: 8px 0 2px; font-size: 13.5px; color: #5C4A70; }
 
 /* tools wait under the two round buttons at the top, one on each side; only what she has is shown */

@@ -70,7 +70,7 @@ function openRadio() {
   el.querySelector('#sndSlot').appendChild(toggles || (toggles = soundToggles()));
   el.querySelector('#serverBtn').onclick = openServer;
   el.querySelector('#resetBtn').onclick = () => {
-    const q = sheet(`<h2>Start again?</h2><p>This clears the purse, the buildings, the wardrobe and the notebook on this device.</p>
+    const q = sheet(`<h2>Start again?</h2><p>This clears the money, the buildings, her name, the wardrobe and the notebook on this device.</p>
       <div class="row"><button class="btn ghost" id="no" style="flex:1">Keep my town</button><button class="btn" id="yes" style="flex:1;background:var(--rose)">Start again</button></div>`);
     q.querySelector('#no').onclick = closeSheet;
     q.querySelector('#yes').onclick = () => { closeSheet(); reset(); };

@@ -115,6 +115,7 @@ function start(hot) {
     // each shift worked brings one card to the mansion
     if (S.shifts > shiftsSeen) { shiftsSeen = S.shifts; if (!S.caseReady) patch({ caseReady: true }); }
     if (what === 'title' && current === 'home') screens.home.announce();
+    if (what === 'title' && current === 'ledger') setTimeout(() => { if (current === 'ledger') screens.home.announce(); }, 1500);   // the new line is written first
     if (what === 'reset') { shiftsSeen = S.shifts; go('home'); }
   });
   go(PREVIEW ? PREVIEW.screen : 'home');

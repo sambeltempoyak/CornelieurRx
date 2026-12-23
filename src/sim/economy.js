@@ -111,7 +111,8 @@ export function whoComes(L, r = Math.random()) {
   return r < bigger ? u + 1 : r < bigger + smaller ? u - 1 : u;
 }
 // One order: { tier, packs, pay }. `size` is how large the orders are today (a bulk day, a rush hour).
-export function clientOrder(L, med, size = 1, r = Math.random()) { return priceOrder(L, med, whoComes(L, r), size, r); }
+// On a bulk day nobody comes for one box: her usual kind of client or a bigger one, a clinic at the least.
+export function clientOrder(L, med, size = 1, r = Math.random(), bulk = false) { return priceOrder(L, med, bulk ? Math.max(1, usualTier(L), whoComes(L, r)) : whoComes(L, r), size, r); }
 export function priceOrder(L, med, tier, size = 1, r = Math.random()) {
   if (!tier) { const n = Math.max(1, Math.round(size)); return { tier, packs: n, pay: Math.round(packPrice(med) * n + DISPENSING) }; }
   const pay = nice(orderWorth(L, tier) * size * (0.85 + 0.3 * ((r * 7.31) % 1)));
@@ -129,7 +130,7 @@ export const orderHealth = (med, tier) => (1 + 0.4 * med.tier) * (1 + 2 * tier);
 export const REST_OF_DAY = 600;   // the day's other prescriptions, after the counter's own costs
 // What a building brings at the close of every shift, as a share of its price, after wages,
 // power and upkeep. The town's clock is quick: for a building one shift stands for a season,
-// so these are 7 to 15 per cent a year. How each part earns: `earns` in content/pillars.js.
+// so these are 7 to 15 per cent a year. How each part earns: content/earns.js.
 export const YIELD = { commercial: 0.038, cmc: 0.036, supply: 0.033, rnd: 0.029, regulatory: 0.026, clinical: 0.023, medaffairs: 0.02, lnd: 0.018 };
 export const takingOf = (id, n) => nice(LADDER[id][n - 1] * YIELD[id]);
 export const takings = levels => sum(levels, takingOf);
@@ -164,6 +165,7 @@ export const SEEN = { medaffairs: 2, lnd: 1.6, rnd: 1.2, clinical: 1.2, supply: 
 export const heardOf = (id, n) => nice(HEARD[n - 1] * SEEN[id]);
 export const heardAll = levels => sum(levels, heardOf);
 export const heardFrom = packs => Math.max(5, Math.round(packs / 10));   // one order: a neighbour tells the family, one pack in ten makes a friend
+export const heardUsually = L => heardFrom(usualTier(L) ? orderWorth(L, usualTier(L)) / (PACK_PRICE[2] * BULK) : 1);   // through an ordinary order
 // A dilemma answered: people talk about it, a good answer as much as about a whole shift.
 const JUDGED = { good: 1, fair: 0.75, other: 0.35 };
 export const heardJudged = (levels, how) => nice(Math.max(60, heardAll(levels)) * JUDGED[how]);

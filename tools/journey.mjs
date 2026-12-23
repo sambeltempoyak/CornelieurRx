@@ -18,7 +18,7 @@ export const PLAYERS = {
   even: by((id, n) => n * 1e12 + LADDER[id][n]),      // all eight parts level by level
 };
 // What the extras of a well-played shift add, measured with the bot in tools/balance.mjs.
-const EXTRA = { foundation: 0.15, spare: 6, flair: 0.08, right: 0.7 };
+const EXTRA = { foundation: 0.2, thanks: 0.11, spare: 6, flair: 0.08, right: 0.7 };
 
 export function journey({ player = 'careful', shop = true, max = 900 } = {}) {
   const lv = Object.fromEntries(IDS.map(id => [id, 0])), next = PLAYERS[player];
@@ -30,15 +30,15 @@ export function journey({ player = 'careful', shop = true, max = 900 } = {}) {
   const dress = () => { while (shop && clothes.length && purse >= clothes[0].price) { const c = clothes.shift(); purse -= c.price; clothesAt.push([c.id, n]); } };
   build();
   while (levelAt.length < IDS.length * LADDER_LEVELS && n < max) {
-    const L = levelsOwned(lv), plan = shiftPlan(n), day = DAYS[dayFor(n)], clients = day.clientsTo || plan.clients + (day.clients || 0), size = (day.worth || 1) * plan.clients / clients;
+    const L = levelsOwned(lv), plan = shiftPlan(n), day = DAYS[dayFor(n)], bulk = dayFor(n) === 'bulk', clients = day.clientsTo || plan.clients + (day.clients || 0), size = (day.worth || 1) * plan.clients / clients;
     let orders = 0, hers = 0, people = heardAll(lv);
-    for (let i = 0; i < clients; i++) { const o = clientOrder(L, { tier: Math.min(plan.tierCap, i % 6) }, size, r()), h = herPart(o.pay); orders += o.pay; hers += h; people += heardFrom(o.packs); }
+    for (let i = 0; i < clients; i++) { const o = clientOrder(L, { tier: Math.min(plan.tierCap, i % 6) }, size, r(), bulk), h = herPart(o.pay); orders += o.pay; hers += h; people += heardFrom(o.packs); }
     const titles = titlesEarned(lv, heard).length, asked = clients * (plan.ask[1] * PAY.advice[1] + plan.ask[2] * PAY.advice[2]) * EXTRA.right;
     const quick = herDay(L, plan.clients) * (EXTRA.spare * PAY.spareMove + EXTRA.flair);
     const dilemma = levelsOwned(lv) >= 2 * (log.filter(x => x.dilemma).length + 1) ? PAY.committee[rankOf(L).ix] : 0;
     if (dilemma) people += heardJudged(lv, ['good', 'fair', 'other'][log.length % 3]);
     const mine = hers + asked + quick + salary(L, titles) + dilemma, take = takings(lv);
-    const foundation = orders - hers + REST_OF_DAY + take + EXTRA.foundation * usualDay(lv);
+    const foundation = orders - hers + REST_OF_DAY + take + EXTRA.foundation * usualDay(lv) + EXTRA.thanks * orders;
     coins += foundation; purse += mine; earned += mine; heard = moreKnown(heard, people); n++;
     build(); dress();
     const got = titlesEarned(lv, heard).length; while (titleAt.length < got) titleAt.push(n);
