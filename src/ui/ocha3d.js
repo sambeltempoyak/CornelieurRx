@@ -8,6 +8,7 @@ import { GLTFLoader } from '../../vendor/three/GLTFLoader.js';
 import { MeshoptDecoder } from '../../vendor/three/meshopt_decoder.module.js';
 import { softLight, addNormals, lightOn } from './ocha-light.js';
 import { dyeable } from './ocha-dye.js';
+import { legGuard } from './ocha-legs.js';
 
 // camera [x, y, z, look-at height], field of view 28; +x is her left, the side the light falls on.
 // loop = the stance she holds; rest = small things she does now and then, each with the face that goes with it;
@@ -161,7 +162,7 @@ export async function openKit(base, from = null, first = {}) {
     let hb, hips; r.traverse(o => { if (o.isBone && /Head$/.test(o.name)) hb = o; if (o.isBone && /Hips$/.test(o.name)) hips = o; });
     hb.userData.rest = hb.position.clone();
     const rest = []; r.traverse(o => { if (o.isBone) rest.push([o, o.position.clone(), o.quaternion.clone()]); });
-    return { f, r, dyes, hb, hipBone: hips, inv: hb.matrixWorld.clone().invert(), hips: hips.position.clone(), rest, mix: new T.AnimationMixer(r), clips: {} };
+    return { f, r, dyes, hb, hipBone: hips, inv: hb.matrixWorld.clone().invert(), hips: hips.position.clone(), rest, mix: new T.AnimationMixer(r), clips: {}, legs: legGuard({ r }) };
   }).catch(e => { delete worn[f.id]; throw e; });
   /* the tailor: another colour for the main cloth of an outfit (ocha-dye.js). colours = { outfit id: '#rrggbb' } */
   let colours = {}; const cloths = {};
@@ -198,7 +199,7 @@ export async function openKit(base, from = null, first = {}) {
     const a = (code === 'E080' && st && !saying && exact('E081' + st)) || (code === 'E080' && exact(code + st)) || clipBy(code) || (loop && clipBy('E001')); if (!a || !body) return null;
     const next = body.mix.clipAction(clipFor(body, a));
     next.reset(); next.setLoop(loop ? T.LoopRepeat : T.LoopOnce, loop ? Infinity : 1); next.clampWhenFinished = !loop; const code4 = a.name.slice(0, 4); next.timeScale = FIT[code4] ? a.duration / FIT[code4] : paceOf(code4); if (on && on.mirror) fade = Math.min(fade, loop ? 0.12 : QUICK);
-    if (act && act !== next) { next.crossFadeFrom(act, fade, false); } next.play();
+    if (act && act !== next) { next.crossFadeFrom(act, fade, false); if (body.legs && fade > 0 && on && !on.mirror) body.legs.begin(next, fade); } next.play();
     act = next; face = game.face[a.name] || null; once = loop ? null : a.name; open = OPEN[a.name.slice(0, 4)] || 0;
     if (!loop) sinceGesture = 0;
     return next;
@@ -224,7 +225,7 @@ export async function openKit(base, from = null, first = {}) {
   // update: left on, it added up frame after frame whenever her head held still (her head sank and twitched on the phone).
   function aim() { if (!body || !(nod || turnTo)) return; const h = body.hb, u = h.userData; (u.pre ||= new T.Quaternion()).copy(h.quaternion); h.rotateY(turnTo); h.rotateX(nod); (u.post ||= new T.Quaternion()).copy(h.quaternion); }
   function unaim() { if (!body) return; const h = body.hb, u = h.userData; if (u.post && h.quaternion.equals(u.post)) h.quaternion.copy(u.pre); }
-  function restPose() { body.mix.stopAllAction(); act = null; body.rest.forEach(([o, p, q]) => { o.position.copy(p); o.quaternion.copy(q); }); if (hairOn) hairOn.bones.forEach(([o, q]) => o.quaternion.copy(q)); }
+  function restPose() { if (body.legs) body.legs.stop(); body.mix.stopAllAction(); act = null; body.rest.forEach(([o, p, q]) => { o.position.copy(p); o.quaternion.copy(q); }); if (hairOn) hairOn.bones.forEach(([o, q]) => o.quaternion.copy(q)); }
 
   /* her face: what the clip asks, with her lips kept together, a passing look laid over it, and eyes that find the player */
   let open = 0, look = LOOKS.rest, lookFor = 0, nextLook = 4, blinkAt = 2, blinkT = 9, glance = [0, 0], glanceGoal = [0, 0], glanceFor = 0, nextGlance = 6;
@@ -305,7 +306,7 @@ export async function openKit(base, from = null, first = {}) {
   const hip = new T.Vector3();
   function tick(dt) {
     if (!body) return;
-    stepBack(dt); unaim(); body.mix.update(dt); aim(); sinceGesture += dt; talkLeft -= dt; nextStep -= dt;
+    stepBack(dt); unaim(); if (body.legs) body.legs.before(); body.mix.update(dt); if (body.legs) body.legs.after(dt); aim(); sinceGesture += dt; talkLeft -= dt; nextStep -= dt;
     if (after && (after[1] -= dt) < 0) { setLook(after[0], 3.6); after = null; }   // the face that belongs to the second half of a move
     const rest = () => { const l = on.rest.filter(r => (r[2] === '*' || r[2] === st) && String(r[4]) !== 'buy'), m = l.filter(r => r[0] !== lastRest), r = pick(m.length ? m : l); if (!r) return false; lastRest = r[0]; if (start(r[0], { loop: false, fade: r[2] === '*' ? 0.7 : 0.5 })) { setLook(r[1], 4); after = r[4] && typeof r[4][1] === 'number' ? [...r[4]] : null; moving = true; if (r[3] !== undefined && r[3] !== st) stand(r[3]); } return true; };
     if (once && act && !act.isRunning() && !hold) {
