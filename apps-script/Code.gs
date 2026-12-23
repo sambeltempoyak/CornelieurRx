@@ -702,12 +702,12 @@ function kitUser_(token) {
   return u;
 }
 
-/** What the kit holds: a version and each file's size. No Drive id leaves the script. */
+/** What the kit holds: a version, each file's size and when it was last replaced, so a phone fetches only what changed. No Drive id leaves the script. */
 function apiKitInfo(token) {
   kitUser_(token);
-  var index = kitIndex_(), sizes = {};
-  Object.keys(index.files).forEach(function (n) { sizes[n] = index.files[n].size; });
-  return { version: index.version, files: sizes };
+  var index = kitIndex_(), sizes = {}, at = {};
+  Object.keys(index.files).forEach(function (n) { sizes[n] = index.files[n].size; at[n] = index.files[n].at; });
+  return { version: index.version, files: sizes, at: at };
 }
 
 /** A few files by name, as base64. `left` lists the names that did not fit in this answer. */

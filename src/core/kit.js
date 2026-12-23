@@ -7,7 +7,7 @@
 // received them from keeping a copy.
 import { ACC, signedIn, post, onAccount } from './account.js';
 
-const NOTE = 'crx-kit';                 // { version, sizes } as last told by the server
+const NOTE = 'crx-kit';                 // { version, sizes, at } as last told by the server
 const CACHE = v => 'her-kit-' + v;      // Cache Storage, one per kit version
 const PATH = '/__her/';                 // names inside that cache (never fetched from the network)
 const memory = new Map();               // where Cache Storage is not available
@@ -43,6 +43,26 @@ async function keep(version, name, blob) {
   catch (e) { memory.set(name, blob); }
 }
 
+// The files that are the same in both kits: same size, and not replaced since. A server that
+// does not tell when a file was replaced (`at`) gives no way to know, so then none are.
+export function unchanged(old, now) {
+  if (!old || !old.at || !old.sizes || !now.at) return [];
+  return Object.keys(now.sizes).filter(n => now.at[n] && old.at[n] === now.at[n] && old.sizes[n] === now.sizes[n]);
+}
+// A newer kit: what did not change moves over to it, the rest is dropped and asked for again.
+async function moveOn(old, now) {
+  const same = new Set(unchanged(old, now));
+  for (const n of [...memory.keys()]) if (!same.has(n)) memory.delete(n);
+  if (!hasCaches()) return;
+  try {
+    if (same.size) {
+      const from = await caches.open(CACHE(old.version)), to = await caches.open(CACHE(now.version));
+      for (const n of same) { const at = PATH + encodeURIComponent(n), hit = await from.match(at); if (hit) await to.put(at, hit); }
+    }
+    for (const k of await caches.keys()) if (k.startsWith('her-kit-') && k !== CACHE(now.version)) await caches.delete(k);
+  } catch (e) { /* what did not move is asked for again */ }
+}
+
 // Opens the kit for this account. Resolves to null when the account may not have it
 // (or the server has none); otherwise to { version, has(name), url(name) }.
 export async function openPrivateKit() {
@@ -50,8 +70,9 @@ export async function openPrivateKit() {
   let info = note();
   try {
     const fresh = await post('kitInfo', ACC.token);
-    if (info && info.version !== fresh.version) await forgetKit();
-    info = { version: fresh.version, sizes: fresh.files };
+    const now = { version: fresh.version, sizes: fresh.files, at: fresh.at };
+    if (info && info.version !== now.version) await moveOn(info, now);
+    info = now;
     try { localStorage.setItem(NOTE, JSON.stringify(info)); } catch (e) { /* fine */ }
   } catch (e) {
     // A clear no from the server removes what this phone holds. With no signal, what is kept still works.
