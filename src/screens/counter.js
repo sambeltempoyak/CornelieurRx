@@ -8,6 +8,7 @@ import { S, on, gain, tire } from '../core/store.js';
 import { focusBand } from '../sim/focus.js';
 import { CLASS, MED, MEDS, NAMES } from '../content/formulary.js';
 import { createBoard, step, swap, canSwap, findMove, hasMatch, findRuns, findSquares, igniteFor, luckFor, reshuffle, CRATE, HOLE } from '../sim/match3.js';
+import { STORY_FACTS } from '../content/story-facts.js';
 import { shiftPlan, slipKind, pickShelf, shelfCells, FLAIR, DAYS, dayFor, MIX, mixBatch } from '../sim/balance.js';
 import { REACH, packs, gbp, PAY, levelsOwned, shiftIncome, clientOrder, orderHealth } from '../sim/economy.js';
 import { $, esc, toast, sheet, closeSheet, reducedMotion } from '../ui/dom.js';
@@ -250,6 +251,26 @@ function guide() {
     <span class="eyebrow">On today’s shelf</span><div class="legend shelf">${shift.kinds.map(k => `<span>${chip(CLASS[k])}${k} · ${esc(CLASS[k].name)}</span>`).join('')}</div>
     <button class="btn" id="tipsOk">Back to the counter</button>`);
   el.querySelector('#tipsOk').onclick = closeSheet;
+}
+
+// The story page: its picture on the left, what the story is about, and one
+// true story from the real world. A different one each time the page opens
+// (content/story-facts.js); "Another" turns to the next.
+function storyPage() {
+  const st = shift.story, info = STORY_FACTS[st.id], facts = (info && info.facts) || [];
+  let at = (+seenAll()['fact-' + st.id] || 0) % (facts.length || 1);
+  const fact = () => { const f = facts[at]; return f ? `<small>${esc(f[0])}</small><b>${esc(f[1])}</b><p>${esc(f[2])}</p>` : ''; };
+  const el = sheet(`<span class="eyebrow">This week’s story</span>
+    <div class="storyhead"><div class="eventart"><svg viewBox="0 0 40 40" aria-hidden="true">${stampArt(st.stamp, st.id)}</svg></div>
+      <div><h2>${esc(st.name)}</h2><p>${esc((info && info.about) || st.why)}</p></div></div>
+    ${facts.length ? `<div class="realworld"><span class="eyebrow">It really happened</span><div id="fact" aria-live="polite">${fact()}</div>
+      <button class="btn ghost small" id="factNext">Another true story</button></div>` : ''}
+    <span class="eyebrow">So the shelf holds</span><div class="legend shelf story">${shift.kinds.map(k => `<span>${chip(CLASS[k])}${esc(CLASS[k].name)}</span>`).join('')}</div>
+    <button class="btn" id="evOk">Back to the counter</button>`);
+  markSeen('fact-' + st.id, at + 1); // the next visit opens on the next one
+  el.querySelector('#evOk').onclick = closeSheet;
+  const nx = el.querySelector('#factNext');
+  if (nx) nx.onclick = () => { at = (at + 1) % facts.length; markSeen('fact-' + st.id, at + 1); el.querySelector('#fact').innerHTML = fact(); };
 }
 
 function endShift() {
@@ -692,14 +713,7 @@ export function initCounter(navigate) {
     const c = CLASS[b.dataset.cls], n = MEDS.filter(m => m.cls === c.id).sort((x, y) => x.tier - y.tier).slice(0, 3).map(m => m.name);
     toast(`${c.id} · ${c.full} (${c.plain})${n.length ? `: ${n.join(', ')}` : ''}`, 4200);
   });
-  $('eventStamp').onclick = () => {
-    const st = shift.story;
-    const el = sheet(`<span class="eyebrow">This week</span><h2>${esc(st.name)}</h2>
-      <div class="eventart"><svg viewBox="0 0 40 40" aria-hidden="true">${stampArt(st.stamp, st.id)}</svg></div>
-      <p>${esc(st.why)}</p><div class="legend shelf">${shift.kinds.map(k => `<span>${chip(CLASS[k])}${esc(CLASS[k].name)}</span>`).join('')}</div>
-      <button class="btn" id="evOk">Back to the counter</button>`);
-    el.querySelector('#evOk').onclick = closeSheet;
-  };
+  $('eventStamp').onclick = storyPage;
   $('slips').addEventListener('click', e => {
     const ch = e.target.closest('[data-val]');
     if (ch) choose(+ch.dataset.slot, ch.dataset.val);

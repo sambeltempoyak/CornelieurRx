@@ -237,3 +237,17 @@ main.full #scr-counter.on { height: 100%; padding: 0 8px max(10px, env(safe-area
 #scr-counter .mbox, #scr-counter[data-skin] .mbox { background: none; box-shadow: none; }
 #scr-counter .mbox::before, #scr-counter[data-skin] .mbox::before { display: none; }
 #scr-counter #board, #scr-counter[data-skin] #board { background: none; box-shadow: none; border-radius: 0; filter: drop-shadow(0 8px 12px rgba(90,64,130,.3)); }
+
+/* the story page: picture left, what it is about, one true story, the shelf */
+.storyhead { display: flex; gap: 14px; align-items: flex-start; margin: 6px 0 12px; }
+.storyhead .eventart { flex: 0 0 84px; width: 84px; height: 84px; align-self: flex-start; transform: none; margin: 2px 0 0; }
+.storyhead .eventart svg { width: 58px; height: 58px; }
+.storyhead h2 { margin: 0 0 4px; }
+.storyhead p { margin: 0; font-size: 14.5px; line-height: 1.42; color: #4A3F5C; }
+.realworld { margin: 0 0 14px; padding: 12px 14px 10px; border-radius: 16px; background: linear-gradient(172deg, #FFFDFB, #FBEFF3 70%, #F3E9F8); box-shadow: 0 0 0 1px rgba(183,154,224,.4), 0 6px 16px rgba(110,80,150,.12); }
+.realworld #fact small { display: block; margin-top: 4px; font-weight: 700; font-size: 12px; letter-spacing: .03em; color: #B24E6E; }
+.realworld #fact b { display: block; font-family: var(--display); font-size: 18px; line-height: 1.2; color: #4A2F55; margin: 1px 0 4px; }
+.realworld #fact p { margin: 0 0 8px; font-size: 14.5px; line-height: 1.42; color: #3F3350; }
+.realworld .btn.small { min-height: 36px; padding: 6px 14px; font-size: 13px; width: auto; }
+.sheet .legend.shelf.story { justify-content: flex-start; align-items: flex-start; align-content: flex-start; text-align: left; gap: 6px 12px; margin: 6px 0 14px; padding: 0; background: none; border: 0; box-shadow: none; font-size: 13px; color: #4A3F5C; }
+.sheet .legend.shelf.story svg { width: 20px; height: 20px; }
