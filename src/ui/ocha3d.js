@@ -39,7 +39,7 @@ const SCENES = {
   street: { air: { x: 0.006, gust: 0.011 }, world: true, cam: [0, 1.6, 2.65, 1.6], loop: 'E080', rest: CITY, faces: ['soft', 'curious', 'rest', 'smile', 'curious'] },
   cards: { cam: [0.5, 1.38, 3.3, 1.24], loop: 'E080', rest: BOARD, faces: ['hmm', 'cool', 'curious', 'pout'] },
   // at the match-3 she is a big half body, like a passport photo; `wide` is where the camera steps back to while she dances
-  counter: { room: [0.6, 0.12], cam: [0.25, 1.44, 2.05, 1.265], wide: [0.5, 1.42, 4.2, 0.93], loop: 'E080', rest: BOARD, faces: ['cool', 'hmm', 'soft', 'curious'], gap: [3, 3.5] },
+  counter: { room: [0.6, 0.12], cam: [0.25, 1.44, 2.05, 1.265], wide: [0.5, 1.42, 4.2, 0.93], aside: 30, loop: 'E080', rest: BOARD, faces: ['cool', 'hmm', 'soft', 'curious'], gap: [3, 3.5] },
   jog: { air: { gust: 0.012 }, cam: [-5.4, 1.0, 0, 1.0], loop: 'E040', rest: [], faces: [], mirror: true },
 };
 // She stands in poses Ejak set himself in Pawon's pose editor: '' her idle (left leg crossed), 'u' left hand up, 'o' legs open,
@@ -499,15 +499,16 @@ export async function openKit(base, from = null, first = {}) {
     cam.position.set(x, y, z); cam.lookAt(0, ty, 0); lookY = ty; nod = on.mirror ? 0 : Math.atan2(1.6 - y, Math.hypot(x, z)); turnTo = on.mirror ? 0 : 0.6 * Math.atan2(x, z);
   }
   // A scene with a `wide` view: the camera steps back for a dance, so all of her shows, and comes close again when it ends. 0 close, 1 back.
+  // `aside`: how many pixels she moves in from the edge of the screen meanwhile, so an arm held out stays on it.
   let back = 0;
   function stepBack(dt) {
     if (!on || !on.wide || air) return; const to = dancing ? 1 : 0; if (back === to) return;
     back = to ? Math.min(1, back + dt / 0.55) : Math.max(0, back - dt / 0.9);
-    const k = back * back * (3 - 2 * back); aimCam(on.cam.map((v, i) => v + (on.wide[i] - v) * k));
+    const k = back * back * (3 - 2 * back); aimCam(on.cam.map((v, i) => v + (on.wide[i] - v) * k)); cv.style.translate = k && on.aside ? `${(on.aside * k).toFixed(1)}px` : '';
   }
   function setScene(name) {
     on = SCENES[name] || SCENES.home; loopCode = on.mirror && exact('E380') ? RUN.warm[0] : on.loop; cue = null; chain = 0; talkLeft = 0; saying = false; if (!on.mirror && !(air && air.stay)) stand(air && once && WHOLE.includes(once.slice(0, 4)) ? '' : fresh(idles())); nextRest = rnd(2.5, 2.5); nextLook = rnd(2, 3); look = LOOKS.rest;
-    back = 0; aimCam(on.cam);
+    back = 0; cv.style.translate = ''; aimCam(on.cam);
     yaw = 0; yawTo = null; figure.visible = true; figure.rotation.y = 0; if (!air) figure.scale.x = on.mirror ? -1 : 1;
     shadow.visible = !on.mirror;
     if (body && !(air && once && !on.mirror)) start(loopCode, { fade: 0.4 });   // a move begun on the old page is finished on the new one
