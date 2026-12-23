@@ -18,7 +18,7 @@ export const PLAYERS = {
   even: by((id, n) => n * 1e12 + LADDER[id][n]),      // all eight parts level by level
 };
 // What the extras of a well-played shift add, measured with the bot in tools/balance.mjs.
-const EXTRA = { foundation: 0.15, spare: 6, flair: 0.08, right: 0.7 };
+const EXTRA = { foundation: 0.2, thanks: 0.11, spare: 6, flair: 0.08, right: 0.7 };
 
 export function journey({ player = 'careful', shop = true, max = 900 } = {}) {
   const lv = Object.fromEntries(IDS.map(id => [id, 0])), next = PLAYERS[player];
@@ -38,7 +38,7 @@ export function journey({ player = 'careful', shop = true, max = 900 } = {}) {
     const dilemma = levelsOwned(lv) >= 2 * (log.filter(x => x.dilemma).length + 1) ? PAY.committee[rankOf(L).ix] : 0;
     if (dilemma) people += heardJudged(lv, ['good', 'fair', 'other'][log.length % 3]);
     const mine = hers + asked + quick + salary(L, titles) + dilemma, take = takings(lv);
-    const foundation = orders - hers + REST_OF_DAY + take + EXTRA.foundation * usualDay(lv);
+    const foundation = orders - hers + REST_OF_DAY + take + EXTRA.foundation * usualDay(lv) + EXTRA.thanks * orders;
     coins += foundation; purse += mine; earned += mine; heard = moreKnown(heard, people); n++;
     build(); dress();
     const got = titlesEarned(lv, heard).length; while (titleAt.length < got) titleAt.push(n);

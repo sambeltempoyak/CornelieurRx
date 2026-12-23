@@ -129,7 +129,7 @@ export const orderHealth = (med, tier) => (1 + 0.4 * med.tier) * (1 + 2 * tier);
 export const REST_OF_DAY = 600;   // the day's other prescriptions, after the counter's own costs
 // What a building brings at the close of every shift, as a share of its price, after wages,
 // power and upkeep. The town's clock is quick: for a building one shift stands for a season,
-// so these are 7 to 15 per cent a year. How each part earns: `earns` in content/pillars.js.
+// so these are 7 to 15 per cent a year. How each part earns: content/earns.js.
 export const YIELD = { commercial: 0.038, cmc: 0.036, supply: 0.033, rnd: 0.029, regulatory: 0.026, clinical: 0.023, medaffairs: 0.02, lnd: 0.018 };
 export const takingOf = (id, n) => nice(LADDER[id][n - 1] * YIELD[id]);
 export const takings = levels => sum(levels, takingOf);
