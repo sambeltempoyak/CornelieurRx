@@ -51,6 +51,8 @@ const CALM = { E059: 'soft', E054: 'smile', E052: 'cool', E053: 'cool', E038: 's
 // The older gestures were keyed brisk; played a little slower they read as smooth instead of busy.
 // her moves for leaving the town page, by where she goes (the kit's clips-go.glb): hop to the river, walk off to the left, pull the next page in, turn on her toes
 const GO = { jog: ['E121'], counter: ['E122'], wardrobe: ['E123', 'E125'], shops: ['E125', 'E123'], boutique: ['E125', 'E123'] };
+// how a jog ends, by what she ran into (clips-go.glb): pets the cat, rears back from the pigeon, holds her shin, trips forward onto her hands
+const FAIL = { cat: 'E131', pigeon: 'E132', bench: 'E133', cone: 'E134', board: 'E134', bike: 'E134' };
 const PACE = { E040: 1, E041: 1, E042: 1, E043: 1, E045: 0.8, E047: 1, E010: 0.8, E001: 0.8, E050: 0.8 }, paceOf = code => PACE[code] || (code >= 'E074' ? 1 : 0.8);
 // The jog is the one quick scene: the leap must last exactly as long as she is in the air (0.66 s in jog.js), and cut in and out at once.
 const FIT = { E042: 0.66 }, QUICK = 0.1;
@@ -163,9 +165,10 @@ export async function openKit(base, from = null) {
   })();
 
   /* playing: one stance for the scene, and now and then a small gesture that melts back into it */
-  let st = '', moving = false, after = null, nod = 0, turnTo = 0, nextStep = 60, chain = 0, lastRest = '', talkLeft = 0, on = null, act = null, loopCode = 'E080', once = null, face = null, nextRest = 9, sinceGesture = 99, want = { outfit: null, hair: null }, raf = 0, last = 0, yaw = 0, host = null, ro = null;
+  let hold = false, st = '', moving = false, after = null, nod = 0, turnTo = 0, nextStep = 60, chain = 0, lastRest = '', talkLeft = 0, on = null, act = null, loopCode = 'E080', once = null, face = null, nextRest = 9, sinceGesture = 99, want = { outfit: null, hair: null }, raf = 0, last = 0, yaw = 0, host = null, ro = null;
   const rnd = (a, b) => a + Math.random() * b, pick = l => l[Math.floor(Math.random() * l.length)];
   function start(code, { loop = true, fade = 0.6 } = {}) {
+    hold = false;
     const a = (code === 'E080' && clipBy(code + st)) || clipBy(code) || (loop && clipBy('E001')); if (!a || !body) return null;
     const next = body.mix.clipAction(clipFor(body, a));
     next.reset(); next.setLoop(loop ? T.LoopRepeat : T.LoopOnce, loop ? Infinity : 1); next.clampWhenFinished = !loop; const code4 = a.name.slice(0, 4); next.timeScale = FIT[code4] ? a.duration / FIT[code4] : paceOf(code4); if (on && on.mirror) fade = Math.min(fade, loop ? 0.12 : QUICK);
@@ -246,7 +249,7 @@ export async function openKit(base, from = null) {
     unaim(); body.mix.update(dt); aim(); sinceGesture += dt; talkLeft -= dt;
     if (after && (after[1] -= dt) < 0) { setLook(after[0], 3.6); after = null; }   // the face that belongs to the second half of a move
     const rest = () => { const l = on.rest.filter(r => r[2] === '*' || r[2] === st), m = l.filter(r => r[0] !== lastRest), r = pick(m.length ? m : l); if (!r) return; lastRest = r[0]; if (start(r[0], { loop: false, fade: r[2] === '*' ? 0.7 : 0.5 })) { setLook(r[1], 4); after = r[4] ? [...r[4]] : null; moving = true; if (r[3] !== undefined) st = r[3]; } };
-    if (once && act && !act.isRunning()) {
+    if (once && act && !act.isRunning() && !hold) {
       if (on && on.rest.length && moving && chain < 2 && !SAID[st] && Math.random() < 0.4) { chain++; rest(); }   // now and then one move flows into another
       else { chain = 0; moving = false; const was = act.getClip().duration, nx = start(loopCode, { fade: 0.8 }); if (nx && on && on.mirror) nx.time = was % nx.getClip().duration; }   // the jog picks up on the step the leap landed on
     }
@@ -314,6 +317,9 @@ export async function openKit(base, from = null) {
     // leaving this page: a short move toward where she is going, one of several at random. Returns its length in milliseconds
     // (0 when there is none), so the page can let it show before its own wipe covers her.
     go(dest) { const l = GO[dest]; if (!l || !body || !on || on.mirror) return 0; const code = pick(l.filter(c => clipBy(c))); if (!code) return 0; st = ''; talkLeft = 0; chain = 9; nextRest = 30; const a = start(code, { loop: false, fade: 0.15 }); if (!a) return 0; moving = false; setLook(dest === 'jog' ? 'beam' : 'smile', 2); return Math.round(a.getClip().duration / a.timeScale * 1000); },
+    // the jog ended on something: what she does about it, by the thing she hit. She holds the last pose until the next play().
+    // Returns the move's length in milliseconds, 0 when the kit has none (the page then falls back to its own ending).
+    fail(kind) { const code = FAIL[kind]; if (!code || !body || !clipBy(code)) return 0; const a = start(code, { loop: false, fade: 0.12 }); if (!a) return 0; hold = true; setLook(kind === 'cat' ? 'smile' : kind === 'pigeon' ? 'curious' : 'pout', 4); return Math.round(a.getClip().duration / a.timeScale * 1000); },
     // she was tapped: a small pleased start in the pose she stands in (only her face when she is mid-sentence)
     tap() { if (!body || !on || on.mirror) return 0; setLook(pick(['smile', 'wink', 'curious']), 2.5); if (SAID[st] || once) return 0; const a = start('E124' + st, { loop: false, fade: 0.2 }); if (a) { moving = false; nextRest = Math.max(nextRest, 6); } return a ? Math.round(a.getClip().duration * 1000) : 0; },
     // a quarter turn (or any part of one), eased; turn(0) brings her to face front again
