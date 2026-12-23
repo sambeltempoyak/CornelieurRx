@@ -35,7 +35,8 @@ const SCENES = {
   // the street is drawn from her own eye level: a level camera at her eyes, so the horizon runs through the middle of this picture
   street: { world: true, cam: [0, 1.6, 2.65, 1.6], loop: 'E080', rest: CITY, faces: ['soft', 'curious', 'rest', 'smile', 'curious'] },
   cards: { cam: [0.5, 1.38, 3.3, 1.24], loop: 'E080', rest: BOARD, faces: ['hmm', 'cool', 'curious', 'pout'] },
-  counter: { room: [0.45, 0.12], cam: [0.4, 1.4, 2.9, 1.3], loop: 'E080', rest: BOARD, faces: ['cool', 'hmm', 'soft', 'curious'], gap: [4, 4] },
+  // at the match-3 she is a big half body, like a passport photo; `wide` is where the camera steps back to while she dances
+  counter: { room: [0.6, 0.12], cam: [0.25, 1.44, 2.05, 1.265], wide: [0.5, 1.42, 4.2, 0.93], loop: 'E080', rest: BOARD, faces: ['cool', 'hmm', 'soft', 'curious'], gap: [4, 4] },
   jog: { cam: [-5.4, 1.0, 0, 1.0], loop: 'E040', rest: [], faces: [], mirror: true },
 };
 // She stands in poses Ejak set himself in Pawon's pose editor: '' her idle (left leg crossed), 'u' left hand up, 'o' legs open,
@@ -304,7 +305,7 @@ export async function openKit(base, from = null, first = {}) {
   const hip = new T.Vector3();
   function tick(dt) {
     if (!body) return;
-    unaim(); body.mix.update(dt); aim(); sinceGesture += dt; talkLeft -= dt; nextStep -= dt;
+    stepBack(dt); unaim(); body.mix.update(dt); aim(); sinceGesture += dt; talkLeft -= dt; nextStep -= dt;
     if (after && (after[1] -= dt) < 0) { setLook(after[0], 3.6); after = null; }   // the face that belongs to the second half of a move
     const rest = () => { const l = on.rest.filter(r => (r[2] === '*' || r[2] === st) && String(r[4]) !== 'buy'), m = l.filter(r => r[0] !== lastRest), r = pick(m.length ? m : l); if (!r) return false; lastRest = r[0]; if (start(r[0], { loop: false, fade: r[2] === '*' ? 0.7 : 0.5 })) { setLook(r[1], 4); after = r[4] && typeof r[4][1] === 'number' ? [...r[4]] : null; moving = true; if (r[3] !== undefined && r[3] !== st) stand(r[3]); } return true; };
     if (once && act && !act.isRunning() && !hold) {
@@ -389,9 +390,19 @@ export async function openKit(base, from = null, first = {}) {
     if (body !== b) { if (body) { body.mix.stopAllAction(); figure.remove(body.r); } body = b; figure.add(b.r); b.inv.decompose(headRig.position, headRig.quaternion, headRig.scale); b.hb.add(headRig); }
     restPose(); const a = start(loopCode, { fade: 0 }); if (a) a.time = t;
   }
+  function aimCam([x, y, z, ty]) {
+    cam.position.set(x, y, z); cam.lookAt(0, ty, 0); lookY = ty; nod = on.mirror ? 0 : Math.atan2(1.6 - y, Math.hypot(x, z)); turnTo = on.mirror ? 0 : 0.6 * Math.atan2(x, z);
+  }
+  // A scene with a `wide` view: the camera steps back for a dance, so all of her shows, and comes close again when it ends. 0 close, 1 back.
+  let back = 0;
+  function stepBack(dt) {
+    if (!on || !on.wide || air) return; const to = dancing ? 1 : 0; if (back === to) return;
+    back = to ? Math.min(1, back + dt / 0.55) : Math.max(0, back - dt / 0.9);
+    const k = back * back * (3 - 2 * back); aimCam(on.cam.map((v, i) => v + (on.wide[i] - v) * k));
+  }
   function setScene(name) {
     on = SCENES[name] || SCENES.home; loopCode = on.loop; chain = 0; talkLeft = 0; saying = false; if (!on.mirror && !(air && air.stay)) stand(air && once && WHOLE.includes(once.slice(0, 4)) ? '' : fresh(idles)); nextRest = on.gap ? rnd(2.5, 2.5) : rnd(6, 5); nextLook = rnd(2, 3); look = LOOKS.rest;
-    const [x, y, z, ty] = on.cam; cam.position.set(x, y, z); cam.lookAt(0, ty, 0); lookY = ty; nod = on.mirror ? 0 : Math.atan2(1.6 - y, Math.hypot(x, z)); turnTo = on.mirror ? 0 : 0.6 * Math.atan2(x, z);
+    back = 0; aimCam(on.cam);
     yaw = 0; yawTo = null; figure.visible = true; figure.rotation.y = 0; if (!air) figure.scale.x = on.mirror ? -1 : 1;
     shadow.visible = !on.mirror;
     if (body && !(air && once && !on.mirror)) start(loopCode, { fade: 0.4 });   // a move begun on the old page is finished on the new one

@@ -167,11 +167,12 @@ main.full #scr-counter.on { height: 100%; padding: 0 8px max(10px, env(safe-area
 .sheet .legend.shelf.story svg { width: 20px; height: 20px; }
 
 /* ---------- crafted counter (23 Dec) ----------
-   No paper and no cards. The shelf is a porcelain tray (ui/tray.js) holding
-   rendered pills (ui/pill-bake.js); one counter runs the width of the room, she
-   stands behind it, and each order is a glass jar on top of it (ui/jar.js). */
-#scr-counter { --front: 54px; --slab: 12px; --deskh: 240px; --jar: 104px; }
-.desk.three { --deskh: 248px; --jar: 94px; }
+   The shelf is a porcelain tray (ui/tray.js) holding rendered pills
+   (ui/pill-bake.js). Under it: Ocha as a big half body that runs off the
+   bottom of the screen (all of her while she dances), and for every order its paper (ui/papers.js) with its jar standing in
+   front of it (ui/jar.js). There is no counter. */
+#scr-counter { --deskh: 268px; --jar: 104px; --her: 124px; --floor: max(10px, env(safe-area-inset-bottom)); }
+
 .mbox { position: relative; padding: 13px; }
 #tray { position: absolute; pointer-events: none; }
 #board { z-index: 1; }
@@ -182,55 +183,60 @@ main.full #scr-counter.on { height: 100%; padding: 0 8px max(10px, env(safe-area
 .rimlight.low .lit { stroke-width: 2.2; }
 .mbox .bow { position: absolute; width: 54px; height: 45px; z-index: 2; pointer-events: none; filter: drop-shadow(0 3px 3px rgba(80,60,90,.3)); }
 
-.desk { flex: none; position: relative; height: var(--deskh); display: grid; grid-template-columns: 116px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 4px; }
-.desk::before { content: ""; position: absolute; left: -8px; right: -8px; bottom: -14px; height: calc(var(--front) + 14px); background:
-  linear-gradient(180deg, rgba(96,52,110,.34) 0, rgba(96,52,110,0) 11px),
-  linear-gradient(90deg, rgba(120,84,160,.16), rgba(255,240,226,.22)),
-  repeating-linear-gradient(90deg, #F3C6D0 0 1px, #FBE3E4 1px 3px, #F6D2DA 3px 18px, #EDBECB 18px 20px); }
-.desk::after { content: ""; position: absolute; left: -8px; right: -8px; bottom: var(--front); height: var(--slab); z-index: 1; background: linear-gradient(180deg, #FFFFFF 0%, #FFF6F2 46%, #EBD5E6 62%, #D9BCD8 100%); box-shadow: 0 1px 0 #D9A860, 0 5px 8px rgba(84,46,110,.24); }
-.booth { position: relative; margin-left: -8px; }
-.who { bottom: calc(var(--front) + var(--slab) - 5px); }
-.who img { width: 118px; }
-.who[data-live] { width: 116px; height: 166px; }
-.front { position: absolute; left: 0; right: 0; bottom: 0; height: var(--front); display: grid; place-items: center; z-index: 2; }
-.front span { font-family: var(--display); font-weight: 650; font-size: 13px; line-height: 21px; padding: 0 11px; border-radius: 11px; color: #5A3A20; background: linear-gradient(160deg, #FBECC2, #E3B968 55%, #F5DC9E); box-shadow: 0 0 0 1px #B98A3E, 0 1px 0 1px rgba(255,255,255,.7) inset, 0 2px 4px rgba(90,50,90,.3); }
+.desk { flex: none; position: relative; height: var(--deskh); display: grid; grid-template-columns: var(--her) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 4px; }
+.booth { position: relative; margin-left: -2px; }
+.glass::before { content: ""; position: absolute; left: 12%; right: 12%; bottom: 0; height: 15px; border-radius: 50%; background: radial-gradient(closest-side, rgba(74,40,104,.38), rgba(74,40,104,0)); z-index: -1; }
+.who { left: 0; bottom: calc(0px - var(--floor)); width: 100%; }
+.who img { width: 112%; }
+.who[data-live] { width: 100%; height: calc(100% + var(--floor)); }
+.desk.three .who[data-live] { height: 84%; }   /* three orders leave her less room: smaller, so no paper covers her face */
 
 #scr-counter { overflow: clip; }
-.slips { display: grid; grid-template-rows: minmax(0, 1fr); gap: 4px; min-width: 0; z-index: 2; }
-.slip { min-width: 0; display: grid; grid-template-rows: minmax(0, 1fr) var(--jar) var(--front); position: relative; box-shadow: none; }
+.slips { display: grid; grid-template-rows: minmax(0, 1fr); gap: 7px; min-width: 0; z-index: 2; }
+.slip { min-width: 0; display: grid; grid-template-rows: minmax(0, 1fr) var(--jar); position: relative; }
 .slip.t3, .slip.t4 { box-shadow: none; }
 .slip.new { animation: arrive .5s cubic-bezier(.2,1.2,.4,1) both; }
 .slip.gone { transition: transform .23s ease-in, opacity .23s; transform: translateX(46px); opacity: 0; }
 @keyframes arrive { from { transform: translateX(60px); opacity: 0; } }
-.slip .who4 { align-self: end; padding: 0 4px 3px; color: #3B2850; text-shadow: 0 0 6px rgba(255,246,250,.95), 0 0 2px rgba(255,246,250,.9); }
-.slip .nm { display: flex; align-items: flex-start; gap: 3px; font-family: var(--display); font-weight: 650; font-size: 14.5px; line-height: 1.08; }
-.slip .nm span { flex: 1; min-width: 0; overflow-wrap: break-word; }
-#scr-counter .who4.long .nm { font-size: 12px; line-height: 1; } #scr-counter .who4.long .say { font-size: 10.5px; line-height: 1.08; margin-top: 1px; }
-.slip .seal { flex: none; width: 21px; height: 21px; margin: -2px 0 0; }
-.slip .say { font-size: 12.5px; line-height: 1.18; margin-top: 2px; overflow-wrap: break-word; hyphens: auto; }
-.glass { position: relative; margin-bottom: 3px; min-height: 0; }
+/* the paper: its picture, a line at the head, the words (fitted by fitWords, all by the same factor --k), the pay at the foot */
+.paper { position: relative; min-height: 0; margin-bottom: -7px; display: grid; grid-template-rows: 25px minmax(0, 1fr) 29px; padding: 0 9px 7px; color: #3B2850; cursor: pointer; }
+.paper .art { position: absolute; inset: 0; filter: drop-shadow(0 2px 3px rgba(74,40,104,.34)); }
+.paper .art svg { display: block; }
+.paper > :not(.art) { position: relative; }
+.head { display: flex; align-items: center; justify-content: space-between; gap: 4px; min-width: 0; font: 650 11px/1 var(--body); color: #6B4C74; white-space: nowrap; padding-top: 3px; }
+.t1 .head { color: #fff; padding: 0 0 6px; } .t2 .head { padding-right: 18px; } .t3 .head { padding-right: 34px; } .t4 .head { padding: 10px 28px 0 2px; }
+.words { min-height: 0; overflow: hidden; display: flex; flex-direction: column; justify-content: center; font-size: calc(13px * var(--k, 1)); line-height: 1.14; }
+.words > * { flex: none; min-width: 0; }
+.words .nm { font: 650 calc(1.12em * var(--w, 1))/1.06 var(--display); margin-bottom: .16em; }
+.t2 .words .nm, .t3 .words .nm { font-weight: 700; }
+.t4 .words { padding: 0 2px; } .t4 .words .nm { padding-right: 24px; }
+.words .say { font-weight: 600; font-size: calc(1em * var(--w, 1)); }
+.words .cls { margin-top: .22em; font-size: calc(.9em * var(--w, 1)); color: #7A3E86; }
+.words .cls.q { font: 650 calc(1em * var(--w, 1))/1.1 var(--display); color: #B0305F; }
+.paper .pay { align-self: center; justify-self: end; font-size: 17px; line-height: 1; color: #3B2850; }
+.t4 .paper .pay { padding-right: 2px; } .t1 .paper .pay { padding-top: 5px; }
+.paper .sent { position: absolute !important; left: 50%; top: 46%; padding: 2px 11px 3px; border: 2.5px solid #2F7A52; border-radius: 7px; font: 700 21px/1.1 var(--display); font-style: normal; color: #2F7A52; background: rgba(255,255,255,.72); opacity: 0; transform: translate(-50%, -50%) rotate(-13deg) scale(1.9); }
+.done .paper .sent { opacity: 1; transform: translate(-50%, -50%) rotate(-13deg); transition: transform .22s cubic-bezier(.5,0,.9,.5) .12s, opacity .1s .12s; }
+.slip .known { display: flex; gap: 2px; }
+.glass { position: relative; min-height: 0; z-index: 1; }
+.glass::before { left: 4%; right: 4%; bottom: -5px; }
 .glass canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .wants { position: absolute; left: 50%; top: 13px; transform: translateX(-50%); display: flex; align-items: center; gap: 1px; height: 28px; padding: 0 9px 0 4px; border-radius: 14px; background: linear-gradient(170deg, #FFFDF8, #F8E9E4); box-shadow: 0 0 0 1px #D9A860, 0 2px 5px rgba(70,40,100,.32); }
 .wants svg { width: 25px; height: 25px; }
 .wants b { font-size: 14px; color: #3B2850; min-width: 14px; text-align: center; }
 .done .wants b { color: #2F7A52; }
-.plinth { z-index: 2; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; gap: 1px; padding: 5px 3px 0; color: #4A2342; }
-.plinth .cls { font-size: 11.5px; line-height: 1.1; font-weight: 600; overflow-wrap: anywhere; }
-.plinth .pay { font-size: 15px; line-height: 1.15; }
-.plinth .skipq { min-height: 26px; padding: 0 16px; border: 0; border-radius: 13px; font: 650 12px var(--body); color: #5C3C98; background: rgba(255,255,255,.86); position: relative; }
-.plinth .skipq::after { content: ""; position: absolute; inset: -9px -14px; }
-.glass.asks { display: flex; flex-direction: column; justify-content: flex-end; }
-.asks p { margin: 0 0 2px; font: 650 13px/1.1 var(--display); text-align: center; color: #7A2F6A; text-shadow: 0 0 6px #fff, 0 0 2px #fff; }
-.choices.pills { display: flex; justify-content: center; }
+.glass.asks { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 5px; padding-bottom: 2px; }
+.glass.asks::before { display: none; }
+.skipq { min-height: 28px; padding: 0 20px; border: 0; border-radius: 14px; font: 650 12.5px var(--body); color: #5C3C98; background: rgba(255,255,255,.9); box-shadow: 0 1px 3px rgba(74,40,104,.25); position: relative; }
+.skipq::after { content: ""; position: absolute; inset: -5px -14px -10px; }
+.choices.pills { display: flex; justify-content: center; width: 100%; }
 .choices button { flex: 1 1 0; min-width: 0; max-width: 46px; min-height: 48px; padding: 0; border: 0; background: none; display: grid; place-items: end center; }
 .choices button svg { width: 100%; max-width: 44px; height: auto; display: block; animation: offer 1.8s ease-in-out infinite; }
 .choices button:nth-child(2) svg { animation-delay: .2s; } .choices button:nth-child(3) svg { animation-delay: .4s; }
 @keyframes offer { 50% { transform: translateY(-3px); } }
 .choices button:disabled { opacity: .3; }
-.desk.three { grid-template-columns: 92px minmax(0, 1fr); gap: 2px; }
-.desk.three .who img { width: 98px; }
-.desk.three .slip .nm { font-size: 12.5px; line-height: 1.04; } .desk.three .slip .say { font-size: 11px; line-height: 1.12; } .desk.three .plinth .cls { font-size: 10.5px; } .desk.three .wants { padding-right: 7px; }
-.desk.three .slip .seal { width: 17px; height: 17px; }
+.desk.three { gap: 2px; } .desk.three .slips { gap: 4px; }
+.desk.three .paper { padding-left: 6px; padding-right: 5px; } .desk.three .words { font-size: calc(12.5px * var(--k, 1)); } .desk.three .paper .pay { font-size: 15.5px; } .desk.three .wants { padding-right: 7px; }
 
 /* the sign: every pill in full colour; the mixture is the ring that fills round three of them */
 .formulary { gap: 3px; padding-top: 2px; min-width: 0; max-width: 100%; box-sizing: border-box; }
@@ -266,19 +272,16 @@ main.full #scr-counter.on { height: 100%; padding: 0 8px max(10px, env(safe-area
 .served figcaption { hyphens: auto; font-size: 11px; line-height: 1.15; margin-top: 6px; padding: 0 3px; color: #5C4A70; overflow-wrap: break-word; }
 .sheet .extras { text-align: center; margin: 8px 0 2px; font-size: 13.5px; color: #5C4A70; }
 
-/* tools hang on the front of the counter, under her, in the plaque's place while there are any */
-.tools { position: absolute; left: 0; right: 0; bottom: 0; height: var(--front); z-index: 3; display: flex; align-items: center; justify-content: center; gap: 12px; }
-.tools:not(:empty) ~ .front { visibility: hidden; }
+/* tools wait under the two round buttons at the top, one on each side; only what she has is shown */
+.tools { position: absolute; left: 0; right: 0; top: calc(max(14px, env(safe-area-inset-top)) + 52px); height: 0; z-index: 3; }
+.tools button { position: absolute !important; left: 10px; } .tools [data-tool="shaker"] { left: auto; right: 10px; }
 .tools button { position: relative; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center; background: radial-gradient(circle at 60% 25%, #FFFFFF, #FBEAF0 60%, #E9D6F0); box-shadow: 0 0 0 1.5px #D9A860, 0 4px 8px rgba(84,46,110,.28); transition: transform .2s; }
 .tools svg { width: 32px; height: 32px; }
 .tools b { position: absolute; right: -4px; bottom: -3px; min-width: 18px; padding: 0 4px; border-radius: 9px; font-size: 12px; line-height: 18px; color: #fff; background: #7A4FA8; }
 .tools button.on { transform: translateY(-3px) scale(1.1); box-shadow: 0 0 0 3px #C24A78, 0 6px 14px rgba(150,50,110,.4); }
 .tools button.fresh { animation: gift .8s cubic-bezier(.2,1.4,.4,1); }
 @keyframes gift { 0% { transform: translateY(-90px) scale(.3); opacity: 0; } 60% { transform: scale(1.25); opacity: 1; } }
-.desk.three .tools { gap: 5px; } .desk.three .tools button { width: 40px; height: 40px; }
 /* a client she knows: one gold bead for each step (REGULARS in sim/loop.js) */
-.slip .mark { flex: none; display: grid; justify-items: center; font-style: normal; }
-.slip .known { display: flex; gap: 2px; margin-top: 2px; }
 .known u, .book u { width: 5px; height: 5px; border-radius: 50%; background: radial-gradient(circle at 65% 30%, #FFEDB4, #C98F33); box-shadow: 0 0 0 .5px #8A5A24; }
 .m3card > svg { flex: none; width: 40px; height: 40px; }
 .nextq { margin: 12px 0 8px; text-align: center; font: 650 16px var(--display); color: #4A2A66; }
@@ -296,6 +299,9 @@ main.full #scr-counter.on { height: 100%; padding: 0 8px max(10px, env(safe-area
 .postcard h2 { margin: 4px 90px 2px 0; } .postcard small { font-weight: 700; color: #8A4A7A; font-size: 13px; } .postcard p { font-size: 15.5px; line-height: 1.5; margin: 6px 0 0; }
 .enclosed { display: flex; align-items: center; gap: 12px; margin: 14px 0; padding-top: 12px; border-top: 1px dashed rgba(150,110,190,.5); } .enclosed svg { width: 42px; height: 42px; } .enclosed p { margin: 0; }
 
-@container counter (max-height: 760px) { #scr-counter { --deskh: 206px; --front: 48px; --jar: 86px; } .desk.three { --deskh: 224px; --jar: 78px; } .who img { width: 104px; } }
-@container counter (max-height: 690px) { #scr-counter { --deskh: 192px; --front: 44px; --jar: 76px; } .desk.three { --deskh: 210px; --jar: 68px; } .who img { width: 94px; } .plinth .pay { font-size: 13.5px; } }
+@container counter (max-height: 760px) { #scr-counter { --deskh: 232px; --jar: 88px; --her: 112px; } }
+@container counter (max-height: 690px) { #scr-counter { --deskh: 224px; --jar: 74px; --her: 106px; } .paper { grid-template-rows: 22px minmax(0, 1fr) 28px; } }
+/* three orders at once: narrower everything, and the paper gets the height the jar can spare */
+#scr-counter:has(.desk.three) { --her: 88px; --jar: 84px; }
+@container counter (max-height: 760px) { #scr-counter:has(.desk.three) { --deskh: 238px; --jar: 74px; } }
 @media (prefers-reduced-motion: reduce) { .slip.new, .choices button svg, .served figure { animation: none; } .rise { animation-duration: .9s; } }
