@@ -294,7 +294,14 @@ export function shake(g, kinds, rng, want = []) {
   for (let n = 0; n < 60 && top < 6; n++) {
     for (let i = loose.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [loose[i], loose[j]] = [loose[j], loose[i]]; }
     places.forEach(([r, c], i) => { g[r][c] = loose[i]; });
+    // A plain shuffle nearly always lines something up: move a pill out of each match until none is left.
+    for (let i = 0; i < 200; i++) {
+      const m = findRuns(g)[0] || findSquares(g)[0]; if (!m) break;
+      const [r, c] = m.cells[Math.floor(rng() * m.cells.length)], [y, x] = places[Math.floor(rng() * places.length)];
+      [g[r][c], g[y][x]] = [g[y][x], g[r][c]];
+    }
     if (hasMatch(g)) continue;
+    places.forEach(([r, c], i) => { loose[i] = g[r][c]; });
     const s = wantedMoves(g, want); if (s <= top || !findMove(g)) continue;
     top = s; best = loose.slice();
   }
