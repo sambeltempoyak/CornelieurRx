@@ -24,5 +24,5 @@ export function hues({ made, list, now, extra = '' }) {
   return `<div class="hues"><div class="hue-row" role="group" aria-label="Her colours">${one('', 'As it was made', !now)}${list.map(c => one(c, hueName(c), now === c)).join('')}</div>${extra}</div>`;
 }
 // Before one is given away. It was paid for, so she is asked.
-export const farewell = (hex, words = 'The fee does not come back.') => `<div class="hue-bye" role="alertdialog" aria-label="Give this colour away?"><i style="--c:${hex}"></i><p><b>Give ${esc(hueName(hex).toLowerCase())} away?</b><small>${esc(words)}</small></p><button data-keep="1">Keep it</button><button data-bye="${hex}">Give away</button></div>`;
+export const farewell = (hex, words = 'The fee does not come back.') => `<div class="hue-bye" role="alertdialog" aria-label="Give ${esc(hueName(hex).toLowerCase())} away?"><i style="--c:${hex}"></i><p><b>Give it away?</b><small>${esc(words)}</small></p><button data-keep="1">Keep it</button><button data-bye="${hex}">Give away</button></div>`;
 export const showNow = el => { const r = el.querySelector('.hue-row'), b = r && r.querySelector('.on'); if (b) r.scrollLeft = b.offsetLeft - r.clientWidth / 2 + b.offsetWidth / 2; };
