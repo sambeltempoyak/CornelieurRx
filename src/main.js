@@ -18,29 +18,39 @@ import { door } from './screens/door.js';
 import { wireSound, screenSound } from './ui/sound-wire.js';
 import { initShops } from './screens/shops.js';
 import { onBack } from './ui/back.js';
-import { flow } from './ui/flow.js';
+import { flow, flowEnd } from './ui/flow.js';
 import { initFull } from './ui/fullscreen.js';
 import { installTip } from './ui/install.js';
-import { ochaGo } from './ui/ocha.js';
 
-const VERSION = 'v0.9.1';
+const VERSION = 'v0.9.3';
 document.documentElement.dataset.ver = VERSION;
 let current = 'home', shiftsSeen = 0, offAway = null;
 const screens = {};
 // Older names other screens still use.
 const ALIAS = { town: ['home'], campus: ['home'], committee: ['mansion', 'cards'], ocha: ['mansion', 'wardrobe'] };
 
-function go(name, arg) {
+// Take a page away, and give the frame to the one that is up.
+function leave(old) {
+  if (old !== current && screens[old] && screens[old].hide) screens[old].hide();
+  document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === 'scr-' + current));
+  $('main').classList.toggle('full', current !== 'jog'); // every screen fills the phone; only sheets scroll
+}
+// The phone's back button brings her home from any other page, unless the page has something to finish first.
+function backHome() {
+  offAway = null; if (current === 'home') return;
+  if (screens[current].stay && screens[current].stay()) { offAway = onBack(backHome); return; }
+  travel('home');
+}
+
+// both: the old page stays up beside the new one until leave() (a page change that moves, ui/flow.js)
+function go(name, arg, both = false) {
   if (ALIAS[name]) [name, arg = ALIAS[name][1]] = [ALIAS[name][0], arg];
   if (!screens[name]) name = 'home';
-  if (current !== name && screens[current] && screens[current].hide) screens[current].hide();
   const from = current; current = name;
-  document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === 'scr-' + name));
+  if (both) $('scr-' + name).classList.add('on'); else leave(from);
   $('main').scrollTop = 0;
   $('app').classList.toggle('at-counter', name === 'counter');
-  $('main').classList.toggle('full', name !== 'jog'); // every screen fills the phone; only sheets scroll
-  // The phone's back button brings her home from any other page.
-  if (name !== 'home' && !offAway) offAway = onBack(() => { offAway = null; if (current !== 'home') go('home'); });
+  if (name !== 'home' && !offAway) offAway = onBack(backHome);
   if (name === 'home' && offAway) { offAway(); offAway = null; }
   // at the counter her real figure takes the picture's place, where it is available
   if (name === 'counter' && ochaIs3d() && $('deskWho')) { $('deskWho').dataset.live = '1'; $('deskWho').innerHTML = ''; showOcha($('deskWho'), { scene: 'counter' }); }
@@ -48,12 +58,13 @@ function go(name, arg) {
   screens[name].show(arg !== undefined ? arg : name === 'home' ? ({ counter: 'after_match', jog: 'after_jog' })[from] : undefined);
 }
 
-// A change of page asked for by a screen: she makes her move, a wipe covers the change.
+// A change of page asked for by a screen: she makes her move and both pages follow it.
 function travel(name, arg) {
   if (ALIAS[name]) [name, arg = ALIAS[name][1]] = [ALIAS[name][0], arg];
   if (name === current || PREVIEW) return go(name, arg);
-  const from = current, lead = from === 'home' && name !== 'home' ? Math.min(700, ochaGo(name === 'mansion' ? 'wardrobe' : name) || 0) : 0;
-  flow(name, () => go(name, arg), { from, lead });
+  flowEnd();
+  const from = current;
+  flow(from, name, { open: () => go(name, arg, true), shut: () => leave(from), page: n => $(n === 'jog' ? 'jogFull' : 'scr-' + n) });
 }
 
 function intro(then) {
@@ -109,7 +120,7 @@ function start(hot) {
     const el = sheet(`<span class="eyebrow">You are offline</span><h2>No signal. Time for a jog?</h2>
       <p class="muted">Everything still works offline. A jog picks up a little money and brings back her focus.</p>
       <div class="row"><button class="btn" id="offJog" style="flex:1">Jog</button><button class="btn ghost" id="offStay" style="flex:1">Not now</button></div>`);
-    el.querySelector('#offJog').onclick = () => { closeSheet(); go('jog'); };
+    el.querySelector('#offJog').onclick = () => { closeSheet(); travel('jog'); };
     el.querySelector('#offStay').onclick = closeSheet;
   };
   window.addEventListener('offline', offerJog);

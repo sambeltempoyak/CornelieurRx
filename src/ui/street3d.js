@@ -362,27 +362,30 @@ function* makeSteps(shops, colsOf) {
   const gm = new T.Mesh(new T.PlaneGeometry(2 * HALF + 8, 170), ground2); gm.rotation.x = -Math.PI / 2; gm.position.set(0, 0, -78); gm.frustumCulled = false; group.add(gm);
 
   /* camera: it stands at her eye height and swings round her, so the fronts turn into view and she stays the middle of the picture */
-  const mc = new T.PerspectiveCamera(), LIM = .62, still = matchMedia('(prefers-reduced-motion: reduce)').matches; let ease = 7, yaw = 0, goal = 0, vel = 0, held = false, walk = null, clock = 0, tm = 0, W = 1, H = 1; const lit = [0, 0, 0, 0], want = [0, 0, 0, 0];
+  const mc = new T.PerspectiveCamera(), LIM = .62, still = matchMedia('(prefers-reduced-motion: reduce)').matches; let ease = 7, since = 0, yaw = 0, goal = 0, vel = 0, held = false, walk = null, clock = 0, tm = 0, W = 1, H = 1; const lit = [0, 0, 0, 0], want = [0, 0, 0, 0];
   const P0 = V(), look = V();
   let slow = 0, level = 0, skip = 0;   // a phone that cannot keep up: first a smaller mirror every other picture, then fewer pixels
   const w = {
     ratio: 2, group, unit: UNITS, limit: LIM,
     get yaw() { return yaw; },
     // drag: radians to add; let go with the speed it had
-    drag(d) { held = true; ease = 7; goal = Math.max(-LIM * 1.08, Math.min(LIM * 1.08, goal + d)); }, drop(v) { held = false; if (!still) vel = Math.max(-2.4, Math.min(2.4, v)); }, turnTo(y) { ease = 7; held = false; vel = 0; goal = Math.max(-LIM, Math.min(LIM, y)); },
-    // a fresh visit: lights down, back on the crossing, a slow swing that shows the street has depth
-    open() { walk = null; want.fill(0); lit.fill(0); held = false; vel = 0; yaw = still ? 0 : .34; goal = 0; ease = still ? 7 : 1.5; },
+    drag(d) { if (!held) { yaw = goal = Math.atan2(P0.x, P0.z); since = 9; } held = true; ease = 7; goal = Math.max(-LIM * 1.08, Math.min(LIM * 1.08, goal + d)); }, drop(v) { held = false; if (!still) vel = Math.max(-2.4, Math.min(2.4, v)); }, turnTo(y) { ease = 7; held = false; vel = 0; goal = Math.max(-LIM, Math.min(LIM, y)); },
+    // a fresh visit: lights down, back on the crossing, then one slow look to either side, which shows it has depth
+    open() { walk = null; want.fill(0); lit.fill(0); held = false; vel = 0; yaw = goal = 0; ease = 7; since = 0; },
     setLit(i, v = 1) { want.fill(0); if (i >= 0) want[i] = v; },
     // walk up to a shop's door; ms long
     walkTo(i, ms) { const q = UNITS[i]; walk = { t: 0, ms: ms / 1000, x: q.s * (HALF - 3.4), z: -(q.z + q.L * .5) + 1.5, yaw: -q.s * 1.12 }; },
-    cam: null, fit(cam, width, height) { w.cam = cam; W = width; H = height; const k = Math.min(height / 860 * 1.3, Math.max(width / 400, height / 860)), F = 520 * k, hy = Math.min(height / 2 + (HORIZON - .5) * 860 * k, height - 356 * k);   // on a short page the horizon rises, so her shoes stay in the picture
-      cam.near = .1; cam.far = 260; cam.aspect = width / height; cam.fov = 2 * Math.atan(height / 2 / F) * 180 / Math.PI; cam.clearViewOffset && cam.clearViewOffset(); cam.updateProjectionMatrix(); cam.projectionMatrix.elements[9] = 2 * hy / height - 1; cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert(); w.F = F; },
+    // the lens for a page of this size: 520 px of a picture 860 tall, and where on the page the horizon sits
+    lens(width, height) { const k = Math.min(height / 860 * 1.3, Math.max(width / 400, height / 860)), F = 520 * k; return { F, fov: 2 * Math.atan(height / 2 / F) * 180 / Math.PI, hy: Math.min(height / 2 + (HORIZON - .5) * 860 * k, height - 356 * k) }; },   // on a short page the horizon rises, so her shoes stay in the picture
+    // the same said about her box on a page, for ui/ocha3d.js when she arrives here or leaves
+    view(b) { const l = w.lens(b.w, b.h); return { fov: l.fov, y: b.y + l.hy - b.h / 2 }; },
+    cam: null, fit(cam, width, height) { const l = w.lens(width, height); w.cam = cam; W = width; H = height; w.F = l.F; cam.near = .1; cam.far = 260; cam.aspect = width / height; cam.fov = l.fov; cam.clearViewOffset(); cam.projectionMatrix.elements[9] = 2 * l.hy / height - 1; cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert(); },
     // before every picture. figure: Ocha, turned to stay with the camera
     frame(R, scene, cam, figure, dt) {
       slow = slow * .96 + (dt > .048 ? .04 : 0); if (slow > .6 && clock > 2.5 && level < 2) { level++; slow = 0; if (level === 2) w.ratio = 1.2; }
       clock += dt; U.time.value = still ? 4 : clock; if (!held) { if (Math.abs(vel) > .01) { goal += vel * dt; vel *= Math.exp(-dt * 3.4); } goal = Math.max(-LIM, Math.min(LIM, goal)); } yaw += (goal - yaw) * (1 - Math.exp(-dt * (held ? 22 : ease)));
       for (let i = 0; i < 4; i++) { const f = want[i] > lit[i] ? 7 : 4; lit[i] += (want[i] - lit[i]) * (1 - Math.exp(-dt * f)); const fl = want[i] && lit[i] < .8 && lit[i] > .25 ? .7 + .3 * Math.sin(clock * 60) : 1; U.lit.value.setComponent(i, .32 + .68 * lit[i] * fl); }
-      const b = still ? 0 : Math.sin(clock * .5) * .006; let cy = yaw + b; P0.set(Math.sin(cy) * DIST, EYE + (still ? 0 : Math.sin(clock * .8) * .004), Math.cos(cy) * DIST);
+      since += dt; const b = still ? 0 : Math.sin(clock * .5) * .006 * Math.min(1, since / 3) + (since > .9 && since < 7.9 ? .13 * Math.sin((since - .9) / 7 * TAU) * Math.sin((since - .9) / 7 * Math.PI) : 0) * (held ? 0 : 1); let cy = yaw + b; P0.set(Math.sin(cy) * DIST, EYE + (still ? 0 : Math.sin(clock * .8) * .004), Math.cos(cy) * DIST);
       if (walk) { walk.t += dt; const u = Math.min(1, walk.t / walk.ms), e = u * u * (3 - 2 * u); P0.x += (walk.x - P0.x) * e; P0.z += (walk.z - P0.z) * e; cy += (walk.yaw - cy) * Math.min(1, e * 1.15); if (figure) figure.visible = u < .16; }
       cam.position.copy(P0); cam.rotation.set(0, cy, 0); cam.updateMatrixWorld(); U.eye.value.copy(P0); U.px.value = w.F * R.getPixelRatio(); if (figure && !walk) { figure.visible = true; figure.rotation.y = yaw * .88; }
       // traffic: a bus waits at the crossing, another comes on behind it, cabs drive away down the left

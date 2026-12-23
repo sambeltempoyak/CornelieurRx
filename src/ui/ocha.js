@@ -61,13 +61,20 @@ export function ochaTalk(on = true) { if (three) three.talk(on); }
 // Turn her by quarter turns, slowly (0 = face front again).
 export function ochaTurn(quarters = 1) { if (three) three.turn(quarters); }
 // She is about to leave for another page ('jog', 'counter', 'wardrobe', 'shops', 'home'): her own move, if she has
-// one for it. Answers how long it takes in milliseconds (0 = none), so the page change can wait for it.
-export function ochaGo(dest) { try { return (three && three.go && three.go(dest)) || 0; } catch (e) { return 0; } }
+// one for it. Answers { code, ms }: the clip and its length, so the page can follow her hand (ui/flow.js); null = none.
+export function ochaGo(dest) { try { const ms = (three && three.go && three.go(dest)) || 0; return ms ? { ms, code: String(three.pose()[2]).split(' ')[0] } : null; } catch (e) { return null; } }
+// Between pages: onto a layer above them, looking exactly as she did (stay: the same page, another box for her)...
+export const ochaLift = (layer, stay) => !!(three && host && three.lift(layer, stay));
+// ...and into the box she has now, gliding there in ms. Resolves when she stands in it.
+export const ochaLand = (ms, enter) => (three ? three.land(ms, enter) : Promise.resolve());
+export const ochaDrop = () => { if (three) three.drop(); };
 // She ran into something on her jog ('cat', 'pigeon', 'bench', 'cone', 'board', 'bike'): her own answer to it, if she
 // has one. Answers its length in milliseconds (0 = none).
 export function ochaFail(kind) { try { return (three && three.fail && three.fail(kind)) || 0; } catch (e) { return 0; } }
 // She was tapped: a small pleased start, where she has one. Answers its length in milliseconds (0 = face only).
 export function ochaTap() { try { return (three && three.tap && three.tap()) || 0; } catch (e) { return 0; } }
+// Oxford Street gives her a world of its own to stand in (ui/street3d.js), where her drawing offers it.
+export function ochaWorld(w) { world = w; if (three && three.world) three.world(w); }
 // Something to celebrate: she dances for a few seconds. Answers its length in milliseconds (0 = none).
 export function ochaDance() { try { return (three && three.dance && three.dance()) || 0; } catch (e) { return 0; } }
 // The door borrows her for a hello. The answer puts her back where the game had her.
@@ -76,7 +83,5 @@ export function greetOcha(el) {
   three.mount(el, { scene: 'home', outfit: S.wear, hair: S.hair });
   return () => { if (host) put(host); else three.unmount(); };
 }
-// The place she stands in, for the scenes that have one (the street of the shops); null takes it away.
-export function ochaWorld(w) { world = w; if (three && three.world) three.world(w); }
 export const ochaIs3d = () => !!three;
 export function hideOcha(el) { if (host === el) { if (three) three.unmount(); host = null; } }
