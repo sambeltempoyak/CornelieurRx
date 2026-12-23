@@ -24,15 +24,21 @@
 export const TUNE = { luck: 0.12, mercy: 0.08, cap: 0.5 };
 export const luckFor = dry => Math.min(TUNE.cap, TUNE.luck + TUNE.mercy * dry);
 export const CRATE = -1;
+// A gap in the shelf: nothing stands there, nothing clears it, tiles fall past it.
+// A shelf's shape is a list of rows as text, '#' for a gap (see SHELVES in sim/balance.js).
+export const HOLE = -2;
+const gapAt = (mask, r, c) => !!mask && !!mask[r] && mask[r][c] === '#';
+export const maskOf = g => g.map(row => row.map(t => (t.k === HOLE ? '#' : '.')).join(''));
 let nextId = 1;
 const tile = (k, s = null) => ({ id: nextId++, k, s, fall: 0 });
 
-export function createBoard(rows, cols, kinds, rng, crates = 0) {
+export function createBoard(rows, cols, kinds, rng, crates = 0, mask = null) {
   for (let attempt = 0; attempt < 50; attempt++) {
     const g = [];
     for (let r = 0; r < rows; r++) {
       g[r] = [];
       for (let c = 0; c < cols; c++) {
+        if (gapAt(mask, r, c)) { g[r][c] = tile(HOLE); continue; }
         let k;
         do { k = Math.floor(rng() * kinds); }
         while ((c >= 2 && g[r][c - 1].k === k && g[r][c - 2].k === k) || (r >= 2 && g[r - 1][c].k === k && g[r - 2][c].k === k)
@@ -43,7 +49,7 @@ export function createBoard(rows, cols, kinds, rng, crates = 0) {
     let placed = 0, guard = 0;
     while (placed < crates && guard++ < 200) {
       const r = 1 + Math.floor(rng() * (rows - 1)), c = Math.floor(rng() * cols);
-      if (g[r][c].k !== CRATE) { g[r][c] = tile(CRATE); placed++; }
+      if (g[r][c].k >= 0) { g[r][c] = tile(CRATE); placed++; }
     }
     if (!hasMatch(g) && findMove(g)) return g;
   }
@@ -55,9 +61,9 @@ export function findRuns(g) {
   const scan = (len, get, dir) => {
     let start = 0;
     for (let i = 1; i <= len; i++) {
-      const same = i < len && get(i).t.k === get(start).t.k && get(start).t.k !== CRATE;
+      const same = i < len && get(i).t.k === get(start).t.k && get(start).t.k >= 0;
       if (!same) {
-        if (i - start >= 3 && get(start).t.k !== CRATE) {
+        if (i - start >= 3 && get(start).t.k >= 0) {
           const cells = [];
           for (let j = start; j < i; j++) cells.push([get(j).r, get(j).c]);
           runs.push({ k: get(start).t.k, dir, cells });
@@ -76,7 +82,7 @@ export function findSquares(g) {
   const out = [];
   for (let r = 0; r + 1 < g.length; r++) for (let c = 0; c + 1 < g[0].length; c++) {
     const k = g[r][c].k;
-    if (k !== CRATE && g[r][c + 1].k === k && g[r + 1][c].k === k && g[r + 1][c + 1].k === k) out.push({ k, cells: [[r, c], [r, c + 1], [r + 1, c], [r + 1, c + 1]] });
+    if (k >= 0 && g[r][c + 1].k === k && g[r + 1][c].k === k && g[r + 1][c + 1].k === k) out.push({ k, cells: [[r, c], [r, c + 1], [r + 1, c], [r + 1, c + 1]] });
   }
   return out;
 }
@@ -85,7 +91,7 @@ export const hasMatch = g => findRuns(g).length > 0 || findSquares(g).length > 0
 export function canSwap(g, a, b) {
   if (Math.abs(a.r - b.r) + Math.abs(a.c - b.c) !== 1) return false;
   const ta = g[a.r] && g[a.r][a.c], tb = g[b.r] && g[b.r][b.c];
-  return !!ta && !!tb && ta.k !== CRATE && tb.k !== CRATE;
+  return !!ta && !!tb && ta.k >= 0 && tb.k >= 0;
 }
 
 export function swap(g, a, b) {
@@ -185,12 +191,12 @@ export function step(g, kinds, rng, moved = [], opts = {}) {
   // Specials go off, and may set off others.
   const jarKind = new Map(), comboAt = new Map(), quiet = new Set(), burst = [];
   const queue = [...clear];
-  const add = (r, c) => { if (r < 0 || r >= rows || c < 0 || c >= cols) return; const k = key(r, c); if (!clear.has(k)) { clear.add(k); queue.push(k); } };
+  const add = (r, c) => { if (r < 0 || r >= rows || c < 0 || c >= cols || g[r][c].k === HOLE) return; const k = key(r, c); if (!clear.has(k)) { clear.add(k); queue.push(k); } };
   const isMade = (r, c) => made.some(m => m.r === r && m.c === c);
   const fly = (r, c, carry) => {
     // To a tile somebody waits for, else a parcel, else anywhere.
     const free = [];
-    for (let i = 0; i < rows; i++) for (let j = 0; j < cols; j++) if (!clear.has(key(i, j)) && !isMade(i, j)) free.push([i, j]);
+    for (let i = 0; i < rows; i++) for (let j = 0; j < cols; j++) if (!clear.has(key(i, j)) && !isMade(i, j) && g[i][j].k !== HOLE) free.push([i, j]);
     const pool = [free.filter(([i, j]) => want.includes(g[i][j].k)), free.filter(([i, j]) => g[i][j].k === CRATE), free].find(p => p.length);
     if (!pool) return;
     const to = pool[Math.floor(rng() * pool.length)];
@@ -254,23 +260,26 @@ export function step(g, kinds, rng, moved = [], opts = {}) {
   // Gravity and refill. Luck leans the new tiles toward what is being waited for.
   const fresh = () => (want.length && rng() < luck ? want[Math.floor(rng() * want.length)] : Math.floor(rng() * kinds));
   for (let c = 0; c < cols; c++) {
-    let write = rows - 1;
-    for (let r = rows - 1; r >= 0; r--) {
+    // The places of this column, bottom first; gaps are not places, so tiles fall past them.
+    const slots = [];
+    for (let r = rows - 1; r >= 0; r--) if (!g[r][c] || g[r][c].k !== HOLE) slots.push(r);
+    let w = 0;
+    for (const r of slots) {
       const t = g[r][c];
       if (!t) continue;
-      t.fall = write - r;
-      if (write !== r) { g[write][c] = t; g[r][c] = null; }
-      write--;
+      const to = slots[w++];
+      t.fall = to - r;
+      if (to !== r) { g[to][c] = t; g[r][c] = null; }
     }
-    const gap = write + 1;
-    for (let r = write; r >= 0; r--) { g[r][c] = tile(fresh()); g[r][c].fall = gap; }
+    const gap = w < slots.length ? slots[w] + 1 : 0;
+    for (; w < slots.length; w++) { const r = slots[w]; g[r][c] = tile(fresh()); g[r][c].fall = gap; }
   }
   return { cleared, counts, made, crates, flights, burst };
 }
 
 // Fresh tiles when the shelf has no move left. Crates are cleared away.
 export function reshuffle(g, kinds, rng) {
-  const fresh = createBoard(g.length, g[0].length, kinds, rng, 0);
+  const fresh = createBoard(g.length, g[0].length, kinds, rng, 0, maskOf(g));
   for (let r = 0; r < g.length; r++) g[r] = fresh[r];
   return g;
 }

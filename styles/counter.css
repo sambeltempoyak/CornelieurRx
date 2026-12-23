@@ -225,3 +225,10 @@ main.full #scr-counter.on { height: 100%; padding: 0 8px max(10px, env(safe-area
 .pieces b { display: inline; font-family: var(--display); font-size: 15px; margin-right: 6px; }
 .pieces small { color: var(--ink2); display: block; }
 .pieces span { flex: 1; min-width: 0; }
+
+/* the mixture's numbers on the shelf pills, and the day's name under the story */
+.formulary button { position: relative; }
+.formulary button em { position: absolute; right: -4px; top: -3px; min-width: 16px; height: 16px; padding: 0 3px; border-radius: 8px; font: 700 10.5px/16px var(--body, inherit); font-style: normal; text-align: center; color: #fff; background: linear-gradient(140deg, #C24A78, #7654BE); box-shadow: 0 0 0 1.5px #FFF8F4; }
+.formulary button em.ok { background: #5FA98A; }
+.stamp { flex-wrap: wrap; }
+.stamp small.day { flex: 1 1 100%; margin: -3px 0 1px; text-align: center; font-size: 11.5px; font-weight: 650; letter-spacing: .02em; color: #7A57B8; }
