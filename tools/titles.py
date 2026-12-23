@@ -15,6 +15,9 @@ FACE = {
   'C027': ('josefin-sans', '400-normal', .92, '.02em', ''), 'C015': ('satisfy', '400-normal', 1.06, 0, ''), 'C013': ('bodoni-moda', '700-italic', 1.08, 0, ''),
   'C019': ('poiret-one', '400-normal', 1.12, '.04em', '-webkit-text-stroke:.6px currentColor'), 'C003': ('special-elite', '400-normal', .94, 0, ''), 'C009': ('yellowtail', '400-normal', 1.22, 0, ''),
   'C005': ('cinzel', '500-normal', .94, '.02em', ''), 'C010': ('limelight', '400-normal', 1.06, 0, ''), 'C004': ('abril-fatface', '400-normal', 1.14, 0, ''),
+  'C012': ('delius-swash-caps', '400-normal', .96, 0, ''), 'C016': ('cabin-sketch', '700-normal', .98, 0, ''), 'C017': ('monoton', '400-normal', .86, 0, ''),
+  'C018': ('amatic-sc', '700-normal', 1.45, '.04em', ''), 'C021': ('cinzel-decorative', '700-normal', .92, 0, ''), 'C022': ('metal-mania', '400-normal', 1.12, '.02em', ''),
+  'C023': ('parisienne', '400-normal', 1.2, 0, ''), 'C024': ('stardos-stencil', '700-normal', 1, '.02em', ''), 'C026': ('oleo-script', '700-normal', 1.1, 0, ''),
   'B001': ('great-vibes', '400-normal', 1.35, 0, ''), 'B004': ('poiret-one', '400-normal', 1.12, '.04em', '-webkit-text-stroke:.6px currentColor'), 'B005': ('lobster-two', '700-italic', 1.1, 0, ''), 'B003': ('chewy', '400-normal', 1.1, 0, ''),
   'dorothy': ('leckerli-one', '400-normal', 1, 0, ''), 'bell': ('playfair-display', '700-normal', 1, 0, ''), 'mauveine': ('limelight', '400-normal', .96, '.02em', ''), 'barber': ('rye', '400-normal', .9, 0, ''),
 }

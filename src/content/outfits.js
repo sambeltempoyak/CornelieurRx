@@ -27,18 +27,27 @@ export const OUTFITS = [
   fit('C002', 'England jersey', 2, 'shorts', '#FFFFFF', '#FFFFFF', '#C0605A', 'short'),
   fit('C020', 'Blue striped shirt', 2, 'shorts', '#A9C1E6', '#F6F3EC', '#6F8EC2'),
   fit('C011', 'Casual autumn', 2, 'set', '#DDB9BF', '#5E6442', '#B58D95'),
+  fit('C012', 'Rose knit and jeans', 2, 'wide', '#B07086', '#43628C', '#7E4A5C'),
+  fit('C017', 'Riviera stripes', 2, 'shorts', '#8FA6E0', '#F7F4EE', '#7A4526'),
+  fit('C018', 'Summer linen', 2, 'shorts', '#F6F1E8', '#E9DCC8', '#8A5A34'),
   fit('C027', 'Blouse and taupe trousers', 3, 'wide', '#FBF8F2', '#A8957F', '#7D6C59'),
   fit('C015', 'Pink blouse, cream skirt', 3, 'skirt', '#F4C3C8', '#F3EBDD', '#D99AA2'),
   fit('C013', 'All black chic', 3, 'set', '#222326', '#1C1D20', '#55565C'),
+  fit('C016', 'Plaid scarf, tall boots', 3, 'skirt', '#E3DACB', '#4A3A33', '#5D4A42'),
+  fit('C026', 'Tennis club', 3, 'shorts', '#F6F4F0', '#F6F4F0', '#2E3240'),
   fit('C019', 'Parisian chic', 4, 'wide', '#1F2023', '#F6F2EA', '#C9983B'),
   fit('C003', 'Wool trench coat', 4, 'coat', '#7B5335', '#2A2422', '#EADFCB'),
   fit('C009', 'Leather chic', 4, 'coat', '#26262A', '#1B1B1E', '#E9DFCF'),
+  fit('C022', 'Burgundy biker', 4, 'skirt', '#5E2430', '#1B1A1D', '#B9B3B0'),
+  fit('C023', 'Off the shoulder', 4, 'skirt', '#5A1022', '#EFE6D8', '#3C0A17'),
+  fit('C024', 'Military blazer', 4, 'skirt', '#1D1C20', '#EFE7DA', '#C9983B'),
   fit('C005', 'Cream cape dress', 5, 'dress', '#F3EDE1', null, '#D8CDB8'),
   fit('C010', 'Glam black', 5, 'dress', '#1E1F22', null, '#B2ABB4'),
   fit('C004', 'Fur coat', 5, 'coat', '#7E1F2B', '#E9D3BE', '#571019'),
+  fit('C021', 'Burgundy kebaya', 5, 'dress', '#7A1526', null, '#C08A3E'),
 ];
 // The cloth the tailor can dye: the trousers, skirt or shorts of these, everything on those, the upper piece of the rest.
-const DYE_BOT = ['C008', 'C014', 'C019', 'C027'], DYE_ALL = ['C001', 'C002', 'C005', 'C007', 'C009', 'C010', 'C013'];
+const DYE_BOT = ['C008', 'C014', 'C019', 'C024', 'C027'], DYE_ALL = ['C001', 'C002', 'C005', 'C007', 'C009', 'C010', 'C013', 'C018', 'C026'];
 // the same outfit in a dyed colour, for the drawings on its hanger
 export const dyed = (o, hex) => (!hex ? o : DYE_BOT.includes(o.id) ? { ...o, bot: hex } : DYE_ALL.includes(o.id) ? { ...o, top: hex, bot: o.bot && hex } : { ...o, top: hex });
 export const HAIR = [
