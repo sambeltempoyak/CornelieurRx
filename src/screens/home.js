@@ -169,22 +169,23 @@ function buy(id, lotIx) {
   say({ text: `${l.building}. ${p.measure.name}: ${l.stage.charAt(0).toLowerCase() + l.stage.slice(1)}.${neu ? ` And look: ${neu.name} has joined the Quarter.` : ''}`, mood: 'proud' }, 7000);
 }
 // Opened from a measure on top (her newest level) or from a building (that level).
-function openPillar(id, { level, lot } = {}) {
-  const p = PILLAR[id], lv = S.levels[id] || 0, maxed = lv >= MAX_LEVEL, cost = levelCost(id, lv);
-  const at = Math.min(level || lv, lv), now = at ? p.levels[at - 1] : null, nx = maxed ? null : p.levels[lv];
+function openPillar(id, { lot } = {}) {
+  const p = PILLAR[id], lv = S.levels[id] || 0, maxed = lv >= MAX_LEVEL, cost = levelCost(id, lv), nx = maxed ? null : p.levels[lv];
+  const have = p.levels.slice(0, lv).map((l, i) => `<button class="lotrow" data-level="${i + 1}">${pic(id, i + 1)}<span class="col"><span class="eyebrow">Level ${i + 1}</span><b>${esc(l.building)}</b><span class="muted">${esc(l.stage)}</span></span><i class="chev" aria-hidden="true">›</i></button>`).reverse().join('');
   const el = sheet(`
     <span class="eyebrow" style="color:${p.color};filter:brightness(.62)">${esc(p.short)} · ${esc(p.measure.name)}</span>
     <h2>${esc(p.full)}</h2>
     <p class="muted">${esc(p.summary)}</p>
-    ${now ? `<div class="lvnow">${pic(id, at)}<div><span class="eyebrow">Level ${at} of ${MAX_LEVEL}</span><b>${esc(now.building)}</b><span class="muted">${esc(p.measure.name)}: ${esc(now.stage)}</span></div></div>` : ''}
     ${nx ? `<div class="lvnext"><div class="row" style="align-items:flex-start">${pic(id, lv + 1)}<div class="col"><span class="eyebrow">${lv ? 'Next' : 'First'} · level ${lv + 1}</span><b>${esc(nx.building)}</b><span class="muted">Modelled on: ${esc(nx.example)}</span><span class="reach">${esc(p.measure.name)}: ${esc(nx.stage)}</span></div></div>
       <button class="btn" id="lvBuy" ${S.coins < cost ? 'disabled' : ''}>${gbp(cost)} · ${lv ? 'Build it' : 'Break ground'}</button>
       ${S.coins < cost ? `<span class="muted center">${gbp(cost - S.coins)} more to go. A shift at the counter or a jog will help.</span>` : ''}
       <details><summary>Why it costs that</summary><p class="muted">${esc(nx.basis)}</p></details></div>` : '<p class="learn">All fifteen levels stand.</p>'}
-    ${now ? `<div class="real"><span class="eyebrow">Its story</span><span>${esc(now.history)}</span></div><div class="real"><span class="eyebrow">Worth knowing</span><span>${esc(now.learn)}</span><span class="muted">${esc(now.paper)}</span></div>` : ''}
-    <details class="ladderbox"><summary>All fifteen levels</summary><ol class="lvlist">${p.levels.map((l, i) => `<li class="${i < lv ? 'done' : i === lv ? 'next' : ''}"><b>${esc(l.building)}</b><span>${i < lv ? esc(l.stage) : gbp(l.price)}</span></li>`).join('')}</ol></details>`);
+    <h3 class="sec">${lv ? `Already built · ${lv} of ${MAX_LEVEL}` : 'Nothing built here yet'}</h3>
+    ${lv ? `<div class="lotlist">${have}</div>` : '<p class="muted">What she builds on this ladder will be listed here, each with its story.</p>'}
+    ${lv + 1 < MAX_LEVEL ? `<details class="ladderbox"><summary>Still to come</summary><ol class="lvlist" start="${lv + 2}">${p.levels.slice(lv + 1).map(l => `<li><b>${esc(l.building)}</b><span>${gbp(l.price)}</span></li>`).join('')}</ol></details>` : ''}`);
   const b = el.querySelector('#lvBuy');
   if (b) b.onclick = () => buy(id, lot);
+  el.querySelectorAll('[data-level]').forEach(r => { r.onclick = () => { closeSheet(); setTimeout(() => openBuilding(id, +r.dataset.level, true), 260); }; });
 }
 // London's own blocks: a landmark, a royal park or a Victorian street that opens as she builds.
 const KIND = { landmark: 'London landmark', park: 'Royal park', street: 'Victorian street' };
@@ -195,12 +196,31 @@ function openFixed(f) {
       : `<p class="learn">${esc(f.name)} will stand here.</p><div class="waitbar"><i style="width:${Math.round(100 * n / f.at)}%"></i></div><p class="muted">It opens when ${f.at} of her buildings stand. She has ${n}.</p>`}`);
 }
 // A building she has: what it is, its story, what it taught. The next investment lives in the row on top.
-function openBuilding(id, n) {
+function openBuilding(id, n, fromLadder) {
   const p = PILLAR[id], l = p.levels[n - 1];
-  sheet(`<div class="honour">${pic(id, n)}<div><span class="eyebrow" style="color:${p.color};filter:brightness(.62)">${esc(TAG[id] || p.short)} · level ${n} of ${MAX_LEVEL}</span><h2>${esc(l.building)}</h2><span class="muted">Modelled on: ${esc(l.example)}</span></div></div>
+  const el = sheet(`<div class="honour">${pic(id, n)}<div><span class="eyebrow" style="color:${p.color};filter:brightness(.62)">${esc(TAG[id] || p.short)} · level ${n} of ${MAX_LEVEL}</span><h2>${esc(l.building)}</h2><span class="muted">Modelled on: ${esc(l.example)}</span></div></div>
     <div class="real"><span class="eyebrow">Its story</span><span>${esc(l.history)}</span></div>
     <div class="real"><span class="eyebrow">Worth knowing</span><span>${esc(l.learn)}</span><span class="muted">${esc(l.paper)}</span></div>
-    <div class="reachline"><span class="eyebrow">${esc(p.measure.name)}</span><span>${esc(l.stage)}</span></div>`);
+    <div class="reachline"><span class="eyebrow">${esc(p.measure.name)}</span><span>${esc(l.stage)}</span></div>
+    ${fromLadder ? `<div class="row"><button class="btn ghost" id="bBack" style="flex:1">Back to ${esc(TAG[id] || p.short)}</button><button class="btn" id="bFind" style="flex:1.3">Find it in the city</button></div>` : ''}`);
+  const f = el.querySelector('#bFind'); if (f) f.onclick = () => { closeSheet(); findInCity(id, n); };
+  const k = el.querySelector('#bBack'); if (k) k.onclick = () => { closeSheet(); setTimeout(() => openPillar(id), 260); };
+}
+// Slide to a building and make it plain which one it is: a ring pulses on its ground and it hops twice.
+function findInCity(id, n) {
+  const ix = S.lots.indexOf(`${id}:${n}`), sh = CITY.ship;
+  hush(false);
+  if (ix < 0) { // the one building that is not on a plot lies in the river
+    if (sh && sh.pillar === id && sh.level === n && hasShip()) { const box = cityEl(); box.scrollTo({ left: Math.max(0, sh.x * scale - box.clientWidth / 2), behavior: 'smooth' }); toast('She lies at anchor in the river.', 2600); cullSoon(); }
+    return;
+  }
+  const box = cityEl(), q = CITY.plots[ix], far = Math.abs(q.x * scale - box.scrollLeft - box.clientWidth / 2) / box.clientWidth;
+  centreOn(ix);
+  setTimeout(() => {
+    cull(); sfx('title');
+    const g = over('plot found', ix, `<polygon class="halo" points="0,170 100,120 200,170 100,220"/><polygon class="halo h2" points="0,170 100,120 200,170 100,220"/><g class="in"><g class="art">${art(ix)}</g></g><path class="pin" d="M100 6c-11 0-20 9-20 20 0 15 20 34 20 34s20-19 20-34c0-11-9-20-20-20z"/><circle class="pin dot" cx="100" cy="26" r="7"/>`);
+    setTimeout(() => g.remove(), 3600);
+  }, 250 + Math.min(1100, far * 700));
 }
 // An empty plot: she steps forward and asks, and the eight ladders stand beside her, each with the price of
 // its next level. One tap builds it right there.
@@ -210,11 +230,11 @@ function openLot(ix) {
   where(true, ix);
 }
 function investMenu(ix) {
-  const rows = PILLARS.map((p, i) => {
+  const sym = PILLARS.map((p, i) => {
     const lv = S.levels[p.id] || 0, maxed = lv >= MAX_LEVEL, cost = maxed ? 0 : levelCost(p.id, lv), far = !maxed && S.coins < cost;
-    return `<button role="menuitem" data-build="${p.id}" data-lot="${ix}" class="${maxed ? 'full' : far ? 'far' : ''}" style="--i:${i}" ${maxed ? 'disabled' : ''} aria-label="${esc(p.full)}, ${maxed ? 'all levels built' : 'level ' + (lv + 1) + ', ' + gbp(cost)}"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SYMBOL[p.id] || ''}</svg></i><span><b>${esc(TAG[p.id] || p.short)}</b><em>${maxed ? 'all fifteen built' : 'level ' + (lv + 1)}</em></span>${maxed ? '' : `<u>${gbp(cost)}</u>`}</button>`;
+    return `<button role="menuitem" data-build="${p.id}" data-lot="${ix}" class="${maxed ? 'full' : far ? 'far' : 'lit'}" style="--i:${i}" ${maxed ? 'disabled' : ''} aria-label="${esc(p.full)}, ${maxed ? 'all levels built' : 'level ' + (lv + 1) + ', ' + gbp(cost) + (far ? ', not enough yet' : '')}"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SYMBOL[p.id] || ''}</svg></i></button>`;
   }).join('');
-  return `<p class="whereask">${ASKS[Math.floor(Math.random() * ASKS.length)]}</p>${rows}${canAny() ? '' : '<p class="wherenote">Nothing within reach yet. A shift at the counter or a jog will help.</p>'}`;
+  return `<p class="whereask">${ASKS[Math.floor(Math.random() * ASKS.length)]}${canAny() ? '' : '<small>Nothing within reach yet. A shift at the counter or a jog will help.</small>'}</p>${sym}`;
 }
 
 /* ---------- her words ---------- */
@@ -407,7 +427,7 @@ export function initHome(navigate) {
     const b = e.target.closest('[data-go]'); if (b) return choose(b.dataset.go, b.dataset.egg);
     const inv = e.target.closest('[data-build]'); if (!inv) return;
     const id = inv.dataset.build, lv = S.levels[id] || 0, cost = levelCost(id, lv);
-    if (S.coins < cost) return toast(`${gbp(cost - S.coins)} more to go for that one.`, 2200);
+    if (S.coins < cost) return toast(`${PILLAR[id].short} level ${lv + 1} is ${gbp(cost)}. ${gbp(cost - S.coins)} more to go.`, 2600);
     where(false); buy(id, +inv.dataset.lot);
   });
   $('homeSay').onclick = e => { if (e.target.closest('#homeSayX')) return hush(true); quiet = 0; say(pickLine()); };
