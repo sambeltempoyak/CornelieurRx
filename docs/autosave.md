@@ -1,0 +1,84 @@
+# Autosave: how a game is kept (v0.17.1)
+
+Nobody presses save. Each account has one game; it follows the account to any phone.
+
+## Three copies, three jobs
+
+| Copy | Where | Job |
+| --- | --- | --- |
+| **Phone** | `localStorage` | Written at every change. The game always plays from this one, also offline. |
+| **Save file** | Drive, `60 PLAYERS/saves/save-<id>.json` | The whole game, exactly. This is what comes back on another phone. |
+| **Ledger** | Drive, the sheet *CRX players*, tabs below | The same game in words, for the owner to read. Written by the server with each save. |
+
+The ledger is a mirror: changing a cell there changes nothing in anybody's game.
+
+| Tab | One line per | Holds |
+| --- | --- | --- |
+| Saves | player | time, money, healthy years, focus, buildings in all and per pillar, reach, title, shifts, jogs, km, statues, plushies, outfits, hair, dilemmas |
+| Buildings | building | plot number, x and y on the town plan, pillar, level, first seen, last moved |
+| Additions | new thing | building, move, statue, plushie, outfit, hair, title, reach, dilemma; the time and the money left after it |
+
+x and y are city units, the same as `CITY.plots` (`src/ui/buildings/city.js`); the plot number is the place in `S.lots` plus one.
+First seen is when the server first heard of a building, so buildings older than the ledger all carry the ledger's first day.
+
+## When it goes up (`src/core/autosave.js`)
+
+| What happened | To the cloud |
+| --- | --- |
+| Building, find, purchase, title, finished shift or jog, dilemma answered | 5 seconds later, so a burst travels as one |
+| Plot moved, dress changed, setting | within 60 seconds |
+| Game put away, phone locked | at once |
+| Nothing changed | nothing is sent |
+| Upload failed | again after 30 s, 1, 2, 5, then every 10 minutes, and as soon as the signal is back |
+
+Two uploads are never closer than 20 seconds (except when the game is put away). A later change never postpones an
+earlier appointment. The most a player can lose is what happened since the last upload *and* only if the phone itself is
+lost: everything is already on the phone.
+
+## Why not live
+
+The server is a free Apps Script. Google allows it 30 requests at the same moment for the account that owns it, and a
+request that writes a sheet takes seconds, not milliseconds. One upload per change would spend that on a single match-3
+evening; one parcel per burst does not. If one save takes 3 seconds and an active player causes one every 2 minutes, a
+player uses 1/40 of a slot, so the 30 slots are far away for a circle of friends. Those two numbers are assumptions: read
+the real time per save under Apps Script > Executions. When it matters (hundreds playing at the same time), the place to
+change is `apiPutSave`: the phone's side can stay as it is.
+
+## Two phones, two accounts
+
+- **Same account, two phones.** Each upload names the save it builds on. If another phone saved since, the server
+  refuses and the game compares: whichever holds everything the other has wins by itself. The player is asked only when
+  each has something the other lacks. A phone coming back after two minutes looks for a newer game first.
+- **Two accounts, one phone.** The first player's game is put aside on the phone, with its unsent changes, and comes
+  back when they sign in again. The second player starts from their own cloud save or a new game.
+
+## Before a rebuild
+
+A player's game outlives every version of this code. Any change to the architecture, the content or the server keeps
+these rules:
+
+1. **Every earlier save opens, with nothing missing.** `tests/saves/` holds games written by earlier versions;
+   `tests/saves.test.mjs` opens each one. Never edit or delete them, never weaken that test to get a change through.
+2. **Add, do not rename or remove.** Ids (pillars, outfits, hair, statues, plushies), fields of the save, the order of the
+   plots and the storage key `crx-save-05` are promises. If one must change, translate the old one in `migrate()`
+   (`src/core/store.js`), raise `VERSION`, and first add a save made by the version before to `tests/saves/`.
+3. **New fields and ids** go into the list with `node tools/save_shape.mjs`. The tests fail until they are in it, and the
+   tool refuses to drop anything.
+4. **The server first understands both shapes, then the game changes.** Players open old copies for days. A game older
+   than the save it meets neither reads nor overwrites it, and says to open the game again.
+5. **Moving to another server or store:** copy `60 PLAYERS/saves` first, bring every file across, open them all with the
+   new code, and compare with the ledger (money, buildings, finds) before the old one is switched off.
+
+What catches a mistake anyway:
+
+- What a version does not know (an outfit taken out, a pillar renamed) waits in the save under `kept` and comes back.
+- A damaged field falls back alone. A damaged save on a phone is set aside and the cloud's is fetched.
+- The server keeps spare copies in `60 PLAYERS/backups` before it replaces a save: one per weekday, the last one before a
+  change of shape, and one whenever the new game has fewer buildings. How to put one back: above `spare_` in `Code.gs`.
+
+## Safety
+
+The save file is written before the ledger, and a ledger that fails never fails a save; the next save writes the line
+again. Text from phones is stored as text, so it cannot run as a formula in the owner's sheet. The new tabs hold
+the player's id and name, no email.
+Tests: `tests/autosave.test.mjs` runs the game's own code against `Code.gs`.
