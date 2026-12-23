@@ -67,6 +67,7 @@ test('her files: only a ticked, signed-in account receives them', () => {
   sh.rows[1][col] = true;
   const info = s.call('kitInfo', tok).result;
   assert.deepEqual(info.files, { 'kit.json': 7, 'A000_head.glb': 9 });
+  assert.deepEqual(Object.keys(info.at).sort(), ['A000_head.glb', 'kit.json']);
   assert.ok(!JSON.stringify(info).includes('fl-'), 'no Drive id leaves the server');
   const got = s.call('kitFiles', tok, ['A000_head.glb', '../secret', 'constructor']).result;
   assert.equal(Buffer.from(got.files['A000_head.glb'].b64, 'base64').toString(), 'HEADBYTES');
@@ -198,4 +199,12 @@ test('an account whose Google id was stored bare or rounded is still the same ac
   s.signIn({ sub: big, email: 'a@gmail.com' }); assert.equal(sh.rows.length, 2);
   // another Google account is another row
   s.signIn({ sub: '117257547297024564495', email: 'b@gmail.com' }); assert.equal(sh.rows.length, 3);
+});
+
+test('a newer kit keeps the files that did not change', async () => {
+  const { unchanged } = await import('../src/core/kit.js');
+  const old = { version: 'a', sizes: { x: 1, y: 2, z: 3, gone: 4 }, at: { x: 10, y: 10, z: 10, gone: 10 } };
+  assert.deepEqual(unchanged(old, { version: 'b', sizes: { x: 1, y: 2, z: 5, w: 1 }, at: { x: 10, y: 11, z: 10, w: 11 } }), ['x']);
+  assert.deepEqual(unchanged({ ...old, at: undefined }, { ...old, version: 'b' }), []);
+  assert.deepEqual(unchanged(old, { ...old, version: 'b', at: undefined }), []);
 });
