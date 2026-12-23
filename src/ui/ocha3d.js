@@ -28,7 +28,8 @@ const SCENES = {
   home: { cam: [0, 1.4, 2.45, 1.38], loop: 'E080', rest: CITY, faces: ['rest', 'soft', 'rest', 'curious', 'rest', 'smile', 'wink'] },
   wardrobe: { cam: [0.3, 1.42, 4.5, 0.955], loop: 'E080', rest: ROOM, faces: ['cool', 'soft', 'pout', 'cool'], turn: true, gap: [11, 9] },
   boutique: { cam: [0.15, 1.42, 4.5, 0.955], loop: 'E080', rest: ROOM, faces: ['cool', 'soft', 'curious'], turn: true, gap: [11, 9] },
-  street: { cam: [0.1, 1.42, 4.6, 0.93], loop: 'E080', rest: CITY, faces: ['soft', 'curious', 'rest', 'smile', 'curious'] },
+  // the street is drawn from her own eye level: a level camera at her eyes, so the horizon runs through the middle of this picture
+  street: { cam: [0, 1.6, 7, 1.6], loop: 'E080', rest: CITY, faces: ['soft', 'curious', 'rest', 'smile', 'curious'] },
   cards: { cam: [0.5, 1.38, 3.3, 1.24], loop: 'E080', rest: BOARD, faces: ['hmm', 'cool', 'curious', 'pout'] },
   counter: { cam: [0.4, 1.4, 2.9, 1.3], loop: 'E080', rest: [...BOARD, ...DANCE], faces: ['cool', 'hmm', 'soft', 'curious'], gap: [0.8, 1.6], dance: true },
   jog: { cam: [-5.4, 1.0, 0, 1.0], loop: 'E040', rest: [], faces: [], mirror: true },
