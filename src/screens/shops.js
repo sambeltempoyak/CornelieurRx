@@ -1,7 +1,7 @@
 // The shops in town: Oxford Street at night with four of them open, and inside
 // each one a room of its own where she tries things on. Her own clothes are in
 // her wardrobe at home (screens/wardrobe.js); here she only buys.
-//   the street: slide it left and right, tap a shop and it lights up, then she goes in
+//   the street (ui/street3d.js): drag to look along it, tap a shop and it lights up, then she goes in
 //   inside: swipe or use the arrows; each piece goes on in a blink of light.
 //   Its name stands above her in lettering of its own, its price and a bank
 //   card to pay with below, and the drop calls the tailor for another colour.
@@ -12,10 +12,10 @@ import { gbp, shiftIncome } from '../sim/economy.js';
 import { $, esc, toast } from '../ui/dom.js';
 import { ICON } from '../ui/icons.js';
 import { onBack } from '../ui/back.js';
-import { showOcha, hideOcha, ochaPlay, ochaTry, ochaHas, ochaIs3d, ochaTurn, ochaDye, ochaCloth } from '../ui/ocha.js';
+import { showOcha, hideOcha, ochaPlay, ochaTry, ochaHas, ochaIs3d, ochaTurn, ochaDye, ochaCloth, ochaWorld } from '../ui/ocha.js';
 import { tailor } from '../ui/tailor.js';
 import { SHOPS, shopById, shopRoom } from '../ui/shop-art.js';
-import { streetArt, litArt, doorBox, signBox, nearBox, doorAt } from '../ui/street-art.js';
+import { street as makeStreet, warmStreet, alone } from '../ui/street3d.js';
 
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const L = () => stagesBuilt(S.levels);
@@ -37,32 +37,45 @@ const priceOf = (s, id) => (s.kind === 'hair' ? hairCost(id, L()) : outfitCost(i
 
 /* ---------- the street ---------- */
 const colsOf = s => (s.kind === 'hair' ? ['#F2A2B4', '#B79AE0', '#F6E7D3'] : stock(s).map(o => o.top));
-// Each shop carries its own sign, drawn into the street (ui/street-art.js); she stands in the middle of the road. The picture is wider than the
-// page: it opens on the middle and slides to a shop that is still to come on either side.
-function street() {
-  inside = null;
-  const door = (s, i, at, more = '') => `<button class="shdoor" data-shop="${s.id}" style="${at}"${more}></button>`;
-  scr.innerHTML = `<div class="shtown" id="shTown"><div class="shpic">${streetArt(SHOPS, colsOf)}
-      ${SHOPS.map((s, i) => { const left = forSale(s), from = left.length ? Math.min(...left.map(x => priceOf(s, x.id))) : 0;
-    return door(s, i, doorBox(i), ` aria-label="${esc(s.name)}, ${esc(s.label)}. ${left.length ? `${left.length} new, from ${gbp(from)}` : 'Everything here is hers'}"`); }).join('')}
-      ${SHOPS.map((s, i) => (signBox(i) ? door(s, i, signBox(i), ' tabindex="-1" aria-hidden="true"') : '')).join('')}
-      ${[0, 1].map(k => `<button class="shdoor" data-soon="1" style="${nearBox(k)}" aria-label="An empty shop"></button>`).join('')}
-      <div class="shher" id="shOcha"></div></div></div>
-    <button class="shpan l" data-pan="-1" aria-label="Further left">${MARK.prev}</button><button class="shpan r" data-pan="1" aria-label="Further right">${MARK.next}</button>
-    <header class="shhead"><button class="back" id="shBack" aria-label="Back to the town">${ICON.back}</button><h1>Oxford Street</h1><div class="rm-purse">${ICON.coin}<b class="num" id="shPurse">${gbp(S.coins)}</b></div></header>`;
-  showOcha(scr.querySelector('#shOcha'), { scene: 'street' });
-  const town = scr.querySelector('#shTown'), mid = () => (town.scrollWidth - town.clientWidth) / 2;
-  const ends = () => { scr.querySelector('.shpan.l').hidden = town.scrollLeft < 8; scr.querySelector('.shpan.r').hidden = town.scrollLeft > 2 * mid() - 8; };
-  town.addEventListener('scroll', ends, { passive: true });
-  town.scrollLeft = mid(); ends();
-}
 const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-// The shop that is tapped lights up, windows, sign and pavement; then the picture comes closer to its door and the room opens.
-function walkTo(i, then) {
-  const pic = scr.querySelector('.shpic'); if (!pic) return then();
-  const lit = document.createElement('div'); lit.className = 'shlit'; lit.innerHTML = litArt(SHOPS, i, colsOf); pic.insertBefore(lit, pic.querySelector('.shdoor'));
-  pic.classList.add('to'); pic.style.transformOrigin = doorAt(i); if (still()) { setTimeout(then, 260); return; }
-  setTimeout(() => pic.classList.add('near'), 620); setTimeout(then, 1040);
+// She stands on the crossing in the middle of the road and the street is built round her, so one camera sees both. A finger drawn across the
+// page swings it; a shop is entered by its front or its sign. The buttons are the same four doors for a keyboard or a screen reader.
+let town = null, going = false;
+function street() {
+  inside = null; going = false;
+  scr.innerHTML = `<div class="shtown" id="shTown"><div class="shher" id="shOcha"></div>
+      ${SHOPS.map(s => { const left = forSale(s), from = left.length ? Math.min(...left.map(x => priceOf(s, x.id))) : 0;
+    return `<button class="shdoor" data-shop="${s.id}" aria-label="${esc(s.name)}, ${esc(s.label)}. ${left.length ? `${left.length} new, from ${gbp(from)}` : 'Everything here is hers'}">${esc(s.name)}</button>`; }).join('')}
+      <i class="shveil" id="shVeil"></i></div>
+    <header class="shhead"><button class="back" id="shBack" aria-label="Back to the town">${ICON.back}</button><h1>Oxford Street</h1><div class="rm-purse">${ICON.coin}<b class="num" id="shPurse">${gbp(S.coins)}</b></div></header>`;
+  town = makeStreet(SHOPS, colsOf); town.open(); ochaWorld(town);
+  const el = scr.querySelector('#shOcha'); showOcha(el, { scene: 'street' });
+  if (!ochaIs3d()) alone(town, el);
+  look(scr.querySelector('#shTown'));
+}
+// drag to look, tap to choose
+function look(el) {
+  let p = null;
+  const turn = dx => dx / Math.max(260, el.clientWidth) * 1.05;
+  el.addEventListener('pointerdown', e => { if (going || p) return; p = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, t: e.timeStamp, v: 0, far: 0 }; el.setPointerCapture(e.pointerId); });
+  el.addEventListener('pointermove', e => {
+    if (!p || e.pointerId !== p.id) return; const dx = e.clientX - p.x, dt = Math.max(1, e.timeStamp - p.t); p.far = Math.max(p.far, Math.hypot(e.clientX - p.x0, e.clientY - p.y0));
+    if (p.far > 7) { town.drag(turn(dx)); p.v = p.v * .6 + turn(dx) / dt * 1000 * .4; } p.x = e.clientX; p.t = e.timeStamp;
+  });
+  const up = e => {
+    if (!p || e.pointerId !== p.id) return; const q = p; p = null; if (q.far > 7) { town.drop(e.timeStamp - q.t > 90 ? 0 : q.v); return; }
+    if (e.type !== 'pointerup') return; const r = el.getBoundingClientRect(), i = town.pick((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height);
+    if (i === 4) toast('Still dark inside. A new shop opens here one day.'); else if (i >= 0) go(i);
+  };
+  el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+  el.addEventListener('focusin', e => { const i = SHOPS.findIndex(s => s.id === e.target.dataset.shop); if (i >= 0 && e.target.matches(':focus-visible')) { town.turnTo(town.unit[i].s * -.42); town.setLit(i, .8); } });
+}
+// The shop that is tapped lights up, windows and sign; then we walk to its door and the room opens in the colour of its walls.
+function go(i) {
+  if (going) return; going = true; const s = SHOPS[i], open = () => { if (scr.classList.contains('on') && going) enter(s.id); };
+  town.setLit(i); if (still()) { setTimeout(open, 320); return; }
+  town.turnTo(town.unit[i].s * -.34); const veil = scr.querySelector('#shVeil'); veil.style.background = s.wall[0];
+  setTimeout(() => going && town.walkTo(i, 1150), 520); setTimeout(() => veil.classList.add('on'), 1180); setTimeout(open, 1520);
 }
 
 /* ---------- inside a shop ---------- */
@@ -109,7 +122,7 @@ function story() {
 }
 function enter(id) {
   const s = shopById(id);
-  hideOcha(scr.querySelector('#shOcha'));
+  hideOcha(scr.querySelector('#shOcha')); ochaWorld(null); going = false;
   inside = { shop: s, id: null, busy: false, want: null, bought: false, dyeing: false, dyes: {} };   // dyes: colours ordered here and not yet paid for
   scr.innerHTML = `<div class="shin" style="--w:${s.wall[0]};--a:${s.accent};--f0:${s.floor[0]}"><header class="shhead in"><button class="back" data-out="1" aria-label="Back to the street">${ICON.back}</button><button class="shname" data-story="1" aria-label="${esc(s.name)}: why it is called that"><b class="t-${s.id}">${esc(s.name)}</b><small>${esc(s.line)}</small></button><div class="rm-purse">${ICON.coin}<b class="num" id="shPurse">${gbp(S.coins)}</b></div></header>
     <div class="rm-stage" data-swipe="1"><div class="rm-set"><div class="rm-art">${shopRoom(s, colsOf(s))}</div><div class="rm-ocha" id="shOcha"></div><i class="shflash" id="shFlash"></i></div>
@@ -170,9 +183,7 @@ function onClick(e) {
   const b = e.target.closest('button'); if (!b || !scr.contains(b)) return;
   const d = b.dataset;
   if (b.id === 'shBack') nav('home');
-  else if (d.shop) { if (scr.querySelector('.shpic.to')) return; walkTo(SHOPS.findIndex(s => s.id === d.shop), () => scr.classList.contains('on') && enter(d.shop)); }
-  else if (d.pan) { const t = scr.querySelector('#shTown'); t.scrollBy({ left: d.pan * t.clientWidth * .45, behavior: still() ? 'auto' : 'smooth' }); }
-  else if (d.soon) toast('Still dark inside. A new shop opens here one day.');
+  else if (d.shop) go(SHOPS.findIndex(s => s.id === d.shop));
   else if (d.dye) dyeing();
   else if (d.story) story();
   else if (d.out) leave();
@@ -197,8 +208,9 @@ export function initShops(navigate) {
   scr.addEventListener('click', onClick);
   swipes(scr);
   on(what => { if (what === 'tick' || !scr.classList.contains('on')) return; const p = scr.querySelector('#shPurse'); if (p) p.textContent = gbp(S.coins); });
+  setTimeout(() => warmStreet(SHOPS, colsOf), 6000);   // built little by little while she is at home, so the street opens at once
   return {
     show(id) { if (id && SHOPS.some(s => s.id === id)) enter(id); else street(); },
-    hide() { if (inside) { if (offIn) { offIn(); offIn = null; } hideOcha(scr.querySelector('#shOcha')); ochaTry(S.wear, S.hair); inside = null; } else { const h = scr.querySelector('#shOcha'); if (h) hideOcha(h); } scr.innerHTML = ''; },
+    hide() { if (inside) { if (offIn) { offIn(); offIn = null; } hideOcha(scr.querySelector('#shOcha')); ochaTry(S.wear, S.hair); inside = null; } else { const h = scr.querySelector('#shOcha'); if (h) hideOcha(h); } ochaWorld(null); going = false; scr.innerHTML = ''; },
   };
 }

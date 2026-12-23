@@ -8,7 +8,7 @@ import { S } from '../core/store.js';
 import { CFG } from '../core/config.js';
 import { kitAllowed, openPrivateKit } from '../core/kit.js';
 
-let three = null, trying = null, host = null, hostOpts = null;
+let three = null, trying = null, host = null, hostOpts = null, world = null;
 
 export const kitUrl = () => (globalThis.CRX_KIT || CFG.kit || '').replace(/\/?$/, m => (m ? m : '/')).replace(/^\/$/, '');
 
@@ -28,7 +28,7 @@ export function bringOcha(onProgress = () => {}) {
       await kit.all(onProgress);
     }
     const m = await import('./ocha3d.js');
-    three = await m.openKit(kitUrl(), kit);
+    three = await m.openKit(kitUrl(), kit); if (world) three.world(world);
     if (host) put(host);
     return true;
   })().finally(() => { trying = null; });
@@ -76,5 +76,7 @@ export function greetOcha(el) {
   three.mount(el, { scene: 'home', outfit: S.wear, hair: S.hair });
   return () => { if (host) put(host); else three.unmount(); };
 }
+// The place she stands in, for the scenes that have one (the street of the shops); null takes it away.
+export function ochaWorld(w) { world = w; if (three && three.world) three.world(w); }
 export const ochaIs3d = () => !!three;
 export function hideOcha(el) { if (host === el) { if (three) three.unmount(); host = null; } }

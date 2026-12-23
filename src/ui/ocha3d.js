@@ -29,7 +29,7 @@ const SCENES = {
   wardrobe: { cam: [0.3, 1.42, 4.5, 0.955], loop: 'E080', rest: ROOM, faces: ['cool', 'soft', 'pout', 'cool'], turn: true, gap: [11, 9] },
   boutique: { cam: [0.15, 1.42, 4.5, 0.955], loop: 'E080', rest: ROOM, faces: ['cool', 'soft', 'curious'], turn: true, gap: [11, 9] },
   // the street is drawn from her own eye level: a level camera at her eyes, so the horizon runs through the middle of this picture
-  street: { cam: [0, 1.6, 7, 1.6], loop: 'E080', rest: CITY, faces: ['soft', 'curious', 'rest', 'smile', 'curious'] },
+  street: { world: true, cam: [0, 1.6, 7, 1.6], loop: 'E080', rest: CITY, faces: ['soft', 'curious', 'rest', 'smile', 'curious'] },
   cards: { cam: [0.5, 1.38, 3.3, 1.24], loop: 'E080', rest: BOARD, faces: ['hmm', 'cool', 'curious', 'pout'] },
   counter: { cam: [0.4, 1.4, 2.9, 1.3], loop: 'E080', rest: BOARD, faces: ['cool', 'hmm', 'soft', 'curious'], gap: [4, 4] },
   jog: { cam: [-5.4, 1.0, 0, 1.0], loop: 'E040', rest: [], faces: [], mirror: true },
@@ -96,7 +96,7 @@ export async function openKit(base, from = null) {
   const cv = document.createElement('canvas'); cv.className = 'ocha3d';
   const R = new T.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, powerPreference: 'low-power' });
   R.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2)); R.outputColorSpace = T.SRGBColorSpace;
-  const scene = new T.Scene(), cam = new T.PerspectiveCamera(28, 1, 0.05, 50);
+  const scene = new T.Scene(), LENS = 28, NEAR = 0.05, FAR = 50, cam = new T.PerspectiveCamera(LENS, 1, NEAR, FAR);
   const figure = new T.Group(); scene.add(figure);
   const shadow = new T.Mesh(new T.CircleGeometry(0.34, 32), new T.MeshBasicMaterial({ color: 0x34474a, transparent: true, opacity: 0.1 }));
   shadow.rotation.x = -Math.PI / 2; shadow.scale.y = 0.6; scene.add(shadow);
@@ -308,12 +308,16 @@ export async function openKit(base, from = null) {
     const dt = Math.min(0.1, (now - last) / 1000); last = now;   // a late picture moves her on by the time that really passed
     tick(dt);
     if (yawTo !== null) { yaw += (yawTo - yaw) * Math.min(1, dt * 2.4); if (Math.abs(yawTo - yaw) < 0.004) { yaw = yawTo; yawTo = null; } figure.rotation.y = yaw; }   // a slow turn asked for by a button
-    R.render(scene, cam);
+    draw(dt);
     if (globalThis.CRX_LIGHT_METER) globalThis.CRX_LIGHT_METER(now);   // the test switch times her pictures
   }
+  // a place she stands in, drawn with her in one picture (ui/street3d.js): it moves the camera and hides nothing of her
+  let world = null, ratio = R.getPixelRatio();
+  const here = () => (world && on && on.world ? world : null);
+  function draw(dt) { const w = here(); if (w) { w.frame(R, scene, cam, figure, dt); if (w.ratio < ratio) fit(); } R.render(scene, cam); }
   function fit() {
     if (!host) return; const w = host.clientWidth, h = host.clientHeight; if (!w || !h) return;
-    R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix();
+    const pr = Math.min(window.devicePixelRatio || 1, here() ? world.ratio : 2); if (pr !== ratio) R.setPixelRatio(ratio = pr); R.setSize(w, h, false); cam.aspect = w / h; if (here()) { world.fit(cam, w, h); return; } cam.fov = LENS; cam.near = NEAR; cam.far = FAR; cam.updateProjectionMatrix();
   }
   async function dress(outfit, hair) {
     want = { outfit, hair };
@@ -329,8 +333,9 @@ export async function openKit(base, from = null) {
   function setScene(name) {
     on = SCENES[name] || SCENES.home; loopCode = on.loop; chain = 0; talkLeft = 0; saying = false; if (!on.mirror) stand(fresh(idles)); nextRest = rnd(8, 6); nextLook = rnd(2, 3); look = LOOKS.rest;
     const [x, y, z, ty] = on.cam; cam.position.set(x, y, z); cam.lookAt(0, ty, 0); nod = on.mirror ? 0 : Math.atan2(1.6 - y, Math.hypot(x, z)); turnTo = on.mirror ? 0 : 0.6 * Math.atan2(x, z);
-    yaw = 0; yawTo = null; figure.rotation.y = 0; figure.scale.x = on.mirror ? -1 : 1;
+    yaw = 0; yawTo = null; figure.visible = true; figure.rotation.y = 0; if (world) world.group.visible = !!on.world; figure.scale.x = on.mirror ? -1 : 1;
     shadow.visible = !on.mirror;
+    if (host) fit();
     if (body) start(loopCode, { fade: 0.4 });
   }
   // drag to turn her, in the wardrobe
@@ -372,10 +377,12 @@ export async function openKit(base, from = null) {
     // a quarter turn (or any part of one), eased; turn(0) brings her to face front again
     turn(quarters = 1) { yawTo = quarters ? (yawTo === null ? yaw : yawTo) + quarters * Math.PI / 2 : Math.round(yaw / (2 * Math.PI)) * 2 * Math.PI; },
     has: id => sheet.outfits.some(o => o.id === id) || sheet.hair.some(h => h.id === id),
+    // the place around her, for scenes that have one (null takes it away)
+    world(w) { if (world === w) return; if (world) scene.remove(world.group); world = w; if (w) { scene.add(w.group); w.group.visible = !!(on && on.world); } fit(); },
     // for checks: put a clip at a time and draw one picture
-    shot(code, t = 0, lookName) { st = ''; saying = false; if (body) restPose(); const a = start(code, { fade: 0 }); if (a) { a.timeScale = 1; unaim(); body.mix.setTime(t); aim(); if (lookName) { look = LOOKS[lookName] || JSON.parse(lookName); lookFor = 9; } faceTick(); } fit(); R.render(scene, cam); },
+    shot(code, t = 0, lookName) { st = ''; saying = false; if (body) restPose(); const a = start(code, { fade: 0 }); if (a) { a.timeScale = 1; unaim(); body.mix.setTime(t); aim(); if (lookName) { look = LOOKS[lookName] || JSON.parse(lookName); lookFor = 9; } faceTick(); } fit(); draw(0); },
     // for checks: move her own clock on by dt seconds and draw (the page's clock is not used)
-    step(dt) { tick(dt); fit(); R.render(scene, cam); },
+    step(dt) { tick(dt); fit(); draw(dt); },
     // for checks: the pose she is in, whether she is talking, and what plays
     pose: () => [st, saying, act && act.getClip().name],
     cam, canvas: cv, clips: () => game.clips.map(a => a.name),

@@ -6,30 +6,18 @@
 .shhead .back { background: rgba(255,250,246,.92); color: #5A4470; }
 
 /* ---------- Oxford Street at night ---------- */
-/* The picture is 760 by 860, as tall as the page (or wider, on a wide one), and slides sideways. Its signs are part of the drawing (src/ui/street-art.js);
-   the doors are only places to tap. */
-.shtown { position: absolute; inset: 0; overflow: auto hidden; container-type: size; scrollbar-width: none; touch-action: pan-x; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
-.shtown::-webkit-scrollbar { display: none; }
-.shpic { --h: max(100cqh, 100cqw * 860 / 760); position: relative; height: var(--h); width: calc(var(--h) * 760 / 860); margin-top: calc((100cqh - var(--h)) / 2); }
-.shpic > svg, .shlit > svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-.shpic.to { transition: transform .44s cubic-bezier(.5,0,.8,.4), opacity .44s ease-in; } .shpic.near { opacity: 0; transform: scale(2.6); }
-/* the lights of the shop that was tapped: they catch, flicker once and stay on */
-.shlit { position: absolute; inset: 0; pointer-events: none; will-change: opacity; animation: shLit .56s linear both; }
-@keyframes shLit { 0% { opacity: 0; } 14% { opacity: .85; } 24% { opacity: .25; } 40% { opacity: 1; } 50% { opacity: .7; } 62%, 100% { opacity: 1; } }
-.shdoor { position: absolute; border: 0; padding: 0; background: none; -webkit-tap-highlight-color: transparent; }
-.shdoor:focus-visible { outline: 2px solid #FFE3A0; outline-offset: -3px; border-radius: 6px; }
-.shpan { position: absolute; z-index: 2; bottom: max(26px, env(safe-area-inset-bottom)); width: 44px; height: 44px; border: 0; border-radius: 50%; padding: 11px; color: #FFF1D6; background: rgba(34,25,66,.42); }
-.shpan.l { left: 12px; } .shpan.r { right: 12px; } .shpan svg { width: 22px; height: 22px; display: block; } .shpan[hidden] { display: none; }
-/* Her eyes are on the horizon (53.7% down the picture, VY in ui/street-art.js), like everyone's on the pavement. This box is centred on that
-   line and the camera is level at her eyes (scene `street`), so she keeps her true height: her soles are on the crossing. It is the middle 400 of the 760. */
-.shher { position: absolute; left: 23.684%; width: 52.632%; top: 14.05%; height: 79.4%; pointer-events: none; }
-/* the warm light of the windows on the wet road behind her, so she stands in the street and not on top of it */
-.shher::before { content: ""; position: absolute; left: 18%; right: 18%; bottom: -4%; height: 22%; background: radial-gradient(closest-side, rgba(255,196,140,.4), rgba(242,162,180,.16) 55%, rgba(242,162,180,0)); }
-.shher canvas { position: relative; }
-.shher canvas { pointer-events: none !important; }
+/* One canvas with the whole street and her in it (src/ui/street3d.js); a finger across it looks along the street. */
+.shtown { position: absolute; inset: 0; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; } .shtown:active { cursor: grabbing; }
+.shher { position: absolute; inset: 0; animation: shIn .5s ease-out; } .shher canvas { width: 100%; height: 100%; display: block; pointer-events: none !important; }
+@keyframes shIn { from { opacity: 0; } }
+#scr-shops:has(.shtown) .shhead { user-select: none; -webkit-user-select: none; background: linear-gradient(rgba(22,14,46,.62), rgba(22,14,46,0)); padding-bottom: 22px; pointer-events: none; } #scr-shops:has(.shtown) .shhead .back { pointer-events: auto; }
+/* the four doors for keyboard and screen reader; a finger uses the picture itself */
+.shdoor { position: absolute; left: 50%; bottom: max(24px, env(safe-area-inset-bottom)); transform: translateX(-50%); opacity: 0; pointer-events: none; border: 0; border-radius: 22px; padding: 11px 22px; background: rgba(34,25,66,.86); color: #FFF1D6; font: 500 18px var(--display); }
+.shdoor:focus-visible { opacity: 1; outline: 2px solid #FFE3A0; outline-offset: 2px; }
+.shveil { position: absolute; inset: 0; opacity: 0; pointer-events: none; transition: opacity .34s ease-in; } .shveil.on { opacity: 1; }
 
 /* ---------- inside: her, a name above, a price and a card below; no panels ---------- */
-.shin { flex: 1; min-height: 0; display: flex; flex-direction: column; background: var(--w); }
+.shin { animation: shIn .5s ease-out; flex: 1; min-height: 0; display: flex; flex-direction: column; background: var(--w); }
 .shin .shhead.in { background: linear-gradient(rgba(40,24,50,.34), rgba(40,24,50,.05)); }
 .shname { flex: 1; min-width: 0; border: 0; background: none; padding: 0; min-height: 44px; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; text-align: left; color: #fff; text-shadow: 0 1px 6px rgba(40,24,50,.55); }
 .shname b { font-weight: 400; font-size: calc(19px * var(--ts, 1)); line-height: 1.05; } .shname small { font: 500 12px var(--body); max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

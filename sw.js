@@ -61,7 +61,7 @@ const SHELL = [
   'src/ui/ocha-light.js',
   'src/ui/ocha-dye.js',
   'src/ui/tailor.js',
-  'src/ui/street-art.js',
+  'src/ui/street3d.js',
   'src/ui/street-letters.js',
   'src/ui/street-life.js', 'src/ui/town-bake.js', 'src/ui/back.js', 'src/ui/flow.js', 'src/ui/fullscreen.js', 'src/ui/install.js', 'src/ui/shop-art.js', 'src/screens/shops.js',
   'src/ui/light-switch.js',
