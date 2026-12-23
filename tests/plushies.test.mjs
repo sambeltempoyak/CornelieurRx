@@ -36,5 +36,9 @@ test('the page never says how many toys there are', () => {
 });
 test('nothing of the toys is fetched or run before their room is open', () => {
   const text = f => readFileSync(new URL(f, import.meta.url), 'utf8'), page = text('../src/screens/plushies.js');
-  assert.ok(/await import\('\.\.\/ui\/plush-scene\.js'\)/.test(page) && !/^import .*plush-(scene|soft|bodies)/m.test(page)); assert.ok(!/plush-(scene|soft)/.test(text('../src/screens/mansion.js')));
+  assert.ok(/await import\('\.\.\/ui\/plush-scene\.js'\)/.test(page) && !/^import .*plush-(scene|soft|toy)/m.test(page)); assert.ok(!/plush-(scene|soft)/.test(text('../src/screens/mansion.js')));
+});
+test('the room can arrive as a picture: light, and drawn at the size of the real one', () => {
+  for (const f of ['room', 'room-lit', 'room-wide', 'room-wide-lit', 'seat-tall', 'seat-wide']) assert.ok(statSync(new URL(`../assets/plush/${f}.webp`, import.meta.url)).size < 60 * 1024, f);
+  const pile = new Pile(3), t = pile.add('larry', BODIES.larry.balls, 0, 9, .4); pile.place(t, .5, 4, { v: 2 }); assert.ok(Math.hypot(t.cx - .5, t.cy - 4) < 1e-6 && t.a === 0); pile.step(); assert.ok(t.cy < 4);
 });
