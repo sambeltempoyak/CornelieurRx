@@ -58,20 +58,23 @@ class Build {
 }
 const COVERS = ['#A8434C', '#E3B95F', '#4B6EA6', '#EFE6D6', '#5F8A72', '#B08CC4', '#D97B58', '#33475A', '#8C3F6A', '#C9D3D8', '#2F6B62', '#E9A7A0', '#6B4A86', '#D8C49A'];
 const THINGS = {
-  // second-hand books, as under Waterloo Bridge: a long box of a table, five rows of spines looking up
+  // second-hand books, as under Waterloo Bridge: a table along the path, two steps of books with their spines to us
   books() {
-    const b = new Build(), r = dice(11), L = 1.12, D = .47, Y = .66; b.kind = 1; b.at().box(-L + .012, L - .012, .07, Y, -D + .012, D - .034, '#3A2620');
-    for (let i = 0; i < 9; i++) b.at().box(-L + i * L * 2 / 9 + .004, -L + (i + 1) * L * 2 / 9 - .004, .06, Y, D - .03, D, i % 3 === 1 ? '#8A5F43' : '#946848');
-    for (const s of [-1, 1]) for (let i = 0; i < 4; i++) b.at().box(s * L - .015, s * L + .015, .06, Y, -D + i * D / 2 + .004, -D + (i + 1) * D / 2 - .004, '#8C6245');
-    b.at().box(-L - .05, L + .05, Y, Y + .035, -D - .05, D + .05, '#B98A5E', { under: true }); b.box(-L - .05, L + .05, Y + .035, Y + .09, D + .015, D + .05, '#C99A6B'); b.box(-L - .05, L + .05, Y + .035, Y + .12, -D - .05, -D - .02, '#A97C54'); for (const s of [-1, 1]) b.box(s * (L + .035) - .015, s * (L + .035) + .015, Y + .035, Y + .1, -D - .05, D + .05, '#BE8F62');
-    b.box(-L + .03, -L + .1, 0, .08, D - .1, D - .02, '#5E4333'); b.box(L - .1, L - .03, 0, .08, D - .1, D - .02, '#5E4333');
+    const b = new Build(), r = dice(11), L = 1.12, D = .36, Y = .4; b.kind = 1;
+    for (const x of [-L + .08, 0, L - .08]) for (const z of [D - .06, -D + .06]) b.at().box(x - .04, x + .04, 0, Y - .08, z - .04, z + .04, z > 0 ? '#7A553D' : '#5A3F30');
+    b.box(-L + .08, L - .08, .13, .17, D - .075, D - .045, '#7A553D'); b.box(-L + .02, L - .02, Y - .11, Y, D - .04, D, '#8F6446'); for (let i = 0; i < 3; i++) b.box(-L - .05, L + .05, Y, Y + .035, D + .05 - (i + 1) * .27, D + .046 - i * .27, ['#C2905F', '#B98659', '#AC7B51'][i], { under: true });
+    b.box(-L, L, Y + .035, Y + .2, -D - .02, -.06, '#8A6045', { top: '#B0815A' }); b.box(-L - .02, L + .02, Y + .035, Y + .5, -D - .05, -D - .02, '#7E573F', { top: '#B98A5E' });
+    for (const s of [-1, 1]) { b.box(s * (L + .005) - .016, s * (L + .005) + .016, Y + .035, Y + .5, -D - .05, -.06, '#96694A', { top: '#C2905F' }); b.box(s * (L + .005) - .016, s * (L + .005) + .016, Y + .035, Y + .23, -.06, .22, '#96694A', { top: '#C2905F' }); }
     b.kind = 2;
-    for (let k = 0; k < 5; k++) { const z = -D + .075 + k * .19; let x = -L + .02; while (x < L - .03) { const w = .016 + r() * .03, h = .11 + r() * .045, c = rgb(COVERS[Math.floor(r() * COVERS.length)]).map(v => Math.min(1, v * (.88 + r() * .2))), gap = r() < .035; if (!gap) { b.at(x + w / 2, Y + .035, z, 0, (r() - .5) * .05, (r() - .5) * .1).box(-w / 2, w / 2, 0, h, -.08, .08, c, { ao: .8, top: c.map(v => Math.min(1, v * 1.12)) }); if (w > .024) for (const e of [-.045, .05]) b.box(-w / 2, w / 2, h, h + .0015, e, e + .008, r() < .5 ? '#F3DFA6' : '#F7F0E2', { ao: 1 }); } x += w + .002 + (gap ? .04 : 0); } }
-    for (const [x, z, a] of [[-.62, .1, .2], [.5, -.1, -.3], [.86, .26, .12]]) for (let i = 0; i < 3; i++) b.at(x, Y + .19 + i * .03, z, 0, a + i * .16, 0).box(-.075, .075, 0, .028, -.11, .11, COVERS[(i * 5 + Math.round(x * 10) + 20) % COVERS.length], { ao: 1 });
+    for (const [y, z, q] of [[Y + .2, -.17, 1], [Y + .035, .11, .92]]) { let x = -L + .03; while (x < L - .05) {
+      const w = .022 + r() * .034, h = (.17 + r() * .075) * q, c = rgb(COVERS[Math.floor(r() * COVERS.length)]).map(v => Math.min(1, v * (.9 + r() * .2))), gap = r() < .05, lean = r() < .08 ? .16 : 0;
+      if (!gap) { b.at(x + w / 2 + lean * .05, y, z, 0, 0, lean).box(-w / 2, w / 2, 0, h, -.08, .08, c, { ao: 1, top: '#D9C7B6' }); if (w > .03) for (const e of [.2, .74]) b.box(-w / 2, w / 2, h * e, h * e + .01, .08, .082, r() < .5 ? '#F3DFA6' : '#F7F0E2', { ao: 1 }); if (w > .042) b.box(-w / 4, w / 4, h * .4, h * .6, .08, .082, '#F7F0E2', { ao: 1 }); }
+      x += w + .003 + (gap ? .035 : 0) + lean * .2; } }
+    for (const [x, n] of [[-.72, 3], [.62, 2], [.2, 1]]) for (let i = 0; i < n; i++) b.at(x + (i % 2) * .012, Y + .035 + i * .032, .3).box(-.11, .11, 0, .03, -.075, .075, COVERS[(i * 5 + Math.round(x * 10) + 20) % COVERS.length], { ao: 1 });
     // a crate on the ground, and the price, on card
-    b.kind = 1; for (let j = 0; j < 3; j++) { b.at(-1.42, 0, .24, 0, .3, 0).box(-.2, .2, .03 + j * .09, .1 + j * .09, .14, .16, '#C09468'); b.box(-.2, .2, .03 + j * .09, .1 + j * .09, -.16, -.14, '#A87E56'); b.box(.18, .2, .03 + j * .09, .1 + j * .09, -.14, .14, '#CFA277'); b.box(-.2, -.18, .03 + j * .09, .1 + j * .09, -.14, .14, '#A87E56'); }
-    b.kind = 2; for (let i = 0; i < 11; i++) b.at(-1.42, 0, .24, 0, .3, 0).box(-.17 + i * .031, -.145 + i * .031, .04, .26 + r() * .06, -.1, .11, COVERS[(i * 3 + 2) % COVERS.length]);
-    b.kind = 0; b.at(.2, Y + .13, D + .02, -.24, 0, 0).box(-.12, .12, 0, .13, 0, .006, '#FFF6E8', { ao: 1 }); for (const [x0, x1, y] of [[-.08, .08, .085], [-.06, .05, .055], [-.03, .03, .025]]) b.box(x0, x1, y, y + .014, .006, .009, '#8A3A62', { ao: 1 });
+    b.kind = 1; b.at().box(-1.62, -1.24, .02, .3, -.12, -.1, '#8A6045'); b.kind = 2; for (let i = 0; i < 11; i++) b.box(-1.6 + i * .033, -1.572 + i * .033, .05, .28 + r() * .07, -.1, .1, COVERS[(i * 3 + 2) % COVERS.length], { top: '#D9C7B6', ao: 1 });
+    b.kind = 1; for (let j = 0; j < 3; j++) b.box(-1.63, -1.23, .02 + j * .08, .085 + j * .08, .1, .12, j % 2 ? '#B78A60' : '#C2936A'); for (const s of [-1.63, -1.25]) b.box(s, s + .02, .02, .27, .12, .13, '#9A7050');
+    b.kind = 0; b.at(-.2, Y - .13, D + .004).box(-.15, .15, 0, .15, 0, .006, '#FFF6E8', { ao: 1 }); for (const [x0, x1, y] of [[-.1, .1, .1], [-.08, .06, .065], [-.04, .04, .03]]) b.box(x0, x1, y, y + .015, .006, .009, '#8A3A62', { ao: 1 });
     return b.done();
   },
   // a riverside bench, iron ends and slats, with somebody's scarf

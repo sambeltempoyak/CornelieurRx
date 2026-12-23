@@ -1,15 +1,16 @@
 // The promenade nearer to us than the running path, in pictures: big flat pieces that go by in front (books, bench, a pub's
 // table, foxgloves), and paving that runs away to one point. Nothing here is three-dimensional while the game runs: every
-// piece was painted once, in perspective and with its shadow (tools/jog/pieces.cjs), and is laid down with a single drawImage.
+// piece was painted once, with its shadow (tools/jog/pieces.cjs), and is laid down with a single drawImage. All of them stand side-on,
+// their long edge along the path: a picture that slides past cannot turn, so it must not show an edge that runs into the depth.
 export const PPM = 44, RISE = 175, DEPTH = 9;   // units in a metre on the path; how far the horizon lies above the promenade's far edge; how many metres away that edge is
 
-// w, h: pixels of the picture, 200 to a metre; ax, ay: where its foot stands in it; tall: metres
-const PX = 200;
+// w, h: pixels of the picture, PX to a metre as they stand here (made at 200, shown a little larger than life); ax, ay: where its foot stands in it; tall: metres
+const PX = 174;
 export const PIECES = {
-  books: { tall: .86, dy: 128, looks: [['books', 622, 392, 357, 243]] },
-  bench: { tall: .9, dy: 122, looks: [['bench', 412, 430, 238, 262], ['bench1', 485, 417, 337, 259]] },
-  pub: { tall: .9, dy: 132, looks: [['pub', 529, 490, 293, 250], ['pub1', 540, 489, 321, 249]] },
-  foxglove: { tall: 1.35, dy: 150, looks: [['foxglove', 379, 403, 282, 310]] },
+  books: { tall: 0.95, dy: 130, looks: [['books', 562, 269, 327, 222]] },
+  bench: { tall: 0.95, dy: 124, looks: [['bench', 475, 246, 303, 208]] },
+  pub: { tall: 0.9, dy: 136, looks: [['pub', 454, 280, 290, 192]] },
+  foxglove: { tall: 1.35, dy: 150, looks: [['foxglove', 359, 358, 266, 308]] },
 };
 const pics = {};
 // Unpacked away from the main thread and kept, so nothing is decoded in the middle of a run.
