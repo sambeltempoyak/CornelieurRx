@@ -14,8 +14,12 @@ export const OFFLINE_CAP_DAYS = 240;
 export function levelCost(id, lv) {
   const p = PILLAR[id];
   if (!p || lv >= MAX_LEVEL) return Infinity;
-  return investPrice(id, lv);   // one price list, the one the counter's pay is built on
+  const full = investPrice(id, lv), b = boonOf();   // one price list, the one the counter's pay is built on
+  return b && b.id === id ? Math.round(full * (1 - b.pct / 100)) : full;
 }
+// A good answer to a dilemma takes a tenth off the next level of one ladder. The store says which.
+let boonOf = () => null;
+export const useBoon = f => { boonOf = f; };
 export const stageCost = levelCost; // older name
 
 export const stagesBuilt = levels => PILLARS.reduce((n, p) => n + (levels[p.id] || 0), 0);

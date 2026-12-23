@@ -4,7 +4,7 @@ import { PILLARS, MAX_LEVEL } from '../content/pillars.js';
 import { OUTFITS, HAIR } from '../content/outfits.js';
 import { FOCUS_START, FOCUS_PER_SHIFT, FOCUS_DECAY_PER_DAY, OFFLINE_DECAY_CAP, clampFocus, jogFocus } from '../sim/focus.js';
 import { START_MONEY } from '../sim/economy.js';
-import { levelCost, advance, rankOf, stagesBuilt, titlesEarned, DAY_SECONDS, OFFLINE_CAP_DAYS } from '../sim/campus.js';
+import { levelCost, useBoon, advance, rankOf, stagesBuilt, titlesEarned, DAY_SECONDS, OFFLINE_CAP_DAYS } from '../sim/campus.js';
 
 const KEY = 'crx-save-05';
 const VERSION = 4;
@@ -30,7 +30,9 @@ function fresh() {
     order: null,            // the current big-batch order: { cls, need, got, pay, buyer }
     fresh: null,            // the building just upgraded, for the campus animation
     shifts: 0,
-    caseIx: 0, caseReady: false, decided: {},   // committee
+    caseIx: 0, caseReady: false, decided: {},   // dilemmas: decided = id -> the answer she gave
+    caseNow: null, caseAt: -1,                  // the dilemma waiting in the town, and the plot its asker stands on
+    boon: null,                                 // { id, pct }: a ladder whose next level costs less, after a good answer
     owned: [OUTFITS[0].id], wear: OUTFITS[0].id,
     hairs: [HAIR[0].id], hair: HAIR[0].id,
     seenMeds: {},
@@ -40,6 +42,7 @@ function fresh() {
 }
 
 export let S = fresh();
+useBoon(() => S.boon);
 const listeners = new Set();
 export const on = fn => { listeners.add(fn); return () => listeners.delete(fn); };
 const emit = what => listeners.forEach(fn => fn(what));
@@ -159,6 +162,7 @@ export function upgrade(id, lot) {
   const before = rankOf(stagesBuilt(S.levels)).ix, titles = titlesEarned(S.levels).length;
   S.coins -= cost;
   S.levels[id] = lv + 1;
+  if (S.boon && S.boon.id === id) S.boon = null;
   S.lots[lot] = id + ':' + (lv + 1);
   S.fresh = lot;
   save();

@@ -71,7 +71,8 @@ function apply(c) {
     for (const m of MEDS) MED[m.id] = m;
   }
   if (c.patients) NAMES.splice(0, NAMES.length, ...c.patients);
-  if (c.cases) CASES.splice(0, CASES.length, ...c.cases);
+  // the sheet can reword a dilemma or add one; those it does not list stay as they are in the code
+  if (c.cases) for (const x of c.cases) { const i = CASES.findIndex(y => y.id === x.id); if (i >= 0) CASES[i] = { ...CASES[i], ...x }; else CASES.push(x); }
   if (c.lines) LINES.splice(0, LINES.length, ...c.lines);
   if (c.text) { try { useText(c.text); } catch (e) { LIVE.error = 'text tabs unreadable'; } }
   Object.assign(LIVE, { version: c.version, built: c.built, applied: true, strings: c.strings, assets: c.assets });

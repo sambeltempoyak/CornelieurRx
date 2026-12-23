@@ -1,4 +1,5 @@
 import { MORE_CASES } from './cases-more.js';
+import { SIXTY_CASES } from './cases-sixty.js';
 // Committee cases. Each is a real kind of decision from health technology
 // assessment, with town-sized numbers. Numbers inside `ask` and `options` are
 // illustrative. The `real` paragraph is the sourced part.
@@ -106,4 +107,4 @@ export const CASES = [
   },
 ];
 // Seventeen more cards, most of them true dilemmas, spread over the eight pillars.
-CASES.push(...MORE_CASES);
+CASES.push(...MORE_CASES, ...SIXTY_CASES);

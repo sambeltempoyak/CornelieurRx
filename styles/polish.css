@@ -164,3 +164,24 @@ main, .sheet, .shstreet, .mbody { overscroll-behavior: contain; }
 .jogfind { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 8px 12px; border-radius: 14px; background: linear-gradient(120deg, #FDE3E4, #EFE0F6); }
 .jogfind .eyebrow { flex-basis: 100%; } .jogfind span { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; color: #4A3A5C; } .jogfind img { width: 34px; height: 42px; }
 .jogkm { font-size: 11.5px; }
+
+/* ---------- v0.8: a dilemma in the town. Someone waits with a question; her answers stand round her head ---------- */
+.scene .asker .q { transform-box: fill-box; transform-origin: 50% 100%; animation: askBob 1.4s ease-in-out infinite; }
+@keyframes askBob { 50% { transform: translateY(-7px) scale(1.06); } }
+.askpill { position: absolute; z-index: 1; right: 12px; bottom: calc(max(18px, env(safe-area-inset-bottom)) + 62px); border: 0; height: 40px; padding: 0 14px 0 5px; border-radius: 20px; display: flex; align-items: center; gap: 7px;
+  background: linear-gradient(135deg, rgba(255,246,240,.97), rgba(244,228,246,.97)); color: #4A3A5C; font: 650 13px var(--body); box-shadow: 0 4px 14px rgba(60,20,90,.35); }
+.askpill[hidden] { display: none; }
+.askpill i { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font: 700 18px Georgia, serif; font-style: normal; color: #fff; background: linear-gradient(140deg, #F6A27A, #EE7FA0 50%, #9C78DE); animation: askBob 1.4s ease-in-out infinite; }
+.where .askpill { opacity: 0; pointer-events: none; }
+.whereask.case { top: auto; bottom: 101%; left: 20%; transform: none; width: 76%; max-width: none; font: 500 13.5px/1.35 var(--body); display: flex; flex-direction: column; gap: 3px; }
+.whereask.case .eyebrow { font-size: 10px; color: #855785; } .whereask.case b { font: 650 18px/1.15 var(--display); color: #B24E6E; }
+.wheremenu.ask i { width: 44px; height: 44px; font: 700 19px var(--display); font-style: normal; }
+.wheremenu.ask span { max-width: 132px; } .wheremenu.ask b { font-size: 13px; line-height: 1.15; white-space: normal; } .wheremenu.ask em { white-space: normal; font-size: 10px; line-height: 1.2; }
+.wheremenu.ask button:nth-of-type(1) { --x: 34%; --y: 13%; } .wheremenu.ask button:nth-of-type(2) { --x: 70%; --y: 9%; } .wheremenu.ask button:nth-of-type(3) { --x: 94%; --y: 37%; }
+.wheremenu.ask button:nth-of-type(2):last-of-type { --x: 80%; --y: 14%; }
+.cmp .line.mine b { color: #B24E6E; }
+.leaves { display: flex; flex-direction: column; gap: 2px; padding: 9px 12px; border-radius: 14px; background: linear-gradient(120deg, #FDE3E4, #EFE0F6); font-size: 13.5px; color: #4A3A5C; }
+.letters { display: flex; flex-direction: column; gap: 8px; }
+.letter { border: 0; text-align: left; display: flex; flex-direction: column; gap: 2px; padding: 11px 14px 12px; border-radius: 4px 14px 14px 4px; background: linear-gradient(135deg, #FFFBF6, #F8EEF4); box-shadow: inset 4px 0 0 #D9A0BC, 0 1px 2px rgba(84,62,120,.08), 0 6px 16px rgba(150,96,170,.12); color: #4A3A5C; font-size: 13px; line-height: 1.35; }
+.letter b { font: 650 16px/1.2 var(--display); } .letter .eyebrow { color: #855785; }
+.wheremenu .whereask span { display: block; background: none; box-shadow: none; padding: 0; border-radius: 0; }

@@ -19,6 +19,7 @@ import { sfx, soundButton } from '../ui/sound.js';
 import { fullButton } from '../ui/fullscreen.js';
 import { onBack } from '../ui/back.js';
 import { toast } from '../ui/dom.js';
+import { CASE, WHO, caseDue, drawCase, answerCase } from './committee.js';
 
 // The two ways to play. Three looks are kept so one can be chosen by eye:
 // capsule (one medicine capsule, two halves), signs (enamel street plates),
@@ -68,6 +69,31 @@ function invites() {
   if (!canAny()) return;
   let free = 0; for (let i = 0; i < S.lots.length && free < 2; i++) if (!S.lots[i]) { free++; over('inv', i, '<polygon class="invite" points="14,170 100,127 186,170 100,213"/>'); }
 }
+// A dilemma waits in the town: after every second level someone stands at one of her buildings with a question.
+function plantCase() {
+  if (S.caseNow && !CASE[S.caseNow]) S.caseNow = null;
+  if (!S.caseNow && caseDue()) { const c = drawCase(); if (c) S.caseNow = c.id; }
+  if (!S.caseNow) return null;
+  if (!(S.caseAt >= 0 && S.lots[S.caseAt])) { // choose a building: one of that ladder if it stands, else any
+    const c = CASE[S.caseNow], all = S.lots.map((v, i) => (v ? i : -1)).filter(i => i >= 0), own = all.filter(i => S.lots[i].split(':')[0] === c.pillar), pool = own.length ? own : all;
+    if (!pool.length) return null;
+    S.caseAt = pool[Math.floor(Math.random() * pool.length)];
+  }
+  return CASE[S.caseNow];
+}
+function askers() {
+  const sv = $('homeScene'); if (!sv) return; sv.querySelectorAll('.asker').forEach(e => e.remove());
+  const c = plantCase(), pill = $('homeAsk'); if (pill) pill.hidden = !c;
+  if (!c) return;
+  over('asker', S.caseAt, `<ellipse cx="150" cy="204" rx="15" ry="5" fill="rgba(60,30,90,.35)"/><path d="M142 204l2-26h12l2 26z" fill="#7654BE"/><path d="M140 180q10-12 20 0l-2 14h-16z" fill="#C24A78"/><circle cx="150" cy="166" r="8.500" fill="#F3C9A8"/><path d="M141.500 164q8-12 17 0q-8-5-17 0z" fill="#4A3A5C"/>
+    <g class="q"><path d="M150 146l-7-10h-9a7 7 0 0 1-7-7v-22a7 7 0 0 1 7-7h32a7 7 0 0 1 7 7v22a7 7 0 0 1-7 7h-9z" fill="#FFF6EE" stroke="#C24A78" stroke-width="3"/><text x="150" y="128" text-anchor="middle" font-family="Georgia, serif" font-weight="700" font-size="28" fill="#C24A78">?</text></g>`);
+}
+function goToAsker() { const c = plantCase(); if (!c) return; centreOn(S.caseAt); hush(false); const g = over('plot found', S.caseAt, '<polygon class="halo" points="0,170 100,120 200,170 100,220"/><polygon class="halo h2" points="0,170 100,120 200,170 100,220"/>'); setTimeout(() => g.remove(), 3600); }
+function caseMenu(c) {
+  const who = WHO[c.pillar] || WHO[(S.lots[S.caseAt] || '').split(':')[0]] || 'A neighbour';
+  return `<p class="whereask case"><span class="eyebrow">${esc(who)} asks · ${esc(c.method)}</span><b>${esc(c.title)}</b>${esc(c.ask)}</p>` +
+    c.options.map((o, i) => `<button role="menuitem" data-answer="${i}" style="--i:${i}"><i>${'ABC'[i]}</i><span><b>${esc(o.label)}</b><em>${esc(o.detail)}</em></span></button>`).join('');
+}
 // What the fixed city looks like now: the far skyline, her house, and how many
 // of London's own blocks have opened. When this changes the whole city is redrawn.
 const opened = () => { const n = stagesBuilt(S.levels); return (CITY.fixed || []).filter(f => f.at <= n).length; };
@@ -93,7 +119,7 @@ function scene() {
   bake.ground(cityBase(stage, { built: n }));
   bake.objects(objs);
   drawn = S.lots.slice(); drawnStage = look(); popIx = -1;
-  $('homeScene').textContent = ''; invites();
+  $('homeScene').textContent = ''; invites(); askers();
   if (life) life.stop();
   $('homeLife').innerHTML = '<g id="life"></g>';
   life = streetLife({ box, layer: $('homeLife').firstChild, scale, lively: n / LOTS });
@@ -113,7 +139,7 @@ function sync() {
     bake.set(objs);
     bake.touch(q.x, 70).then(() => setTimeout(() => g.remove(), 80));
   });
-  drawn = S.lots.slice(); popIx = -1; invites();
+  drawn = S.lots.slice(); popIx = -1; invites(); askers();
   if (life) life.set({ lively: stagesBuilt(S.levels) / LOTS });
 }
 // Where a plot should sit on the screen so she never stands in front of it: the lower rows go to her right.
@@ -178,6 +204,7 @@ function openPillar(id, { lot } = {}) {
     <p class="muted">${esc(p.summary)}</p>
     ${nx ? `<div class="lvnext"><div class="row" style="align-items:flex-start">${pic(id, lv + 1)}<div class="col"><span class="eyebrow">${lv ? 'Next' : 'First'} · level ${lv + 1}</span><b>${esc(nx.building)}</b><span class="muted">Modelled on: ${esc(nx.example)}</span><span class="reach">${esc(p.measure.name)}: ${esc(nx.stage)}</span></div></div>
       <button class="btn" id="lvBuy" ${S.coins < cost ? 'disabled' : ''}>${gbp(cost)} · ${lv ? 'Build it' : 'Break ground'}</button>
+      ${S.boon && S.boon.id === id ? '<span class="muted center">10% less, thanks to a good answer in the town.</span>' : ''}
       ${S.coins < cost ? `<span class="muted center">${gbp(cost - S.coins)} more to go. A shift at the counter or a jog will help.</span>` : ''}
       <details><summary>Why it costs that</summary><p class="muted">${esc(nx.basis)}</p></details></div>` : '<p class="learn">All fifteen levels stand.</p>'}
     <h3 class="sec">${lv ? `Already built · ${lv} of ${MAX_LEVEL}` : 'Nothing built here yet'}</h3>
@@ -270,7 +297,7 @@ function say(line, ms) {
 /* ---------- drag the street, tap a plot, long press to move a building ---------- */
 function open(ix) {
   const b = ix >= 0 && built(ix);
-  if (ix < 0) nav('mansion'); else if (b) openBuilding(b.id, b.n); else openLot(ix);
+  if (ix < 0) nav('mansion'); else if (b && S.caseNow && ix === S.caseAt && CASE[S.caseNow]) where(true, -1, CASE[S.caseNow]); else if (b) openBuilding(b.id, b.n); else openLot(ix);
 }
 // Which plot is under a point of the city (its own units): the diamond on the ground, or the body of what stands on it.
 // -1 is her house, -2 nothing. The nearest to the front wins.
@@ -351,9 +378,11 @@ function up(e) {
     return;
   }
   if (e.type === 'pointercancel') return;
+  const box = cityEl(), r = box.getBoundingClientRect(), x = (e.clientX - r.left + box.scrollLeft) / scale, y = (e.clientY - r.top) / scale;
+  // the one who waits with a question stands in front of the building, and a tap on them or their bubble is for them
+  if (S.caseNow && S.caseAt >= 0 && CASE[S.caseNow]) { const q = CITY.plots[S.caseAt], ax = q.x + 50 * K, ay = q.y - 20 * K; if (Math.abs(x - ax) < 42 * K && Math.abs(y - ay) < 60 * K) return where(true, -1, CASE[S.caseNow]); }
   if (d.ix > -2) return open(d.ix);
   // not a plot: perhaps one of London's own blocks
-  const box = cityEl(), r = box.getBoundingClientRect(), x = (e.clientX - r.left + box.scrollLeft) / scale, y = (e.clientY - r.top) / scale;
   const sh = CITY.ship; if (sh && hasShip() && Math.abs(x - sh.x) < CITY.tile * 0.9 && Math.abs(y - sh.y) < CITY.tile * 0.5) return openBuilding(sh.pillar, sh.level);
   let best = null, bd = 1;
   for (const f of CITY.fixed || []) { const q = Math.abs(x - f.x) / (CITY.tile * 1.08) + Math.abs(y - (f.y - 22)) / (CITY.tile * 0.7); if (q < bd) { bd = q; best = f; } }
@@ -375,17 +404,17 @@ const WHERE = [
 ];
 let offWhere = null, opens = 0, whereAt = 0; // whereAt: when the menu opened; the touch that opened it must not also press what appears under it
 const justOpened = () => performance.now() - whereAt < 400;
-function where(show = !$('scr-home').classList.contains('where'), lotIx = -1) {
+function where(show = !$('scr-home').classList.contains('where'), lotIx = -1, ask = null) {
   const scr = $('scr-home'), el = $('homeWhere');
   if (show === scr.classList.contains('where')) return;
   scr.classList.toggle('where', show); el.hidden = !show;
-  if (!show) { if (offWhere) { offWhere(); offWhere = null; } el.innerHTML = ''; el.classList.remove('invest'); return; }
-  const invest = lotIx >= 0; el.classList.toggle('invest', invest); whereAt = performance.now();
+  if (!show) { if (offWhere) { offWhere(); offWhere = null; } el.innerHTML = ''; el.classList.remove('invest', 'ask'); return; }
+  const invest = lotIx >= 0; el.classList.toggle('invest', invest); el.classList.toggle('ask', !!ask); whereAt = performance.now();
   // once in a while the pharmacy sounds worse than it is
-  const egg = !invest && ++opens > 1 && Math.random() < 0.16;
-  el.innerHTML = invest ? investMenu(lotIx) : WHERE.map(([go, name, sub, art], i) => `<button role="menuitem" data-go="${go}" ${egg && go === 'counter' ? 'data-egg="1"' : ''} style="--i:${i}"><i>${art}</i><span><b>${egg && go === 'counter' ? 'Do drugs' : name}</b><em>${egg && go === 'counter' ? 'the legal kind, behind a counter' : sub}</em></span></button>`).join('');
+  const egg = !invest && !ask && ++opens > 1 && Math.random() < 0.16;
+  el.innerHTML = ask ? caseMenu(ask) : invest ? investMenu(lotIx) : WHERE.map(([go, name, sub, art], i) => `<button role="menuitem" data-go="${go}" ${egg && go === 'counter' ? 'data-egg="1"' : ''} style="--i:${i}"><i>${art}</i><span><b>${egg && go === 'counter' ? 'Do drugs' : name}</b><em>${egg && go === 'counter' ? 'the legal kind, behind a counter' : sub}</em></span></button>`).join('');
   hush(false); clearTimeout(lineTimer);
-  if (!ochaTap()) ochaSay(invest ? 'think' : egg ? 'wink' : 'smile');
+  if (!ochaTap()) ochaSay(invest || ask ? 'think' : egg ? 'wink' : 'smile');
   sfx('tap');
   offWhere = onBack(() => { offWhere = null; where(false); });
 }
@@ -408,6 +437,7 @@ export function initHome(navigate) {
     <div class="homeocha" id="homeOcha" role="button" aria-label="Ocha. Tap to choose where she goes."></div>
     <div class="homesay" id="homeSay" aria-live="polite" role="button" aria-label="Tap for another word"></div>
     <div class="wheremenu" id="homeWhere" role="menu" aria-label="Where to?" hidden></div>
+    <button class="askpill" id="homeAsk" hidden><i aria-hidden="true">?</i><span>A question waits</span></button>
     <button class="wherehint" id="homeHint" aria-label="Where to? Choose what she does next"><i aria-hidden="true">${PILLS}</i><span>Where to?</span></button>`;
   const box = $('homeCity');
   box.addEventListener('pointerdown', down); box.addEventListener('pointermove', move);
@@ -421,10 +451,12 @@ export function initHome(navigate) {
   });
   $('homeOcha').onclick = () => where();
   $('homeHint').onclick = () => where();
+  $('homeAsk').onclick = goToAsker;
   $('homeVeil').onclick = () => { if (!justOpened()) where(false); };
   $('homeWhere').addEventListener('click', e => {
     if (justOpened()) return;
     const b = e.target.closest('[data-go]'); if (b) return choose(b.dataset.go, b.dataset.egg);
+    const an = e.target.closest('[data-answer]'); if (an) { const c = CASE[S.caseNow], at = (S.lots[S.caseAt] || '').split(':')[0]; where(false); if (c) { answerCase(c, +an.dataset.answer, at); askers(); top(); } return; }
     const inv = e.target.closest('[data-build]'); if (!inv) return;
     const id = inv.dataset.build, lv = S.levels[id] || 0, cost = levelCost(id, lv);
     if (S.coins < cost) return toast(`${PILLAR[id].short} level ${lv + 1} is ${gbp(cost)}. ${gbp(cost - S.coins)} more to go.`, 2600);
