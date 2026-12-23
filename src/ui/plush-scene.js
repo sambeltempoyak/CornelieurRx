@@ -13,15 +13,17 @@ const LIGHT = `const vec3 KEY = vec3(.545, .666, .509), SKY = vec3(-.46, .55, -.
 // how much light and how much open air reach a point, past the other toys: x light, y air
 const SHADE = `vec2 past(vec3 p, vec3 n, float me){ float li = 1., air = 1.; for (int i = 0; i < ${STAND}; i++) { vec4 s = stand[i]; if (s.w <= 0. || abs(own[i] - me) < .5) continue; vec3 v = s.xyz - p; float d2 = dot(v, v), r2 = s.w * s.w; if (d2 > 9. * r2 + .6) continue; float d = sqrt(d2) + 1e-4;
     air *= 1. - .85 * clamp(dot(n, v / d) + .25, 0., 1.) * min(1., r2 / d2); float t = dot(v, KEY); if (t > 0.) { float q = sqrt(max(0., d2 - t * t)); li *= 1. - .78 * smoothstep(1.12, .55, q / s.w) * smoothstep(0., .25, t); } } return vec2(li, air); }`;
-const cloth = (U, own) => new T.ShaderMaterial({ uniforms: { ...U, ...own },
-  vertexShader: `attribute vec3 wa, wb, col; attribute vec2 soft; attribute float fur, shell; attribute vec4 bi, bw; ${LIGHT} ${SHADE}
+// a toy only asks the NEAR parts of other toys that lie closest to it
+const NEAR = 9, few = s => s.replaceAll(`${STAND}`, `${NEAR}`);
+const cloth = own => new T.ShaderMaterial({ uniforms: own,
+  vertexShader: `attribute vec3 wa, wb, col; attribute vec2 soft; attribute float fur, shell; attribute vec4 bi, bw; ${few(LIGHT)} ${few(SHADE)}
     uniform vec4 at; uniform vec2 turn, off[${BALLS}]; uniform float me, lift, droop; varying vec3 vN, vP, vA, vB, vC, vW; varying vec2 vS, vL; varying float vH, vF;
     void main(){ vec3 n = normalize(normal), p = position; float len = max(0., fur) * .0005; vP = p; vN = n; vA = wa; vB = wb; vC = col; vS = soft; vH = shell; vF = fur < 0. ? -1. : len;
       p += n * len * shell; vec2 q = vec2(p.x * turn.x - p.y * turn.y, p.x * turn.y + p.y * turn.x); n = vec3(n.x * turn.x - n.y * turn.y, n.x * turn.y + n.y * turn.x, n.z);
       for (int i = 0; i < 4; i++) q += off[int(bi[i] + .5)] * bw[i]; q.y -= len * shell * shell * .55;
       vec3 w = vec3(q, p.z) * at.w + vec3(at.xy, at.z + lift); vW = w; vL = past(w, n, me); float ground = clamp(w.y * 3.2 + .32, 0., 1.); vL.y *= mix(mix(1., .38, max(0., -n.y) * .8 + .2), 1., ground); vN = n;
       gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.); }`,
-  fragmentShader: `precision highp float; varying vec3 vN, vP, vA, vB, vC, vW; varying vec2 vS, vL; varying float vH, vF; uniform vec3 dye[6]; uniform float wool, fine, glow; ${LIGHT}
+  fragmentShader: `precision highp float; varying vec3 vN, vP, vA, vB, vC, vW; varying vec2 vS, vL; varying float vH, vF; uniform vec3 dye[6]; uniform float wool, fine, glow; ${few(LIGHT)}
     void main(){ vec3 n = normalize(vN); vec3 eye = normalize(cameraPosition - vW); float li = vL.x, air = vL.y * vS.x; vec3 c; float shine = 0., rim = pow(1. - max(0., dot(n, eye)), 2.6);
       if (vF < 0.) { if (vH > 0.) discard; c = vC; }
       else {
@@ -79,9 +81,9 @@ export async function openSeat(cv, { onHit, onTap, onHold } = {}) {
   async function bring(id, spot) {
     const s = await sewn(id); if (dead || toys.has(id)) return toys.get(id);
     const g = new T.InstancedBufferGeometry(), at = (k, n, norm) => new T.BufferAttribute(s[k], n, norm); g.setAttribute('position', at('position', 3)); g.setAttribute('normal', at('normal', 3, true)); g.setAttribute('wa', at('wa', 3, true)); g.setAttribute('wb', at('wb', 3, true)); g.setAttribute('col', at('col', 3, true)); g.setAttribute('soft', at('soft', 2, true)); g.setAttribute('fur', at('fur', 1)); g.setAttribute('bi', at('bi', 4)); g.setAttribute('bw', at('bw', 4, true)); g.setIndex(at('index', 1));
-    const n = level > 1 ? 5 : SHELLS; g.setAttribute('shell', new T.InstancedBufferAttribute(Float32Array.from({ length: SHELLS }, (_, i) => i / (n - 1)), 1)); g.instanceCount = n;
+    const n = level > 1 ? 5 : SHELLS; /* the tips first, so what they hide is never shaded */ g.setAttribute('shell', new T.InstancedBufferAttribute(Float32Array.from({ length: SHELLS }, (_, i) => Math.max(0, 1 - i / (n - 1))), 1)); g.instanceCount = n;
     const dye = Array.from({ length: 6 }, (_, i) => new T.Vector3(...(i * 3 < s.cloths.length ? s.cloths.slice(i * 3, i * 3 + 3) : [0, 0, 0])));
-    const m = cloth(U, { at: { value: new T.Vector4(0, 0, 0, 1) }, turn: { value: new T.Vector2(1, 0) }, off: { value: Array.from({ length: BALLS }, () => new T.Vector2()) }, me: { value: toys.size }, lift: { value: 0 }, dye: { value: dye }, wool: { value: s.wool }, fine: { value: hair() } });
+    const m = cloth({ stand: { value: Array.from({ length: NEAR }, () => new T.Vector4()) }, own: { value: new Float32Array(NEAR).fill(-9) }, at: { value: new T.Vector4(0, 0, 0, 1) }, turn: { value: new T.Vector2(1, 0) }, off: { value: Array.from({ length: BALLS }, () => new T.Vector2()) }, me: { value: toys.size }, lift: { value: 0 }, dye: { value: dye }, wool: { value: s.wool }, fine: { value: hair() } });
     const mesh = new T.Mesh(g, m); mesh.frustumCulled = false; scene.add(mesh); const t = { id, mesh, u: m.uniforms, body: pile.add(id, s.balls, spot.x, spot.y, spot.a), up: 0, to: 0, foot: s.foot }; toys.set(id, t); wake(); return t;
   }
   function paint(dt = 0) {
@@ -91,12 +93,16 @@ export async function openSeat(cv, { onHit, onTap, onHold } = {}) {
       for (const b of t.body.p) if (b.r > .15 && k < STAND) { st[k].set(b.x, b.y, t.up, b.r * .95); ow[k++] = u.me.value; }
     }
     for (; k < STAND; k++) { st[k].w = 0; ow[k] = -9; }
+    for (const t of toys.values()) {
+      const u = t.u, c = u.at.value, near = []; for (let i = 0; i < STAND && st[i].w; i++) if (ow[i] !== u.me.value) near.push([Math.hypot(st[i].x - c.x, st[i].y - c.y) - st[i].w, st[i]]); near.sort((a, b) => a[0] - b[0]);
+      for (let i = 0; i < NEAR; i++) { if (near[i]) u.stand.value[i].copy(near[i][1]); else u.stand.value[i].w = 0; }
+    }
     R.render(scene, cam); return moving;
   }
   function frame(now) {
     raf = 0; if (dead) return; const dt = Math.min(.034, (now - last) / 1000 || .016); last = now;
     pile.step(dt); if (pile.hits.length && onHit) onHit(Math.max(...pile.hits)); const moving = paint(dt);
-    slow = slow * .96 + (dt > .029 ? .04 : 0); if (slow > .6 && level < 2) { level++; slow = 0; try { localStorage.setItem('crx-plush-ease', level); } catch (e) { /* private window */ } if (level > 1) for (const t of toys.values()) { const g = t.mesh.geometry, a = g.getAttribute('shell'); for (let i = 0; i < SHELLS; i++) a.array[i] = i / 4; a.needsUpdate = true; g.instanceCount = 5; } size(); }
+    slow = slow * .96 + (dt > .029 ? .04 : 0); if (slow > .6 && level < 2) { level++; slow = 0; try { localStorage.setItem('crx-plush-ease', level); } catch (e) { /* private window */ } if (level > 1) for (const t of toys.values()) { const g = t.mesh.geometry, a = g.getAttribute('shell'); for (let i = 0; i < SHELLS; i++) a.array[i] = Math.max(0, 1 - i / 4); a.needsUpdate = true; g.instanceCount = 5; } size(); }
     if (!pile.asleep || moving) raf = requestAnimationFrame(frame);
   }
   function wake() { pile.wake(); if (!raf && !dead) { last = performance.now(); raf = requestAnimationFrame(frame); } }
