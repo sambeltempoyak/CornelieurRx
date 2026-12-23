@@ -2,7 +2,7 @@
 
 A second secret collection, next to the statues: twelve London animals (`src/content/plushies.js`).
 
-- **Finding.** One more can turn up in the jog for every ten buildings in the town (10, 20 ... 120). It sits by itself on the promenade
+- **Finding.** One more can turn up in the jog for every ten buildings in the town (10, 20 ... 120), drawn by lot from those she does not have. It sits by itself on the promenade
   and is hers once it reaches the middle of the screen. No page says how many there are or that one is missing.
 - **The window seat** (a page of its own, `screens/rooms.js`; her menu in the town offers it from the first toy on): drag, throw and pile. `ui/plush-soft.js` moves them (soft bodies, flat;
   at rest nothing runs), `ui/plush-scene.js` draws them: a coarse body of about 2,400 triangles with a photograph of its cloth on it,

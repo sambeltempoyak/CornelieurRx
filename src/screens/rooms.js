@@ -14,7 +14,7 @@ export function initWardrobe(nav) {
   $('wardBack').onclick = () => nav('home');
   on(what => { if (what === 'tick' || !scr.classList.contains('on')) return; if (what === 'wardrobe') dressOcha(); refreshWardrobe(); });
   setTimeout(warmRoom, 4000);   // its picture is unpacked long before she goes there
-  return { show() { mountWardrobe($('wardBody'), () => nav('shops')); }, hide() { leaveWardrobe(); } };
+  return { show() { mountWardrobe($('wardBody'), at => nav('shops', at)); }, hide() { leaveWardrobe(); } };
 }
 
 export function initPlushies(nav) {

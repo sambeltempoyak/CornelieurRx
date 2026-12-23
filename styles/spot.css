@@ -8,11 +8,14 @@
 .spotcard { position: absolute; z-index: 4; left: 34%; right: 12px; bottom: max(16px, env(safe-area-inset-bottom)); height: min(44%, 372px); display: flex; flex-direction: column; padding: 15px 16px 8px; border-radius: 20px 20px 20px 5px; color: #45304F;
   background: linear-gradient(205deg, #FFF9F0 0%, #FFEBE0 48%, #F6DCE8 100%); box-shadow: -6px 10px 26px rgba(30,10,60,.42); animation: spotCard .46s .16s cubic-bezier(.25,.9,.3,1) both; }
 @keyframes spotCard { from { opacity: 0; transform: translate3d(0,34px,0); } }
+.spotcard { touch-action: pan-y; }
 .sp-over { margin: 0 26px 0 0; font: 600 12px/1.3 var(--body); color: #9A4B77; }
 .spotcard h2 { margin: 2px 18px 0 0; font: 650 clamp(19px, 5.6vw, 23px)/1.1 var(--display); letter-spacing: -.012em; color: #4B2A63; text-wrap: balance; }
 .sp-x { position: absolute; right: 2px; top: 1px; width: 42px; height: 42px; border: 0; background: none; font: 500 22px/1 var(--body); color: #75597C; }
-.sp-page { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; margin-top: 7px; padding-bottom: 10px; cursor: pointer; -webkit-mask: linear-gradient(0deg, transparent, #000 14px); mask: linear-gradient(0deg, transparent, #000 14px); } .sp-page::-webkit-scrollbar { display: none; }
-.sp-page.turn > * { animation: spTurn .3s ease-out both; } @keyframes spTurn { from { opacity: 0; transform: translate3d(12px,0,0); } }
+.sp-pages { flex: 1; min-height: 0; display: flex; margin: 7px -16px 0; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; overscroll-behavior: contain; scrollbar-width: none; outline: none; } .sp-pages::-webkit-scrollbar, .sp-page::-webkit-scrollbar { display: none; }
+.sp-page { flex: 0 0 100%; box-sizing: border-box; scroll-snap-align: start; scroll-snap-stop: always; padding: 0 16px 12px; overflow-y: auto; overscroll-behavior: auto contain; scrollbar-width: none; -webkit-mask: linear-gradient(0deg, transparent, #000 14px); mask: linear-gradient(0deg, transparent, #000 14px); }
+.sp-pages.peek .sp-page { animation: spPeek .9s 1.1s cubic-bezier(.4,0,.2,1); } @keyframes spPeek { 40% { transform: translate3d(-30px,0,0); } }
+.sp-t { display: block; margin: 0 0 4px; font: 650 13px/1.3 var(--body); color: #B8416F; }
 .sp-page p { margin: 0 0 8px; font: 500 13.5px/1.42 var(--body); color: #574260; text-wrap: pretty; }
 .sp-page .sp-after { font: italic 500 13.5px/1.35 var(--display); color: #75597C; }
 .sp-page .sp-stage { font: 500 16px/1.32 var(--display); color: #45304F; }
@@ -21,7 +24,7 @@
 .spotcard footer { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-height: 44px; }
 .spotcard footer button { min-height: 44px; border: 0; background: none; padding: 0; font: 650 13px var(--body); color: #6B4596; }
 .sp-book { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
-.spotcard .sp-next { margin-left: auto; display: flex; flex-direction: column; align-items: flex-end; justify-content: center; gap: 5px; color: #B8416F; } .sp-next i { display: flex; gap: 4px; } .sp-next i b { width: 6px; height: 6px; border-radius: 50%; background: rgba(184,65,111,.26); } .sp-next i b.on { width: 15px; border-radius: 3px; background: linear-gradient(90deg, #C9547F, #E07F4C); }
+.sp-dots { margin-left: auto; display: flex; gap: 5px; } .sp-dots b { width: 7px; height: 7px; border-radius: 4px; background: rgba(184,65,111,.26); transition: width .2s; } .sp-dots b.on { width: 18px; background: linear-gradient(90deg, #C9547F, #E07F4C); }
 /* the evening lies over the whole town, but not over what she is showing: that stands in the light, as she does */
 .citygrade { transition: opacity .45s ease-out; } .spot .citygrade { opacity: 0; }
 .spotlight { position: absolute; inset: 0; z-index: 1; pointer-events: none; background: radial-gradient(78% 36% at 58% 27%, rgba(255,238,205,.42) 0%, rgba(255,226,190,.2) 48%, rgba(255,214,180,0) 100%); mix-blend-mode: soft-light; animation: spotIn .5s ease-out both; }
@@ -30,4 +33,4 @@
 .spot .hometop, .spot .wherehint, .spot .homesay, .spot .askpill { opacity: 0; pointer-events: none; transition: opacity .2s; } .spot .hometop > * { pointer-events: none; }
 @media (max-height: 700px) { .spotcard { height: 50%; padding-top: 11px; } .sp-page p { font-size: 13px; line-height: 1.38; margin-bottom: 6px; } .sp-page .sp-stage { font-size: 15px; } }
 @media (min-width: 700px) { .spotcard { left: 38%; max-width: 420px; } }
-@media (prefers-reduced-motion: reduce) { .spotveil, .spotcard, .sp-page.turn > * { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .spotveil, .spotcard, .sp-page { animation: none !important; } }

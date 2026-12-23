@@ -1,5 +1,5 @@
 // A building looked at from close by. The town itself moves in: the picture of it grows until the building fills the
-// upper half, she steps back into the corner, and a card beside her tells about it, one small page at a time.
+// upper half, she steps back into the corner, and a card beside her tells about it, one small page at a time: they are swiped.
 //
 // Only the frame of the town is scaled, so nothing is painted on the way. When it stands still, that one spot is drawn
 // once more at its new size (town-bake.js, shot) and laid over it, so it is sharp.
@@ -42,20 +42,26 @@ export function openSpot(at, card, env) {
   el.hidden = false;
   el.innerHTML = `<button class="spotveil" data-shut="1" aria-label="Back to the town"></button><i class="spotlight" aria-hidden="true"></i>
     <section class="spotcard" role="dialog" aria-label="${esc(card.name)}"><button class="sp-x" data-shut="1" aria-label="Close">×</button>
-      <p class="sp-over">${esc(card.over)}</p><h2>${esc(card.name)}</h2><div class="sp-page" aria-live="polite"></div>
-      <footer>${card.book ? '<button class="sp-book" data-book="1">In the ledger</button>' : ''}${n > 1 ? `<button class="sp-next" data-next="1"><span></span><i aria-hidden="true">${card.pages.map(() => '<b></b>').join('')}</i></button>` : ''}</footer></section>`;
-  const page = el.querySelector('.sp-page'), next = el.querySelector('.sp-next');
-  const turn = i => {
-    at1 = (i + n) % n; page.classList.remove('turn'); void page.offsetWidth; page.innerHTML = card.pages[at1][1]; page.scrollTop = 0; page.classList.add('turn');
-    if (next) { next.querySelector('span').textContent = card.pages[(at1 + 1) % n][0] || 'From the start'; next.querySelectorAll('b').forEach((b, j) => b.classList.toggle('on', j === at1)); }
-  };
-  turn(0);
-  const t0 = performance.now();
+      <p class="sp-over">${esc(card.over)}</p><h2>${esc(card.name)}</h2>
+      <div class="sp-pages" tabindex="0" role="group" aria-label="${n} pages, swipe to turn">${card.pages.map(([t, html]) => `<div class="sp-page">${t ? `<b class="sp-t">${esc(t)}</b>` : ''}${html}</div>`).join('')}</div>
+      <footer>${card.book ? '<button class="sp-book" data-book="1">In the ledger</button>' : ''}${n > 1 ? `<span class="sp-dots" aria-hidden="true">${card.pages.map(() => '<b></b>').join('')}</span>` : ''}</footer></section>`;
+  // The pages lie side by side and the finger pulls them; the phone's own scrolling does the rest.
+  const pages = el.querySelector('.sp-pages'), dots = [...el.querySelectorAll('.sp-dots b')];
+  const mark = () => { at1 = Math.max(0, Math.min(n - 1, Math.round(pages.scrollLeft / Math.max(1, pages.clientWidth)))); dots.forEach((b, i) => b.classList.toggle('on', i === at1)); };
+  const turn = i => pages.scrollTo({ left: Math.max(0, Math.min(n - 1, i)) * pages.clientWidth, behavior: calm ? 'auto' : 'smooth' });
+  mark(); pages.addEventListener('scroll', mark, { passive: true });
+  if (n > 1 && !calm) pages.classList.add('peek');   // the next page looks round the corner once
+  pages.onkeydown = e => { const by = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (by) { e.preventDefault(); turn(at1 + by); } };
+  // a stroke over the title or the foot of the card turns the page too, and so does a mouse
+  let g = null; const sheet = el.querySelector('.spotcard');
+  sheet.onpointerdown = e => { pages.classList.remove('peek'); g = e.pointerType === 'mouse' || !e.target.closest('.sp-pages') ? { x: e.clientX, y: e.clientY } : null; };
+  sheet.onpointerup = e => { if (!g) return; const dx = e.clientX - g.x, far = Math.abs(dx) > 30 && Math.abs(dx) > Math.abs(e.clientY - g.y) * 1.3; g = null; if (far) { turn(at1 + (dx < 0 ? 1 : -1)); swiped = performance.now(); } };
+  const t0 = performance.now(); let swiped = -1e3;
   el.onclick = e => {
-    if (e.target.closest('a')) return;
+    if (e.target.closest('a') && performance.now() - swiped > 80) return;
+    if (performance.now() - swiped < 80) { e.preventDefault(); return; }   // the end of a stroke is not a tap
     if (e.target.closest('[data-shut]')) { if (performance.now() - t0 > 350) closeSpot(); }   // the touch that opened it does not close it
     else if (e.target.closest('[data-book]')) { closeSpot(true); env.ledger(card.book); }
-    else if (n > 1 && e.target.closest('[data-next], .sp-page')) turn(at1 + 1);
   };
   me.off = onBack(() => { me.off = null; closeSpot(); });
 }

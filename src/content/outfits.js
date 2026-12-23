@@ -58,4 +58,11 @@ export const HAIR = [
 export const tierOf = id => TIERS[(OUTFITS.find(o => o.id === id) || OUTFITS[0]).tier];
 export const outfitCost = id => (OUTFITS.find(o => o.id === id) || OUTFITS[0]).price;
 export const hairCost = id => (HAIR.find(h => h.id === id) || HAIR[0]).price;
-export const DYE_FEE = 35;   // what the tailor asks to dye something she already owns
+// What the tailor asks for one new colour: a share of the outfit's own price that grows with it, from 7% of a £70 piece to a
+// fifth of everything from £1,000 up. The dress she arrived in has no price, so it has a fee of its own.
+export const DYE_FEE = 35;
+export function tailorFee(id) {
+  const p = outfitCost(id); if (!p) return DYE_FEE;
+  const part = Math.max(.07, Math.min(.2, .07 + .13 * Math.log(p / 70) / Math.log(1000 / 70))), fee = p * part, to = fee < 50 ? 1 : fee < 500 ? 5 : 10;
+  return Math.round(fee / to) * to;
+}
