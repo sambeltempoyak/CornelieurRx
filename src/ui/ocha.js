@@ -57,6 +57,8 @@ export function ochaSay(mood) { if (three) three.mood(mood); }
 // A named clip (E code), for screens that direct her themselves.
 export function ochaPlay(clip, opts) { if (three) three.play(clip, opts); }
 // she is saying a line: true holds her talking pose until false (the bubble closed); ochaSay already holds it a few seconds
+// She shows what she has on: a move that suits it (dress skirt coat set shorts wide hair), 'any', or 'buy' for something just paid for.
+export function ochaShow(kind) { if (three) three.show(kind); }
 export function ochaTalk(on = true) { if (three) three.talk(on); }
 // Turn her by quarter turns, slowly (0 = face front again).
 export function ochaTurn(quarters = 1) { if (three) three.turn(quarters); }

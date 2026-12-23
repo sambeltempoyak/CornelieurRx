@@ -7,15 +7,12 @@ import { OUTFITS, HAIR, dyed } from '../content/outfits.js';
 import { gbp } from '../sim/economy.js';
 import { esc, toast } from '../ui/dom.js';
 import { ICON } from '../ui/icons.js';
-import { showOcha, bringOcha, ochaPlay, ochaTry, ochaHas, ochaIs3d, ochaTurn, ochaDye, ochaCloth } from '../ui/ocha.js';
+import { showOcha, bringOcha, ochaShow, ochaTry, ochaHas, ochaIs3d, ochaTurn, ochaDye, ochaCloth } from '../ui/ocha.js';
 import { tailor } from '../ui/tailor.js';
 import { dressingRoom } from '../ui/room-art.js';
 
 const outfit = id => OUTFITS.find(o => o.id === id);
 const hair = id => HAIR.find(h => h.id === id);
-const pick = list => list[Math.floor(Math.random() * list.length)];
-// what she does when she steps out, by the kind of piece (E codes of the game clips)
-const SHOW = { dress: ['E059', 'E054', 'E052'], skirt: ['E059', 'E052', 'E053'], coat: ['E053', 'E052', 'E038'], hair: ['E058', 'E052'], any: ['E053', 'E052', 'E038'] };
 
 // the page's own marks, one weight and one corner like the rest of the game's icons
 const mark = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
@@ -56,7 +53,7 @@ function dye() {
   const id = S.wear, c = ochaCloth(id); if (!c) return;
   dyeing = true; root.classList.add('dyeing'); dyeMark();
   tailor(root.querySelector('#wrPlate'), { start: S.dyes[id], made: c.col, cloth: c.name, done: `Dye it, ${gbp(DYE_FEE)}`, onPick: hex => ochaDye({ ...S.dyes, [id]: hex }), onCancel: endDye,
-    onDone: hex => { if (!dyeOutfit(id, hex, DYE_FEE)) { toast(`The tailor asks ${gbp(DYE_FEE)}.`); return; } endDye(); ochaPlay(pick(SHOW.any)); } });
+    onDone: hex => { if (!dyeOutfit(id, hex, DYE_FEE)) { toast(`The tailor asks ${gbp(DYE_FEE)}.`); return; } endDye(); ochaShow('any'); } });
 }
 function endDye() { dyeing = false; ochaDye(S.dyes); if (root && root.isConnected) { root.classList.remove('dyeing'); refreshWardrobe(); } }
 function room() {
@@ -107,9 +104,9 @@ function wearNext(by) {
   const veil = root.querySelector('.rm-veil'); veil.classList.remove('go'); void veil.offsetWidth; veil.classList.add('go');
   const foot = root.querySelector('#wrPlate'); foot.dataset.from = by > 0 ? 'r' : 'l';
   if (drawer === 'hair') wearHair(next.id); else wear(next.id);   // the store tells the mansion, which redraws through refreshWardrobe
-  const clips = drawer === 'hair' ? SHOW.hair : SHOW[next.cut] || SHOW.any;
+  const kind = drawer === 'hair' ? 'hair' : next.cut || 'any';
   clearTimeout(settle);
-  settle = setTimeout(async () => { await ochaTry(S.wear, S.hair); if (root && root.isConnected) ochaPlay(pick(clips)); }, 900);
+  settle = setTimeout(async () => { await ochaTry(S.wear, S.hair); if (root && root.isConnected) ochaShow(kind); }, 900);
 }
 
 /* ---------- taps, swipes and keys ---------- */

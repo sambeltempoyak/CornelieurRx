@@ -16,7 +16,9 @@
 /* the four doors for keyboard and screen reader; a finger uses the picture itself */
 .shdoor { position: absolute; left: 50%; bottom: max(24px, env(safe-area-inset-bottom)); transform: translateX(-50%); opacity: 0; pointer-events: none; border: 0; border-radius: 22px; padding: 11px 22px; background: rgba(34,25,66,.86); color: #FFF1D6; font: 500 18px var(--display); }
 .shdoor:focus-visible { opacity: 1; outline: 2px solid #FFE3A0; outline-offset: 2px; }
-.shveil { position: absolute; inset: 0; opacity: 0; pointer-events: none; transition: opacity .34s ease-in; } .shveil.on { opacity: 1; }
+/* the place she has just left, thinning out over the one she comes into (shops.js through) */
+.shwas { position: absolute; inset: 0; z-index: 5; display: flex; flex-direction: column; overflow: hidden; pointer-events: none; transform-origin: 50% 45%; } .shwas * { animation: none !important; }
+.shwas .shhead > *, .shwas .rm-foot > *, .shwas .rm-round, .shwas .rm-arrow, .shwas .shtitle { visibility: hidden; }
 
 /* ---------- inside: her, a name above, a price and a card below; no panels ---------- */
 .shin { animation: shIn .5s ease-out; flex: 1; min-height: 0; display: flex; flex-direction: column; background: var(--w); }

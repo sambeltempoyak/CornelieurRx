@@ -12,15 +12,13 @@ import { gbp, shiftIncome } from '../sim/economy.js';
 import { $, esc, toast } from '../ui/dom.js';
 import { ICON } from '../ui/icons.js';
 import { onBack } from '../ui/back.js';
-import { showOcha, hideOcha, ochaPlay, ochaTry, ochaHas, ochaIs3d, ochaTurn, ochaDye, ochaCloth, ochaWorld } from '../ui/ocha.js';
+import { showOcha, hideOcha, ochaPlay, ochaTry, ochaHas, ochaIs3d, ochaTurn, ochaDye, ochaCloth, ochaWorld, ochaShow, ochaLift, ochaLand } from '../ui/ocha.js';
 import { tailor } from '../ui/tailor.js';
 import { SHOPS, shopById, shopRoom } from '../ui/shop-art.js';
 import { street as makeStreet, flatStreet, warmStreet, alone } from '../ui/street3d.js';
 
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const L = () => stagesBuilt(S.levels);
-const pick = list => list[Math.floor(Math.random() * list.length)];
-const SHOW = { dress: ['E059', 'E054', 'E052'], skirt: ['E059', 'E052', 'E053'], coat: ['E053', 'E052', 'E038'], hair: ['E058', 'E052'], any: ['E053', 'E052', 'E038'] };
 const mark = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const MARK = {
   prev: mark('<path d="M14.5 5.5L8 12l6.5 6.5"/>'), next: mark('<path d="M9.5 5.5L16 12l-6.5 6.5"/>'),
@@ -46,7 +44,7 @@ function street() {
   scr.innerHTML = `<div class="shtown" id="shTown"><div class="shher" id="shOcha"></div>
       ${SHOPS.map(s => { const left = forSale(s), from = left.length ? Math.min(...left.map(x => priceOf(s, x.id))) : 0;
     return `<button class="shdoor" data-shop="${s.id}" aria-label="${esc(s.name)}, ${esc(s.label)}. ${left.length ? `${left.length} new, from ${gbp(from)}` : 'Everything here is hers'}">${esc(s.name)}</button>`; }).join('')}
-      <i class="shveil" id="shVeil"></i></div>
+      </div>
     <header class="shhead"><button class="back" id="shBack" aria-label="Back to the town">${ICON.back}</button><h1>Oxford Street</h1><div class="rm-purse">${ICON.coin}<b class="num" id="shPurse">${gbp(S.coins)}</b></div></header>`;
   const flat = why => { console.warn('The street is shown as a picture:', why); if (!scr.querySelector('#shTown')) return; town = flatStreet(); $('shTown').classList.add('flat'); ochaWorld(town); };
   if (broken) flat(broken); else try { town = makeStreet(SHOPS, colsOf); town.onfail = why => { broken = why; setTimeout(() => flat(why)); }; town.open(); ochaWorld(town); } catch (e) { flat(broken = e.message); }
@@ -75,8 +73,22 @@ function look(el) {
 function go(i) {
   if (going) return; going = true; const s = SHOPS[i], open = () => { if (scr.classList.contains('on') && going) enter(s.id); };
   town.setLit(i); if (still()) { setTimeout(open, 320); return; }
-  town.turnTo(town.unit[i].s * -.34); const veil = scr.querySelector('#shVeil'); veil.style.background = s.wall[0];
-  setTimeout(() => going && town.walkTo(i, 1150), 520); setTimeout(() => veil.classList.add('on'), 1180); setTimeout(open, 1520);
+  town.turnTo(town.unit[i].s * -.34);
+  setTimeout(() => going && town.walkTo(i, 1150), 520); setTimeout(open, 1450);
+}
+// From the street into a shop and out again: she is lifted off the page, the place she leaves stays as a picture and thins out over the new
+// one, and she glides to where the new one wants her. door: she was out of sight on the way in, so she comes up with the room. build() writes the new page. Without her, or with less motion asked for, it just changes.
+function through(build, grow, door = false) {
+  const old = scr.querySelector('#shOcha'), r = scr.getBoundingClientRect(), layer = document.createElement('div'); layer.className = 'flowlayer';
+  Object.assign(layer.style, { left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px` });
+  const leaving = [...scr.children]; let up = false;
+  if (!still() && old && leaving.length) { document.body.appendChild(layer); up = ochaLift(layer); }
+  if (!up) { layer.remove(); hideOcha(old); build(); return; }
+  const was = document.createElement('div'); was.className = 'shwas'; was.append(...leaving); was.querySelectorAll('[id]:not(svg *)').forEach(e => e.removeAttribute('id'));
+  build(); scr.appendChild(was);
+  if (door) layer.animate([{ opacity: 0 }, { opacity: 0, offset: .25 }, { opacity: 1 }], { duration: 620, easing: 'ease-out', fill: 'backwards' });
+  const gone = was.animate([{ opacity: 1, transform: 'scale(1)' }, { opacity: 0, transform: `scale(${grow})` }], { duration: 640, easing: 'cubic-bezier(.4,0,.3,1)', fill: 'both' });
+  Promise.race([Promise.all([ochaLand(760, 0), gone.finished]), wait(1300)]).catch(() => {}).then(() => { was.remove(); layer.remove(); });
 }
 
 /* ---------- inside a shop ---------- */
@@ -123,7 +135,7 @@ function story() {
 }
 function enter(id) {
   const s = shopById(id);
-  hideOcha(scr.querySelector('#shOcha')); ochaWorld(null); going = false;
+  going = false; through(() => {
   inside = { shop: s, id: null, busy: false, want: null, bought: false, dyeing: false, dyes: {} };   // dyes: colours ordered here and not yet paid for
   scr.innerHTML = `<div class="shin" style="--w:${s.wall[0]};--a:${s.accent};--f0:${s.floor[0]}"><header class="shhead in"><button class="back" data-out="1" aria-label="Back to the street">${ICON.back}</button><button class="shname" data-story="1" aria-label="${esc(s.name)}: why it is called that"><b class="t-${s.id}">${esc(s.name)}</b><small>${esc(s.line)}</small></button><div class="rm-purse">${ICON.coin}<b class="num" id="shPurse">${gbp(S.coins)}</b></div></header>
     <div class="rm-stage" data-swipe="1"><div class="rm-set"><div class="rm-art">${shopRoom(s, colsOf(s))}</div><div class="rm-ocha" id="shOcha"></div><i class="shflash" id="shFlash"></i></div>
@@ -132,18 +144,18 @@ function enter(id) {
       <button class="rm-round dye" id="shDye" data-dye="1" aria-label="Ask the tailor for another colour" hidden>${MARK.dye}</button>
       <button class="rm-round turn" data-turn="1" aria-label="Turn her round" ${ochaIs3d() ? '' : 'hidden'}>${MARK.turn}</button>
       <div class="rm-foot pay" id="shCard"></div></div></div>`;
-  showOcha(scr.querySelector('#shOcha'), { scene: 'boutique' });
+  ochaWorld(null); showOcha(scr.querySelector('#shOcha'), { scene: 'boutique' });
+  }, 1.22, true);
   if (!offIn) offIn = onBack(() => { offIn = null; leave(true); });
   draw();
-  const first = forSale(s)[0]; if (first) setTimeout(() => inside && inside.shop === s && tryOn(first.id), 350);
+  const first = forSale(s)[0]; if (first) setTimeout(() => inside && inside.shop === s && tryOn(first.id), 820);
 }
 // Back on the street, in her own clothes.
 function leave(fromBack) {
   if (!inside) return;
   if (!fromBack && offIn) { offIn(); offIn = null; }
   ochaTry(S.wear, S.hair);
-  hideOcha(scr.querySelector('#shOcha'));
-  street();
+  through(street, 1.08);
 }
 // She tries a piece on: a blink of light, and she is wearing it. A swipe made meanwhile is kept and followed.
 async function tryOn(id) {
@@ -160,7 +172,7 @@ async function tryOn(id) {
   if (me.want && me.want !== id) { const w = me.want; me.want = null; return tryOn(w); }
   ochaTurn(0);
   const it = stock(me.shop).find(x => x.id === id);
-  ochaPlay(pick(hairy ? SHOW.hair : SHOW[it && it.cut] || SHOW.any));
+  ochaShow(hairy ? 'hair' : (it && it.cut) || 'any');
   draw();
 }
 function next(by) {
@@ -177,7 +189,7 @@ function take() {
   if (!done) { ochaPlay('E056'); return; }
   toast(s.kind === 'hair' ? `${it.name} hair, done.` : `${it.name} is hers now.`);
   me.bought = true; setTimeout(() => { if (inside === me) draw(); }, 700);
-  setTimeout(() => { if (inside === me) ochaPlay(pick(['E055', 'E071', 'E014'])); }, 120);
+  setTimeout(() => { if (inside === me) ochaShow('buy'); }, 120);
 }
 
 function onClick(e) {
