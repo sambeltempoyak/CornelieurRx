@@ -59,6 +59,7 @@ const SHELL = [
   'src/ui/ocha.js',
   'src/ui/ocha3d.js',
   'src/ui/ocha-light.js',
+  'src/ui/row.js', 'styles/row.css',
   'src/ui/ocha-dye.js',
   'src/ui/tailor.js',
   'src/ui/street3d.js',
