@@ -116,17 +116,43 @@ main, .sheet, .shstreet, .mbody { overscroll-behavior: contain; }
 @keyframes jogCard { from { opacity: 0; transform: translateY(60px) scale(.94); } }
 @media (prefers-reduced-motion: reduce) { .jogover:not([hidden]), .jogover:not([hidden]) .jogcard { animation: none; } }
 
-/* ---------- v0.7: an empty plot (she asks, eight ladders), statues on the shelf ---------- */
-.wheremenu.invest { top: auto; bottom: max(14px, env(safe-area-inset-bottom)); width: min(58%, 250px); gap: 6px; max-height: calc(100% - 28px); }
-.wheremenu.invest button { min-height: 46px; padding: 4px 10px 4px 5px; gap: 8px; margin-left: 0 !important; border-radius: 24px; animation-delay: calc(60ms + var(--i) * 40ms); }
-.wheremenu.invest i { width: 36px; height: 36px; } .wheremenu.invest i svg { width: 20px; height: 20px; }
-.wheremenu.invest span { flex: 1; } .wheremenu.invest b { font-size: 14.5px; } .wheremenu.invest em { font-size: 10.5px; }
-.wheremenu.invest u { text-decoration: none; flex: none; font: 700 12px/1 var(--body); font-variant-numeric: tabular-nums; color: #4A2F55; background: linear-gradient(120deg, #F9C7B4, #D9BDF0); border-radius: 999px; padding: 6px 8px; }
-.wheremenu.invest .far { opacity: .62; } .wheremenu.invest .far i { background: linear-gradient(140deg, #B9A8C8, #8E7EA8); } .wheremenu.invest .far u { background: rgba(255,255,255,.7); color: #6A5C80; }
-.wheremenu.invest .full { opacity: .45; }
-.whereask { margin: 0 0 4px; padding: 10px 14px; border-radius: 18px 18px 18px 4px; background: linear-gradient(135deg, #FFF4EC, #F6E4F4); color: #4A3A5C; font: 600 17px/1.2 var(--display); box-shadow: 0 6px 18px rgba(60,30,90,.3); animation: whereIn .36s cubic-bezier(.2,.9,.3,1.35) both; transform-origin: 0 100%; }
-.wherenote { margin: 2px 4px 0; font: 500 11px/1.3 var(--body); color: #F6E9F4; }
-@media (max-height: 640px) { .wheremenu.invest button { min-height: 40px; } .wheremenu.invest i { width: 30px; height: 30px; } .whereask { font-size: 15px; padding: 7px 12px; } }
+/* ---------- v0.7.1: her choices stand round her head, never over her face ---------- */
+/* The menu takes the very box she stands in while forward, so places are given as parts of her own frame. */
+.wheremenu { left: -16%; right: auto; top: auto; bottom: 0; width: 100%; height: min(72%, 680px); display: block; pointer-events: none; }
+.wheremenu button { position: absolute; left: var(--x); top: var(--y); transform: translate(-50%, -50%); margin: 0 !important; pointer-events: auto; min-height: 0; padding: 0; background: none; box-shadow: none; border-radius: 0;
+  flex-direction: column; gap: 5px; text-align: center; animation: ringIn .4s cubic-bezier(.2,.9,.3,1.4) both; animation-delay: calc(80ms + var(--i) * 55ms); }
+.wheremenu button:active { transform: translate(-50%, -50%) scale(.93); }
+.wheremenu i { width: 62px; height: 62px; box-shadow: inset 0 1px 0 rgba(255,255,255,.55), 0 0 0 3px rgba(255,255,255,.85), 0 6px 16px rgba(60,20,90,.45); }
+.wheremenu i svg { width: 30px; height: 30px; }
+.wheremenu span { align-items: center; background: linear-gradient(135deg, rgba(255,246,240,.96), rgba(244,228,246,.96)); border-radius: 12px; padding: 4px 9px 5px; box-shadow: 0 3px 10px rgba(60,20,90,.3); }
+.wheremenu b { font-size: 13.5px; } .wheremenu em { font-size: 9.5px; white-space: nowrap; }
+.wheremenu button:nth-child(1) { --x: 29%; --y: 14%; } .wheremenu button:nth-child(2) { --x: 52%; --y: 3%; }
+.wheremenu button:nth-child(3) { --x: 76%; --y: 10%; } .wheremenu button:nth-child(4) { --x: 95%; --y: 31%; }
+@keyframes ringIn { from { opacity: 0; transform: translate(-50%, -20%) scale(.5); } }
+/* an empty plot: she asks, and the eight ladders are symbols only, lit when the next level is within reach */
+.wheremenu.invest button:nth-of-type(1) { --x: 24.5%; --y: 22%; } .wheremenu.invest button:nth-of-type(2) { --x: 32%; --y: 9%; }
+.wheremenu.invest button:nth-of-type(3) { --x: 45%; --y: 2%; } .wheremenu.invest button:nth-of-type(4) { --x: 59%; --y: 0%; }
+.wheremenu.invest button:nth-of-type(5) { --x: 73%; --y: 4%; } .wheremenu.invest button:nth-of-type(6) { --x: 85%; --y: 13%; }
+.wheremenu.invest button:nth-of-type(7) { --x: 94%; --y: 26%; } .wheremenu.invest button:nth-of-type(8) { --x: 99%; --y: 41%; }
+.wheremenu.invest i { width: 50px; height: 50px; } .wheremenu.invest i svg { width: 25px; height: 25px; }
+.wheremenu.invest .lit i { animation: litGlow 1.8s ease-in-out infinite; }
+@keyframes litGlow { 50% { box-shadow: inset 0 1px 0 rgba(255,255,255,.55), 0 0 0 3px #fff, 0 0 18px 5px rgba(255,190,140,.85); } }
+.wheremenu.invest .far i { background: linear-gradient(140deg, #6E6284, #4E4466); color: rgba(255,255,255,.5); box-shadow: 0 0 0 2px rgba(255,255,255,.28); }
+.wheremenu.invest .full { opacity: .35; }
+.whereask { position: absolute; left: 50%; top: -19%; transform: translateX(-36%); width: max-content; max-width: 64%; margin: 0; padding: 10px 14px; border-radius: 18px 18px 18px 4px; background: linear-gradient(135deg, #FFF4EC, #F6E4F4); color: #4A3A5C; font: 600 17px/1.2 var(--display); box-shadow: 0 6px 18px rgba(60,30,90,.3); animation: whereIn .36s cubic-bezier(.2,.9,.3,1.35) both; }
+.whereask small { display: block; margin-top: 4px; font: 500 11px/1.3 var(--body); color: #6A5C80; }
+@media (prefers-reduced-motion: reduce) { .wheremenu.invest .lit i { animation: none; } }
+/* the ladder page: what is built, each a row to read; and the building found in the city */
+.sheet h3.sec { margin: 14px 2px 6px; font: 650 12px var(--body); letter-spacing: .08em; text-transform: uppercase; color: #855785; }
+.lotrow .chev { font: 400 22px/1 var(--body); font-style: normal; color: #A58FB8; flex: none; }
+.lotrow .muted { font-size: 11.5px; line-height: 1.25; }
+.scene .plot.found .halo { fill: rgba(255,214,170,.35); stroke: #FFD9A8; stroke-width: 5; transform-box: fill-box; transform-origin: center; animation: foundHalo 1.2s ease-out 3; }
+.scene .plot.found .halo.h2 { animation-delay: .4s; fill: none; stroke: #F29AC0; }
+.scene .plot.found .in { transform-box: fill-box; transform-origin: 50% 100%; animation: foundHop .6s cubic-bezier(.3,1.5,.5,1) 2; }
+.scene .plot.found .pin { fill: #C24A78; stroke: #fff; stroke-width: 3; animation: foundPin .6s ease-in-out infinite alternate; } .scene .plot.found .pin.dot { fill: #fff; stroke: none; }
+@keyframes foundHalo { from { transform: scale(.7); opacity: 1; } to { transform: scale(1.7); opacity: 0; } }
+@keyframes foundHop { 40% { transform: translateY(-16px) scale(1.06, .96); } }
+@keyframes foundPin { from { transform: translateY(22px); } to { transform: translateY(12px); } }
 .shelfhead.finds { margin-top: 22px; }
 .board.five { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; margin-bottom: 34px; }
 .find { border: 0; background: none; padding: 0; display: flex; flex-direction: column; align-items: center; min-width: 0; position: relative; }
