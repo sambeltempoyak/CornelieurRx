@@ -12,7 +12,7 @@ import { STORY_FACTS } from '../content/story-facts.js';
 import { shiftPlan, slipKind, pickShelf, shelfCells, FLAIR, DAYS, dayFor, MIX, mixBatch } from '../sim/balance.js';
 import { TOOLS, toolAfter, toolsOf, addTool, cluster, REGULARS, regularLevel, servedOf, serveClient, drawClient, dayChoices, placeStarters } from '../sim/loop.js';
 import { THANKS } from '../content/thanks.js';
-import { TOOL_ART, badge, postDue, openPost, openBook } from './keepsakes.js';
+import { TOOL_ART, badge, openBook } from './keepsakes.js';
 import { REACH, packs, gbp, PAY, levelsOwned, shiftIncome, clientOrder, orderHealth } from '../sim/economy.js';
 import { $, esc, toast, sheet, closeSheet, reducedMotion } from '../ui/dom.js';
 import { macaron, giftBox, letterStyle, seal, SKINS, flower, leaf, butterfly, bow, asUrl, SHELL } from '../ui/sugar.js';
@@ -889,5 +889,5 @@ export function initCounter(navigate) {
     else if ((what === 'upgrade' || what === 'rank') && shift && shift.movesLeft === shift.moves && !busy) newShift();
   });
   if (!wakeShift()) newShift();
-  return { show: () => { size(); renderTools(); armHint(); if (postDue() && !globalThis.CRX_PREVIEW) setTimeout(() => { if ($('scr-counter').classList.contains('on') && !$('scrim').classList.contains('on') && !busy) openPost(renderTools); }, 700); } };
+  return { show: () => { size(); renderTools(); armHint(); } };
 }
