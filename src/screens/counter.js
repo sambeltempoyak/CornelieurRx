@@ -7,8 +7,8 @@
 import { S, on, gain, tire } from '../core/store.js';
 import { focusBand } from '../sim/focus.js';
 import { CLASS, MED, MEDS, NAMES } from '../content/formulary.js';
-import { createBoard, step, swap, canSwap, findMove, hasMatch, igniteFor, luckFor, reshuffle, CRATE, HOLE } from '../sim/match3.js';
-import { shiftPlan, slipKind, shelfFor, shelfCells, DAYS, dayFor, MIX, mixBatch } from '../sim/balance.js';
+import { createBoard, step, swap, canSwap, findMove, hasMatch, findRuns, findSquares, igniteFor, luckFor, reshuffle, CRATE, HOLE } from '../sim/match3.js';
+import { shiftPlan, slipKind, pickShelf, shelfCells, FLAIR, DAYS, dayFor, MIX, mixBatch } from '../sim/balance.js';
 import { REACH, packs, gbp, PAY, levelsOwned, shiftIncome, clientOrder, orderHealth } from '../sim/economy.js';
 import { $, esc, toast, sheet, closeSheet, reducedMotion } from '../ui/dom.js';
 import { macaron, giftBox, cellArt, letterStyle, seal, SKINS, flower, leaf, butterfly, bow, asUrl, SHELL, dropArt } from '../ui/sugar.js';
@@ -36,8 +36,8 @@ const chip = c => macaron(c.id, c.shape, null, true, look());
 // story chooses which classes are on the shelf.
 function newShift() {
   const plan = { ...shiftPlan(S.shifts) }, L = levelsOwned(S.levels);
-  // Variety (sim/balance.js): the story's shelf has its own shape, and most shifts are a kind of day.
-  const shelf = shelfFor(Math.floor(S.shifts / 3)), cells = shelfCells(shelf), dayId = dayFor(S.shifts), day = DAYS[dayId];
+  // Variety (sim/balance.js): the shelf's shape is drawn at random, and most shifts are a kind of day.
+  const shelf = pickShelf(S.shifts, rng(), shift && shift.shelf.id), cells = shelfCells(shelf), dayId = dayFor(S.shifts), day = DAYS[dayId];
   ROWS = shelf.rows.length; COLS = shelf.rows[0].length;
   plan.doses = Math.max(4, Math.round(plan.doses * (day.doses || 1) * cells / 49));
   plan.clients = day.clientsTo || plan.clients + (day.clients || 0);
@@ -72,13 +72,13 @@ function newShift() {
   }
   const band = focusBand(S.focus);
   const moves = Math.max(8, plan.moves + band.moves);
-  shift = { plan, band, L, story, moves, kinds, queue, slots: Array(plan.slots).fill(null), served: 0, movesLeft: moves, shelf, dayId, day, tally: 0, extra: 0, mix: null, batch: 0, coins: 0, health: 0, tidy: 0, dry: 0, over: false };
+  shift = { plan, band, L, story, moves, kinds, queue, slots: Array(plan.slots).fill(null), served: 0, movesLeft: moves, shelf, dayId, day, tally: 0, extra: 0, flair: 0, mix: null, batch: 0, coins: 0, health: 0, tidy: 0, dry: 0, over: false };
   fillSlots();
   shift.mix = mixBatch(kinds, 0, cells);
   grid = createBoard(ROWS, COLS, kinds.length, rng, plan.parcels + band.crates, shelf.rows);
   busy = false; sel = null; ghosts = []; mood = 'idle';
   $('scr-counter').classList.remove('closed');
-  renderAll(); size(); armHint();
+  renderAll(); size(); bakeGround(); draw(); armHint();
   cards.length = 0; nextCard(); tellShift();
 }
 function fillSlots() {
@@ -159,6 +159,15 @@ function extras(res) {
   if (moved) renderLegend();
 }
 
+// Flair (FLAIR in sim/balance.js): a combination of two pieces, or a long chain, pays a little.
+function flair(combo, chain) {
+  const share = Math.min(FLAIR.cap - shift.flair, (combo ? FLAIR.combo : 0) + Math.max(0, chain - FLAIR.chainFrom + 1) * FLAIR.chain);
+  if (share <= 0) return;
+  const pay = Math.round(share * shiftIncome(shift.L));
+  shift.flair += share; shift.extra += pay;
+  toast(`${combo ? 'Combination' : `Chain of ${chain}`} · +${gbp(pay)}`, 1600);
+}
+
 /* ---------- learning the shelf ---------- */
 // Every special piece and every change of rule is named the first time it
 // turns up, on a small card over the box, and all of them are kept behind "?".
@@ -208,7 +217,7 @@ function tellShift() {
     markSeen('story', st.id);
     tell(null, `<svg viewBox="0 0 40 40" aria-hidden="true">${stampArt(st.stamp, st.id)}</svg><span><b>${was ? 'A new story' : 'This week'}: ${esc(st.name)}</b>${was ? 'The shelf changes with it. Now on it:' : 'The story chooses the classes on the shelf:'} <i class="row">${shift.kinds.map(k => chip(CLASS[k])).join('')}</i></span>`, 6000);
   }
-  if (shift.shelf.id !== 'box') tell('shelf-' + shift.shelf.id, `<em>▦</em><span><b>A new shelf: ${esc(shift.shelf.name.replace(/^The /, 'the '))}</b>Each story has its own shelf. Pills fall past the gaps.</span>`);
+  if (shift.shelf.id !== 'box') tell('shelves', `<em>▦</em><span><b>A new shelf</b>The shelf changes shape from shift to shift. Pills fall past the gaps.</span>`);
   if (shift.day.name) { const d = shift.day; tell(null, `<em>★</em><span><b>${esc(d.name)}</b>${esc(d.line)}${d.per ? ` ${gbp(Math.round(d.per * shiftIncome(shift.L)))}` : ''}.</span>`, 4600); }
   tell('mix', `<em>14</em><span><b>The mixture</b>The numbers on the pills above are this week’s mixture. Clear that many of each for a bonus.</span>`);
   if (shift.plan.parcels + shift.band.crates > 0) tell('parcels', `${giftBox(look())}<span><b>New: tied parcels</b>They do not move. Clear something beside one and it opens.</span>`);
@@ -232,10 +241,11 @@ function guide() {
       <div><i>1</i><span><b>The story</b> at the top runs for three shifts and chooses which classes are on the shelf. Tap it to read why.</span></div>
       <div><i>2</i><span><b>The slips</b> grow harder: first the medicine with its class, later a bonus question about the class, later only the condition.</span></div>
       <div><i>3</i><span><b>The clients</b> grow with what she has built in town: bigger buyers, bigger orders, bigger payments.</span></div>
-      <div><i>4</i><span><b>The shelf</b> changes shape with each story: taller, wider, with gaps. Pills fall past a gap.</span></div>
+      <div><i>4</i><span><b>The shelf</b> changes shape from shift to shift: taller, wider, with gaps. Pills fall past a gap.</span></div>
       <div><i>5</i><span><b>The day</b> may have a twist, named under the story: delivery day, rush hour, a bulk order, compounding day.</span></div>
       <div><i>6</i><span><b>The mixture</b> is the numbers on the pills at the top. Clear that many of each class and it pays, then a bigger batch begins.</span></div>
-      <div><i>7</i><span><b>The line of light</b> on the box is a quick-hands bonus. It dims with each move and never ends the shift.</span></div>
+      <div><i>7</i><span><b>Flair</b> pays: two special pieces swapped into each other, or a long chain of falls, add a little money.</span></div>
+      <div><i>8</i><span><b>The line of light</b> on the box is a quick-hands bonus. It dims with each move and never ends the shift.</span></div>
     </div>
     <span class="eyebrow">On today’s shelf</span><div class="legend shelf">${shift.kinds.map(k => `<span>${chip(CLASS[k])}${k} · ${esc(CLASS[k].name)}</span>`).join('')}</div>
     <button class="btn" id="tipsOk">Back to the counter</button>`);
@@ -260,7 +270,7 @@ function endShift() {
     <h2>${shift.served} ${shift.served === 1 ? 'client' : 'clients'} served</h2>
     <div class="perday">
       <div><b class="num">+${shift.health.toFixed(1)}</b>healthy years</div>
-      <div><b class="num">+${gbp(coins)}</b>earned${spare ? `, ${gbp(spare)} of it for quick hands` : ''}${shift.extra ? `, ${gbp(shift.extra)} from ${shift.day.name ? shift.day.name.toLowerCase() + ' and ' : ''}the mixture` : ''}</div>
+      <div><b class="num">+${gbp(coins)}</b>earned${spare ? `, ${gbp(spare)} of it for quick hands` : ''}${shift.extra ? `, ${gbp(shift.extra)} in bonuses` : ''}</div>
     </div>
     <div class="boardfx">${lesson}</div>
     <div class="row" style="flex-wrap:wrap">
@@ -386,7 +396,36 @@ function size() {
   cv.style.width = CELL * COLS + 'px'; cv.style.height = CELL * ROWS + 'px';
   cx.setTransform(dpr, 0, 0, dpr, 0, 0);
   if (bakedAt !== CELL * dpr) { bakedAt = CELL * dpr; sprites.clear(); }
-  draw();
+  bakeGround(dpr); draw();
+}
+// The shelf itself: its ground only where pills can stand, and a border that
+// follows its outline. Gaps are left clear, so the hall and its tree show through.
+const GROUND = { macaron: ['#ABBFDE', '#94ABD1', '#FFF8F4', 'rgba(150,120,190,.55)'], drawer: ['#56756A', '#48645A', '#E9CFA9', 'rgba(120,84,50,.7)'], blister: ['#D6DAE7', '#C3C8DA', '#FFFFFF', 'rgba(110,118,150,.55)'] };
+let ground = null;
+function bakeGround(dpr = Math.min(3, window.devicePixelRatio || 1)) {
+  if (!grid || !cv) return;
+  const W = CELL * COLS, H = CELL * ROWS, [g0, g1, rim, hair] = GROUND[skin] || GROUND.macaron;
+  ground = document.createElement('canvas'); ground.width = W * dpr; ground.height = H * dpr;
+  const g = ground.getContext('2d'); g.scale(dpr, dpr);
+  const open = (r, c) => r >= 0 && r < ROWS && c >= 0 && c < COLS && grid[r][c] && grid[r][c].k !== HOLE;
+  const fill = g.createLinearGradient(W, 0, 0, H); fill.addColorStop(0, g0); fill.addColorStop(1, g1);
+  g.fillStyle = fill;
+  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) if (open(r, c)) g.fillRect(c * CELL - .5, r * CELL - .5, CELL + 1, CELL + 1);
+  // the border: every side of a place that faces a gap or the outside
+  const edges = new Path2D(), d = 2.5;
+  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+    if (!open(r, c)) continue;
+    const x0 = c * CELL, y0 = r * CELL, x1 = x0 + CELL, y1 = y0 + CELL;
+    // each side is drawn a little inside its place and runs on round the corner, so the outline joins up
+    const xa = open(r, c - 1) ? x0 : x0 + d, xb = open(r, c + 1) ? x1 : x1 - d, ya = open(r - 1, c) ? y0 : y0 + d, yb = open(r + 1, c) ? y1 : y1 - d;
+    if (!open(r - 1, c)) { edges.moveTo(xa, y0 + d); edges.lineTo(xb, y0 + d); }
+    if (!open(r + 1, c)) { edges.moveTo(xa, y1 - d); edges.lineTo(xb, y1 - d); }
+    if (!open(r, c - 1)) { edges.moveTo(x0 + d, ya); edges.lineTo(x0 + d, yb); }
+    if (!open(r, c + 1)) { edges.moveTo(x1 - d, ya); edges.lineTo(x1 - d, yb); }
+  }
+  g.lineCap = 'round'; g.lineJoin = 'round';
+  g.strokeStyle = hair; g.lineWidth = 6.5; g.stroke(edges);
+  g.strokeStyle = rim; g.lineWidth = 4.5; g.stroke(edges);
 }
 // Each picture is baked once at screen size into its own small canvas: an SVG
 // drawn straight to the board would be re-rendered on every frame.
@@ -428,8 +467,9 @@ function drawTile(t, x, y, sc = 1, alpha = 1) {
 function draw() {
   if (!cx || !grid) return;
   cx.clearRect(0, 0, CELL * COLS, CELL * ROWS);
+  if (ground) cx.drawImage(ground, 0, 0, CELL * COLS, CELL * ROWS);
   for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
-    if (grid[r][c] && grid[r][c].k === HOLE) { cx.fillStyle = 'rgba(249,234,240,.95)'; cx.fillRect(c * CELL - .5, r * CELL - .5, CELL + 1, CELL + 1); continue; } // a gap: the wall of the box
+    if (grid[r][c] && grid[r][c].k === HOLE) continue; // a gap: the hall shows through
     const cup = sprite('cup', () => cellArt(look())); if (cup) cx.drawImage(cup, c * CELL, r * CELL, CELL, CELL);
   }
   const ring = (cell, col, grow = 0) => { cx.strokeStyle = col; cx.lineWidth = 3.5; cx.beginPath(); cx.arc((cell.c + .5) * CELL, (cell.r + .5) * CELL, CELL * .46 + grow, 0, Math.PI * 2); cx.stroke(); };
@@ -484,12 +524,27 @@ function tween(ms, fn) {
 const ease = k => k * k * (3 - 2 * k);
 
 /* ---------- playing a move ---------- */
+// The hint only ever points at a colour a client has ordered: a swap that lines
+// up (or squares) pills somebody is waiting for. When there is none, it stays quiet.
+function findWanted() {
+  const want = wantKinds();
+  if (!want.length) return null;
+  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) for (const [dr, dc] of [[0, 1], [1, 0]]) {
+    const a = { r, c }, b = { r: r + dr, c: c + dc };
+    if (b.r >= ROWS || b.c >= COLS || !canSwap(grid, a, b)) continue;
+    swap(grid, a, b);
+    const ok = findRuns(grid).some(x => want.includes(x.k)) || findSquares(grid).some(x => want.includes(x.k));
+    swap(grid, a, b);
+    if (ok) return [a, b];
+  }
+  return null;
+}
 function armHint() {
   clearTimeout(hintTimer); hint = null;
   if (!shift || !shift.band.hintDelay) return; // too tired for hints
   hintTimer = setTimeout(() => {
     if (busy || !shift || shift.over) return;
-    hint = findMove(grid);
+    hint = findWanted();
     const loop = () => { if (!hint) return; draw(); requestAnimationFrame(loop); };
     if (hint && !reducedMotion()) loop(); else draw();
   }, shift.band.hintDelay);
@@ -505,6 +560,7 @@ async function tryMove(a, b) {
   sfx('swap'); swap(grid, a, b); await slide(a, b);
   // A special goes off when it is swapped, match or not.
   let ignite = igniteFor(grid, a, b);
+  const combo = ignite.some(i => i.combo);
   if (!ignite.length && !hasMatch(grid)) { sfx('nope'); swap(grid, a, b); await slide(a, b); busy = false; draw(); armHint(); return; }
   spendMove();
   let moved = [a, b], res, hit = false, chain = 0;
@@ -536,6 +592,7 @@ async function tryMove(a, b) {
     await tween(230, k => grid.flat().forEach(t => { t.oy = -t.fall * (1 - ease(k)); }));
     grid.flat().forEach(t => { t.oy = 0; t.fall = 0; });
   }
+  flair(combo, chain);
   shift.dry = hit ? 0 : shift.dry + 1; // a dry spell brings a little luck (sim/match3.js TUNE)
   const finished = active().filter(p => p.got >= p.need);
   if (finished.length) {
@@ -595,7 +652,7 @@ export function setHall(what) {
 export function setSkin(id) {
   if (!SKINS[id]) return;
   skin = id; $('scr-counter').dataset.skin = id; S.skin = id;
-  sprites.clear(); renderDesk(); draw();
+  sprites.clear(); bakeGround(); renderDesk(); draw();
 }
 // One way out: back to the campus. A shift already begun is given up.
 function leave() {

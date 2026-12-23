@@ -21,7 +21,7 @@
 //   cap    the most luck there can be
 // tools/balance.mjs plays thousands of shifts with a simple bot and prints
 // how often everyone is served, so a dial can be turned with numbers in hand.
-export const TUNE = { luck: 0.12, mercy: 0.08, cap: 0.5 };
+export const TUNE = { luck: 0.22, mercy: 0.1, cap: 0.6 }; // kind on purpose: the shelf should never feel stuck
 export const luckFor = dry => Math.min(TUNE.cap, TUNE.luck + TUNE.mercy * dry);
 export const CRATE = -1;
 // A gap in the shelf: nothing stands there, nothing clears it, tiles fall past it.
