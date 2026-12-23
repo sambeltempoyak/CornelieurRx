@@ -3,7 +3,7 @@
 // The rules and the sums are in sim/economy.js, their real examples in docs/economy.md.
 import { S, patch } from '../core/store.js';
 import { PILLARS, PILLAR } from '../content/pillars.js';
-import { gbp, change, folk, likeOf, herPart, usualDay, takings, takingOf, heardAll, REST_OF_DAY, PAY, salary } from '../sim/economy.js';
+import { gbp, change, folk, likeOf, herPart, usualDay, takings, takingOf, heardAll, heardUsually, REST_OF_DAY, PAY, salary } from '../sim/economy.js';
 import { titlesEarned, nextTitle, titleGaps, rankOf, stagesBuilt } from '../sim/campus.js';
 import { esc, sheet, closeSheet } from './dom.js';
 import { ICON } from './icons.js';
@@ -41,7 +41,7 @@ const WRITE = {
   known() {
     const nx = nextTitle(S.levels, S.known), g = nx && titleGaps(S.levels, nx, S.known), more = heardAll(S.levels), like = likeOf(S.known);
     return `<p class="bk-lead"><b>${folk(S.known)} ${S.known === 1 ? 'person has' : 'people have'} heard of her</b>${like ? `, more than ${like}` : ''}. Her buildings, her orders and her answers spread her name. Nobody forgets it.</p>
-      ${lines([['Through her buildings, every shift', more ? folk(more) : 'none yet'], ['Through one order', '5 or more']])}
+      ${lines([['Through her buildings, every shift', more ? folk(more) : 'none yet'], ['Through an ordinary order', folk(heardUsually(stagesBuilt(S.levels)))]])}
       ${nx ? `<p class="bk-next">Her next title asks for</p>${lines([[`${folk(nx.known)} people who know her`, S.known >= nx.known ? '✓' : `${Math.floor(100 * S.known / nx.known)}%`],
         ...(g.pillars.length === 8 && g.pillars.every(x => x.need === g.pillars[0].need) ? [[`every part of her work at level ${g.pillars[0].need}`, g.pillars.every(x => x.have >= x.need) ? '✓' : `${g.pillars.filter(x => x.have >= x.need).length} of 8`]]
           : g.pillars.map(x => [`${esc(PILLAR[x.id].full)} at level ${x.need}`, x.have >= x.need ? '✓' : `now ${x.have}`]))])}` : '<p class="bk-next">Every title is hers.</p>'}`;

@@ -164,6 +164,7 @@ export const SEEN = { medaffairs: 2, lnd: 1.6, rnd: 1.2, clinical: 1.2, supply: 
 export const heardOf = (id, n) => nice(HEARD[n - 1] * SEEN[id]);
 export const heardAll = levels => sum(levels, heardOf);
 export const heardFrom = packs => Math.max(5, Math.round(packs / 10));   // one order: a neighbour tells the family, one pack in ten makes a friend
+export const heardUsually = L => heardFrom(usualTier(L) ? orderWorth(L, usualTier(L)) / (PACK_PRICE[2] * BULK) : 1);   // through an ordinary order
 // A dilemma answered: people talk about it, a good answer as much as about a whole shift.
 const JUDGED = { good: 1, fair: 0.75, other: 0.35 };
 export const heardJudged = (levels, how) => nice(Math.max(60, heardAll(levels)) * JUDGED[how]);

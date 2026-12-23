@@ -4,6 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { makeServer } from './gas-stub.mjs';
 import { covers, planner, waitFor, retryWait, BIG_WAIT, SMALL_WAIT, GAP } from '../src/core/autosave.js';
+import { VERSION } from '../src/core/store.js';
 
 const AUD = 'test-client.apps.googleusercontent.com';
 const book = {};
@@ -182,9 +183,9 @@ test('an older game neither reads nor overwrites a save of a newer kind', async 
   clock(t); const a = await phone();
   await a.acc.googleSignIn(token('ivy')); a.st.gain({ coins: 50 }); await pass(t, 30000);
   const key = a.acc.ACC.token, now = server.call('loadSave', key).result;
-  const newer = { ...JSON.parse(now.save), v: 5, coins: 77 };
+  const newer = { ...JSON.parse(now.save), v: VERSION + 1, coins: 77 };
   assert.equal(server.call('putSave', key, JSON.stringify(newer), {}, now.savedAt, false).ok, true);
-  assert.equal(spares().filter(([n]) => n === 'v4').length, 1);
+  assert.equal(spares().filter(([n]) => n === 'v' + VERSION).length, 1);
   a.st.gain({ coins: 1 }); await pass(t, 30000);
   assert.equal(JSON.parse(server.call('loadSave', key).result.save).coins, 77);
   assert.match(a.acc.ACC.error, /newer version/); assert.equal(a.st.S.coins, 4051);

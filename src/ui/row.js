@@ -39,9 +39,10 @@ function words(id, n, lot) {
     <p class="rw-learn">${esc(l.learn)}${link(PAPERS[key])}</p>${earns(id)}
     <div class="rw-do"><button class="btn ghost" data-find="${n}">Find it in the town</button></div>`;
   const cost = levelCost(id, lv), short = cost - S.coins;
-  return `${head}${gives(id, n)}<p class="rw-stage">${esc(l.stage)}</p><p class="rw-learn"><b>What it costs.</b> ${esc(l.basis)}</p>${earns(id)}
+  return `${head}${gives(id, n)}<p class="rw-stage">${esc(l.stage)}</p>
     <div class="rw-do"><button class="btn" data-buy="1" ${short > 0 ? 'disabled' : ''}>${lv ? 'Build it' : 'Break ground'} · ${gbp(cost)}</button>
-    ${short > 0 ? `<small>The Foundation needs ${gbp(short)} more. Every shift brings it closer.</small>` : S.boon && S.boon.id === id ? '<small>10% less, thanks to a good answer in the town.</small>' : ''}</div>`;
+    ${short > 0 ? `<small>The Foundation needs ${gbp(short)} more. Every shift brings it closer.</small>` : S.boon && S.boon.id === id ? '<small>10% less, thanks to a good answer in the town.</small>' : ''}</div>
+    <p class="rw-learn"><b>What it costs.</b> ${esc(l.basis)}</p>${earns(id)}`;
 }
 
 // at: the building to open at (none = the next one to build). buy(id) and find(id, n) are the town's.
