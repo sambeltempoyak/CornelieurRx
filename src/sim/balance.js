@@ -42,8 +42,9 @@ export function slipKind(plan, r = Math.random()) {
 }
 
 /* ---------- variety: the shelf's shape, the kind of day, the week's mixture ---------- */
-// Shelves. '#' is a gap. A story keeps its shelf for its three shifts; the first
-// story has the plain box, so the rules are learnt on an easy one.
+// Shelves. '#' is a gap, and the hall shows through it. The first two shifts have the
+// plain box, so the rules are learnt on an easy one; after that the shape is drawn at
+// random for every shift, never the same twice running.
 // No shelf is wider than 8: on a phone a pill must stay big enough for a thumb.
 export const SHELVES = [
   { id: 'box', name: 'The box', rows: ['.......', '.......', '.......', '.......', '.......', '.......', '.......'] },
@@ -53,9 +54,16 @@ export const SHELVES = [
   { id: 'window', name: 'The window shelf', rows: ['.......', '.......', '..#.#..', '.......', '.......', '..#.#..', '.......', '.......', '.......'] },
   { id: 'steps', name: 'The steps', rows: ['###....', '##.....', '#......', '.......', '.......', '.......', '......#', '.....##'] },
   { id: 'cross', name: 'The apothecary cross', rows: ['##....##', '##....##', '........', '........', '........', '........', '##....##', '##....##'] },
+  { id: 'ring', name: 'The wreath', rows: ['........', '........', '..####..', '..####..', '..####..', '..####..', '........', '........'] },
+  { id: 'frame', name: 'The picture frame', rows: ['.......', '.......', '.......', '..###..', '..###..', '..###..', '.......', '.......', '.......'] },
   { id: 'glass', name: 'The hourglass', rows: ['.......', '.......', '#.....#', '##...##', '#.....#', '.......', '.......', '.......'] },
 ];
-export const shelfFor = story => SHELVES[story % SHELVES.length];
+export const PLAIN_SHIFTS = 2;
+export function pickShelf(n, r = Math.random(), lastId = null) {
+  if (n < PLAIN_SHIFTS) return SHELVES[0];
+  const pool = SHELVES.filter(s => s.id !== lastId);
+  return pool[Math.floor(r * pool.length) % pool.length];
+}
 export const shelfCells = sh => sh.rows.join('').split('.').length - 1;
 
 // Days. From the third shift on, most shifts are a kind of day with its own twist
@@ -79,3 +87,7 @@ export const dayFor = n => (n < DAYS_FROM ? 'plain' : DAY_ROUND[(n - DAYS_FROM +
 // A finished batch pays MIX.pay of a shift's income, then a bigger batch begins.
 export const MIX = { classes: 3, first: [14, 12, 10], grow: 1.3, pay: 0.1 };
 export const mixBatch = (kinds, batch, cells = 49) => kinds.slice(0, MIX.classes).map((cls, i) => ({ cls, need: Math.round(MIX.first[i % MIX.first.length] * Math.pow(MIX.grow, batch) * cells / 49), got: 0 }));
+
+// Flair: playing with care pays. Two special pieces swapped into each other, and a
+// long chain of falls, each pay a share of a shift's income, up to FLAIR.cap a shift.
+export const FLAIR = { combo: 0.04, chainFrom: 4, chain: 0.02, cap: 0.3 };
