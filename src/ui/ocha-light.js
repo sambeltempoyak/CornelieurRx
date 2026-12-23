@@ -82,6 +82,8 @@ export function softLight(m) {
 
 // Smooth normals for a packed mesh that was saved without any. Corners that sit
 // on the same point share one normal, so picture seams do not show as creases.
+// Thin cloth may be there twice, once facing out and once in: of such a pair only
+// the side away from her middle counts, or the two would cancel each other.
 export function addNormals(g) {
   if (!g || g.attributes.normal || !g.attributes.position) return;
   const pos = g.attributes.position, ix = g.index, n = pos.count, id = new Uint32Array(n), seen = new Map();
@@ -91,11 +93,15 @@ export function addNormals(g) {
     let j = seen.get(key); if (j === undefined) { j = groups++; seen.set(key, j); } id[i] = j;
   }
   const acc = new Float32Array(groups * 3), a = new T.Vector3(), b = new T.Vector3(), c = new T.Vector3();
-  const tris = ix ? ix.count : n;
+  const tris = ix ? ix.count : n, faces = new Set(), key = (i, j, k) => i < j && i < k ? (i * groups + j) * groups + k : j < k ? (j * groups + k) * groups + i : (k * groups + i) * groups + j;
+  const corners = t => (ix ? [ix.getX(t), ix.getX(t + 1), ix.getX(t + 2)] : [t, t + 1, t + 2]);
+  for (let t = 0; t < tris; t += 3) { const [i, j, k] = corners(t); faces.add(key(id[i], id[j], id[k])); }
+  g.computeBoundingBox(); const mid = g.boundingBox.getCenter(new T.Vector3());
   for (let t = 0; t < tris; t += 3) {
-    const i0 = ix ? ix.getX(t) : t, i1 = ix ? ix.getX(t + 1) : t + 1, i2 = ix ? ix.getX(t + 2) : t + 2;
+    const f = corners(t), [i0, i1, i2] = f;
     a.fromBufferAttribute(pos, i0); b.fromBufferAttribute(pos, i1).sub(a); c.fromBufferAttribute(pos, i2).sub(a); b.cross(c);   // length = area, so big faces count more
-    for (const i of [i0, i1, i2]) { const j = id[i] * 3; acc[j] += b.x; acc[j + 1] += b.y; acc[j + 2] += b.z; }
+    if (faces.has(key(id[i0], id[i2], id[i1])) && b.x * (a.x - mid.x) + b.z * (a.z - mid.z) < 0) continue;
+    for (const i of f) { const j = id[i] * 3; acc[j] += b.x; acc[j + 1] += b.y; acc[j + 2] += b.z; }
   }
   const out = new Int8Array(n * 4);
   for (let i = 0; i < n; i++) {
