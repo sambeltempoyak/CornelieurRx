@@ -94,7 +94,29 @@ export function letterStyle(cls, shape, special, look) {
   return { ...base, size: special ? 28 : 34, y: base.y - 2, fill: shade(c.shell, -.2), lite: shade(c.shell, .6) };
 }
 
-// special: null | 'h' | 'v' (rocket: clears a line) | 'fly' (butterfly) | 'bomb' | 'jar' (star: clears a class)
+// The four special pieces, as things from a pharmacy, drawn in icing over the
+// pill (centre 50 43). Each is drawn twice: a soft shadow, then cream and gold.
+//   h / v  the snake of the bowl of Hygieia: lies along the line it will eat
+//   fly    a dropper: one drop goes to a pill somebody is waiting for
+//   bomb   a mortar and pestle: grinds what is around it
+//   jar    a potion flask: breaks, and takes every pill of one class
+const INK = '#2E2740', CREAM = '#FFF9EC', GOLD = '#E2B765';
+const ART = {
+  snake: (f, l) => `<path d="M13 49q9-17 18-3t18 0 18 0q5-8 12-9" fill="none" stroke="${l}" stroke-width="12.5" stroke-linecap="round"/><path d="M13 49q9-17 18-3t18 0 18 0q5-8 12-9" fill="none" stroke="${f}" stroke-width="8.5" stroke-linecap="round"/><ellipse cx="81" cy="36" rx="9.5" ry="7.5" transform="rotate(-24 81 36)" fill="${f}" stroke="${l}" stroke-width="2"/><path d="M89 31l6-4m-6 4l7 1" stroke="#E0607C" stroke-width="2.4" stroke-linecap="round" fill="none"/><circle cx="82.500" cy="33.500" r="1.900" fill="${INK}"/><path d="M22 41.500l3 6M40 44.500l-3 6M58 41.500l3 6" stroke="${l}" stroke-width="2.200" stroke-linecap="round"/>`,
+  bomb: (f, l) => `<path d="M58 40L75 17" stroke="${l}" stroke-width="12" stroke-linecap="round"/><path d="M58 40L75 17" stroke="${f}" stroke-width="8" stroke-linecap="round"/><path d="M24 39h52q0 15-13 21l3 6H34l3-6Q24 54 24 39z" fill="${f}" stroke="${l}" stroke-width="2.600" stroke-linejoin="round"/><path d="M22 39h56" stroke="${l}" stroke-width="5" stroke-linecap="round"/><path d="M33 47q3 8 10 11" fill="none" stroke="${l}" stroke-width="2.200" stroke-linecap="round" opacity=".8"/>`,
+  jar: (f, l) => `<path d="M43 20h14M45 20v14a19 19 0 1 0 10 0V20" fill="${f}" stroke="${l}" stroke-width="2.800" stroke-linejoin="round" stroke-linecap="round"/><path d="M33.500 50a16.500 16.500 0 0 0 33 0q-8-5-16.500 0t-16.500 0z" fill="${l}"/><rect x="44" y="12" width="12" height="8" rx="2.500" fill="#C98F5A" stroke="${l}" stroke-width="1.500"/><circle cx="45" cy="57" r="2.400" fill="${f}"/><circle cx="54" cy="60" r="1.700" fill="${f}"/><circle cx="56" cy="43" r="2" fill="${l}"/>`,
+  fly: (f, l) => `<g transform="rotate(32 50 43)"><rect x="42" y="12" width="16" height="17" rx="7" fill="#F4A9B8" stroke="${l}" stroke-width="2.400"/><rect x="39" y="27" width="22" height="6" rx="2" fill="${f}" stroke="${l}" stroke-width="2.200"/><path d="M44.500 33h11v20l-5.500 9-5.500-9z" fill="${f}" stroke="${l}" stroke-width="2.400" stroke-linejoin="round"/><path d="M46.500 44h7v8.500l-3.500 5.500-3.500-5.500z" fill="${l}"/></g><path d="M31 62q5 8 0 12.500q-5-4.500 0-12.500z" fill="${f}" stroke="${l}" stroke-width="2" transform="rotate(0)"/>`,
+};
+export function specialArt(special) {
+  const key = special === 'h' || special === 'v' ? 'snake' : special, make = ART[key];
+  if (!make) return '';
+  const turn = special === 'v' ? ' transform="rotate(-90 50 43)"' : '';
+  return `<g${turn}><g transform="translate(0 2.500)" opacity=".32">${make(INK, INK)}</g>${make(CREAM, GOLD)}</g>`;
+}
+// One drop, for the dropper's flight.
+export const dropArt = () => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><path d="M50 14q26 34 0 62q-26-28 0-62z" fill="${CREAM}" stroke="${GOLD}" stroke-width="5" stroke-linejoin="round"/><path d="M41 52q1 9 8 12" fill="none" stroke="${GOLD}" stroke-width="4" stroke-linecap="round"/></svg>`;
+
+// special: null | 'h' | 'v' (snake: eats a line) | 'fly' (dropper) | 'bomb' (mortar) | 'jar' (flask: takes a class)
 // text: false leaves the letter out, for the canvas, which writes it itself in
 // the game's own font (an SVG loaded as an image cannot use web fonts).
 let uid = 0;
@@ -104,14 +126,7 @@ export function macaron(cls, shape, special = null, text = true, look = 'macaron
   const up = `fill="url(#${id}g)" stroke="url(#${id}g)" ${R16}`;
   const layer = (y, k, body) => `<g transform="translate(${50 - 50 * k} ${43 - 43 * k + y}) scale(${k})">${body}</g>`;
   const edge = (col, w, dash = '', op = 1, cap = 'round') => form(shape, `fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="${cap}" stroke-linejoin="round"${dash && ` stroke-dasharray="${dash}"`} opacity="${op}"`);
-  let top = '';
-  if (special === 'jar') top = '<path d="M50 19Q53 40 74 43Q53 46 50 67Q47 46 26 43Q47 40 50 19z" fill="#2E2740" opacity=".3" transform="translate(0 2)"/><path d="M50 19Q53 40 74 43Q53 46 50 67Q47 46 26 43Q47 40 50 19z" fill="#FFF9EC" stroke="#E2B765" stroke-width="2" stroke-linejoin="round"/><circle cx="68" cy="26" r="3" fill="#FFF9EC"/><circle cx="31" cy="60" r="2.400" fill="#FFF9EC"/>';
-  else if (special === 'fly') top = `<g transform="translate(22 -17) scale(.62)">${butterfly(50, 44, 1.5, 14, '#FFF9EC', '#FFE6A8')}</g>`;
-  else if (special === 'bomb') top = '<circle cx="50" cy="43" r="25" fill="none" stroke="#2E2740" stroke-width="7" opacity=".35" stroke-dasharray="3 9.100" stroke-linecap="round"/><circle cx="50" cy="43" r="25" fill="none" stroke="#FFF9EC" stroke-width="4.500" stroke-dasharray="3 9.100" stroke-linecap="round"/><circle cx="50" cy="43" r="17" fill="none" stroke="#FFF9EC" stroke-width="2.500" opacity=".85"/>';
-  else if (special) { // two icing arrows show which line it clears
-    const arrow = '<path d="M21 34l-9 9 9 9M31 36l-7 7 7 7M79 34l9 9-9 9M69 36l7 7-7 7" stroke-linejoin="round" stroke-linecap="round" fill="none"';
-    top = `<g${special === 'v' ? ' transform="rotate(90 50 43)"' : ''}>${arrow} stroke="#2E2740" stroke-width="8" opacity=".4"/>${arrow} stroke="#FFF9EC" stroke-width="5"/></g>`;
-  }
+  const top = special ? specialArt(special) : '';
   const txt = text && special !== 'jar' ? `${L.lite ? `<text x="${L.x}" y="${L.y + 1.8}" font-family="Fraunces,Georgia,serif" font-size="${L.size}" font-weight="700" text-anchor="middle" fill="${L.lite}">${cls}</text>` : ''}<text x="${L.x}" y="${L.y}" font-family="Fraunces,Georgia,serif" font-size="${L.size}" font-weight="700" text-anchor="middle" fill="${L.fill}"${L.halo ? ` stroke="${L.halo}" stroke-width="${L.haloW}" paint-order="stroke" stroke-linejoin="round"` : ''}>${cls}</text>` : '';
   const ring = special === 'jar' ? layer(0, .84, form(shape, 'fill="none" stroke="#E2B765" stroke-width="3"')) : '';
   let defs, body;

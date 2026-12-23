@@ -10,7 +10,7 @@ import { levelCost, stagesBuilt, titleOf, nextTitle, backdropStage, mansionStage
 import { gbp } from '../sim/economy.js';
 import { buildingSvg, mansionSvg } from '../ui/buildings/index.js';
 import { CITY, cityBase, cityItems, lot as lotSvg } from '../ui/buildings/art.js';
-import { showOcha, ochaSay, ochaTalk } from '../ui/ocha.js';
+import { showOcha, ochaSay, ochaTalk, ochaTap } from '../ui/ocha.js';
 import { $, esc, sheet, closeSheet } from '../ui/dom.js';
 import { ICON } from '../ui/icons.js';
 import { streetLife } from '../ui/street-life.js';
@@ -363,7 +363,8 @@ function where(show = !$('scr-home').classList.contains('where')) {
   const egg = ++opens > 1 && Math.random() < 0.16;
   el.innerHTML = WHERE.map(([go, name, sub, art], i) => `<button role="menuitem" data-go="${go}" ${egg && go === 'counter' ? 'data-egg="1"' : ''} style="--i:${i}"><i>${art}</i><span><b>${egg && go === 'counter' ? 'Do drugs' : name}</b><em>${egg && go === 'counter' ? 'the legal kind, behind a counter' : sub}</em></span></button>`).join('');
   hush(false); clearTimeout(lineTimer);
-  ochaSay(egg ? 'wink' : 'smile'); sfx('tap');
+  if (!ochaTap()) ochaSay(egg ? 'wink' : 'smile');
+  sfx('tap');
   offWhere = onBack(() => { offWhere = null; where(false); });
 }
 function choose(go, egg) {

@@ -207,3 +207,21 @@ main.full #scr-counter.on { height: 100%; padding: 0 8px max(10px, env(safe-area
 @container counter (max-height: 690px) { .story { margin-top: 8px; } }
 /* the lesson note is a pale panel too, and sits under the sign instead of over it */
 #app.at-counter .toast { top: 112px; background: linear-gradient(172deg, #FFF8F4, #FCEBEE 55%, #F1E4F5); color: #3F3350; box-shadow: 0 1px 0 #fff inset, 0 8px 22px rgba(110,80,150,.3); border-radius: 14px; }
+
+/* ---------- learning the shelf: the card that names a new piece or rule, and the guide ---------- */
+.m3card { position: absolute; z-index: 6; left: 50%; top: 92px; width: min(340px, calc(100% - 28px)); transform: translate(-50%, -8px); display: flex; align-items: center; gap: 10px; padding: 9px 12px; border: 0; border-radius: 18px; text-align: left; font: inherit; font-size: 13px; line-height: 1.3; color: #3F3350; background: linear-gradient(172deg, #FFF8F4, #FCEBEE 55%, #F1E4F5); box-shadow: 0 1px 0 #fff inset, 0 0 0 1px rgba(183,154,224,.45), 0 10px 26px rgba(110,80,150,.34); opacity: 0; pointer-events: none; transition: opacity .25s, transform .25s; }
+.m3card.on { opacity: 1; pointer-events: auto; transform: translate(-50%, 0); }
+.m3card > svg { flex: 0 0 46px; width: 46px; height: 46px; }
+.m3card > em { flex: 0 0 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font: 650 22px var(--display); font-style: normal; color: #fff; background: linear-gradient(140deg, #EE8FA8, #9C86DE); }
+.m3card > em.lt { height: 8px; border-radius: 4px; background: rgba(150,120,190,.3); }
+.m3card b { display: block; font-family: var(--display); font-size: 15px; color: #4A2F55; }
+.m3card i.row { display: flex; gap: 3px; margin-top: 4px; }
+.m3card i.row svg { width: 24px; height: 24px; }
+.pieces { display: grid; gap: 8px; margin: 10px 0 14px; }
+.pieces > div { display: flex; align-items: center; gap: 8px; font-size: 13px; line-height: 1.3; }
+.pieces > div > svg { flex: 0 0 44px; width: 44px; height: 44px; }
+.pieces > div > svg.dots { flex-basis: 38px; width: 38px; height: 30px; }
+.pieces .dots circle { fill: rgba(126,100,176,.28); } .pieces .dots circle.on { fill: #9C7ED6; }
+.pieces b { display: inline; font-family: var(--display); font-size: 15px; margin-right: 6px; }
+.pieces small { color: var(--ink2); display: block; }
+.pieces span { flex: 1; min-width: 0; }

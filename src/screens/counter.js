@@ -11,7 +11,7 @@ import { createBoard, step, swap, canSwap, findMove, hasMatch, igniteFor, luckFo
 import { shiftPlan, slipKind } from '../sim/balance.js';
 import { REACH, packs, gbp, PAY, levelsOwned, shiftIncome, clientOrder, orderHealth } from '../sim/economy.js';
 import { $, esc, toast, sheet, closeSheet, reducedMotion } from '../ui/dom.js';
-import { macaron, giftBox, cellArt, letterStyle, seal, SKINS, flower, leaf, butterfly, bow, asUrl, SHELL } from '../ui/sugar.js';
+import { macaron, giftBox, cellArt, letterStyle, seal, SKINS, flower, leaf, butterfly, bow, asUrl, SHELL, dropArt } from '../ui/sugar.js';
 import { stampArt } from '../content/events.js';
 import { STORIES, CONDITIONS, CLIENTS } from '../content/text.js';
 import { hallUrl } from '../ui/hall-art.js';
@@ -71,6 +71,7 @@ function newShift() {
   busy = false; sel = null; ghosts = []; mood = 'idle';
   $('scr-counter').classList.remove('closed');
   renderAll(); size(); armHint();
+  cards.length = 0; nextCard(); tellShift();
 }
 function fillSlots() {
   shift.slots = shift.slots.map(p => (p && !p.done ? p : shift.queue.shift() || null));
@@ -122,6 +123,83 @@ function choose(slot, val) {
   renderDesk();
 }
 
+/* ---------- learning the shelf ---------- */
+// Every special piece and every change of rule is named the first time it
+// turns up, on a small card over the box, and all of them are kept behind "?".
+// What she has already been told is remembered on this device only.
+const PIECES = [
+  { s: 'h', name: 'Snake', made: 'Four in a line', does: 'Swap it and it eats the whole row or column it lies along.', dots: ['....', 'xxxx', '....'] },
+  { s: 'fly', name: 'Dropper', made: 'Four in a square', does: 'Swap it and one drop flies to a pill somebody is waiting for.', dots: ['xx', 'xx'] },
+  { s: 'bomb', name: 'Mortar', made: 'An L or a T', does: 'Swap it and it grinds every pill around it.', dots: ['x..', 'x..', 'xxx'] },
+  { s: 'jar', name: 'Flask', made: 'Five in a line', does: 'Swap it with a pill: it breaks and takes every pill of that class.', dots: ['.....', 'xxxxx', '.....'] },
+];
+const piece = s => PIECES.find(p => p.s === (s === 'v' ? 'h' : s));
+const SEEN_KEY = 'crx-m3-seen';
+let seen = null;
+function seenAll() {
+  if (!seen) { try { seen = JSON.parse(localStorage.getItem(SEEN_KEY)) || {}; } catch (e) { seen = {}; } }
+  return seen;
+}
+function markSeen(key, val = 1) { seenAll()[key] = val; try { localStorage.setItem(SEEN_KEY, JSON.stringify(seen)); } catch (e) { /* this visit only */ } }
+const pieceTile = s => { const c = CLASS[(shift && shift.kinds[0]) || Object.keys(CLASS)[0]]; return macaron(c.id, c.shape, s, s !== 'jar', look()); };
+const dots = rows => `<svg class="dots" viewBox="0 0 ${rows[0].length * 10} ${rows.length * 10}" aria-hidden="true">${rows.map((row, r) => [...row].map((ch, c) => `<circle cx="${c * 10 + 5}" cy="${r * 10 + 5}" r="${ch === 'x' ? 4 : 1.5}" class="${ch === 'x' ? 'on' : ''}"/>`).join('')).join('')}</svg>`;
+// One card at a time; the rest wait. A tap puts it away.
+const cards = [];
+let cardTimer = 0;
+function tell(key, html, ms = 5200) {
+  if (key && seenAll()[key]) return;
+  if (key) markSeen(key);
+  cards.push({ html, ms });
+  if (!$('m3card').classList.contains('on')) nextCard();
+}
+function nextCard() {
+  const el = $('m3card'), c = cards.shift();
+  clearTimeout(cardTimer);
+  if (!c) { el.classList.remove('on'); return; }
+  el.innerHTML = c.html; el.classList.add('on');
+  cardTimer = setTimeout(nextCard, c.ms);
+}
+function tellMade(list) {
+  for (const s of new Set(list.map(x => (x === 'v' ? 'h' : x)))) {
+    const p = piece(s);
+    if (p) tell('piece-' + s, `${pieceTile(s)}<span><b>New: the ${p.name.toLowerCase()}</b>${p.does}</span>`);
+  }
+}
+// What is different about this shift, said once each.
+function tellShift() {
+  const st = shift.story, was = seenAll().story;
+  if (was !== st.id) {
+    markSeen('story', st.id);
+    tell(null, `<svg viewBox="0 0 40 40" aria-hidden="true">${stampArt(st.stamp, st.id)}</svg><span><b>${was ? 'A new story' : 'This week'}: ${esc(st.name)}</b>${was ? 'The shelf changes with it. Now on it:' : 'The story chooses the classes on the shelf:'} <i class="row">${shift.kinds.map(k => chip(CLASS[k])).join('')}</i></span>`, 6000);
+  }
+  if (shift.plan.parcels + shift.band.crates > 0) tell('parcels', `${giftBox(look())}<span><b>New: tied parcels</b>They do not move. Clear something beside one and it opens.</span>`);
+  const kinds = new Set(shift.queue.concat(shift.slots.filter(Boolean)).map(p => p.mode));
+  if (kinds.has(1)) tell('ask1', `<em>?</em><span><b>New: bonus questions</b>Some slips ask which class the medicine belongs to. A right first answer pays more. Skip costs nothing.</span>`);
+  if (kinds.has(2)) tell('ask2', `<em>?</em><span><b>New: condition slips</b>Some clients name only what is wrong. Choose the class that treats it, and the slip shows the medicine.</span>`);
+}
+function spendMove() {
+  if (shift.movesLeft <= 0) return;
+  shift.movesLeft--; renderBar();
+  if (!shift.movesLeft) tell(null, `<em class="lt"></em><span><b>The light has gone out</b>That was the quick-hands bonus. No hurry: the shift lasts until everyone is served.</span>`, 4200);
+}
+function guide() {
+  const el = sheet(`<span class="eyebrow">The shelf</span><h2>Line up three of a class</h2>
+    <p class="muted">Three in a line, or four in a square, fill the slips waiting on that class. Bigger shapes leave a special piece.</p>
+    <div class="pieces">${PIECES.map(p => `<div>${pieceTile(p.s)}${dots(p.dots)}<span><b>${p.name}</b><small>${p.made}</small>${p.does}</span></div>`).join('')}
+      <div>${pieceTile('h')}${pieceTile('bomb')}<span><b>Two together</b>Swap two special pieces into each other and they go off as one bigger thing.</span></div>
+      <div>${giftBox(look())}<span><b>Tied parcel</b>Does not move. Opens when something clears beside it.</span></div></div>
+    <span class="eyebrow">What changes from shift to shift</span>
+    <div class="steps">
+      <div><i>1</i><span><b>The story</b> at the top runs for three shifts and chooses which classes are on the shelf. Tap it to read why.</span></div>
+      <div><i>2</i><span><b>The slips</b> grow harder: first the medicine with its class, later a bonus question about the class, later only the condition.</span></div>
+      <div><i>3</i><span><b>The clients</b> grow with what she has built in town: bigger buyers, bigger orders, bigger payments.</span></div>
+      <div><i>4</i><span><b>The line of light</b> on the box is a quick-hands bonus. It dims with each move and never ends the shift.</span></div>
+    </div>
+    <span class="eyebrow">On today’s shelf</span><div class="legend shelf">${shift.kinds.map(k => `<span>${chip(CLASS[k])}${k} · ${esc(CLASS[k].name)}</span>`).join('')}</div>
+    <button class="btn" id="tipsOk">Back to the counter</button>`);
+  el.querySelector('#tipsOk').onclick = closeSheet;
+}
+
 function endShift() {
   shift.over = true; sfx('shift');
   $('scr-counter').classList.add('closed'); // the box steps aside: the hall and its tree are seen
@@ -133,13 +211,13 @@ function endShift() {
   gain({ coins, health: shift.health });
   const lesson = waiting > 0
     ? `${waiting} ${waiting === 1 ? 'client was' : 'clients were'} still waiting at closing time. They will be back.`
-    : `Everyone was served, with ${shift.movesLeft} ${shift.movesLeft === 1 ? 'move' : 'moves'} to spare.`;
+    : spare ? 'Everyone was served while the light was still on: a quick-hands bonus.' : 'Everyone was served.';
   const el = sheet(`
     <span class="eyebrow">Shift ${S.shifts} closed</span>
     <h2>${shift.served} ${shift.served === 1 ? 'client' : 'clients'} served</h2>
     <div class="perday">
       <div><b class="num">+${shift.health.toFixed(1)}</b>healthy years</div>
-      <div><b class="num">+${gbp(coins)}</b>earned${spare ? `, ${gbp(spare)} of it for spare moves` : ''}</div>
+      <div><b class="num">+${gbp(coins)}</b>earned${spare ? `, ${gbp(spare)} of it for quick hands` : ''}</div>
     </div>
     <div class="boardfx">${lesson}</div>
     <div class="row" style="flex-wrap:wrap">
@@ -205,11 +283,12 @@ function renderDesk() {
   renderLegend();
 }
 function renderBar() {
-  // Moves are a line of light along the lid of the box, not a number.
+  // The line of light along the box is the quick-hands bonus: each move dims it,
+  // and what is left when everyone is served is paid. It never ends the shift.
   const el = $('light'), left = shift.movesLeft;
   el.firstElementChild.style.width = `${100 * left / shift.moves}%`;
   el.classList.toggle('low', left <= 3);
-  el.setAttribute('aria-label', `${left} moves left`);
+  el.setAttribute('aria-label', left ? `Quick-hands bonus: ${left} moves of light left` : 'The quick-hands bonus has gone. No hurry.');
   $('lidRank').textContent = `Shift ${S.shifts + 1}`;
 }
 function rattle() {
@@ -316,8 +395,8 @@ function draw() {
   ghosts.forEach(g => drawTile(g, g.c * CELL + CELL / 2, g.r * CELL + CELL / 2, g.sc, g.a));
   sparks.forEach(drawSpark);
 }
-// What a special does, shown for a moment: a rocket's streak, a bomb's ring,
-// a star's rays to every pill it takes, a butterfly's flight.
+// What a special does, shown for a moment: the snake's slither along its line,
+// the mortar's ring, the flask's splashes to every pill it takes, the dropper's drop.
 function drawSpark(f) {
   const k = f.k || 0, x = (f.c + .5) * CELL, y = (f.r + .5) * CELL, W = CELL * COLS, H = CELL * ROWS;
   cx.save(); cx.lineCap = 'round';
@@ -325,9 +404,12 @@ function drawSpark(f) {
     const reach = Math.max(W, H) * Math.min(1, k * 1.6);
     cx.globalAlpha = 1 - k * k; cx.strokeStyle = '#FFF6D8'; cx.lineWidth = CELL * .42 * (1 - k * .6);
     cx.shadowColor = '#FFD779'; cx.shadowBlur = 10;
+    // the snake slithers out both ways along its line
+    const wave = d => Math.sin(d / CELL * 3.1 + k * 9) * CELL * .13;
+    cx.lineWidth = CELL * .3 * (1 - k * .5); cx.lineJoin = 'round';
     cx.beginPath();
-    if (f.s === 'h') { cx.moveTo(Math.max(0, x - reach), y); cx.lineTo(Math.min(W, x + reach), y); }
-    else { cx.moveTo(x, Math.max(0, y - reach)); cx.lineTo(x, Math.min(H, y + reach)); }
+    if (f.s === 'h') { const a = Math.max(0, x - reach), b = Math.min(W, x + reach); for (let d = a; d <= b; d += 4) cx.lineTo(d, y + wave(d)); }
+    else { const a = Math.max(0, y - reach), b = Math.min(H, y + reach); for (let d = a; d <= b; d += 4) cx.lineTo(x + wave(d), d); }
     cx.stroke();
   } else if (f.s === 'bomb') {
     const R = ((f.size || 2) + .6) * CELL * (.25 + .75 * k);
@@ -339,8 +421,8 @@ function drawSpark(f) {
   } else if (f.s === 'flight') {
     const x1 = (f.to[1] + .5) * CELL, y1 = (f.to[0] + .5) * CELL, e = ease(k);
     const bx = x + (x1 - x) * e, by = y + (y1 - y) * e - Math.sin(Math.PI * e) * CELL * .8;
-    const pic = sprite('courier', () => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">${butterfly(50, 54, 2.5, 0, '#FFF9EC', '#FFD9A0')}</svg>`);
-    if (pic) { const w = CELL * (.75 + .2 * Math.sin(k * 28)); cx.drawImage(pic, bx - w / 2, by - CELL * .38, w, CELL * .75); }
+    const pic = sprite('drop', dropArt);
+    if (pic) { const w = CELL * .7; cx.drawImage(pic, bx - w / 2, by - w / 2, w, w); }
   }
   cx.restore();
 }
@@ -377,10 +459,12 @@ async function tryMove(a, b) {
   // A special goes off when it is swapped, match or not.
   let ignite = igniteFor(grid, a, b);
   if (!ignite.length && !hasMatch(grid)) { sfx('nope'); swap(grid, a, b); await slide(a, b); busy = false; draw(); armHint(); return; }
-  shift.movesLeft--; renderBar();
+  spendMove();
   let moved = [a, b], res, hit = false, chain = 0;
+  const madeNow = [];
   while ((res = step(grid, shift.kinds.length, rng, moved, { ignite, want: wantKinds(), luck: luckFor(shift.dry) }))) {
     moved = []; ignite = [];
+    res.made.forEach(m => madeNow.push(m.s));
     ghosts = res.cleared.map(g => ({ ...g, a: 1, sc: 1 }));
     grid.flat().forEach(t => { t.oy = -t.fall; });
     const to = hopTargets(res.counts);
@@ -411,7 +495,8 @@ async function tryMove(a, b) {
     await sleep(reducedMotion() ? 200 : 800);
     fillSlots(); mood = 'idle'; renderDesk();
   }
-  if (!active().length || shift.movesLeft <= 0) { busy = false; draw(); endShift(); return; }
+  if (!active().length) { busy = false; draw(); endShift(); return; } // no move limit: a shift lasts until everyone is served
+  tellMade(madeNow);
   if (!findMove(grid)) { toast('No moves left on the shelf. Restocking.'); sfx('shuffle'); reshuffle(grid, shift.kinds.length, rng); }
   busy = false; draw(); armHint();
 }
@@ -479,7 +564,8 @@ export function initCounter(navigate) {
   $('scr-counter').innerHTML = `
     <div class="hall" aria-hidden="true"><img id="hall" alt="">${[[12, 8], [88, 6], [28, 15], [71, 12], [6, 27], [94, 24], [50, 3], [40, 21], [62, 25], [10, 60], [92, 57]].map(([x, y], i) => `<i style="left:${x}%;top:${y}%;animation-delay:${-i * .73}s"></i>`).join('')}</div>
     <button class="leave" id="leave" aria-label="Leave the shift"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.500 5.500L8 12l6.500 6.500" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-    <button class="leave help" id="tips" aria-label="How the shelf works, and practice levels">?</button>
+    <button class="leave help" id="tips" aria-label="Every piece and rule of the shelf">?</button>
+    <button class="m3card" id="m3card" aria-live="polite"></button>
     <div class="lid"><svg class="sugar l" viewBox="0 0 70 50" aria-hidden="true">${leaf(26, 30, 1.2, -20)}${leaf(18, 20, 1, -80)}${leaf(12, 36, 1, 60)}${flower(16, 27, 11, '#F7B9C2')}${flower(34, 36, 7, '#FFF6EE')}${flower(30, 17, 6, '#C9B6EA')}</svg>
       <h1>Cornelieur <i>Rx</i></h1><small id="lidRank"></small>
       <svg class="sugar r" viewBox="0 0 70 50" aria-hidden="true">${leaf(46, 34, 1.1, 190)}${flower(56, 34, 9, '#FBD9A6')}${butterfly(42, 20, .95, 16, '#F7BCCB', '#FFF0CE')}</svg></div>
@@ -492,18 +578,8 @@ export function initCounter(navigate) {
   if (document.fonts) document.fonts.load('650 40px Fraunces').then(() => { sprites.clear(); draw(); }).catch(() => { /* Georgia will do */ });
   cv = $('board'); cx = cv.getContext('2d');
   wireBoard();
-  $('tips').onclick = () => {
-    const el = sheet(`<span class="eyebrow">The shelf</span><h2>Line up three of a class</h2>
-      <div class="steps">
-        <div><i>3</i><span>Three in a line, or four in a square, fill the slips waiting on that class.</span></div>
-        <div><i>4</i><span>Four in a line leave a <b>rocket</b> that clears its whole row or column. A square leaves a <b>butterfly</b> that flies to a pill somebody needs.</span></div>
-        <div><i>5</i><span>An L or a T leaves a <b>bomb</b>. Five in a line leave a <b>star</b> that clears every pill of one class.</span></div>
-        <div><i>+</i><span>Swap a special with any neighbour to set it off. Swap two specials into each other and they go off as one bigger thing. Tied parcels open when something clears beside them.</span></div>
-      </div>
-      <span class="eyebrow">On today’s shelf</span><div class="legend shelf">${shift.kinds.map(k => `<span>${chip(CLASS[k])}${k} · ${esc(CLASS[k].name)}</span>`).join('')}</div>
-      <button class="btn" id="tipsOk">Back to the counter</button>`);
-    el.querySelector('#tipsOk').onclick = closeSheet;
-  };
+  $('tips').onclick = guide;
+  $('m3card').onclick = nextCard;
   $('leave').onclick = leave;
   $('legend').addEventListener('click', e => {
     const b = e.target.closest('[data-cls]'); if (!b) return;
