@@ -1,9 +1,9 @@
 /* Her other rooms in the mansion: shelf, writing desk, apothecary's chest. All of them hers: plum walls, walnut, brass, light from the right. */
-#scr-mansion:has(.mbody.den) { background: linear-gradient(258deg, #8A5A72 0%, #64405F 46%, #3C2746 100%); }
-#scr-mansion:has(.mbody.den) .mhead h1 { color: #FFEBDD; }
-#scr-mansion:has(.mbody.den) .back { background: #FFEBDD; box-shadow: 0 2px 8px rgba(30,16,36,.35); }
-#scr-mansion:has(.mbody.den) .mtabs button { background: rgba(40,22,48,.42); color: #FFE6D6; box-shadow: none; }
-#scr-mansion:has(.mbody.den) .mtabs button.on { background: linear-gradient(120deg, #FFE3C4, #FFC9BE); color: #4A2340; box-shadow: 0 4px 14px rgba(30,16,36,.35); }
+#scr-mansion { background: linear-gradient(258deg, #8A5A72 0%, #64405F 46%, #3C2746 100%); }
+#scr-mansion .mhead h1 { color: #FFEBDD; }
+#scr-mansion .back { background: #FFEBDD; box-shadow: 0 2px 8px rgba(30,16,36,.35); }
+#scr-mansion .mtabs button { background: rgba(40,22,48,.42); color: #FFE6D6; box-shadow: none; }
+#scr-mansion .mtabs button.on { background: linear-gradient(120deg, #FFE3C4, #FFC9BE); color: #4A2340; box-shadow: 0 4px 14px rgba(30,16,36,.35); }
 .mbody.den { padding: 4px 0 0; gap: 0; }
 /* shelf: the wall itself, not a cupboard on a page */
 .den .shelfhead { padding: 8px 20px 12px; }

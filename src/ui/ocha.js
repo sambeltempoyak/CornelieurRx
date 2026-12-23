@@ -101,4 +101,6 @@ export function greetOcha(el) {
   return () => { if (host) put(host); else three.unmount(); };
 }
 export const ochaIs3d = () => !!three;
+// The page that is up has no place for her: her drawing stops until a page asks for her again.
+export function ochaAway() { if (three) three.unmount(); host = null; }
 export function hideOcha(el) { if (host === el) { if (three) three.unmount(); host = null; } }

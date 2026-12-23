@@ -8,11 +8,13 @@ import { esc, reducedMotion } from '../ui/dom.js';
 import { sfx } from '../ui/sound.js';
 
 const KEY = 'crx-seat';   // how she left them, on this phone
-const SHOW_ALL = (() => { try { return new URLSearchParams(location.search).get('shelf') === 'all'; } catch (e) { return false; } })();
-export const plushHers = () => SHOW_ALL ? PLUSHIES.map(p => p.id) : (S.plushies || []).filter(id => PLUSH[id]);
+const ASKED = (() => { try { const q = new URLSearchParams(location.search); return { all: q.get('shelf') === 'all', moves: q.get('moves') === 'compare' }; } catch (e) { return {}; } })();
+const owned = () => (S.plushies || []).filter(id => PLUSH[id]);
+// ?moves=compare lends her five toys while she has none, so the way in can be judged
+export const plushHers = () => ASKED.all ? PLUSHIES.map(p => p.id) : ASKED.moves && !owned().length ? PLUSHIES.slice(0, 5).map(p => p.id) : owned();
 let seat = null, root = null, turn = 0, told = null, away = 0, lastHit = 0;
 const kept = () => { try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { return {}; } };
-const keep = () => { if (!seat) return; try { localStorage.setItem(KEY, JSON.stringify({ ...kept(), ...seat.where() })); } catch (e) { /* private window */ } };
+const keep = () => { if (!seat || (ASKED.moves && !owned().length)) return; try { localStorage.setItem(KEY, JSON.stringify({ ...kept(), ...seat.where() })); } catch (e) { /* private window */ } };
 
 const pause = ms => new Promise(r => setTimeout(r, ms));
 const lit = () => plushHers().length >= PLUSHIES.length;   // a string of lights, once she has them all

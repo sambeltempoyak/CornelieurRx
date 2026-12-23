@@ -156,7 +156,7 @@ export function streetLife({ box, layer, scale, lively = 0 }) {
     if (slid > 5) { rushed = 0; last = t; return; }
     if (t - last < 40) return;
     const dt = Math.min(0.12, (t - last) / 1000 || 0); last = t; rushed += dt;
-    if (!box.offsetParent || document.hidden) return;
+    if (!box.offsetParent || document.hidden || document.body.dataset.flow) return;   // nor while a page is changing (ui/flow.js)
     for (const w of water) w.el.setAttribute('transform', `translate(${((t / 1000 * w.p / w.d) % w.p).toFixed(1)} 0)`);
     const [a, b] = view(330);
     for (let i = all.length - 1; i >= 0; i--) { const n = all[i]; move(n, dt);

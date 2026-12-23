@@ -16,6 +16,8 @@ import { $, esc, sheet, closeSheet, reducedMotion } from '../ui/dom.js';
 import { ICON } from '../ui/icons.js';
 import { streetLife } from '../ui/street-life.js';
 import { postDue, openPost } from './keepsakes.js';
+import { warmRoom } from './wardrobe.js';
+import { plushHers, fetchPlushies } from './plushies.js';
 import { openRow } from '../ui/row.js';
 import { townBake } from '../ui/town-bake.js';
 import { sfx, soundButton } from '../ui/sound.js';
@@ -272,7 +274,7 @@ function say(line, ms) {
 // A tap opens what the finger is on, and only what stands there: her building, her house, one of London's own, the
 // ship. An empty plot asks what to build. A landmark still to come, a small park or a road opens nothing.
 function open(is, cx, cy) {
-  if (is === 'house') return nav('mansion');
+  if (is === 'house') return where(true);   // her house: she says which of her rooms
   if (is === 'ship') return openBuilding(CITY.ship.pillar, CITY.ship.level);
   if (typeof is === 'number') { const b = built(is); return b ? openBuilding(b.id, b.n) : openLot(is); }
   const f = is && CITY.fixed.find(x => x.id === is);
@@ -391,33 +393,38 @@ function up(e) {
 
 /* ---------- tap her: she steps forward and offers what to do next ---------- */
 const WMARK = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+// Where she can go: a symbol and one word each, in a ring round her head.
 const WHERE = [
-  ['jog', 'Go jogging', 'along the river', ICON.jog],
-  ['counter', 'Do pharmacy', 'a shift at the counter', WMARK('<rect x="2.5" y="8.5" width="19" height="7" rx="3.5" transform="rotate(-38 12 12)"/><path d="M9.300 8.400l5.400 7.200"/>')],
-  ['wardrobe', 'Check wardrobe', 'what she owns', WMARK('<path d="M12 8.500V7a2 2 0 1 0-2-2"/><path d="M12 8.500L3.500 15a1 1 0 0 0 .600 1.800h15.800a1 1 0 0 0 .600-1.800z"/>')],
-  ['shops', 'Go shopping', 'four shops on Oxford Street', WMARK('<path d="M5 8.500h14l-1 11.500H6z"/><path d="M9 8.500V7a3 3 0 0 1 6 0v1.500"/>')],
+  ['counter', 'Pharmacy', WMARK('<rect x="2.5" y="8.5" width="19" height="7" rx="3.5" transform="rotate(-38 12 12)"/><path d="M9.300 8.400l5.400 7.200"/>')],
+  ['jog', 'Jogging', ICON.jog],
+  ['shops', 'Shopping', WMARK('<path d="M5 8.500h14l-1 11.500H6z"/><path d="M9 8.500V7a3 3 0 0 1 6 0v1.500"/>')],
+  ['wardrobe', 'Wardrobe', WMARK('<path d="M12 8.500V7a2 2 0 1 0-2-2"/><path d="M12 8.500L3.500 15a1 1 0 0 0 .600 1.800h15.800a1 1 0 0 0 .600-1.800z"/>')],
+  ['mansion', 'Journal', WMARK('<path d="M6.500 3.500h11a1 1 0 0 1 1 1v15a1 1 0 0 1-1 1h-11a1.500 1.500 0 0 1-1.500-1.500V5a1.500 1.500 0 0 1 1.500-1.500z"/><path d="M8.500 3.500v17"/><path d="M13.500 8l1 2.100 2.200.300-1.600 1.600.400 2.200-2-1.100-2 1.100.400-2.200-1.600-1.600 2.200-.300z"/>')],
 ];
+// her window seat: offered only once there is a soft toy on it
+const SEAT = ['plushies', 'Plushies', WMARK('<circle cx="6.800" cy="6.800" r="2.700"/><circle cx="17.200" cy="6.800" r="2.700"/><path d="M12 5.200a7.300 7.300 0 1 0 0 14.600 7.300 7.300 0 0 0 0-14.600z"/><path d="M9.500 11.300v.1M14.500 11.300v.1M10.300 14.800q1.700 1.500 3.400 0"/>')];
+const places = () => (plushHers().length ? [...WHERE, SEAT] : WHERE);
 let offWhere = null, opens = 0, whereAt = 0; // whereAt: when the menu opened; the touch that opened it must not also press what appears under it
 const justOpened = () => performance.now() - whereAt < 400;
 // She steps forward, or back: her box changes at once, and she glides from the one to the other.
 let herLayer = null;
-function step(show, still) {
+function step(show, still, pie) {
   const scr = $('scr-home');
-  if (still || reducedMotion()) { scr.classList.toggle('where', show); return; }
+  if (still || reducedMotion()) { scr.classList.toggle('where', show); scr.classList.toggle('mid', !!pie); return; }
   const layer = herLayer ||= Object.assign(document.createElement('div'), { className: 'herlayer' });
   if (!layer.isConnected) scr.insertBefore(layer, $('homeSay'));
-  const up = ochaLift(layer, true); scr.classList.toggle('where', show);
+  const up = ochaLift(layer, true); scr.classList.toggle('where', show); scr.classList.toggle('mid', !!pie);
   if (up) ochaLand(show ? 460 : 380);
 }
 function where(show = !$('scr-home').classList.contains('where'), lotIx = -1, ask = null, still = false) {
   const scr = $('scr-home'), el = $('homeWhere');
   if (show === scr.classList.contains('where')) return;
-  step(show, still); el.hidden = !show;
-  if (!show) { if (offWhere) { offWhere(); offWhere = null; } el.innerHTML = ''; el.classList.remove('invest', 'ask'); return; }
-  const invest = lotIx >= 0; el.classList.toggle('invest', invest); el.classList.toggle('ask', !!ask); whereAt = performance.now();
+  const pie = show && lotIx < 0 && !ask; step(show, still, pie); el.hidden = !show;
+  if (!show) { if (offWhere) { offWhere(); offWhere = null; } el.innerHTML = ''; el.classList.remove('invest', 'ask', 'pie', 'six'); return; }
+  const invest = lotIx >= 0; el.classList.toggle('invest', invest); el.classList.toggle('ask', !!ask); if (pie) { el.classList.add('pie'); el.classList.toggle('six', places().length > 5); warmRoom(); if (plushHers().length) fetchPlushies(); } whereAt = performance.now();
   // once in a while the pharmacy sounds worse than it is
   const egg = !invest && !ask && ++opens > 1 && Math.random() < 0.16;
-  el.innerHTML = ask ? caseMenu(ask) : invest ? investMenu(lotIx) : WHERE.map(([go, name, sub, art], i) => `<button role="menuitem" data-go="${go}" ${egg && go === 'counter' ? 'data-egg="1"' : ''} style="--i:${i}"><i>${art}</i><span><b>${egg && go === 'counter' ? 'Do drugs' : name}</b><em>${egg && go === 'counter' ? 'the legal kind, behind a counter' : sub}</em></span></button>`).join('');
+  el.innerHTML = ask ? caseMenu(ask) : invest ? investMenu(lotIx) : places().map(([go, name, art], i) => { const fun = egg && go === 'counter'; return `<button role="menuitem" data-go="${go}" ${fun ? 'data-egg="1"' : ''} style="--i:${i}"><span class="bob"><i>${art}</i><b>${fun ? 'Drugs' : name}</b></span></button>`; }).join('');
   hush(false); clearTimeout(lineTimer);
   if (!ochaTap()) ochaSay(invest || ask ? 'think' : egg ? 'wink' : 'smile');
   sfx('tap');
@@ -427,7 +434,7 @@ function choose(go, egg) {
   if (egg) toast('Dispensing them, she means. Strictly on prescription.', 2600);
   if (offWhere) { offWhere(); offWhere = null; }
   $('homeWhere').hidden = true; // she stays forward while the page changes; hide() puts her back
-  if (go === 'wardrobe') nav('mansion', 'wardrobe'); else nav(go);
+  nav(go);
 }
 
 function render() { top(); scene(); }

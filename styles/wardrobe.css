@@ -3,7 +3,7 @@
 .wr { flex: 1; min-height: 0; display: flex; flex-direction: column; position: relative; }
 .rm-stage { flex: 1; min-height: 0; position: relative; overflow: hidden; background: #B9A294; }
 .rm-set { position: absolute; bottom: 0; left: 50%; height: 100%; aspect-ratio: 600 / 520; transform: translateX(-50%); }
-.rm-art, .rm-art svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.rm-pic, .rm-art, .rm-art svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .rm-ocha { position: absolute; left: 20%; width: 60%; top: 6.7%; height: 90.4%; display: flex; align-items: flex-end; justify-content: center; }
 .rm-ocha .doll { height: 100%; display: flex; align-items: flex-end; }
 .rm-ocha .doll svg { height: 80%; margin-bottom: 7%; width: auto; filter: drop-shadow(0 6px 8px rgba(52,71,74,.18)); }
@@ -16,7 +16,7 @@
 .rm-purse svg { width: 20px; height: 20px; }
 
 /* what to change: two marks, top left */
-.rm-kinds { position: absolute; left: 12px; top: 12px; display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: rgba(40,28,22,.42); backdrop-filter: blur(8px); z-index: 2; }
+.rm-kinds { position: absolute; left: 12px; top: 12px; display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: rgba(52,37,29,.62); z-index: 2; }
 .rm-kinds button { border: 0; background: none; color: #F6E7D3; display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 12px; border-radius: 999px; font-weight: 650; font-size: 13px; }
 .rm-kinds button svg { width: 20px; height: 20px; }
 .rm-kinds button.on { background: #F6E7D3; color: #3A2A22; }
@@ -32,7 +32,7 @@
 .rm-arrow svg { width: 26px; height: 26px; } .rm-round svg { width: 22px; height: 22px; }
 .rm-arrow { top: 46%; margin-top: -26px; } .rm-arrow.l { left: 10px; } .rm-arrow.r { right: 10px; }
 .rm-arrow:active, .rm-round:active { transform: scale(.92); }
-.rm-round.turn { right: 14px; bottom: calc(var(--foot) + 14px); width: 44px; height: 44px; background: rgba(40,28,22,.42); color: #F6E7D3; backdrop-filter: blur(8px); box-shadow: none; }
+.rm-round.turn { right: 14px; bottom: calc(var(--foot) + 14px); width: 44px; height: 44px; background: rgba(52,37,29,.62); color: #F6E7D3; box-shadow: none; }
 .rm-round[hidden] { display: none; }
 /* the one card under her feet: what she has on, or what it costs */
 .rm-stage { --foot: 92px; }
@@ -63,8 +63,6 @@
 
 /* the boutique lies over the mansion while she shops */
 .btq { position: absolute; inset: 0; z-index: 5; display: flex; flex-direction: column; background: #2A433F; opacity: 0; transition: opacity .25s; }
-#scr-mansion { position: relative; }
-#scr-mansion .btq { position: fixed; inset: 0; max-width: 460px; margin: 0 auto; }
 .btq.on { opacity: 1; }
 .btq[hidden] { display: none; }
 .btq-head { display: flex; align-items: center; gap: 8px; padding: max(8px, env(safe-area-inset-top)) 12px 8px; }
@@ -90,13 +88,10 @@
 @keyframes tagFall { to { transform: translateY(160px) rotate(40deg); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .tag2, .rm-foot .rm-card .txt b, .rm-veil.go, .rm-set.step .rm-ocha { animation: none !important; } .cur i { transition: none; } }
 
-/* While the dressing room is open, the mansion's header takes the room's own walnut and warm light,
-   so the pale page does not sit above a darker room. Other rooms of the mansion keep their header. */
-#scr-mansion:has(.mbody.room) { background: linear-gradient(90deg, #4A3429, #6E4F3C 60%, #7F5E49); }
-#scr-mansion:has(.mbody.room) .mhead h1 { color: #F6E7D3; }
-#scr-mansion:has(.mbody.room) .back { background: #F6E7D3; box-shadow: 0 2px 8px rgba(30,20,15,.3); }
-#scr-mansion:has(.mbody.room) .mtabs button { background: rgba(58,42,34,.42); color: #F6E7D3; }
-#scr-mansion:has(.mbody.room) .mtabs button.on { background: #F6E7D3; color: #3A2A22; }
-#scr-mansion:has(.mbody.room) .rm-stage { box-shadow: inset 0 10px 14px -8px rgba(30,20,15,.45); }
+/* the header is of the room's own walnut and warm light */
+#scr-wardrobe { background: linear-gradient(90deg, #4A3429, #6E4F3C 60%, #7F5E49); }
+#scr-wardrobe .mhead h1 { color: #F6E7D3; }
+#scr-wardrobe .back { background: #F6E7D3; box-shadow: 0 2px 8px rgba(30,20,15,.3); }
+#scr-wardrobe .rm-stage { box-shadow: inset 0 10px 14px -8px rgba(30,20,15,.45); }
 .btq-head .back { background: #F6E7D3; }
 .btq-head h1 { color: #F6E7D3; }

@@ -1,10 +1,11 @@
 /* Page changes (src/ui/flow.js): two real pages move, she glides above them. */
 .flowlayer { position: fixed; z-index: 121; overflow: hidden; pointer-events: auto; touch-action: none; }
 .flowlayer .ocha3d { pointer-events: none !important; }
-.screen.coming, .screen.going { position: absolute !important; inset: 0; width: 100%; height: 100% !important; pointer-events: none; will-change: transform; contain: paint; backface-visibility: hidden; }
+.screen.coming, .screen.going { position: absolute !important; inset: 0; width: 100%; height: 100% !important; pointer-events: none; will-change: transform, opacity; contain: paint; backface-visibility: hidden; }
 .screen.above, .jogfull.above { z-index: 5; }
 .jogfull.coming, .jogfull.going { will-change: transform; pointer-events: none; }
-.waiting { visibility: hidden; }
+/* the next page before it moves: over the old one and really painted, but too faint to see */
+.screen.waiting, .jogfull.waiting { opacity: .003; z-index: 4; }
 #app.flowing { background: #6E5A92; }
 /* the edge of the page she draws in: a fold of light, and its shadow on the page below */
 .flowedge { position: fixed; z-index: 120; pointer-events: none; overflow: visible; }
@@ -12,6 +13,27 @@
 .flowedge[data-side="right"]::before { right: 100%; top: 0; bottom: 0; width: 46px; background: linear-gradient(90deg, rgba(62,34,84,0), rgba(62,34,84,.34) 86%, #FFD9C4 87%, #EE86A4 93%, #A67ADB); }
 .flowedge[data-side="left"]::before { left: 100%; top: 0; bottom: 0; width: 46px; background: linear-gradient(270deg, rgba(62,34,84,0), rgba(62,34,84,.34) 86%, #FFD9C4 87%, #EE86A4 93%, #A67ADB); }
 .flowedge[data-side="up"]::before { bottom: 100%; left: 0; right: 0; height: 46px; background: linear-gradient(180deg, rgba(62,34,84,0), rgba(62,34,84,.34) 86%, #FFD9C4 87%, #EE86A4 93%, #A67ADB); }
+
+/* a page that opens as a circle stands in its ring: at rest the ring is the page's own size and clips nothing */
+.pagering { position: absolute; inset: 0; pointer-events: none; }
+.pagering > .screen { pointer-events: auto; }
+.pagering > .screen.coming, .ring > .screen.going { pointer-events: none; }
+.pagering.open { overflow: hidden; border-radius: 50%; will-change: transform; z-index: 5; }
+.flowedge[data-side="down"]::before { top: 100%; left: 0; right: 0; height: 46px; background: linear-gradient(0deg, rgba(62,34,84,0), rgba(62,34,84,.34) 86%, #FFD9C4 87%, #EE86A4 93%, #A67ADB); }
+
+/* her shelf came down empty: what is hers takes its place */
+.den.bare .shelfhead { min-height: 92px; } .den.bare .board { min-height: 100px; }
+.den.filling > * { animation: denIn .34s ease-out both; }
+.den.filling .shelf { animation: none; }
+.den.filling .board > * { animation: denSet .42s cubic-bezier(.3,1.5,.5,1) both; animation-delay: var(--d, 0ms); }
+@keyframes denIn { from { opacity: 0; } } @keyframes denSet { from { opacity: 0; transform: translateY(-16px) scale(.94); } }
+
+/* ?moves=compare */
+.mvc { position: fixed; z-index: 300; left: 50%; bottom: 8px; width: min(340px, calc(100% - 16px)); transform: translateX(-50%); padding: 9px 10px; border-radius: 16px; background: rgba(44,26,54,.9); color: #FFEBDD; font: 500 12px/1.35 var(--body); }
+.mvc div { display: flex; gap: 6px; margin-bottom: 6px; } .mvc p { margin: 0; text-align: center; }
+.mvc button { flex: 1; min-height: 40px; border: 0; border-radius: 11px; background: rgba(255,235,221,.16); color: inherit; font: 650 13px var(--body); } .mvc button.on { background: linear-gradient(120deg, #FFE3C4, #FFC9BE); color: #4A2340; }
+body:has(.scrim.on, .door) .mvc, .mvc.quiet { display: none; }
+.mvc-copy { width: 100%; margin-top: 6px; }
 
 /* what floats over the town steps aside as she leaves it, and comes back with her */
 .homesay, .wherehint, .askpill, .wheremenu, .homeveil { transition: opacity .22s ease-out; }

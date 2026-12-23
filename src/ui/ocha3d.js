@@ -375,12 +375,14 @@ export async function openKit(base, from = null, first = {}) {
   }
   // Her box on a page says how big she is and where; the picture itself reaches past it (`room`: how much of the box's width on each
   // side and of its height above), so an arm held out or a head of hair is never cut off at the edge of the box.
+  // A new size gives the canvas new memory, which costs a picture or two: only when it is really another size.
+  function size(w, h) { const r = R.getPixelRatio(); if (cv.width !== Math.floor(w * r) || cv.height !== Math.floor(h * r)) R.setSize(w, h, false); }
   function fit() {
     if (!host || air) return; const w = host.clientWidth, h = host.clientHeight; if (!w || !h) return;
     const [side, top] = (on && on.room) || [0, 0], mx = Math.round(w * side), my = Math.round(h * top), s = cv.style;
     s.position = mx || my ? 'absolute' : ''; s.left = mx || my ? `${-mx}px` : ''; s.top = mx || my ? `${-my}px` : ''; s.width = mx || my ? `${w + 2 * mx}px` : ''; s.height = mx || my ? `${h + my}px` : '';
     const pr = Math.min(window.devicePixelRatio || 1, here() ? world.ratio : 2); if (pr !== ratio) R.setPixelRatio(ratio = pr);
-    R.setSize(w + 2 * mx, h + my, false); if (here()) { world.fit(cam, w, h); return; } cam.fov = LENS; cam.near = NEAR; cam.far = FAR; cam.setViewOffset(w, h, -mx, -my, w + 2 * mx, h + my);
+    size(w + 2 * mx, h + my); if (here()) { world.fit(cam, w, h); return; } cam.fov = LENS; cam.near = NEAR; cam.far = FAR; cam.setViewOffset(w, h, -mx, -my, w + 2 * mx, h + my);
   }
   /* Between two pages (ui/flow.js) she is on neither: lift() takes her picture onto a layer over both, at exactly the size and place she
      had, and land() glides camera, size and place into the box and scene the new page gave her. A view is all of that in numbers: her box
@@ -447,7 +449,7 @@ export async function openKit(base, from = null, first = {}) {
   return {
     sheet,
     mount(el, { scene: name = 'home', outfit, hair } = {}) {
-      host = el; if (air) { air.next = name; if (world && (SCENES[name] || {}).world && el.clientWidth) { still(el, el.clientWidth, el.clientHeight); R.setSize(air.W, air.H, false); if (air.from) show(air.from); else cam.setViewOffset(10, 10, 1e4, 0, air.W, air.H); R.render(scene, cam); } } else el.appendChild(cv); if (ro) ro.disconnect(); ro = new ResizeObserver(fit); ro.observe(el); fit();
+      host = el; if (air) { air.next = name; if (world && (SCENES[name] || {}).world && el.clientWidth) { still(el, el.clientWidth, el.clientHeight); size(air.W, air.H); if (air.from) show(air.from); else cam.setViewOffset(10, 10, 1e4, 0, air.W, air.H); R.render(scene, cam); } } else el.appendChild(cv); if (ro) ro.disconnect(); ro = new ResizeObserver(fit); ro.observe(el); fit();
       cv.style.touchAction = (SCENES[name] || {}).turn ? 'pan-y' : ''; cv.style.pointerEvents = (SCENES[name] || {}).turn ? 'auto' : 'none';
       if (!air) setScene(name); fit();
       if (outfit !== want.outfit || hair !== want.hair) dress(outfit, hair);
@@ -495,7 +497,7 @@ export async function openKit(base, from = null, first = {}) {
       if (!was && b && here()) still(host, host.clientWidth, host.clientHeight);
       if (world) world.group.visible = false;
       layer.appendChild(cv); Object.assign(cv.style, { position: 'absolute', left: '0', top: '0', width: '100%', height: '100%' });
-      R.setSize(air.W, air.H, false); if (air.from) show(air.from); else cam.setViewOffset(10, 10, 1e4, 0, air.W, air.H);
+      size(air.W, air.H); if (air.from) show(air.from); else cam.setViewOffset(10, 10, 1e4, 0, air.W, air.H);
       R.render(scene, cam); return true;
     },
     // Into the box the new page has for her, in `ms`. Resolves when she is there. enter: where she comes from when the old page did not show

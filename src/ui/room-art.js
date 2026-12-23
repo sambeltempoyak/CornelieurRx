@@ -45,13 +45,17 @@ const bevel = (x, y, w, h, hi, lo) => `<path d="M${x} ${y + h}V${y}H${x + w}" fi
 const boards = (y0, n, col) => Array.from({ length: n }, (_, i) => `<path d="M0 ${y0 + i * i * 3.2 + i * 9}H600" stroke="${col}" stroke-width="1"/>`).join('');
 
 // a walnut cabinet bay with a rail of her clothes under a warm strip light, boxes above, shoes below
-function bay(x, cols, flip) {
-  const w = 108, n = cols.length;
-  const hang = cols.map((c, i) => {
+const W = 108;
+function hang(cols) {
+  const w = W, n = cols.length;
+  return cols.map((c, i) => {
     const gx = n === 1 ? w / 2 : 16 + i * ((w - 32) / (n - 1)), len = 100 + ((i * 37) % 3) * 24;
     const d = `M${gx - 9} 14q9-9 18 0l2 ${len}q-11 5-22 0z`;
     return `<path d="M${gx} 0v8" stroke="${BRASS_D}" stroke-width="1.200"/><path d="${d}" fill="${c}"/><path d="${d}" fill="url(#rmCloth)"/><path d="${d}" fill="url(#rmHang)"/>`;
   }).join('');
+}
+function bay(x, flip) {
+  const w = W;
   const box = (bx, by, bw, bh, col, lid) => `<rect x="${bx}" y="${by}" width="${bw}" height="${bh}" rx="2.500" fill="${col}"/><rect x="${bx}" y="${by}" width="${bw}" height="${bh}" rx="2.500" fill="url(#rmSide)"/><rect x="${bx - 2}" y="${by - 5}" width="${bw + 4}" height="7" rx="2" fill="${lid}"/>`;
   const boxes = flip ? box(14, -56, 38, 22, '#8FB3AB', '#A7C7C0') + box(60, -50, 34, 16, '#C98F8C', '#DDA9A4')
     : `<ellipse cx="34" cy="-36" rx="22" ry="5" fill="#C9B39A"/><path d="M20-36q2-18 14-18t14 18z" fill="#E2D2BC"/><path d="M20-36q2-18 14-18t14 18z" fill="url(#rmSide)"/><path d="M20-38h28" stroke="#6F8A5E" stroke-width="3"/>` + box(62, -54, 32, 20, '#7E9DB0', '#98B4C4');
@@ -62,16 +66,16 @@ function bay(x, cols, flip) {
     <rect x="2" y="-68" width="${w - 4}" height="38" fill="url(#drIn)"/>${boxes}
     <rect x="2" y="-22" width="${w - 4}" height="240" fill="url(#drIn)"/>
     <rect x="2" y="-22" width="${w - 4}" height="90" fill="#FFE2B0" opacity=".2"/><rect x="6" y="-22" width="${w - 12}" height="3" fill="#FFF1D6"/><rect x="2" y="-26" width="${w - 4}" height="26" fill="#FFE2B0" opacity=".5" filter="url(#rmB8)"/>
-    <path d="M4 0h${w - 8}" stroke="url(#rmBrassV)" stroke-width="3.500" stroke-linecap="round"/>${hang}
+    <path d="M4 0h${w - 8}" stroke="url(#rmBrassV)" stroke-width="3.500" stroke-linecap="round"/>
     <rect x="2" y="-22" width="16" height="240" fill="${UMBER}" opacity=".35" filter="url(#rmB3)"/>
     <rect x="2" y="226" width="${w - 4}" height="46" fill="url(#drIn)"/><rect x="2" y="226" width="${w - 4}" height="12" fill="#FFE2B0" opacity=".22" filter="url(#rmB3)"/>${shoes}
     <path d="M-6-28h${w + 12}M-6 220h${w + 12}" stroke="#93705A" stroke-width="5"/><path d="M-6-25h${w + 12}M-6 223h${w + 12}" stroke="${UMBER}" stroke-width="1.500" opacity=".5"/>
     <rect x="-6" y="-76" width="${w + 12}" height="368" rx="5" fill="none" stroke="#A9856C" stroke-width="1" opacity=".6"/></g>`;
 }
 
-// Her dressing room. `cols` are the colours of the clothes she owns: they hang in the cabinets.
-export function dressingRoom(cols = []) {
-  const half = Math.ceil(cols.length / 2), left = cols.slice(0, half).slice(0, 6), right = cols.slice(half).slice(0, 6);
+// Her dressing room, its cabinets still empty. The page shows a picture of it (assets/room/dressing.webp, made from this by
+// tools/room/room.cjs: its soft shadows are dear to paint while a page is moving); after a change here, make the picture again.
+export function dressingRoom() {
   return `<svg viewBox="0 0 600 520" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${DEFS}
   <rect width="600" height="520" fill="url(#drWall)"/><rect width="600" height="410" fill="url(#rmTop)"/>
   <path d="M470 60l150-30v330l-150 44z" fill="#FFE9C9" opacity=".22" filter="url(#rmB20)"/>
@@ -81,7 +85,7 @@ export function dressingRoom(cols = []) {
   <path d="M330 520L470 414H600V520z" fill="#FFE9C9" opacity=".16" filter="url(#rmB8)"/>
   <rect y="402" width="600" height="12" fill="#D9C8BB"/><rect y="402" width="600" height="12" fill="url(#rmSide)" opacity=".6"/>
   <rect y="412" width="600" height="16" fill="${UMBER}" opacity=".4" filter="url(#rmB3)"/>
-  ${bay(118, left.length ? left : ['#F1ECE3'], false)}${bay(374, right.length ? right : ['#DCEEEB'], true)}
+  ${bay(118, false)}${bay(374, true)}
   <path d="M236 408V172a56 56 0 0 1 112 0V408z" fill="${UMBER}" opacity=".35" filter="url(#rmB8)"/>
   <path d="M244 404V172a56 56 0 0 1 112 0V404z" fill="url(#drGlass)" stroke="url(#rmBrass)" stroke-width="6"/>
   <path d="M262 380V180a38 38 0 0 1 30-37M320 400l24-240" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".35" fill="none"/>
@@ -91,6 +95,17 @@ export function dressingRoom(cols = []) {
   <ellipse cx="300" cy="474" rx="132" ry="27" fill="url(#drRug)"/><ellipse cx="300" cy="474" rx="116" ry="22" fill="none" stroke="#F3DCD2" stroke-width="1.500" stroke-dasharray="3 6" opacity=".7"/>
   ${herShadow(468)}
   <rect width="600" height="520" fill="url(#rmVig)"/></svg>`;
+}
+
+// What hangs in the cabinets, laid over that picture: `cols` are the colours of the clothes she owns.
+export function hangings(cols = []) {
+  const half = Math.ceil(cols.length / 2), left = cols.slice(0, half).slice(0, 6), right = cols.slice(half).slice(0, 6);
+  const rail = (x, l) => `<g transform="translate(${x} 112)">${hang(l)}<path d="M4 0h${W - 8}" stroke="#C9983B" stroke-width="3.500" stroke-linecap="round"/><rect x="2" y="-22" width="22" height="240" fill="url(#hgDark)"/></g>`;
+  return `<svg viewBox="0 0 600 520" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs>
+  <linearGradient id="rmCloth" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="${UMBER}" stop-opacity=".45"/><stop offset=".6" stop-color="${UMBER}" stop-opacity="0"/><stop offset="1" stop-color="#fff" stop-opacity=".22"/></linearGradient>
+  <linearGradient id="rmHang" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE2B0" stop-opacity=".25"/><stop offset=".25" stop-color="${UMBER}" stop-opacity="0"/><stop offset="1" stop-color="${UMBER}" stop-opacity=".4"/></linearGradient>
+  <linearGradient id="hgDark"><stop offset=".3" stop-color="${UMBER}" stop-opacity=".35"/><stop offset="1" stop-color="${UMBER}" stop-opacity="0"/></linearGradient></defs>
+  ${rail(118, left.length ? left : ['#F1ECE3'])}${rail(374, right.length ? right : ['#DCEEEB'])}</svg>`;
 }
 
 // The boutique: deep green walls, brass, a fitting room lit from inside (its curtain is laid over it by the screen).
