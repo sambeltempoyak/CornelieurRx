@@ -30,7 +30,7 @@ export const STORY_FACTS = {
     about: 'A classroom shares everything. Within weeks of term starting come head lice, worms, sticky eyes and wheezy chests, and a queue of parents at the counter.',
     facts: [
       ['Each September', 'The September asthma spike', 'Canadian researchers found children\'s asthma admissions peak about two and a half weeks after school returns, year after year. Colds shared in class are the trigger.'],
-      ['1902', 'The first school nurse', 'Lina Rogers was sent into four New York schools for a one-month trial. Absences fell so sharply that the city hired dozens more nurses within the year.'],
+      ['1902', 'The first school nurse', 'Lina Rogers was sent into four New York schools for a one-month trial. Within weeks the city made her post permanent: its first municipal school nurse.'],
       ['About 1700 BC', 'A wish carved on a comb', 'An ivory comb found at Lachish carries the oldest known sentence in an alphabet: a wish that the tusk may root out the lice of hair and beard.'],
       ['2004', 'Worm tablets and attendance', 'A study in Kenyan schools by Edward Miguel and Michael Kremer found that deworming children cut absence by about a quarter. Kremer later shared a Nobel Prize in economics.'],
       ['1969', 'The blue inhaler', 'Salbutamol, developed by David Jack\'s team at Allen and Hanburys in Hertfordshire, went on sale as Ventolin. It is still the reliever most children carry.'],
@@ -71,7 +71,7 @@ export const STORY_FACTS = {
   exams: {
     about: 'Exams arrive with the pollen. Students sleep too little, stare at screens too long, drink too much coffee, and sneeze through the paper.',
     facts: [
-      ['2007', 'Hay fever costs grades', 'A study of 1,800 British teenagers found those with hay fever symptoms on exam days were 40% more likely to drop a grade, and more so if they took a drowsy antihistamine.'],
+      ['2007', 'Hay fever costs grades', 'A study of 1,834 British teenagers found those with hay fever symptoms on exam days had about 40% higher odds of dropping a grade, and more so if they took a drowsy antihistamine.'],
       ['1819', 'Goethe\'s coffee beans', 'The poet Goethe handed the young chemist Friedlieb Runge a box of coffee beans and asked what was in them. Runge isolated caffeine.'],
       ['1977', 'Steady hands for violinists', 'A Lancet study gave string players a beta blocker before performing. Their tremor eased and judges scored them higher. The medicine calms the body, not the mind.'],
       ['1908', 'A little stress helps', 'Robert Yerkes and John Dodson showed that performance rises with arousal up to a point, then falls. Psychologists still draw it as an upside-down U.'],
@@ -114,7 +114,7 @@ export const STORY_FACTS = {
   pilgrim: {
     about: 'When millions travel to one holy place, they bring their health with them. Crowds share coughs, heat strains hearts, feet blister, and long-term medicines must not run out.',
     facts: [
-      ['1865', 'Cholera at Mecca', 'Cholera killed thousands of pilgrims and travelled home with the survivors to Europe and beyond. Governments met in Constantinople the next year: an early step toward world health rules.'],
+      ['1865', 'Cholera at Mecca', 'Cholera killed tens of thousands of pilgrims and travelled home with the survivors to Europe and beyond. Governments met in Constantinople the next year: an early step toward world health rules.'],
       ['2002', 'A vaccine at the border', 'After a meningitis outbreak spread from the Hajj in 2000, Saudi Arabia required every pilgrim to carry proof of the four-strain meningitis vaccine.'],
       ['2024', 'The hottest Hajj', 'More than 1,300 pilgrims died as the temperature in Mecca passed 51 °C. Most had travelled without permits and had no shelter.'],
       ['Every year', 'The largest group', 'Indonesia sends more Hajj pilgrims than any other country, over 200,000 a year. Each flight group travels with its own doctor and nurses.'],
@@ -124,7 +124,7 @@ export const STORY_FACTS = {
   birth: {
     about: 'Most births go well, and a few medicines make the rest safe: iron for the blood, clean hands against infection, and a medicine that makes the womb contract and stops bleeding.',
     facts: [
-      ['1847', 'Wash your hands', 'In Vienna, Ignaz Semmelweis made doctors wash in chlorinated lime before delivering babies. Deaths from childbed fever on his ward fell from about one in ten to about one in a hundred.'],
+      ['1847', 'Wash your hands', 'In Vienna, Ignaz Semmelweis made doctors wash in chlorinated lime before delivering babies. Deaths from childbed fever on his ward fell from 18% that April to under 2% by summer.'],
       ['1953', 'Oxytocin is made', 'Vincent du Vigneaud built oxytocin in the laboratory, the first hormone of its kind ever synthesised. He won the Nobel Prize two years later.'],
       ['1962', 'A medicine waits fifty years', 'Utako Okamoto and her husband invented tranexamic acid in Japan to stop bleeding after birth, but could not persuade doctors to test it.'],
       ['2017', 'The WOMAN trial', 'A trial in 20,000 women in 21 countries showed tranexamic acid cut deaths from bleeding after birth by about a third when given within three hours.'],
@@ -135,10 +135,10 @@ export const STORY_FACTS = {
   elders: {
     about: 'Growing old often means a kitchen drawer of medicines: one for the heart, one for the blood, one for the bones, one for the eyes. The art is in making them work together.',
     facts: [
-      ['1785', 'The foxglove', 'William Withering of Birmingham published his careful account of foxglove for dropsy, after learning of it from a folk healer\'s recipe. Its descendant, digoxin, is still used.'],
+      ['1785', 'The foxglove', 'William Withering of Birmingham published his careful account of foxglove for dropsy, after being asked his opinion of an old family recipe for it. Its descendant, digoxin, is still used.'],
       ['1991', 'The Beers list', 'The American geriatrician Mark Beers published a list of medicines that do more harm than good in older people. Pharmacists still check prescriptions against it.'],
       ['1955', 'Rat poison for a president', 'Warfarin, found in spoiled sweet clover that made cattle bleed, was first sold to kill rats. It became respectable when President Eisenhower took it after a heart attack.'],
-      ['1969', 'Awakenings', 'Oliver Sacks gave the new medicine levodopa to patients frozen for decades after sleeping sickness, and watched them wake. It remains the main treatment for Parkinson\'s disease.'],
+      ['Late 1960s', 'Awakenings', 'Oliver Sacks gave the new medicine levodopa to patients frozen for decades after sleeping sickness, and watched them wake for a time. It remains the main treatment for Parkinson\'s disease.'],
       ['2008', 'STOPP and START', 'Doctors in Cork, Ireland, published two lists: medicines to stop in older people, and helpful ones that are often forgotten.'],
     ],
   },
@@ -150,7 +150,7 @@ export const STORY_FACTS = {
       ['2017', 'Togo is first', 'Togo became the first country in sub-Saharan Africa to eliminate lymphatic filariasis, elephantiasis, as a public health problem.'],
       ['2012', 'The London Declaration', 'Drug companies, governments and charities met in London and pledged to control or eliminate ten neglected tropical diseases, with billions of donated tablets.'],
       ['Every October', 'The month of the tablet', 'Indonesia holds a yearly month in which districts where elephantiasis persists take the preventive tablets together.'],
-      ['1986 to today', 'The guinea worm', 'A campaign led by the Carter Center has taken guinea worm from an estimated 3.5 million cases a year to a handful, with no vaccine and no medicine: only filters and teaching.'],
+      ['1986 to today', 'The guinea worm', 'A campaign led by the Carter Center has taken guinea worm from an estimated 3.5 million cases a year to a handful, with no vaccine and no medicine: mostly water filters and teaching.'],
     ],
   },
   diabetes: {
@@ -159,7 +159,7 @@ export const STORY_FACTS = {
       ['14 November', 'Why this day', 'World Diabetes Day is the birthday of Frederick Banting, who with Charles Best first drew insulin from a pancreas in Toronto in 1921.'],
       ['1922', 'Leonard Thompson', 'A fourteen-year-old boy dying in a Toronto hospital was the first person given insulin. He lived thirteen more years.'],
       ['1923', 'A patent for a dollar', 'Banting, Best and Collip assigned their insulin patent to the University of Toronto for a token one dollar, so that nobody could keep it from patients.'],
-      ['1957', 'From a meadow flower', 'The French doctor Jean Sterne tested metformin, descended from a compound in goat\'s rue, and named it Glucophage, "sugar eater". It is now the first medicine most patients receive.'],
+      ['1957', 'From a meadow flower', 'The French doctor Jean Sterne tested metformin, a medicine that grew out of research on the meadow plant goat\'s rue, and named it Glucophage, "sugar eater". It is now the first medicine most patients receive.'],
       ['1982', 'Insulin from bacteria', 'Human insulin made by engineered bacteria went on sale, the first medicine ever produced by genetic engineering. Until then insulin came from pigs and cattle.'],
       ['1969', 'The shape of insulin', 'After 35 years of work, Dorothy Hodgkin in Oxford mapped the structure of insulin with X-rays.'],
     ],
@@ -178,7 +178,7 @@ export const STORY_FACTS = {
   night: {
     about: 'On a Friday night the emergency department sees it all at once: an overdose, a crushing chest pain, a seizure, a child who cannot breathe. Each has a medicine that works in minutes.',
     facts: [
-      ['1961', 'The antidote', 'Jack Fishman and Mozes Lewenstein made naloxone in New York. It reverses an opioid overdose within minutes, and is now carried by police and families.'],
+      ['1961', 'The antidote', 'Jack Fishman and Mozes Lewenstein patented naloxone. It reverses an opioid overdose within minutes, and is now carried by police and families.'],
       ['1988', 'Half an aspirin', 'The ISIS-2 trial in 17,187 patients showed that aspirin given during a heart attack cut deaths by about a quarter. It costs pennies.'],
       ['1937', 'Dial 999', 'London opened the world\'s first emergency telephone number on 30 June 1937.'],
       ['1965', 'A defibrillator in a van', 'Frank Pantridge in Belfast built a portable defibrillator powered by car batteries and put it in an ambulance. Heart care could now come to the patient.'],
@@ -201,11 +201,11 @@ export const STORY_FACTS = {
     about: 'Treating cancer takes two kinds of medicine: those that attack the disease, and those that make the attack bearable by easing sickness, pain and infection.',
     facts: [
       ['1942', 'From a weapon to a medicine', 'At Yale, Louis Goodman and Alfred Gilman gave a relative of mustard gas to a man with lymphoma, and his tumours shrank. Chemotherapy began there.'],
-      ['1947', 'Children in remission', 'In Boston, Sidney Farber gave a folic acid blocker to children with leukaemia and saw the first remissions, brief as they were.'],
+      ['1948', 'Children in remission', 'In Boston, Sidney Farber gave a folic acid blocker to children with leukaemia and saw the first remissions, brief as they were.'],
       ['1965', 'An accident with platinum', 'Barnett Rosenberg was passing electric current through bacteria when they stopped dividing. The cause was platinum from his electrodes. Cisplatin went on to cure most testicular cancer.'],
       ['1967', 'The first modern hospice', 'Cicely Saunders, a nurse who became a doctor, opened St Christopher\'s Hospice in London and showed that regular morphine by mouth lets dying people live without pain.'],
       ['1971', 'A medicine from yew bark', 'Monroe Wall and Mansukh Wani reported the structure of taxol, found in the bark of the Pacific yew. It became one of the most used cancer medicines.'],
-      ['2001', 'A pill aimed at one fault', 'Imatinib, for a form of leukaemia, was approved in record time. It blocks the single faulty protein that drives the disease, and most patients now live for decades.'],
+      ['2001', 'A pill aimed at one fault', 'Imatinib, for a form of leukaemia, was approved in 2001. It blocks the single faulty protein that drives the disease, and most patients now live for decades.'],
     ],
   },
   theatre: {
