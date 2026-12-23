@@ -8,6 +8,7 @@ import { showOcha, ochaIs3d } from './ui/ocha.js';
 import { initCounter, setHall, setSkin } from './screens/counter.js';
 import { initCommittee } from './screens/committee.js';
 import { initMansion } from './screens/mansion.js';
+import { initWardrobe, initPlushies } from './screens/rooms.js';
 import { initJog } from './screens/jog.js';
 import { loadConfig } from './core/config.js';
 import { bootContent, refreshContent } from './core/remote.js';
@@ -22,12 +23,18 @@ import { flow, flowEnd } from './ui/flow.js';
 import { initFull } from './ui/fullscreen.js';
 import { installTip } from './ui/install.js';
 
-const VERSION = 'v0.16.1';
+const VERSION = 'v0.17.0';
 document.documentElement.dataset.ver = VERSION;
 let current = 'home', shiftsSeen = 0, offAway = null;
 const screens = {};
 // Older names other screens still use.
-const ALIAS = { town: ['home'], campus: ['home'], committee: ['mansion', 'cards'], ocha: ['mansion', 'wardrobe'] };
+const ALIAS = { town: ['home'], campus: ['home'], committee: ['mansion', 'cards'], ocha: ['wardrobe'] };
+const OWN = { wardrobe: 'wardrobe', toys: 'plushies' };   // rooms of the mansion that are pages of their own
+function where(name, arg) {
+  if (ALIAS[name]) [name, arg = ALIAS[name][1]] = [ALIAS[name][0], arg];
+  if (name === 'mansion' && OWN[arg]) [name, arg] = [OWN[arg]];
+  return [screens[name] ? name : 'home', arg];
+}
 
 // Take a page away, and give the frame to the one that is up.
 function leave(old) {
@@ -43,9 +50,9 @@ function backHome() {
 }
 
 // both: the old page stays up beside the new one until leave() (a page change that moves, ui/flow.js)
-function go(name, arg, both = false) {
-  if (ALIAS[name]) [name, arg = ALIAS[name][1]] = [ALIAS[name][0], arg];
-  if (!screens[name]) name = 'home';
+// how: whether it comes with everything on it (ui/flow.js)
+function go(name, arg, both = false, how = null) {
+  [name, arg] = where(name, arg);
   const from = current; current = name;
   if (both) $('scr-' + name).classList.add('on'); else leave(from);
   $('main').scrollTop = 0;
@@ -54,17 +61,17 @@ function go(name, arg, both = false) {
   if (name === 'home' && offAway) { offAway(); offAway = null; }
   // at the counter her real figure takes the picture's place, where it is available
   if (name === 'counter' && ochaIs3d() && $('deskWho')) { $('deskWho').dataset.live = '1'; $('deskWho').innerHTML = ''; showOcha($('deskWho'), { scene: 'counter' }); }
-  screenSound(name);
-  screens[name].show(arg !== undefined ? arg : name === 'home' ? ({ counter: 'after_match', jog: 'after_jog' })[from] : undefined);
+  screenSound(name === 'wardrobe' || name === 'plushies' ? 'mansion' : name);
+  screens[name].show(arg !== undefined ? arg : name === 'home' ? ({ counter: 'after_match', jog: 'after_jog' })[from] : undefined, how);
 }
 
 // A change of page asked for by a screen: she makes her move and both pages follow it.
 function travel(name, arg) {
-  if (ALIAS[name]) [name, arg = ALIAS[name][1]] = [ALIAS[name][0], arg];
+  [name, arg] = where(name, arg);
   if (name === current || PREVIEW) return go(name, arg);
   flowEnd();
-  const from = current;
-  flow(from, name, { open: () => go(name, arg, true), shut: () => leave(from), page: n => $(n === 'jog' ? 'jogFull' : 'scr-' + n) });
+  const from = current, s = screens[name];
+  flow(from, name, { open: how => go(name, arg, true, how), shut: () => leave(from), page: n => $(n === 'jog' ? 'jogFull' : 'scr-' + n), ready: s.ready, arrive: s.arrive, prop: s.prop });
 }
 
 function intro(then) {
@@ -95,6 +102,8 @@ function start(hot) {
   screens.home = initHome(nav);
   screens.counter = initCounter(nav);
   initCommittee(nav);
+  screens.wardrobe = initWardrobe(nav);
+  screens.plushies = initPlushies(nav);
   screens.mansion = initMansion(nav);
   screens.jog = initJog(nav);
   screens.shops = initShops(nav);
@@ -112,6 +121,7 @@ function start(hot) {
   // The town clock: one town day a minute, while the app is open.
   setInterval(() => tick(1 / DAY_SECONDS), 1000);
   setInterval(save, 5000);
+  if (new URLSearchParams(location.search).get('moves') === 'compare') import('./ui/moves-compare.js').then(m => m.compare(travel, () => current));
   document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
 
   // Like the browser's dinosaur: when the connection drops, offer a jog.

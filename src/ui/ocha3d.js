@@ -65,9 +65,10 @@ const PARTS = ['jawOpen', 'viseme_aa', 'viseme_E', 'viseme_I', 'viseme_O'], OPEN
 const CALM = { E059: 'soft', E054: 'smile', E052: 'cool', E053: 'cool', E038: 'smile', E058: 'shy', E056: 'sulk', E055: 'beam', E071: 'kiss', E014: 'beam', E015: 'beam', E013: 'beam', E037: 'smile', E012: 'smile', E020: 'smile', E004: 'beam', E051: 'cool', E057: 'cool' };
 // The older gestures were keyed brisk; played a little slower they read as smooth instead of busy.
 // her moves for leaving the town page, by where she goes (the kit's clips-go.glb): hop to the river, walk off to the left, pull the next page in, turn on her toes
-const GO = { jog: ['E121'], counter: ['E122'], wardrobe: ['E123', 'E125'], shops: ['E125', 'E123'], boutique: ['E125', 'E123'] };
+const GO = { jog: ['E121'], counter: ['E122'], wardrobe: ['E123', 'E125'], shops: ['E125', 'E123'], boutique: ['E125', 'E123'],
+  plushies: ['E127'], study: ['E126'] };   // take a toy from below and throw it up; leap to the upper edge and pull the page down. Their times and heights come with the kit (game.go)
 // These two end standing in his first pose, so they are played to the end while she glides; the page need not wait longer than this for them.
-const WHOLE = ['E123', 'E125'], GO_MS = 1000;
+const WHOLE = ['E123', 'E125', 'E126', 'E127'], GO_MS = 1000;
 // how a jog ends, by what she ran into (clips-go.glb): pets the cat, rears back from the pigeon, holds her shin, trips forward onto her hands
 const FAIL = { cat: 'E131', pigeon: 'E132', bench: 'E133', cone: 'E134', board: 'E134', bike: 'E134' };
 const PACE = { E040: 1, E041: 1, E042: 1, E043: 1, E045: 0.8, E047: 1, E010: 0.8, E001: 0.8, E050: 0.8 }, paceOf = code => PACE[code] || (code >= 'E074' ? 1 : 0.8);
@@ -304,9 +305,36 @@ export async function openKit(base, from = null, first = {}) {
     nextStep = Math.max(nextStep, a.getClip().duration + 3); return Math.round(a.getClip().duration * 1000);
   }
   const hip = new T.Vector3();
+  /* leaving with something in her hands (E126 the page's edge, E127 a toy): `trip` is the change under way. The clip has what her body
+     does; how high she has to leap, and how the toy flies, depends on where the top of this screen is. */
+  let trip = null; const FLY = 0.5, SINK = 0.01;   // seconds from her hand to above the picture; how deep a toy sits in her palm, in metres
+  const palmQ = new T.Quaternion(), palmV = new T.Vector3();
+  // where a palm is, in the world. Good after her bones have moved, before the picture is drawn
+  function palm(side, out) {
+    const b = body.palms ||= {}, h = b[side] ||= (() => { let o; body.r.traverse(x => { if (x.isBone && new RegExp(side + 'Hand$').test(x.name)) o = x; }); return o; })();
+    h.updateWorldMatrix(true, false); h.matrixWorld.decompose(out, palmQ, palmV); const l = sheet.game.go && sheet.game.go.palms[side]; return l ? out.add(palmV.fromArray(l).applyQuaternion(palmQ)) : out;
+  }
+  // the height in the world, at depth z, of a line `px` below the upper edge of the picture
+  function topAt(z, px = 0) {
+    cam.updateMatrixWorld(); const h = air ? air.H : cv.clientHeight || 1; palmV.set(0, 1 - 2 * px / h, 0.5).unproject(cam).sub(cam.position);
+    return cam.position.y + palmV.y * (z - cam.position.z) / palmV.z;
+  }
+  const seen = v => { v.project(cam); return { x: (v.x + 1) / 2 * (air ? air.W : cv.clientWidth), y: (1 - v.y) / 2 * (air ? air.H : cv.clientHeight) }; };
+  const hands = () => ['Left', 'Right'].map(s => seen(palm(s, new T.Vector3())));
+  function endTrip() { if (!trip) return; if (trip.toy) trip.toy.mesh.removeFromParent(); trip = null; figure.position.y = 0; }
+  function tripTick() {
+    if (!trip) return; if (!act || act !== trip.act || !act.isRunning()) return endTrip(); const t = act.time, c = trip.c;
+    if (c.rise) { const x = Math.min(c.rise.length - 1.001, t * 30), i = Math.floor(x); figure.position.y = trip.up * (c.rise[i] + (c.rise[i + 1] - c.rise[i]) * (x - i)); }
+    if (c.rise ? t < c.marks.catch + 0.1 : t > c.marks.off - 0.15 && t < c.marks.off + 0.7) { glanceGoal = c.rise ? [0, 12] : [16, 10]; glanceFor = 0.1; }   // she looks where it happens
+    if (trip.toy) {
+      const { mesh, h } = trip.toy, { low, off } = c.marks;
+      if (t < off) { palm(c.hand, mesh.position); mesh.position.y += h / 2 - SINK; mesh.visible = t > low - 0.05; mesh.scale.setScalar(Math.max(0.01, Math.min(1, (t - low + 0.05) / 0.08))); trip.from.copy(mesh.position); }
+      else { const f = t - off, g = 6, v = (trip.top - trip.from.y) / FLY + g * FLY / 2; mesh.scale.setScalar(1); mesh.position.set(trip.from.x + trip.dx * f / FLY, trip.from.y + v * f - g * f * f / 2, trip.from.z); mesh.rotation.set(-1.6 * f, 1.2 * f, -2.2 * f); mesh.visible = f < FLY + 0.1; }
+    }
+  }
   function tick(dt) {
     if (!body) return;
-    stepBack(dt); unaim(); if (body.legs) body.legs.before(); body.mix.update(dt); if (body.legs) body.legs.after(dt); aim(); sinceGesture += dt; talkLeft -= dt; nextStep -= dt;
+    stepBack(dt); unaim(); if (body.legs) body.legs.before(); body.mix.update(dt); if (body.legs) body.legs.after(dt); tripTick(); aim(); sinceGesture += dt; talkLeft -= dt; nextStep -= dt;
     if (after && (after[1] -= dt) < 0) { setLook(after[0], 3.6); after = null; }   // the face that belongs to the second half of a move
     const rest = () => { const l = on.rest.filter(r => (r[2] === '*' || r[2] === st) && String(r[4]) !== 'buy'), m = l.filter(r => r[0] !== lastRest), r = pick(m.length ? m : l); if (!r) return false; lastRest = r[0]; if (start(r[0], { loop: false, fade: r[2] === '*' ? 0.7 : 0.5 })) { setLook(r[1], 4); after = r[4] && typeof r[4][1] === 'number' ? [...r[4]] : null; moving = true; if (r[3] !== undefined && r[3] !== st) stand(r[3]); } return true; };
     if (once && act && !act.isRunning() && !hold) {
@@ -332,6 +360,7 @@ export async function openKit(base, from = null, first = {}) {
     tick(dt);
     if (yawTo !== null) { yaw += (yawTo - yaw) * Math.min(1, dt * 2.4); if (Math.abs(yawTo - yaw) < 0.004) { yaw = yawTo; yawTo = null; } figure.rotation.y = yaw; }   // a slow turn asked for by a button
     if (air) glide(now); draw(dt);
+    if (trip && trip.follow) trip.follow(hands(), act.time * 1000);   // the page she pulls moves in the same picture as her hands
     if (globalThis.CRX_LIGHT_METER) globalThis.CRX_LIGHT_METER(now);   // the test switch times her pictures
   }
   // A place she stands in, drawn with her in one picture (ui/street3d.js). It has its own camera; between two pages she leaves it, and
@@ -346,12 +375,14 @@ export async function openKit(base, from = null, first = {}) {
   }
   // Her box on a page says how big she is and where; the picture itself reaches past it (`room`: how much of the box's width on each
   // side and of its height above), so an arm held out or a head of hair is never cut off at the edge of the box.
+  // A new size gives the canvas new memory, which costs a picture or two: only when it is really another size.
+  function size(w, h) { const r = R.getPixelRatio(); if (cv.width !== Math.floor(w * r) || cv.height !== Math.floor(h * r)) R.setSize(w, h, false); }
   function fit() {
     if (!host || air) return; const w = host.clientWidth, h = host.clientHeight; if (!w || !h) return;
     const [side, top] = (on && on.room) || [0, 0], mx = Math.round(w * side), my = Math.round(h * top), s = cv.style;
     s.position = mx || my ? 'absolute' : ''; s.left = mx || my ? `${-mx}px` : ''; s.top = mx || my ? `${-my}px` : ''; s.width = mx || my ? `${w + 2 * mx}px` : ''; s.height = mx || my ? `${h + my}px` : '';
     const pr = Math.min(window.devicePixelRatio || 1, here() ? world.ratio : 2); if (pr !== ratio) R.setPixelRatio(ratio = pr);
-    R.setSize(w + 2 * mx, h + my, false); if (here()) { world.fit(cam, w, h); return; } cam.fov = LENS; cam.near = NEAR; cam.far = FAR; cam.setViewOffset(w, h, -mx, -my, w + 2 * mx, h + my);
+    size(w + 2 * mx, h + my); if (here()) { world.fit(cam, w, h); return; } cam.fov = LENS; cam.near = NEAR; cam.far = FAR; cam.setViewOffset(w, h, -mx, -my, w + 2 * mx, h + my);
   }
   /* Between two pages (ui/flow.js) she is on neither: lift() takes her picture onto a layer over both, at exactly the size and place she
      had, and land() glides camera, size and place into the box and scene the new page gave her. A view is all of that in numbers: her box
@@ -375,7 +406,7 @@ export async function openKit(base, from = null, first = {}) {
   }
   // into the new page's box: the same picture, now part of the page
   function down() {
-    if (!air) return; const { to, done } = air; air = null;
+    if (!air) return; const { to, done } = air; air = null; endTrip();
     if (to) { cam.position.set(Math.sin(to.a) * to.d, to.cy, Math.cos(to.a) * to.d); cam.lookAt(0, to.ty, 0); nod = to.nod; turnTo = to.turnTo; figure.scale.x = on.mirror ? -1 : 1; }
     if (host) { host.appendChild(cv); fit(); draw(); const c = host.querySelector('.ocha-still'); if (c) c.remove(); }
     if (done) done();
@@ -418,13 +449,13 @@ export async function openKit(base, from = null, first = {}) {
   return {
     sheet,
     mount(el, { scene: name = 'home', outfit, hair } = {}) {
-      host = el; if (air) { air.next = name; if (world && (SCENES[name] || {}).world && el.clientWidth) { still(el, el.clientWidth, el.clientHeight); R.setSize(air.W, air.H, false); if (air.from) show(air.from); else cam.setViewOffset(10, 10, 1e4, 0, air.W, air.H); R.render(scene, cam); } } else el.appendChild(cv); if (ro) ro.disconnect(); ro = new ResizeObserver(fit); ro.observe(el); fit();
+      host = el; if (air) { air.next = name; if (world && (SCENES[name] || {}).world && el.clientWidth) { still(el, el.clientWidth, el.clientHeight); size(air.W, air.H); if (air.from) show(air.from); else cam.setViewOffset(10, 10, 1e4, 0, air.W, air.H); R.render(scene, cam); } } else el.appendChild(cv); if (ro) ro.disconnect(); ro = new ResizeObserver(fit); ro.observe(el); fit();
       cv.style.touchAction = (SCENES[name] || {}).turn ? 'pan-y' : ''; cv.style.pointerEvents = (SCENES[name] || {}).turn ? 'auto' : 'none';
       if (!air) setScene(name); fit();
       if (outfit !== want.outfit || hair !== want.hair) dress(outfit, hair);
       if (!raf) { last = performance.now(); raf = requestAnimationFrame(frame); }
     },
-    unmount() { air = null; host = null; cancelAnimationFrame(raf); raf = 0; if (ro) ro.disconnect(); cv.remove(); },
+    unmount() { endTrip(); air = null; host = null; cancelAnimationFrame(raf); raf = 0; if (ro) ro.disconnect(); cv.remove(); },
     dress,
     // the main cloth of each outfit in a colour of the player's own ({ id: '#rrggbb' }; none = as it was made)
     dye(all) { colours = { ...all }; return body ? paint(body) : Promise.resolve(); },
@@ -436,7 +467,28 @@ export async function openKit(base, from = null, first = {}) {
     play, show: display,
     // leaving this page: a short move toward where she is going, one of several at random. Returns its length in milliseconds
     // (0 when there is none), so the page can let it show before its own wipe covers her.
-    go(dest) { const l = GO[dest]; if (!l || !body || !on || on.mirror) return 0; const code = pick(l.filter(c => clipBy(c))); if (!code) return 0; st = ''; saying = false; talkLeft = 0; chain = 9; nextRest = 30; const a = start(code, { loop: false, fade: 0.15 }); if (!a) return 0; moving = false; setLook(dest === 'jog' ? 'beam' : 'smile', 2); const len = a.getClip().duration / a.timeScale * 1000; return Math.round(WHOLE.includes(code) ? Math.min(GO_MS, len) : len); },
+    // toy: what she throws (ui/plush-toy.js toyInHand; whoever made it frees it). follow(hands, ms): told after each picture where her palms are.
+    // Answers { ms, code, marks, x }: marks in milliseconds (catch, end: her hands on the edge; low, off, gone: the toy), x where the toy left, 0 to 1.
+    go(dest, { toy = null, follow = null } = {}) {
+      const l = GO[dest], own = sheet.game.go || {}; if (!l || !body || !on || on.mirror) return null;
+      const code = pick(l.filter(c => clipBy(c) && (c < 'E126' || own[c]))); if (!code) return null;
+      endTrip(); st = ''; saying = false; talkLeft = 0; chain = 9; nextRest = 30; const a = start(code, { loop: false, fade: 0.15 }); if (!a) return null;
+      moving = false; setLook(dest === 'jog' ? 'beam' : 'smile', 2); const len = a.getClip().duration / a.timeScale * 1000, c = own[code];
+      if (!c) return { code, ms: Math.round(WHOLE.includes(code) ? Math.min(GO_MS, len) : len) };
+      const out = { code, ms: c.ms, marks: {} }, k = body.hips.y / game.rest[1]; for (const m in c.marks) out.marks[m] = Math.round(c.marks[m] * 1000);
+      setLook('curious', 1.6); blinkAt = 1.9; nextGlance = Math.max(nextGlance, 3);
+      trip = { act: a, c, follow, toy: null, from: new T.Vector3(), up: 0, top: 0, dx: 0.08 };
+      if (c.rise) trip.up = Math.max(0.12, Math.min(4, topAt(c.reach[2] * k, 8) - c.reach[1] * k));
+      else {
+        const z = c.palm[2] * k; trip.top = topAt(z) + (toy ? toy.h : 0.3) * 0.75; out.marks.gone = Math.round((c.marks.off + FLY) * 1000);
+        const wide = air ? air.W : cv.clientWidth, x0 = seen(new T.Vector3(c.palm[0] * k, trip.top, z)).x, m = (seen(new T.Vector3(c.palm[0] * k + 1, trip.top, z)).x - x0) || 1; trip.dx = Math.max(-0.12, Math.min(0.08, (wide * 0.84 - x0) / m));   // on a narrow phone it flies up straighter, so it stays in the picture
+        out.x = seen(new T.Vector3(c.palm[0] * k + trip.dx, trip.top, z)).x / wide;
+        if (toy) { trip.toy = toy; toy.mesh.rotation.set(0, 0, 0); toy.mesh.visible = false; scene.add(toy.mesh); }
+      }
+      return out;
+    },
+    // where her palms are in the picture just drawn: [left, right], in CSS pixels of the canvas's own box
+    hands() { return body ? hands() : null; },
     // Off her page and onto `layer`, looking exactly as she did. stay: the same page only gives her another box.
     lift(layer, stay = false) {
       if (!body || !on) return false; const was = air; const b = was ? null : boxOn(host, layer), r = layer.getBoundingClientRect();
@@ -445,7 +497,7 @@ export async function openKit(base, from = null, first = {}) {
       if (!was && b && here()) still(host, host.clientWidth, host.clientHeight);
       if (world) world.group.visible = false;
       layer.appendChild(cv); Object.assign(cv.style, { position: 'absolute', left: '0', top: '0', width: '100%', height: '100%' });
-      R.setSize(air.W, air.H, false); if (air.from) show(air.from); else cam.setViewOffset(10, 10, 1e4, 0, air.W, air.H);
+      size(air.W, air.H); if (air.from) show(air.from); else cam.setViewOffset(10, 10, 1e4, 0, air.W, air.H);
       R.render(scene, cam); return true;
     },
     // Into the box the new page has for her, in `ms`. Resolves when she is there. enter: where she comes from when the old page did not show

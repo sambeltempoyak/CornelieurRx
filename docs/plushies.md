@@ -4,7 +4,7 @@ A second secret collection, next to the statues: twelve London animals (`src/con
 
 - **Finding.** One more can turn up in the jog for every ten buildings in the town (10, 20 ... 120). It sits by itself on the promenade
   and is hers once it reaches the middle of the screen. No page says how many there are or that one is missing.
-- **The window seat** (mansion, the tab appears with the first toy): drag, throw and pile. `ui/plush-soft.js` moves them (soft bodies, flat;
+- **The window seat** (a page of its own, `screens/rooms.js`; her menu in the town offers it from the first toy on): drag, throw and pile. `ui/plush-soft.js` moves them (soft bodies, flat;
   at rest nothing runs), `ui/plush-scene.js` draws them: a coarse body of about 2,400 triangles with a photograph of its cloth on it,
   dented where a neighbour presses. Loaded only when the room opens, let go when it closes.
 - **Where they come from.** `tools/plush/shape.js` sculpts each toy, `tools/plush/pictures.cjs` photographs them: `assets/plush/body/` (the
@@ -12,4 +12,8 @@ A second secret collection, next to the statues: twelve London animals (`src/con
 - **In the jog afterwards.** The live animal of an owned toy walks by often, as flat pictures: `ui/critters.js`, `assets/walk/`, made by
   `tools/jog/pets.mjs` (shapes) and `tools/jog/walk.cjs` (photographs).
 - **Speed.** `tools/plush/compare.html` runs the furry toys of v0.15.0, the light ones and flat pictures on the phone that opens it.
+- **The way in.** She throws one of her toys up (`ui/plush-toy.js` puts it in her hand) and it falls back into the room. `screens/plushies.js`:
+  `fetchPlushies()` on the tap; then either `mountPlushies(el, { without: id })`, everything real before the page moves, or
+  `mountPlushies(el, { empty: true })`, two pictures only, and `warmPlushies(id)` once the page stands still; then `dropPlushies({ first, x })`.
+- **The window** is a picture too: drawn in `tools/plush/room.js`, photographed by `tools/plush/room.cjs` (after a change to the seat as well).
 - To look at everything: `?shelf=all`.

@@ -190,3 +190,17 @@ main, .sheet, .shstreet, .mbody { overscroll-behavior: contain; }
 .real a.cite { align-self: flex-end; margin-top: 2px; font-size: 9.5px; line-height: 1.2; letter-spacing: .02em; color: #6E6289; text-decoration: none; border-bottom: 1px dotted rgba(110,98,137,.55); padding: 6px 0 0; }
 .real a.cite::before { content: 'Source: '; opacity: .8; }
 .townripple { position: absolute; width: 54px; height: 27px; border-radius: 50%; border: 2px solid rgba(255,250,240,.95); pointer-events: none; }
+/* where to: she stands in the middle, and what she can do floats in a ring round her head, a symbol and a word each */
+.mid .homeocha { left: 0; } .mid .homeocha::after { left: 32%; right: 32%; }
+.mid .homeveil { background: radial-gradient(90% 70% at 50% 66%, rgba(60,34,100,.36), rgba(40,22,74,.74)); }
+.wheremenu.pie { left: 0; container-type: size; }
+.wheremenu.pie button { left: calc(50% + var(--dx) * 1cqh); top: calc(36% + var(--dy) * 1cqh); padding: 6px; }
+.wheremenu.pie .bob { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 0; background: none; box-shadow: none; animation: pieBob 5.4s ease-in-out calc(var(--i) * -1.7s) infinite; will-change: transform; }
+.wheremenu.pie i { width: clamp(50px, 10.500cqh, 60px); height: clamp(50px, 10.500cqh, 60px); }
+.wheremenu.pie b { font: 650 clamp(13.500px, 2.600cqh, 15px)/1.15 var(--display); color: #FFF4EA; text-shadow: 0 0 3px rgba(44,20,66,.95), 0 1px 7px rgba(44,20,66,.95), 0 0 16px rgba(44,20,66,.7); }
+.wheremenu.pie button:nth-child(1) { --dx: -25; --dy: 1; } .wheremenu.pie button:nth-child(2) { --dx: -18.500; --dy: -19; } .wheremenu.pie button:nth-child(3) { --dx: 0; --dy: -29.500; }
+.wheremenu.pie button:nth-child(4) { --dx: 18.500; --dy: -19; } .wheremenu.pie button:nth-child(5) { --dx: 25; --dy: 1; }
+.wheremenu.pie.six button:nth-child(1) { --dx: -25; --dy: 6; } .wheremenu.pie.six button:nth-child(2) { --dx: -22; --dy: -13.500; } .wheremenu.pie.six button:nth-child(3) { --dx: -8.800; --dy: -28; }
+.wheremenu.pie.six button:nth-child(4) { --dx: 8.800; --dy: -28; } .wheremenu.pie.six button:nth-child(5) { --dx: 22; --dy: -13.500; } .wheremenu.pie.six button:nth-child(6) { --dx: 25; --dy: 6; }
+@keyframes pieBob { 0%, 100% { transform: translate3d(0, 2.500px, 0); } 50% { transform: translate3d(0, -3px, 0); } }
+@media (prefers-reduced-motion: reduce) { .wheremenu.pie .bob { animation: none; } }

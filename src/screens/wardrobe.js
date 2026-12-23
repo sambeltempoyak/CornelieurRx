@@ -1,4 +1,4 @@
-// Her own clothes: the dressing room in the mansion. She stands in the middle
+// Her own clothes: the dressing room in the mansion (its page: rooms.js). She stands in the middle
 // and wears the next thing she owns at each swipe or tap of an arrow.
 // No lists and no panels: one piece at a time, on her.
 // What she does not own yet is in the shops in town (screens/shops.js).
@@ -9,7 +9,7 @@ import { esc, toast } from '../ui/dom.js';
 import { ICON } from '../ui/icons.js';
 import { showOcha, bringOcha, ochaShow, ochaTry, ochaHas, ochaIs3d, ochaTurn, ochaDye, ochaCloth } from '../ui/ocha.js';
 import { tailor } from '../ui/tailor.js';
-import { dressingRoom } from '../ui/room-art.js';
+import { hangings } from '../ui/room-art.js';
 
 const outfit = id => OUTFITS.find(o => o.id === id);
 const hair = id => HAIR.find(h => h.id === id);
@@ -25,6 +25,11 @@ const MARK = {
   turn: mark('<path d="M4 12a8 3.500 0 1 0 3.500-2.700"/><path d="M8 5.500L7.300 9.500l4 .500"/>'),
   home: mark('<path d="M6 20V9.500a6 6 0 0 1 12 0V20"/><path d="M4 20h16"/><path d="M12 5v15"/>'),
 };
+
+const ROOM = new URL('../../assets/room/dressing.webp', import.meta.url).href;   // drawn in ui/room-art.js
+let roomPic = null;
+// The picture of the room, unpacked ahead of time.
+export function warmRoom() { if (!roomPic) { roomPic = new Image(); roomPic.src = ROOM; } return roomPic.decode().catch(() => {}); }
 
 let root = null, drawer = 'fit', toShops = null;   // toShops: how to leave for the shops in town
 let settle = 0, dyeing = false;
@@ -58,7 +63,7 @@ function dye() {
 function endDye() { dyeing = false; ochaDye(S.dyes); if (root && root.isConnected) { root.classList.remove('dyeing'); refreshWardrobe(); } }
 function room() {
   const n = forSale('fit').length + forSale('hair').length;
-  return `<div class="wr" id="wr"><div class="rm-stage" id="wrStage" data-swipe="1"><div class="rm-set"><div class="rm-art" id="wrArt">${dressingRoom(ownedCols())}</div><div class="rm-ocha" id="wardOcha"></div><i class="rm-veil"></i></div>
+  return `<div class="wr" id="wr"><div class="rm-stage" id="wrStage" data-swipe="1"><div class="rm-set"><img class="rm-pic" src="${ROOM}" alt="" draggable="false"><div class="rm-art" id="wrArt">${hangings(ownedCols())}</div><div class="rm-ocha" id="wardOcha"></div><i class="rm-veil"></i></div>
       <div id="wrKinds">${kinds(drawer, { fit: 1, hair: 1 })}</div>
       <div class="rm-side"><div class="rm-purse">${ICON.coin}<b class="num" id="wrPurse">${gbp(S.coins)}</b></div>
         <button class="rm-pill" data-shop="1" aria-label="Go to the shops">${MARK.shop}<span>Shops</span>${n ? `<i class="num">${n}</i>` : ''}</button></div>
@@ -91,7 +96,7 @@ export function refreshWardrobe() {
   root.querySelector('#wrKinds').innerHTML = kinds(drawer, { fit: 1, hair: 1 });
   root.querySelector('#wrArrows').innerHTML = arrows(mine(drawer).length > 1);
   root.querySelector('#wrPurse').textContent = gbp(S.coins);
-  root.querySelector('#wrArt').innerHTML = dressingRoom(ownedCols());
+  root.querySelector('#wrArt').innerHTML = hangings(ownedCols());
   root.querySelector('.rm-round.turn').hidden = !ochaIs3d();
 }
 export function leaveWardrobe() { clearTimeout(settle); if (dyeing) endDye(); }

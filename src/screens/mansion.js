@@ -1,5 +1,5 @@
-// Her mansion: the wardrobe, her titles, the card room where real dilemmas
-// are decided, and her study (study.js).
+// Her mansion upstairs: the shelf with her titles and finds, the letters where real dilemmas are decided, and her study (study.js).
+// Her wardrobe and the window seat are pages of their own (rooms.js).
 import { S, on } from '../core/store.js';
 import { TITLES } from '../content/titles.js';
 import { PILLAR, TOTAL_LEVELS } from '../content/pillars.js';
@@ -7,12 +7,9 @@ import { titlesEarned, stagesBuilt, titleMet, titleGaps, titleOf, mansionStage }
 import { gbp } from '../sim/economy.js';
 import { $, esc, sheet } from '../ui/dom.js';
 import { ICON } from '../ui/icons.js';
-import { dressOcha, hideOcha } from '../ui/ocha.js';
-import { mountWardrobe, refreshWardrobe, leaveWardrobe } from './wardrobe.js';
 import { mansionSvg } from '../ui/buildings/index.js';
 import { renderCards } from './committee.js';
 import { studyRoom, studyTap } from './study.js';
-import { mountPlushies, leavePlushies, plushHers } from './plushies.js';
 import { onAccount } from '../core/account.js';
 import { HONOURS } from '../content/honours.js';
 import { honourSvg } from '../ui/shelf-art.js';
@@ -21,10 +18,8 @@ import { STATUES, STATUE, statueNext } from '../content/statues.js';
 import { statueUrl } from '../ui/statue-art.js';
 
 const SHOW_ALL = (() => { try { return new URLSearchParams(location.search).get('shelf') === 'all'; } catch (e) { return false; } })(); // ?shelf=all shows the full shelf, to judge the design
-const TABS = [['wardrobe', 'Wardrobe'], ['titles', 'Shelf'], ['cards', 'Letters'], ['study', 'Study']];
-// A fifth room, once there is something in it.
-const rooms = () => plushHers().length ? [...TABS.slice(0, 2), ['toys', 'Plushies'], ...TABS.slice(2)] : TABS;
-let tab = 'wardrobe', nav = null, seated = '';
+const TABS = [['titles', 'Shelf'], ['cards', 'Letters'], ['study', 'Study']];
+let tab = 'titles', nav = null, bare = false;   // bare: only the empty room so far, on its way in (ui/flow.js)
 
 // Her achievements: twenty-four honours, one for each title, three to a board beside one of her own things.
 // What she has not earned stands in the dark; the next one has a lamp on it. Each opens its story.
@@ -69,39 +64,42 @@ function openHonour(at) {
 }
 
 function render() {
-  const T = rooms(), hers = plushHers().join(); if (!T.some(t => t[0] === tab)) tab = 'wardrobe';
-  if (tab === 'toys' && seated === hers && $('mansionBody').dataset.room === 'toys') return;   // the heap keeps itself
-  if (seated) { leavePlushies(); seated = ''; }
-  $('mansionTabs').classList.toggle('five', T.length > 4);
-  $('mansionTabs').innerHTML = T.map(([id, name]) => `<button data-mtab="${id}" class="${tab === id ? 'on' : ''}" aria-current="${tab === id ? 'page' : 'false'}">${name}${id === 'cards' && S.caseNow ? '<i class="dot"></i>' : ''}</button>`).join('');
-  const body = $('mansionBody');
-  if (tab === 'cards') { body.innerHTML = '<div id="cardsRoom" class="cards"></div>'; renderCards(); }
-  else if (tab === 'wardrobe') mountWardrobe(body, () => { leaveWardrobe(); nav('shops'); });   // her dressing room keeps itself up to date
-  else if (tab === 'toys') { seated = hers; mountPlushies(body); }
+  $('mansionTabs').innerHTML = TABS.map(([id, name]) => `<button data-mtab="${id}" class="${tab === id ? 'on' : ''}" aria-current="${tab === id ? 'page' : 'false'}">${name}${id === 'cards' && S.caseNow ? '<i class="dot"></i>' : ''}</button>`).join('');
+  const body = $('mansionBody'); body.classList.toggle('bare', bare); body.dataset.room = tab;
+  if (bare) body.innerHTML = tab === 'titles' ? `<div class="shelfhead"></div><div class="shelf">${'<div class="board"></div>'.repeat(OWN.length)}</div>` : '';
+  else if (tab === 'cards') { body.innerHTML = '<div id="cardsRoom" class="cards"></div>'; renderCards(); }
   else body.innerHTML = tab === 'titles' ? titles() : studyRoom();
-  body.classList.toggle('room', tab === 'wardrobe');
-  body.classList.toggle('bay', tab === 'toys'); $('scr-mansion').classList.toggle('bayroom', tab === 'toys'); body.classList.toggle('den', tab !== 'wardrobe' && tab !== 'toys'); body.dataset.room = tab;
   body.scrollTop = 0;
+}
+// The empty room stands: what is hers takes its place, board after board.
+function fill() {
+  if (!bare) return; bare = false; render(); const body = $('mansionBody'); body.classList.add('filling');
+  body.querySelectorAll('.board').forEach((b, i) => [...b.children].forEach((c, k) => c.style.setProperty('--d', `${i < 7 ? i * 75 + k * 28 : 0}ms`)));
+  setTimeout(() => body.classList.remove('filling'), 1300);
 }
 
 export function initMansion(navigate) {
   nav = navigate;
   const scr = $('scr-mansion');
-  scr.innerHTML = `<header class="mhead"><button class="back" id="mansionBack" aria-label="Back to the town">${ICON.back || '‹'}</button><h1>Her mansion</h1></header>
-    <nav class="mtabs" id="mansionTabs" aria-label="Rooms"></nav><div class="mbody" id="mansionBody"></div>`;
-  $('mansionBack').onclick = () => { leaveWardrobe(); nav('home'); };
+  scr.innerHTML = `<header class="mhead"><button class="back" id="mansionBack" aria-label="Back to the town">${ICON.back || '‹'}</button><h1>Her journal</h1></header>
+    <nav class="mtabs" id="mansionTabs" aria-label="Rooms"></nav><div class="mbody den" id="mansionBody"></div>`;
+  $('mansionBack').onclick = () => nav('home');
   scr.addEventListener('click', e => {
     const hb = e.target.closest('[data-honour]'); if (hb) { openHonour(+hb.dataset.honour); return; }
     const sb = e.target.closest('[data-statue]'); if (sb) { openStatue(sb.dataset.statue); return; }
-    const t = e.target.closest('[data-mtab]'); if (t) { if (tab === 'wardrobe' && t.dataset.mtab !== tab) { leaveWardrobe(); hideOcha($('wardOcha')); $('mansionBody').innerHTML = ''; } tab = t.dataset.mtab; render(); return; }
+    const t = e.target.closest('[data-mtab]'); if (t) { bare = false; tab = t.dataset.mtab; render(); return; }
     if (studyTap(e.target)) return;
     if (e.target.closest('[data-ask]')) nav('home', 'ask');
   });
   on(what => {
     if (what === 'tick' || !scr.classList.contains('on')) return;
-    if (what === 'wardrobe') { dressOcha(); if (tab === 'wardrobe') refreshWardrobe(); return; }
-    if (tab !== 'cards') render();
+    if (what !== 'wardrobe' && tab !== 'cards') render();
   });
   onAccount(() => { if (scr.classList.contains('on') && tab === 'study') render(); });
-  return { show(room) { if (rooms().some(t => t[0] === room)) tab = room; render(); }, hide() { if (seated) { leavePlushies(); seated = ''; $('mansionBody').innerHTML = ''; } } };
+  return {
+    show(room, how) { if (TABS.some(t => t[0] === room)) tab = room; bare = !!how && how.way === 'still'; render(); },
+    // every statue drawn, before a page that is to move with all of them on it
+    ready: () => Promise.all([...$('mansionBody').querySelectorAll('img')].slice(0, 5).map(i => { i.loading = 'eager'; return i.decode().catch(() => {}); })),
+    arrive: fill,
+  };
 }

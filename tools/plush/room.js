@@ -1,4 +1,4 @@
-// The bay window behind her window seat, drawn in code: London at blue hour, plum curtains, a lamp out of sight on the right.
+// The window behind her window seat, drawn in code: London at blue hour, plum curtains, a lamp out of sight on the right. room.cjs photographs it for the game.
 // 1200 x 900, the seat's back edge along the bottom; a phone sees the middle 480 or so, a wide screen the walls as well.
 // `all`: a string of small lights hangs over the window. It is there once she has every toy, and nothing says why.
 const dice = s => () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
