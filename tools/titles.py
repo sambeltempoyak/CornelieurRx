@@ -16,7 +16,7 @@ FACE = {
   'C019': ('poiret-one', '400-normal', 1.12, '.04em', '-webkit-text-stroke:.6px currentColor'), 'C003': ('special-elite', '400-normal', .94, 0, ''), 'C009': ('yellowtail', '400-normal', 1.22, 0, ''),
   'C005': ('cinzel', '500-normal', .94, '.02em', ''), 'C010': ('limelight', '400-normal', 1.06, 0, ''), 'C004': ('abril-fatface', '400-normal', 1.14, 0, ''),
   'B001': ('great-vibes', '400-normal', 1.35, 0, ''), 'B004': ('poiret-one', '400-normal', 1.12, '.04em', '-webkit-text-stroke:.6px currentColor'), 'B005': ('lobster-two', '700-italic', 1.1, 0, ''), 'B003': ('chewy', '400-normal', 1.1, 0, ''),
-  'dorothy': ('leckerli-one', '400-normal', 1, 0, ''), 'bell': ('playfair-display', '700-normal', 1, 0, ''), 'mauveine': ('great-vibes', '400-normal', 1.3, 0, ''), 'barber': ('rye', '400-normal', .9, 0, ''),
+  'dorothy': ('leckerli-one', '400-normal', 1, 0, ''), 'bell': ('playfair-display', '700-normal', 1, 0, ''), 'mauveine': ('limelight', '400-normal', .96, '.02em', ''), 'barber': ('rye', '400-normal', .9, 0, ''),
 }
 names = dict(re.findall(r"fit\('(C\d+)', '([^']+)'", open(HERE + '/src/content/outfits.js').read()))
 names.update(re.findall(r"id: '(B\d+)', name: '([^']+)'", open(HERE + '/src/content/outfits.js').read()))
@@ -32,3 +32,17 @@ for i, (pk, ws, size, sp, more) in FACE.items():
     lic.append(f'{i}  {n}  ->  {pk} {ws}: ' + open(next(f'{SRC}/{pk}/{x}' for x in ('LICENSE', 'LICENSE.txt', 'README.md') if os.path.exists(f'{SRC}/{pk}/{x}'))).read().strip().split('\n')[0] + (' (Apache Licence 2.0)' if pk in ('special-elite', 'chewy', 'yellowtail', 'satisfy') else ' (SIL Open Font Licence 1.1)'))
 open(HERE + '/styles/titles.css', 'w').write('\n'.join(css) + '\n'); open(HERE + '/assets/titles/LICENCES.txt', 'w').write('Each file is a cut-down copy of an open typeface, taken from the @fontsource packages on npm.\nSIL Open Font Licence 1.1 (https://openfontlicense.org) or Apache Licence 2.0, as each line says.\n\n' + '\n'.join(lic) + '\n')
 print(len(css) - 1, 'faces', total // 1024, 'KB')
+
+# The signs in the street are drawn in its perspective (src/ui/street-art.js), so they need outlines, not a font:
+# each word as glyphs [advance, path], y up, a capital letter 100 units high.
+from fontTools.pens.boundsPen import BoundsPen
+from fontTools.pens.svgPathPen import SVGPathPen
+from fontTools.pens.transformPen import TransformPen
+SIGNS = {'dorothy': ("Dorothy's",), 'mauveine': ('MAUVEINE',), 'bell': ('Jacob', 'Bell'), 'barber': ('Barber', '&', 'Surgeon'), 'C011': ('Opening', 'one day')}
+out = ['// Written by tools/titles.py: the outlines of the lettering on the shop signs. Do not edit by hand.', 'export const LETTERS = {']
+for i, words in SIGNS.items():
+    pk, ws = FACE[i][:2]; f = TTFont(f'{SRC}/{pk}/files/{pk}-latin-{ws}.woff2'); gs = f.getGlyphSet(); cm = f.getBestCmap(); b = BoundsPen(gs); gs[cm[ord(next(c for c in words[0] if c.isupper()))]].draw(b); k = 100 / b.bounds[3]
+    def glyph(c):
+        pen = SVGPathPen(gs, ntos=lambda v: str(round(v))); gs[cm[ord(c)]].draw(TransformPen(pen, (k, 0, 0, k, 0, 0))); return [round(gs[cm[ord(c)]].width * k), pen.getCommands()]
+    out += [f"  '{w}': [{', '.join(str(glyph(c)) for c in w)}]," if "'" not in w else f'  "{w}": [{", ".join(str(glyph(c)) for c in w)}],' for w in words]
+open(HERE + '/src/ui/street-letters.js', 'w').write('\n'.join(out) + '\n};\n')

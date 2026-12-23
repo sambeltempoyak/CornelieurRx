@@ -48,6 +48,6 @@
 @font-face { font-family: "Tbell"; src: url(../assets/titles/bell.woff2) format('woff2'); font-display: swap; }
 .t-bell { font-family: "Tbell", var(--display); --ts: 1; letter-spacing: 0; }
 @font-face { font-family: "Tmauveine"; src: url(../assets/titles/mauveine.woff2) format('woff2'); font-display: swap; }
-.t-mauveine { font-family: "Tmauveine", var(--display); --ts: 1.3; letter-spacing: 0; }
+.t-mauveine { font-family: "Tmauveine", var(--display); --ts: 0.96; letter-spacing: .02em; }
 @font-face { font-family: "Tbarber"; src: url(../assets/titles/barber.woff2) format('woff2'); font-display: swap; }
 .t-barber { font-family: "Tbarber", var(--display); --ts: 0.9; letter-spacing: 0; }

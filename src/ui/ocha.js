@@ -68,6 +68,8 @@ export function ochaGo(dest) { try { return (three && three.go && three.go(dest)
 export function ochaFail(kind) { try { return (three && three.fail && three.fail(kind)) || 0; } catch (e) { return 0; } }
 // She was tapped: a small pleased start, where she has one. Answers its length in milliseconds (0 = face only).
 export function ochaTap() { try { return (three && three.tap && three.tap()) || 0; } catch (e) { return 0; } }
+// Something to celebrate: she dances for a few seconds. Answers its length in milliseconds (0 = none).
+export function ochaDance() { try { return (three && three.dance && three.dance()) || 0; } catch (e) { return 0; } }
 // The door borrows her for a hello. The answer puts her back where the game had her.
 export function greetOcha(el) {
   if (!three) return () => {};

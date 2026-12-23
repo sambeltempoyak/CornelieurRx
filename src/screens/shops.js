@@ -1,7 +1,7 @@
 // The shops in town: Oxford Street at night with four of them open, and inside
 // each one a room of its own where she tries things on. Her own clothes are in
 // her wardrobe at home (screens/wardrobe.js); here she only buys.
-//   the street: tap a shop to go in
+//   the street: slide it left and right, tap a shop and it lights up, then she goes in
 //   inside: swipe or use the arrows; each piece goes on in a blink of light.
 //   Its name stands above her in lettering of its own, its price and a bank
 //   card to pay with below, and the drop calls the tailor for another colour.
@@ -15,7 +15,7 @@ import { onBack } from '../ui/back.js';
 import { showOcha, hideOcha, ochaPlay, ochaTry, ochaHas, ochaIs3d, ochaTurn, ochaDye, ochaCloth } from '../ui/ocha.js';
 import { tailor } from '../ui/tailor.js';
 import { SHOPS, shopById, shopRoom } from '../ui/shop-art.js';
-import { streetArt } from '../ui/street-art.js';
+import { streetArt, litArt, doorBox, signBox, nearBox, doorAt } from '../ui/street-art.js';
 
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const L = () => stagesBuilt(S.levels);
@@ -37,21 +37,32 @@ const priceOf = (s, id) => (s.kind === 'hair' ? hairCost(id, L()) : outfitCost(i
 
 /* ---------- the street ---------- */
 const colsOf = s => (s.kind === 'hair' ? ['#F2A2B4', '#B79AE0', '#F6E7D3'] : stock(s).map(o => o.top));
-// Four signs over four lit shopfronts (their places: ui/street-art.js), and her in the middle of the road.
+// Each shop carries its own sign, drawn into the street (ui/street-art.js); she stands in the middle of the road. The picture is wider than the
+// page: it opens on the middle and slides to a shop that is still to come on either side.
 function street() {
   inside = null;
+  const door = (s, i, at, more = '') => `<button class="shdoor" data-shop="${s.id}" style="${at}"${more}></button>`;
   scr.innerHTML = `<div class="shtown" id="shTown"><div class="shpic">${streetArt(SHOPS, colsOf)}
       ${SHOPS.map((s, i) => { const left = forSale(s), from = left.length ? Math.min(...left.map(x => priceOf(s, x.id))) : 0;
-    return `<button class="shdoor p${i}" data-shop="${s.id}" style="--i:${i}" aria-label="${esc(s.name)}, ${esc(s.label)}. ${left.length ? `${left.length} new, from ${gbp(from)}` : 'Everything here is hers'}"><span class="shsign"><b class="t-${s.id}">${esc(s.name)}</b><em>${esc(s.label)}</em><small>${left.length ? `from ${gbp(from)}` : 'all hers'}</small></span></button>`; }).join('')}
-      <button class="shsoon l" data-soon="1" aria-label="An empty shop"></button><button class="shsoon r" data-soon="1" aria-label="An empty shop"></button>
+    return door(s, i, doorBox(i), ` aria-label="${esc(s.name)}, ${esc(s.label)}. ${left.length ? `${left.length} new, from ${gbp(from)}` : 'Everything here is hers'}"`); }).join('')}
+      ${SHOPS.map((s, i) => (signBox(i) ? door(s, i, signBox(i), ' tabindex="-1" aria-hidden="true"') : '')).join('')}
+      ${[0, 1].map(k => `<button class="shdoor" data-soon="1" style="${nearBox(k)}" aria-label="An empty shop"></button>`).join('')}
       <div class="shher" id="shOcha"></div></div></div>
+    <button class="shpan l" data-pan="-1" aria-label="Further left">${MARK.prev}</button><button class="shpan r" data-pan="1" aria-label="Further right">${MARK.next}</button>
     <header class="shhead"><button class="back" id="shBack" aria-label="Back to the town">${ICON.back}</button><h1>Oxford Street</h1><div class="rm-purse">${ICON.coin}<b class="num" id="shPurse">${gbp(S.coins)}</b></div></header>`;
   showOcha(scr.querySelector('#shOcha'), { scene: 'street' });
+  const town = scr.querySelector('#shTown'), mid = () => (town.scrollWidth - town.clientWidth) / 2;
+  const ends = () => { scr.querySelector('.shpan.l').hidden = town.scrollLeft < 8; scr.querySelector('.shpan.r').hidden = town.scrollLeft > 2 * mid() - 8; };
+  town.addEventListener('scroll', ends, { passive: true });
+  town.scrollLeft = mid(); ends();
 }
-// She goes in: the picture comes closer to that door, then the room opens.
+const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+// The shop that is tapped lights up, windows, sign and pavement; then the picture comes closer to its door and the room opens.
 function walkTo(i, then) {
-  const pic = scr.querySelector('.shpic'); if (!pic || matchMedia('(prefers-reduced-motion: reduce)').matches) return then();
-  pic.classList.add('to', 'to' + i); setTimeout(then, 420);
+  const pic = scr.querySelector('.shpic'); if (!pic) return then();
+  const lit = document.createElement('div'); lit.className = 'shlit'; lit.innerHTML = litArt(SHOPS, i, colsOf); pic.insertBefore(lit, pic.querySelector('.shdoor'));
+  pic.classList.add('to'); pic.style.transformOrigin = doorAt(i); if (still()) { setTimeout(then, 260); return; }
+  setTimeout(() => pic.classList.add('near'), 620); setTimeout(then, 1040);
 }
 
 /* ---------- inside a shop ---------- */
@@ -67,7 +78,8 @@ const CARD = `<svg viewBox="0 0 92 60" aria-hidden="true"><defs><linearGradient 
 function foot() {
   const s = inside.shop, list = forSale(s);
   if (inside.bought) return `<p class="pay-say">It goes home with her.</p><div class="pay-end">${list.length ? '<button class="tl-link" data-more="1">Keep looking</button>' : ''}<button class="tl-link" data-out="1">Back to the street</button></div>`;
-  if (!inside.id || !list.length) return `<p class="pay-say">${s.kind === 'hair' ? 'Every cut here is already hers.' : 'Everything here is already hers.'}</p><div class="pay-end"><button class="tl-link" data-out="1">Back to the street</button></div>`;
+  if (list.length && !inside.id) return '';   // the first piece is on its way
+  if (!list.length) return `<p class="pay-say">${s.kind === 'hair' ? 'Every cut here is already hers.' : 'Everything here is already hers.'}</p><div class="pay-end"><button class="tl-link" data-out="1">Back to the street</button></div>`;
   const p = priceOf(s, inside.id), short = p - S.coins, shifts = Math.max(1, Math.ceil(short / Math.max(1, shiftIncome(L()))));
   return `<b class="pay-price num t-${inside.id}">${gbp(p)}</b>
     <button class="paycard ${short > 0 ? 'short' : ''}" data-take="1" ${inside.busy ? 'disabled' : ''} aria-label="Pay ${gbp(p)} by card">${CARD}</button>
@@ -159,6 +171,7 @@ function onClick(e) {
   const d = b.dataset;
   if (b.id === 'shBack') nav('home');
   else if (d.shop) { if (scr.querySelector('.shpic.to')) return; walkTo(SHOPS.findIndex(s => s.id === d.shop), () => scr.classList.contains('on') && enter(d.shop)); }
+  else if (d.pan) { const t = scr.querySelector('#shTown'); t.scrollBy({ left: d.pan * t.clientWidth * .45, behavior: still() ? 'auto' : 'smooth' }); }
   else if (d.soon) toast('Still dark inside. A new shop opens here one day.');
   else if (d.dye) dyeing();
   else if (d.story) story();
