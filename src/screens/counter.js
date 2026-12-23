@@ -22,7 +22,7 @@ import { stampArt } from '../content/events.js';
 import { STORIES, CONDITIONS, CLIENTS } from '../content/text.js';
 import { hallUrl } from '../ui/hall-art.js';
 import { sfx } from '../ui/sound.js';
-import { ochaDance } from '../ui/ocha.js';
+import { ochaDance, ochaReact } from '../ui/ocha.js';
 import { bakePill, canBake, forgetPills } from '../ui/pill-bake.js';
 import { paintTray, RIM as RIM1 } from '../ui/tray.js';
 import { Jar } from '../ui/jar.js';
@@ -350,6 +350,7 @@ function tellShift() {
 function spendMove() {
   if (shift.movesLeft <= 0) return;
   shift.movesLeft--; renderBar();
+  if (!shift.movesLeft) ochaReact('drop');
   if (!shift.movesLeft) tell(null, `<em class="lt"></em><span><b>The light has gone out</b>That was the quick-hands bonus. No hurry: the shift lasts until everyone is served.</span>`, 4200);
 }
 function guide() {
@@ -702,7 +703,7 @@ function armHint() {
   if (!shift || !shift.band.hintDelay) return; // too tired for hints
   hintTimer = setTimeout(() => {
     if (busy || !shift || shift.over) return;
-    hint = findWanted();
+    hint = findWanted(); if (hint && !reducedMotion()) ochaReact('point');
     const loop = () => { if (!hint) return; draw(); requestAnimationFrame(loop); };
     if (hint && !reducedMotion()) loop(); else draw();
   }, shift.band.hintDelay);
@@ -812,6 +813,7 @@ async function play(moved, ignite, heart, combo = false, pair = []) {
   flair(combo, chain, heart, pair);
   shift.dry = hit ? 0 : shift.dry + 1; // a dry spell brings a little luck (sim/match3.js TUNE)
   const finished = active().filter(p => p.got >= p.need);
+  if (!finished.length && !reducedMotion()) { if (combo || chain >= 4) ochaReact('yes'); else if (madeNow.some(m => m === 'jar' || m === 'bomb')) ochaReact('clap'); }   // a small answer; a delivery has its dance
   if (finished.length) {
     await settled(finished);
     finished.forEach(p => { settle(p); deliver(p); }); renderWho(); renderLegend(); sfx('served'); buzz([14, 50, 22]);

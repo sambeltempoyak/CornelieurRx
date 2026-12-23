@@ -9,6 +9,7 @@ import { MeshoptDecoder } from '../../vendor/three/meshopt_decoder.module.js';
 import { softLight, addNormals, lightOn } from './ocha-light.js';
 import { dyeable } from './ocha-dye.js';
 import { legGuard } from './ocha-legs.js';
+import { hairBody, liveHair } from './ocha-hair.js';
 import { openMoves, openFit } from './moves-pack.js';
 
 // camera [x, y, z, look-at height], field of view 28; +x is her left, the side the light falls on.
@@ -18,7 +19,7 @@ import { openMoves, openFit } from './moves-pack.js';
 // Her moves. Each row: clip, the face that goes with it, the pose it starts in and the pose it lands in ('' idle, 'u' hand up,
 // 'o' legs open; '*' = from any pose, and she comes back to the one she was in), then the face she changes to partway and when. Seven for the city, seven for the match-3,
 // and in the wardrobe the seven older full-body ones (turns, a curtsy, smoothing her skirt).
-const CITY = [['E101', 'curious', '', 'u', ['soft', 3.3]], ['E102', 'smile', 'u', '', ['wink', 1.5]], ['E103', 'cool', '', 'o', ['soft', 2.9]], ['E104', 'smile', 'o', '', ['beam', 1.3]],
+const CITY = [['E101', 'curious', '', 'u', ['soft', 3.3]], ['E102', 'smile', 'u', '', ['beam', 1.5]], ['E103', 'cool', '', 'o', ['soft', 2.9]], ['E104', 'smile', 'o', '', ['beam', 1.3]],
   ['E105', 'shy', '', '', ['smile', 1.1]], ['E106', 'curious', 'u', 'o', ['soft', 3.6]], ['E107', 'cool', 'o', 'u', ['pout', 2.3]]];
 const BOARD = [['E111', 'hmm', '', '', ['pout', 2.6]], ['E112', 'hmm', '', '', ['curious', 1.5]], ['E113', 'curious', '', 'u', ['beam', 0.9]], ['E114', 'soft', 'u', '', ['pout', 2.6]],
   ['E115', 'curious', '', 'o', ['hmm', 2.4]], ['E116', 'beam', 'o', '', ['smile', 2.8]], ['E117', 'hmm', 'u', 'o', ['soft', 3.4]]];
@@ -29,17 +30,17 @@ const SUITS = { wide: 'coat', set: 'any', shorts: 'any', dress: 'any', skirt: 'a
 const OLD_SHOW = { dress: ['E059', 'E054', 'E052'], skirt: ['E059', 'E052', 'E053'], coat: ['E053', 'E052', 'E038'], hair: ['E058', 'E052'], any: ['E053', 'E052', 'E038'], buy: ['E055', 'E071', 'E014'] };
 // her dances at the match-3 (the kit's clips-dance.glb): one for every medicine delivered, and none in between (Ejak, 23 Dec: "just
 // make her dance everytime the player deliver the drug"). Each starts and ends in his idle pose; faces stay closed-mouthed.
-const DANCE = ['soft', 'smile', 'soft', 'beam', 'smile', 'beam', 'smile', 'beam', 'soft', 'smile', 'soft', 'wink'].map((f, i) => ['E' + (141 + i), f]);
+const DANCE = ['soft', 'smile', 'soft', 'beam', 'smile', 'beam', 'smile', 'beam', 'soft', 'smile', 'soft', 'smile'].map((f, i) => ['E' + (141 + i), f]);
 const SCENES = {
-  home: { room: [0.45, 0.2], cam: [0, 1.4, 2.45, 1.38], loop: 'E080', rest: CITY, faces: ['rest', 'soft', 'rest', 'curious', 'rest', 'smile', 'wink'] },
-  wardrobe: { room: [0.3, 0.05], cam: [0.3, 1.42, 4.5, 0.955], loop: 'E080', rest: ROOM, faces: ['cool', 'soft', 'pout', 'cool'], turn: true, gap: [3.5, 3.5] },
-  boutique: { room: [0.3, 0.05], cam: [0.15, 1.42, 4.5, 0.955], loop: 'E080', rest: ROOM, faces: ['cool', 'soft', 'curious'], turn: true, gap: [3.5, 3.5] },
+  home: { air: { x: 0.008, gust: 0.016 }, room: [0.45, 0.2], cam: [0, 1.4, 2.45, 1.38], loop: 'E080', rest: CITY, faces: ['rest', 'soft', 'rest', 'curious', 'rest', 'smile'] },
+  wardrobe: { room: [0.3, 0.05], cam: [0.3, 1.42, 4.5, 0.955], loop: 'E080', rest: ROOM, faces: ['cool', 'soft', 'pout', 'cool'], turn: true, gap: [2, 2.5] },
+  boutique: { room: [0.3, 0.05], cam: [0.15, 1.42, 4.5, 0.955], loop: 'E080', rest: ROOM, faces: ['cool', 'soft', 'curious'], turn: true, gap: [2, 2.5] },
   // the street is drawn from her own eye level: a level camera at her eyes, so the horizon runs through the middle of this picture
-  street: { world: true, cam: [0, 1.6, 2.65, 1.6], loop: 'E080', rest: CITY, faces: ['soft', 'curious', 'rest', 'smile', 'curious'] },
+  street: { air: { x: 0.006, gust: 0.011 }, world: true, cam: [0, 1.6, 2.65, 1.6], loop: 'E080', rest: CITY, faces: ['soft', 'curious', 'rest', 'smile', 'curious'] },
   cards: { cam: [0.5, 1.38, 3.3, 1.24], loop: 'E080', rest: BOARD, faces: ['hmm', 'cool', 'curious', 'pout'] },
   // at the match-3 she is a big half body, like a passport photo; `wide` is where the camera steps back to while she dances
-  counter: { room: [0.6, 0.12], cam: [0.25, 1.44, 2.05, 1.265], wide: [0.5, 1.42, 4.2, 0.93], loop: 'E080', rest: BOARD, faces: ['cool', 'hmm', 'soft', 'curious'], gap: [4, 4] },
-  jog: { cam: [-5.4, 1.0, 0, 1.0], loop: 'E040', rest: [], faces: [], mirror: true },
+  counter: { room: [0.6, 0.12], cam: [0.25, 1.44, 2.05, 1.265], wide: [0.5, 1.42, 4.2, 0.93], loop: 'E080', rest: BOARD, faces: ['cool', 'hmm', 'soft', 'curious'], gap: [3, 3.5] },
+  jog: { air: { gust: 0.012 }, cam: [-5.4, 1.0, 0, 1.0], loop: 'E040', rest: [], faces: [], mirror: true },
 };
 // She stands in poses Ejak set himself in Pawon's pose editor: '' her idle (left leg crossed), 'u' left hand up, 'o' legs open,
 // and the two she talks in: 't' (left hand mid, legs crossed) and 'x' (legs open, explaining). They are where a move starts and
@@ -48,17 +49,27 @@ const SCENES = {
 // talk = the ones she goes to when a bubble opens, steps = the clip from one to another ('u>o'). A new pose is one more entry
 // there and needs no change here. This is what an older kit without that list has.
 const POSES = { idle: ['', 'u', 'o'], talk: ['t', 'x'], steps: { '>u': 'E099', '>o': 'E077', 'u>': 'E079', 'o>': 'E076', '>t': 'E097', 'u>t': 'E078', 'o>x': 'E075', 't>': 'E098', 'x>o': 'E074' } };
-// she keeps one pose for about 10 seconds, then steps into another; a bubble holds her in a talking pose for TALK seconds at most.
-const STAY = [10, 2], TALK = 7;
+// she keeps one pose for six to nine seconds, then steps into another (Ejak, 23 Dec: "change idle animation and pose more often"), with a
+// small move of her own every three to six in between; a bubble holds her in a talking pose for TALK seconds at most.
+// Not every pose has a step to every other: she goes where one leads. game.poses.loops: more than one way of standing in a pose, taken in turn.
+const STAY = [6, 3], GAP = [3, 3], TALK = 7;
+// Small moves for one moment each, by name of the moment (game.moves of the kit sheet; none in an older kit):
+//   fresh   something new is put on: [clip, face, kinds of clothes]        talk    while a bubble is open: [clip, face, pose, moods]
+//   react   the match-3: { yes, clap, drop, point: [clip, face] }          arrive  coming onto a page: { scene: clip }
 // what she does when a screen asks for a mood: always the face, and now and then a small gesture with it
 const MOODS = { smile: { face: 'smile' }, wink: { face: 'wink' }, think: { face: 'hmm' }, proud: { face: 'beam' }, soft: { face: 'shy' }, cheer: { face: 'beam' }, back: { face: 'beam' } };
 // Faces with her lips together. Her resting face already carries a small smile, so these only move her lips and lids a
-// little: nothing wide. Keys are the light head's sixteen; `lids` lowers both eyelids, `wink` closes her left eye.
+// little: nothing wide. Keys are the light head's sixteen; `lids` lowers both eyelids a touch; `wink`: once, for a moment (WINK), never held.
 const LOOKS = {
-  rest: {}, cool: { lids: 0.16, squint: 0.1 }, soft: { smile: 0.15 }, smile: { smile: 0.22, squint: 0.1 }, beam: { smile: 0.27, squint: 0.2, browUp: 0.12 },
-  sulk: { sad: 0.3, pout: 0.3, browUp: 0.3 }, kiss: { pout: 0.55, lids: 0.15 }, pout: { pout: 0.32, browUp: 0.12 }, hmm: { viseme_PP: 0.25, browDown: 0.12 },
-  shy: { smile: 0.15, lids: 0.22 }, wink: { smile: 0.2, squint: 0.2, wink: 1 }, curious: { browUp: 0.32 },
+  rest: {}, cool: { lids: 0.1, squint: 0.08 }, soft: { smile: 0.15 }, smile: { smile: 0.22, squint: 0.1 }, beam: { smile: 0.27, squint: 0.2, browUp: 0.12 },
+  sulk: { sad: 0.3, pout: 0.3, browUp: 0.3 }, kiss: { pout: 0.55, lids: 0.1 }, pout: { pout: 0.32, browUp: 0.12 }, hmm: { viseme_PP: 0.25, browDown: 0.12 },
+  shy: { smile: 0.15, lids: 0.13 }, wink: { smile: 0.24, squint: 0.1, wink: true }, curious: { browUp: 0.32 },
 };
+// Her lids (Ejak, 23 Dec: "her left eyes closing animation too often and too long"). A blink: both eyes, a fifth of a second, every four to
+// eight seconds. A wink: one eye, a third of a second, and not again within WINK.rest seconds, whatever asks for it.
+const BLINK = { every: [4, 4], twice: 0.08, shut: 0.06, held: 0.03, open: 0.13 }, WINK = { after: 0.45, shut: 0.09, held: 0.07, open: 0.17, rest: 45 };
+const painted = v => { const x = Math.max(0, Math.min(1, (v - 0.4) / 0.5)); return x * x * (3 - 2 * x); };      // the closed-lid paint only comes in where the lid already covers the eye; earlier it greyed the open eye
+const lid = (t, m) => (t < 0 ? 0 : t < m.shut ? t / m.shut : t < m.shut + m.held ? 1 : Math.max(0, 1 - (t - m.shut - m.held) / m.open));
 // Her teeth are not ready to be seen. These keys part her lips; they stay shut except in the few clips named here.
 const PARTS = ['jawOpen', 'viseme_aa', 'viseme_E', 'viseme_I', 'viseme_O'], OPEN = { E015: 0.5, E046: 0.5, E055: 0.5, E045: 0.6, E047: 0.6 };
 // Screens still ask for the first, livelier gestures by name. Each is answered with a calm one and the face that carries the feeling.
@@ -72,7 +83,7 @@ const GO = { jog: ['E121'], counter: ['E122'], wardrobe: ['E123', 'E125'], shops
 const WHOLE = ['E123', 'E125', 'E126', 'E127'], GO_MS = 1000;
 // how a jog ends, by what she ran into (clips-go.glb): pets the cat, rears back from the pigeon, holds her shin, trips forward onto her hands
 const FAIL = { cat: 'E131', pigeon: 'E132', bench: 'E133', cone: 'E134', board: 'E134', bike: 'E134' };
-const PACE = { E040: 1, E041: 1, E042: 1, E043: 1, E045: 0.8, E047: 1, E010: 0.8, E001: 0.8, E050: 0.8 }, paceOf = code => PACE[code] || (code >= 'E074' ? 1 : 0.8);
+const PACE = { E040: 1, E041: 1, E042: 1, E043: 1, E045: 0.8, E046: 1.25, E047: 1, E380: 1, E381: 1, E010: 0.8, E001: 0.8, E050: 0.8 }, paceOf = code => PACE[code] || (code >= 'E074' ? 1 : 0.8);
 // The jog is the one quick scene: the leap must last exactly as long as she is in the air (0.66 s in jog.js), and cut in and out at once.
 const FIT = { E042: 0.66 }, QUICK = 0.1;
 
@@ -127,7 +138,18 @@ export async function openKit(base, from = null, first = {}) {
   for (const l of await Promise.all((sheet.game.more || []).map(x => movesIn(x.clips).catch(() => { console.warn('clips missing:', x.clips); return []; })))) game.clips.push(...l);
   game.fit = await fitting;
   if (sheet.game.moves) { const m = sheet.game.moves; for (const [scene, l] of [['home', m.city], ['street', m.city], ['cards', m.board], ['counter', m.board], ['wardrobe', m.room], ['boutique', m.room]]) if (l && SCENES[scene]) SCENES[scene].rest = l; if (m.dance) DANCE.splice(0, DANCE.length, ...m.dance); }
-  const clipBy = code => game.clips.find(a => a.name.split(' ')[0] === code) || game.clips.find(a => a.name.startsWith(code));
+  let codes = new Map(); const index = () => { codes = new Map(game.clips.map(a => [a.name.split(' ')[0], a]).reverse()); }; index();
+  const clipBy = code => codes.get(code) || game.clips.find(a => a.name.startsWith(code));
+  /* what can wait (game.later): more poses, shows and dances. They come a few seconds after she does, and she only does what is there. */
+  const later = sheet.game.later || [];
+  async function theRest() {
+    for (const x of later) try {
+      const l = await movesIn(x.clips); x.here = true;      // a hairstyle asked for from now on brings its sway for these too
+      await Promise.all(Object.entries(hairs).map(async ([id, p]) => { const f = (x.sway || {})[id], h = await p.catch(() => null); if (h && f) (await movesIn(f).catch(() => [])).forEach(a => { h.sway[a.name] = a; }); }));
+      game.clips.push(...l); index();
+    } catch (e) { console.warn('later:', x.clips, e.message); }
+  }
+  if (later.length) setTimeout(theRest, 9000);      // after the parcels of ocha.js follow() have set out
 
   /* the head: closed-lid paint by blink, the worn hair's shadow, dark scalp and hidden parts */
   const white = new T.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1), black = new T.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); white.needsUpdate = black.needsUpdate = true;
@@ -155,11 +177,11 @@ export async function openKit(base, from = null, first = {}) {
 
   /* hair: hangs on the head, brings its own shadow and mask for the head's skin */
   const hairs = {}; let hairOn = null;
-  const swayFiles = h => [h.sway, ...(sheet.game.more || []).map(x => (x.sway || {})[h.id])].filter(Boolean);   // the first clips' sway, and each later set's
+  const swayFiles = h => h.live ? [] : [h.sway, ...(sheet.game.more || []).concat(later.filter(x => x.here)).map(x => (x.sway || {})[h.id])].filter(Boolean);   // the first clips' sway, and each later set's
   const loadHair = h => hairs[h.id] ||= Promise.all([get(h.rig || h.glb), tex(h.shadowFace, true), tex(h.shadowHead, true), tex(h.maskFace), tex(h.maskHead), Promise.all(swayFiles(h).map(f => movesIn(f).catch(() => [])))]).then(([g, sf, sh, mf, mh, sws]) => {
     const bones = []; g.scene.traverse(o => { if (o.isMesh) { o.material = unlit(o.material); o.frustumCulled = false; } if (o.isBone) bones.push([o, o.quaternion.clone()]); });
     const sway = {}; for (const l of sws) l.forEach(a => { sway[a.name] = a; });
-    return { id: h.id, o: g.scene, sf, sh, mf, mh, bones, sway };
+    return { id: h.id, o: g.scene, sf, sh, mf, mh, bones, sway, live: h.live && liveHair(g.scene, h.live, figure) };
   }).catch(e => { delete hairs[h.id]; throw e; });   // a lost file is asked for again next time
   /* outfits: each brings its own skeleton; the head hangs on whichever one is worn */
   const worn = {}; let body = null;
@@ -168,7 +190,7 @@ export async function openKit(base, from = null, first = {}) {
     let hb, hips; r.traverse(o => { if (o.isBone && /Head$/.test(o.name)) hb = o; if (o.isBone && /Hips$/.test(o.name)) hips = o; });
     hb.userData.rest = hb.position.clone();
     const rest = []; r.traverse(o => { if (o.isBone) rest.push([o, o.position.clone(), o.quaternion.clone()]); });
-    return { f, r, dyes, hb, hipBone: hips, inv: hb.matrixWorld.clone().invert(), hips: hips.position.clone(), rest, mix: new T.AnimationMixer(r), clips: {}, legs: legGuard({ r }) };
+    return { f, r, dyes, hb, hipBone: hips, inv: hb.matrixWorld.clone().invert(), hips: hips.position.clone(), rest, mix: new T.AnimationMixer(r), clips: {}, legs: legGuard({ r }), round: sheet.hair.some(h => h.live) ? hairBody(r) : null };
   }).catch(e => { delete worn[f.id]; throw e; });
   /* the tailor: another colour for the main cloth of an outfit (ocha-dye.js). colours = { outfit id: '#rrggbb' } */
   let colours = {}; const cloths = {};
@@ -198,14 +220,14 @@ export async function openKit(base, from = null, first = {}) {
   })();
 
   /* playing: one stance for the scene, and now and then a small gesture that melts back into it */
-  let hold = false, st = '', moving = false, after = null, nod = 0, turnTo = 0, nextStep = 60, chain = 0, lastRest = '', talkLeft = 0, saying = false, shown = [], on = null, act = null, loopCode = 'E080', once = null, face = null, nextRest = 9, sinceGesture = 99, want = { outfit: null, hair: null }, raf = 0, last = 0, yaw = 0, host = null, ro = null;
+  let hold = false, st = '', gesture = 0, tone = '', arriving = '', reacted = 0, moving = false, after = null, nod = 0, turnTo = 0, nextStep = 60, chain = 0, lastRest = '', talkLeft = 0, saying = false, shown = [], on = null, act = null, loopCode = 'E080', once = null, face = null, nextRest = 9, sinceGesture = 99, want = { outfit: null, hair: null }, raf = 0, last = 0, yaw = 0, host = null, ro = null;
   const rnd = (a, b) => a + Math.random() * b, pick = l => l[Math.floor(Math.random() * l.length)];
   // settle: seconds the move waits while she comes into its first pose, or its first shift of weight would be lost in the blend; true: as long
   // as that takes; haste: a page is waiting, so her feet may take no longer than that. A move that begins with her feet elsewhere is joined at its first quiet moment with her feet side by side (ocha-legs.js ready()).
   let settling = null;
   function start(code, { loop = true, fade = 0.6, settle = false, haste = false } = {}) {
     hold = false;
-    const a = (code === 'E080' && st && !saying && exact('E081' + st)) || (code === 'E080' && exact(code + st)) || clipBy(code) || (loop && clipBy('E001')); if (!a || !body) return null;
+    const a = (code === 'E080' && !saying && standing()) || (code === 'E080' && st && !saying && exact('E081' + st)) || (code === 'E080' && exact(code + st)) || clipBy(code) || (loop && clipBy('E001')); if (!a || !body) return null;
     const next = body.mix.clipAction(clipFor(body, a));
     next.reset(); next.setLoop(loop ? T.LoopRepeat : T.LoopOnce, loop ? Infinity : 1); next.clampWhenFinished = !loop; const code4 = a.name.slice(0, 4); next.timeScale = FIT[code4] ? a.duration / FIT[code4] : paceOf(code4); if (on && on.mirror) fade = Math.min(fade, loop ? 0.12 : QUICK);
     else if (act && act !== next && body.legs && (settle || fade > 0.25)) {
@@ -219,9 +241,10 @@ export async function openKit(base, from = null, first = {}) {
     return next;
   }
   /* which pose she stands in */
-  const poses = sheet.game.poses || POSES, exact = code => game.clips.find(a => a.name.split(' ')[0] === code), stepTo = to => exact(poses.steps[st + '>' + to] || '-');
-  const idles = poses.idle.filter(id => exact('E080' + id));
-  try { const was = localStorage.getItem('crx-ocha-pose'), id = was === '-' ? '' : was; if (was && idles.includes(id)) { st = id; shown.push(id); } } catch (e) { /* private window */ }   // the pose of her last visit, so this one opens with another
+  const poses = sheet.game.poses || POSES, moves = sheet.game.moves || {}, exact = code => codes.get(code), stepTo = to => exact(poses.steps[st + '>' + to] || '-');
+  const idles = () => poses.idle.filter(id => exact('E080' + id));
+  let lastWay = ''; const standing = () => { const l = ((poses.loops || {})[st] || []).filter(exact), m = l.filter(c => c !== lastWay), c = l.length ? pick(m.length ? m : l) : null; if (c) lastWay = c; return c && exact(c); };      // one of the ways she stands in this pose
+  try { const was = localStorage.getItem('crx-ocha-pose'), id = was === '-' ? '' : was; if (was && idles().includes(id)) { st = id; shown.push(id); } } catch (e) { /* private window */ }   // the pose of her last visit, so this one opens with another
   // a pose she has not been seen in lately: the last ones shown are left out, as many as the list can spare
   function fresh(l) { const skip = shown.slice(-Math.max(1, Math.min(2, l.length - 2))), m = l.filter(id => !skip.includes(id) && id !== st); return pick(m.length ? m : l.filter(id => id !== st)); }
   const stay = () => rnd(...STAY);
@@ -233,9 +256,10 @@ export async function openKit(base, from = null, first = {}) {
     if (!start(cut ? loopCode : c.name.split(' ')[0], cut ? { fade: 0.8 } : { loop: false, fade, settle: true })) { nextStep = stay(); return false; }
     moving = false; stand(to); return true;
   }
+  const dusk = () => { const h = new Date().getHours(); return h >= 17 || h < 7; };      // some moves belong to a cold evening
   // into one of the poses she talks in, unless she already stands in one
   function talk(sec) {
-    if (!body || !on || on.mirror || !on.rest.length) return; talkLeft = Math.min(sec, TALK); if (saying) return; saying = true;
+    if (!body || !on || on.mirror || !on.rest.length) return; talkLeft = Math.min(sec, TALK); if (saying) return; saying = true; gesture = 0.5;
     if (poses.talk.includes(st)) { if (!once) start(loopCode, { fade: 0.8 }); nextStep = Math.max(nextStep, talkLeft); } else change(pick(poses.talk.filter(stepTo)));
   }
   // Her head is keyed level. A page's camera sits below her face (most on the city page, where she is close), which reads as chin up;
@@ -244,20 +268,23 @@ export async function openKit(base, from = null, first = {}) {
   // update: left on, it added up frame after frame whenever her head held still (her head sank and twitched on the phone).
   function aim() { if (!body || !(nod || turnTo)) return; const h = body.hb, u = h.userData; (u.pre ||= new T.Quaternion()).copy(h.quaternion); h.rotateY(turnTo); h.rotateX(nod); (u.post ||= new T.Quaternion()).copy(h.quaternion); }
   function unaim() { if (!body) return; const h = body.hb, u = h.userData; if (u.post && h.quaternion.equals(u.post)) h.quaternion.copy(u.pre); }
-  function restPose() { if (body.legs) body.legs.stop(); body.mix.stopAllAction(); act = null; body.rest.forEach(([o, p, q]) => { o.position.copy(p); o.quaternion.copy(q); }); if (hairOn) hairOn.bones.forEach(([o, q]) => o.quaternion.copy(q)); }
+  // The air her hair moves in (ocha-hair.js), in metres at the tips: hardly any indoors, a breeze outside, and the wind of her own run.
+  const STILL = { gust: 0.004 }, RUNNING = { y: 0.03, z: -0.13, gust: 0.026 }, wind = { x: 0, y: 0, z: 0, gust: 0.004 };
+  const breeze = () => (on && on.mirror && act && /^E04[0267]|^E380/.test(act.getClip().name) ? RUNNING : on && on.air) || STILL;
+  function blow(dt) { if (!hairOn || !hairOn.live) return; const to = breeze(), k = 1 - Math.exp(-dt / 0.6); for (const i in wind) wind[i] += ((to[i] || 0) - wind[i]) * k; hairOn.live.step(dt, wind); }
+  function restPose() { if (body.legs) body.legs.stop(); body.mix.stopAllAction(); act = null; body.rest.forEach(([o, p, q]) => { o.position.copy(p); o.quaternion.copy(q); }); if (hairOn) { hairOn.bones.forEach(([o, q]) => o.quaternion.copy(q)); if (hairOn.live) hairOn.live.reset(); } }
 
   /* her face: what the clip asks, with her lips kept together, a passing look laid over it, and eyes that find the player */
-  let open = 0, look = LOOKS.rest, lookFor = 0, nextLook = 4, blinkAt = 2, blinkT = 9, glance = [0, 0], glanceGoal = [0, 0], glanceFor = 0, nextGlance = 6;
+  let open = 0, look = LOOKS.rest, lookFor = 0, nextLook = 4, blinkAt = 2, blinkT = 9, winkT = 9, winkRest = 8, glance = [0, 0], glanceGoal = [0, 0], glanceFor = 0, nextGlance = 6;
   const fv = {}, v3 = new T.Vector3(), m4 = new T.Matrix4();
-  function setLook(name, secs = 3.2) { look = LOOKS[name] || LOOKS.rest; lookFor = secs; nextLook = secs + rnd(4, 5); }
+  function setLook(name, secs = 3.2) { look = LOOKS[name] || LOOKS.rest; if (look.wink && winkRest < 0) { winkT = -WINK.after; winkRest = WINK.rest; blinkAt = Math.max(blinkAt, 2.5); } lookFor = secs; nextLook = secs + rnd(4, 5); }
   function faceTick(dt = 0) {
-    const c = {}; let cy = 0, cp = 0, ownLids = false;
+    const c = {}; let cy = 0, cp = 0;
     if (face && act) {
       const f = face, x = (act.time % f.dur) * f.fps, i = Math.max(0, Math.min(Math.floor(x), f.n - 2)), u = x - i;
       for (const key in f.curves) c[key] = f.curves[key][i] * (1 - u) + f.curves[key][i + 1] * u;
       if (!xi) { const old = { ...c }; for (const k in c) delete c[k]; for (const k in FACE16) c[k] = FACE16[k](old); cy = ((old.eyeLookOutLeft || 0) - (old.eyeLookInLeft || 0)) * 30; cp = ((old.eyeLookUpLeft || 0) - (old.eyeLookDownLeft || 0)) * 28; }
       else if (f.look) { cy = f.look.yaw[i] * (1 - u) + f.look.yaw[i + 1] * u; cp = f.look.pitch[i] * (1 - u) + f.look.pitch[i + 1] * u; }
-      ownLids = !!f.curves.eyeBlinkLeft;
     }
     for (const k of PARTS) if (c[k]) c[k] *= open;
     // the passing look, and the small smile she never quite loses
@@ -267,15 +294,12 @@ export async function openKit(base, from = null, first = {}) {
       c.viseme_U = Math.min(c.viseme_U || 0, 0.3); if (c.surprised) { c.browUp = Math.max(c.browUp || 0, c.surprised); c.surprised = 0; }
       c.smile = Math.min(c.smile || 0, 0.28); c.squint = Math.min(c.squint || 0, 0.3);   // never the wide smile
     }
-    // lids: the clip's own blinks, or hers when the clip has none
-    let bl = c.eyeBlinkLeft || 0, br = c.eyeBlinkRight || 0;
-    if (!ownLids) {
-      if ((blinkAt -= dt) < 0) { blinkT = 0; blinkAt = Math.random() < 0.18 ? 0.32 : rnd(2.4, 3.6); }
-      blinkT += dt; const b = blinkT < 0.07 ? blinkT / 0.07 : blinkT < 0.11 ? 1 : Math.max(0, 1 - (blinkT - 0.11) / 0.16); bl = Math.max(bl, b); br = Math.max(br, b);
-    }
+    // lids: always hers. The older clips bring closing eyes of their own, some held for two seconds; those are left out
+    if ((blinkAt -= dt) < 0) { blinkT = 0; blinkAt = Math.random() < BLINK.twice ? 0.34 : rnd(...BLINK.every); }
+    const b = lid(blinkT += dt, BLINK), w = lid(winkT += dt, WINK); winkRest -= dt;
     const k = dt ? 1 - Math.exp(-dt / 0.22) : 1;   // looks arrive and leave softly
-    fv.lids = (fv.lids || 0) + ((look.lids || 0) - (fv.lids || 0)) * k; fv.wink = (fv.wink || 0) + ((look.wink || 0) - (fv.wink || 0)) * (dt ? 1 - Math.exp(-dt / 0.09) : 1);
-    c.eyeBlinkLeft = Math.max(bl, fv.lids, fv.wink); c.eyeBlinkRight = Math.max(br, fv.lids);
+    fv.lids = (fv.lids || 0) + ((look.lids || 0) - (fv.lids || 0)) * k;
+    c.eyeBlinkLeft = Math.max(b, w, fv.lids); c.eyeBlinkRight = Math.max(b, fv.lids);
     for (const key of KEYS16(morphs)) {
       const goal = c[key] || 0;
       fv[key] = /^eyeBlink/.test(key) || !dt ? goal : (fv[key] || 0) + (goal - (fv[key] || 0)) * k;
@@ -297,19 +321,31 @@ export async function openKit(base, from = null, first = {}) {
     fv.ey = dt ? (fv.ey || 0) + (gy + cy - (fv.ey || 0)) * (1 - Math.exp(-dt / 0.06)) : gy + cy; fv.ep = dt ? (fv.ep || 0) + (gp + cp - (fv.ep || 0)) * (1 - Math.exp(-dt / 0.06)) : gp + cp;
     eu.set(-fv.ep * Math.PI / 180, fv.ey * Math.PI / 180, 0, 'YXZ'); eq.setFromEuler(eu);
     eyes.forEach((e, j) => { if (e) e.quaternion.copy(eye0[j]).multiply(eq); });
-    U.bl.value = getKey('eyeBlinkLeft'); U.br.value = getKey('eyeBlinkRight');
+    U.bl.value = painted(getKey('eyeBlinkLeft')); U.br.value = painted(getKey('eyeBlinkRight'));
     headG.scene.updateWorldMatrix(true, false); U.headInv.value.copy(headG.scene.matrixWorld).invert();
   }
   // She shows what she has on: a move that suits that kind of clothes, one she has not just made, and from the pose she stands in when there is one.
   function play(code, { loop = false, face: f } = {}) { if (!body) return; f = f || (!loop && CALM[code]); if (loop) loopCode = code; else { saying = false; talkLeft = 0; } if (start(code, { loop, fade: 0.7 })) moving = false; if (f) setLook(f, 4.5); }
+  /* the jog's own moments (jog.js). The jog's clips meet on its first picture, so a move that ends the running waits for that step. */
+  const RUN = { warm: ['E044', 'E044'], go: ['E380', 'E040'], tired: ['E047', 'E040'], cheer: ['E046', 'E040'], stop: ['E381', 'E045'] }; let cue = null;
+  function run(what) {
+    const [code, next] = RUN[what] || [], a = code && exact(code); if (!a || !exact('E380') || !body || !on || !on.mirror) return 0; const long = a.duration / paceOf(code) * 1000; cue = null; loopCode = next;
+    if (what === 'warm') { start(code); return long; }
+    if (what === 'go' || (once && act.isRunning()) || act.getClip().name !== exact('E040').name) { if (what === 'tired') return 0; start(code, { loop: false }); return long; }
+    const jog = act.getClip().duration;
+    if (what === 'tired') { const u = act.time / jog, n = start(code, { loop: false }); n.time = u * a.duration; return (1 - u) * long; }
+    cue = code; return long + (jog - act.time) * 1000;
+  }
   const showed = [];
   function display(kind) {
     if (!body || !on || on.mirror) return; let l = [];
+    const own = (moves.fresh || []).filter(r => r[2].includes(kind) && exact(r[0]) && r[0] !== showed[showed.length - 1]);      // every other time she first looks at what is new
+    if (own.length && Math.random() < 0.5) { const r = pick(own); showed.push(r[0]); if (showed.length > 6) showed.shift(); saying = false; talkLeft = 0; after = null; if (start(r[0], { loop: false, fade: st ? 0.6 : 0.3, settle: !st })) { moving = false; setLook(r[1], 3.5); stand(''); nextRest = rnd(1.2, 1.5); return; } }
     for (let k = kind; k && !l.length; k = SUITS[k]) l = on.rest.filter(r => Array.isArray(r[4]) && r[4].includes(k) && exact(r[0]));
     if (!l.length) { const old = (OLD_SHOW[kind] || OLD_SHOW.any).filter(c => clipBy(c)); if (old.length) play(pick(old)); return; }
     const m = l.filter(r => !showed.includes(r[0])), n = m.length ? m : l, here_ = n.filter(r => r[2] === st), r = pick(here_.length ? here_ : n);
     showed.push(r[0]); if (showed.length > 6) showed.shift(); saying = false; talkLeft = 0; after = null;
-    if (start(r[0], { loop: false, fade: r[2] === st ? 0.3 : 0.7, settle: r[2] === st })) { moving = false; lastRest = r[0]; setLook(r[1], 4.5); stand(r[3]); nextRest = rnd(...(on.gap || [6, 6])); }
+    if (start(r[0], { loop: false, fade: r[2] === st ? 0.3 : 0.7, settle: r[2] === st })) { moving = false; lastRest = r[0]; setLook(r[1], 4.5); stand(r[3]); nextRest = rnd(...(on.gap || GAP)); }
   }
   // A dance, straight from whatever pose she is in, not one of the last few. Asked for again while she is still at it, she adds one more when it ends.
   let dancing = false, encore = false; const danced = [];
@@ -321,6 +357,17 @@ export async function openKit(base, from = null, first = {}) {
     const a = start(d[0], { loop: false, fade: st || once ? 0.45 : 0.3, settle: !st && !once }); if (!a) return 0;
     dancing = true; encore = false; saying = false; talkLeft = 0; moving = false; after = null; if (st) stand(''); setLook(d[1], 5);
     const secs = a.getClip().duration - a.time + (settling ? settling.wait : 0); nextStep = Math.max(nextStep, secs + 3); return Math.round(secs * 1000);
+  }
+  // A small answer to the match-3: what = 'yes', 'clap', 'drop' or 'point'. Never over a dance or another move, and not twice in five seconds.
+  function react(what) {
+    const r = (moves.react || {})[what], t = performance.now(); if (!r || !exact(r[0]) || !body || !on || on.mirror || dancing || air || (once && !moving) || t - reacted < 5000) return 0;
+    reacted = t; saying = false; talkLeft = 0; after = null; const a = start(r[0], { loop: false, fade: st || once ? 0.4 : 0.25 }); if (!a) return 0;
+    moving = false; if (st) stand(''); setLook(r[1], 3); nextRest = Math.max(nextRest, 3); return Math.round((a.getClip().duration - a.time) * 1000);
+  }
+  // Onto a page: she walks in, takes a step back to see the room, or comes home with a small wave. Not every time, and never over a bubble.
+  function arrive(fade = 0.35) {
+    const c = arriving && exact(arriving); arriving = ''; if (!c || !body || !on || on.mirror || saying) return false; st = ''; nextStep = stay(); nextRest = rnd(3, 2);
+    if (!start(c.name.split(' ')[0], { loop: false, fade })) return false; moving = false; setLook('soft', 2.5); return true;
   }
   const hip = new T.Vector3();
   /* leaving with something in her hands (E126 the page's edge, E127 a toy): `trip` is the change under way. The clip has what her body
@@ -353,20 +400,26 @@ export async function openKit(base, from = null, first = {}) {
   function tick(dt) {
     if (!body) return;
     if (settling && (settling.wait -= dt) < 0) { const x = Math.min(1, -settling.wait / settling.soft); settling.a.timeScale = settling.pace * Math.max(0.001, x); if (x === 1) settling = null; }
-    stepBack(dt); unaim(); if (body.legs) body.legs.before(); body.mix.update(dt); if (body.legs) body.legs.after(dt); tripTick(); aim(); sinceGesture += dt; talkLeft -= dt; nextStep -= dt;
+    stepBack(dt); unaim(); if (body.legs) body.legs.before(); body.mix.update(dt); if (body.legs) body.legs.after(dt); tripTick(); aim(); blow(dt); sinceGesture += dt; talkLeft -= dt; nextStep -= dt;
+    if (cue && on && on.mirror && !once && act.time + dt * 1.5 >= act.getClip().duration) { const c = cue; cue = null; start(c, { loop: false }); }
     if (after && (after[1] -= dt) < 0) { setLook(after[0], 3.6); after = null; }   // the face that belongs to the second half of a move
-    const rest = () => { const l = on.rest.filter(r => (r[2] === '*' || r[2] === st) && String(r[4]) !== 'buy'), m = l.filter(r => r[0] !== lastRest), r = pick(m.length ? m : l); if (!r) return false; lastRest = r[0]; if (start(r[0], { loop: false, fade: r[2] === '*' ? 0.7 : 0.3, settle: r[2] === st })) { setLook(r[1], 4); after = r[4] && typeof r[4][1] === 'number' ? [...r[4]] : null; moving = true; if (r[3] !== undefined && r[3] !== st) stand(r[3]); } return true; };
+    const rest = () => { const l = on.rest.filter(r => (r[2] === '*' || r[2] === st) && String(r[4]) !== 'buy' && clipBy(r[0]) && (r[5] !== 'evening' || dusk())), m = l.filter(r => r[0] !== lastRest), r = pick(m.length ? m : l); if (!r) return false; lastRest = r[0]; if (start(r[0], { loop: false, fade: r[2] === '*' ? 0.7 : 0.3, settle: r[2] === st })) { setLook(r[1], 4); after = r[4] && typeof r[4][1] === 'number' ? [...r[4]] : null; moving = true; if (r[3] !== undefined && r[3] !== st) stand(r[3]); } return true; };
     if (once && act && !act.isRunning() && !hold) {
       const again = dancing && encore; dancing = false;
       if (again) dance();
-      else if (on && on.rest.length && nextStep < 0 && !saying && change(fresh(idles.filter(stepTo)))) chain = 0;   // she has stood in this one long enough: straight on into another
+      else if (arriving && !air && arrive()) chain = 0;
+      else if (on && on.rest.length && nextStep < 0 && !saying && change(fresh(idles().filter(stepTo)))) chain = 0;   // she has stood in this one long enough: straight on into another
       else if (on && on.rest.length && moving && chain < 2 && !saying && Math.random() < 0.4 && on.rest.some(r => r[2] === '*' || r[2] === st)) { chain++; rest(); }   // now and then one move flows into another
-      else { chain = 0; moving = false; const was = act.getClip().duration, nx = start(loopCode, { fade: 0.8 }); if (nx && on && on.mirror) nx.time = was % nx.getClip().duration; }   // the jog picks up on the step the leap landed on
+      else { chain = 0; moving = false; const was = act.getClip().duration, act_ = act.getClip().name.slice(0, 4), nx = start(loopCode, { fade: 0.8 }); if (nx && on && on.mirror) nx.time = loopCode === 'E040' && act_ === 'E042' ? was % nx.getClip().duration : 0; }   // the jog picks up on the step the leap landed on
+    }
+    else if (!once && on && saying && gesture > 0 && talkLeft > 2.6 && (gesture -= dt) <= 0) {      // one gesture that goes with what she says, a moment after she took the pose
+      const l = (moves.talk || []).filter(r => r[2] === st && exact(r[0])), m = l.filter(r => (r[3] || []).includes(tone)), g = pick(m.length ? m : l); gesture = 0;
+      if (g && start(g[0], { loop: false, fade: 0.35 })) moving = false;
     }
     else if (!once && on) {
       if (saying && talkLeft <= 0) { saying = false; start(loopCode, { fade: 0.8 }); nextStep = Math.min(nextStep, rnd(2, 2)); }   // she has said it: soon into another pose
-      else if (!saying && on.rest.length && nextStep < 0) { change(fresh(idles.filter(stepTo))); nextRest = Math.max(nextRest, 4); }
-      else if (on.rest.length && (nextRest -= dt) < 0 && !saying) { nextRest = rnd(...(on.gap || [6, 6])); if (!rest()) nextStep = Math.min(nextStep, 0.5); }   // no move starts here: change the pose instead
+      else if (!saying && on.rest.length && nextStep < 0) { change(fresh(idles().filter(stepTo))); nextRest = Math.max(nextRest, 2.5); }
+      else if (on.rest.length && (nextRest -= dt) < 0 && !saying) { nextRest = rnd(...(on.gap || GAP)); if (!rest()) nextStep = Math.min(nextStep, 0.5); }   // no move starts here: change the pose instead
       else if (on.faces.length && (nextLook -= dt) < 0) setLook(pick(on.faces), rnd(2.4, 2));
     }
     if (body) { hip.setFromMatrixPosition(body.hipBone.matrixWorld); shadow.position.set(hip.x, 0, hip.z); }   // her steps carry her a little: her shadow goes with her
@@ -417,7 +470,7 @@ export async function openKit(base, from = null, first = {}) {
     const { from, to, ms } = air; if (!to) { if (from) show(from); return; }
     if (!air.t0) air.t0 = now; const x = Math.min(1, (now - air.t0) / ms), k = x * x * x * (x * (6 * x - 15) + 10), v = {};
     if (x >= 1) return void down();
-    if (x > 0.45 && once && !on.mirror && !air.stay && !WHOLE.includes(once.slice(0, 4))) { moving = false; start(loopCode, { fade: ms * 0.55 / 1000 }); }   // her move melts into standing, so she arrives where her box is
+    if (x > 0.45 && once && !on.mirror && !air.stay && !WHOLE.includes(once.slice(0, 4))) { moving = false; if (!arrive(ms * 0.45 / 1000)) start(loopCode, { fade: ms * 0.55 / 1000 }); }   // her move melts into standing, so she arrives where her box is
     for (const n in to) v[n] = from[n] + (to[n] - from[n]) * k;
     v.fov = from.fov === to.fov ? to.fov : 2 * DEG * Math.atan(Math.pow(Math.tan(from.fov / 2 / DEG), 1 - k) * Math.pow(Math.tan(to.fov / 2 / DEG), k)); v.h = from.h * Math.pow(to.h / from.h, k); v.w = v.h * (from.w / from.h + (to.w / to.h - from.w / from.h) * k);   // she grows evenly, not in a rush at one end
     if (k > 0.5) figure.scale.x = on.mirror ? -1 : 1;   // the run is seen from her side, mirrored: changed half way through her turn
@@ -439,6 +492,7 @@ export async function openKit(base, from = null, first = {}) {
     if (hairOn !== hr) { if (hairOn) headRig.remove(hairOn.o); hairOn = hr; headRig.add(hr.o); U.F4_M_Face.sh.value = hr.sf; U.F4_M_BackHead.sh.value = hr.sh; U.F4_M_Face.mk.value = hr.mf; U.F4_M_BackHead.mk.value = hr.mh; }
     const t = act ? act.time : 0;
     if (body !== b) { if (body) { body.mix.stopAllAction(); figure.remove(body.r); } body = b; figure.add(b.r); b.inv.decompose(headRig.position, headRig.quaternion, headRig.scale); b.hb.add(headRig); }
+    if (hr.live) hr.live.wear(b.round);
     restPose(); const a = start(loopCode, { fade: 0 }); if (a) a.time = t;
   }
   function aimCam([x, y, z, ty]) {
@@ -452,7 +506,7 @@ export async function openKit(base, from = null, first = {}) {
     const k = back * back * (3 - 2 * back); aimCam(on.cam.map((v, i) => v + (on.wide[i] - v) * k));
   }
   function setScene(name) {
-    on = SCENES[name] || SCENES.home; loopCode = on.loop; chain = 0; talkLeft = 0; saying = false; if (!on.mirror && !(air && air.stay)) stand(air && once && WHOLE.includes(once.slice(0, 4)) ? '' : fresh(idles)); nextRest = on.gap ? rnd(2.5, 2.5) : rnd(6, 5); nextLook = rnd(2, 3); look = LOOKS.rest;
+    on = SCENES[name] || SCENES.home; loopCode = on.mirror && exact('E380') ? RUN.warm[0] : on.loop; cue = null; chain = 0; talkLeft = 0; saying = false; if (!on.mirror && !(air && air.stay)) stand(air && once && WHOLE.includes(once.slice(0, 4)) ? '' : fresh(idles())); nextRest = rnd(2.5, 2.5); nextLook = rnd(2, 3); look = LOOKS.rest;
     back = 0; aimCam(on.cam);
     yaw = 0; yawTo = null; figure.visible = true; figure.rotation.y = 0; if (!air) figure.scale.x = on.mirror ? -1 : 1;
     shadow.visible = !on.mirror;
@@ -480,10 +534,10 @@ export async function openKit(base, from = null, first = {}) {
     dye(all) { colours = { ...all }; return body ? paint(body) : Promise.resolve(); },
     cloth: id => { const d = clothOf(id); return d ? { name: d.name, col: d.col } : null; },
     // a mood always shows on her face; a gesture joins it only when she has been still for a while
-    mood(m) { const d = MOODS[m]; if (!d || !body || (on && on.mirror)) return; setLook(d.face, 4); talk(TALK); },
+    mood(m) { const d = MOODS[m]; if (!d || !body || (on && on.mirror)) return; tone = m; setLook(d.face, 4); talk(TALK); },
     // she is saying something (a line in her bubble): true holds the talking pose until false, a number holds it that many seconds
     talk(v = true) { if (v === false) talkLeft = Math.min(talkLeft, 0); else talk(v === true ? TALK : +v || TALK); },
-    play, show: display,
+    play, show: display, react, run,
     // leaving this page: a short move toward where she is going, one of several at random. Returns its length in milliseconds
     // (0 when there is none), so the page can let it show before its own wipe covers her.
     // toy: what she throws (ui/plush-toy.js toyInHand; whoever made it frees it). follow(hands, ms): told after each picture where her palms are.
@@ -526,7 +580,7 @@ export async function openKit(base, from = null, first = {}) {
     land(ms, enter = -1.2) {
       if (!air) return Promise.resolve(); const b = air.next && boxOn(host, air.layer);
       if (!b) { if (air.from) air.to = air.from; down(); return Promise.resolve(); }
-      if (!air.stay) setScene(air.next);
+      if (!air.stay) { arriving = ((sheet.game.moves || {}).arrive || {})[air.next] || ''; if (arriving && !(once && !on.mirror) && Math.random() > 0.65) arriving = ''; setScene(air.next); if (arriving && !once) arrive(0.4); }
       air.to = viewNow(b); air.from ||= enter ? { ...air.to, x: b.x + enter * b.w } : { ...air.to, x: b.x + b.w * .05, y: b.y + b.h * .085, w: b.w * .9, h: b.h * .9 }; air.ms = Math.max(1, ms); air.t0 = 0;
       show(air.from); return new Promise(done => { air.done = done; });
     },
@@ -547,7 +601,7 @@ export async function openKit(base, from = null, first = {}) {
     // the place around her, for scenes that have one (null takes it away)
     world(w) { if (world === w) return; if (world) { scene.remove(world.group); world.rest(); } world = w; R.debug.onShaderError = w && !w.flat ? () => w.fail('shader') : null; if (w) { scene.add(w.group); w.group.visible = !!(on && on.world); } fit(); },
     // for checks: put a clip at a time and draw one picture
-    shot(code, t = 0, lookName) { st = ''; saying = false; if (body) restPose(); const a = start(code, { fade: 0 }); if (a) { a.timeScale = 1; unaim(); body.mix.setTime(t); aim(); if (lookName) { look = LOOKS[lookName] || JSON.parse(lookName); lookFor = 9; } faceTick(); } fit(); draw(0); },
+    shot(code, t = 0, lookName) { st = ''; saying = false; if (body) restPose(); const a = start(code, { fade: 0 }); if (a) { a.timeScale = 1; unaim(); body.mix.setTime(t); aim(); if (hairOn.live) hairOn.live.settle(breeze()); if (lookName) { look = LOOKS[lookName] || JSON.parse(lookName); lookFor = 9; } faceTick(); } fit(); draw(0); },
     // for checks: move her own clock on by dt seconds and draw (the page's clock is not used)
     step(dt) { tick(dt); fit(); draw(dt); },
     // for checks: the pose she is in, whether she is talking, and what plays

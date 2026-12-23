@@ -20,7 +20,7 @@ import { rankOf, stagesBuilt } from '../sim/campus.js';
 import { change, PAY } from '../sim/economy.js';
 import { drawLandmark, makeFiller, drawFiller, drawFillerLights, drawBoat } from '../ui/thames-art.js';
 import { $, fmt, esc } from '../ui/dom.js';
-import { showOcha, hideOcha, ochaIs3d, ochaPlay } from '../ui/ocha.js';
+import { showOcha, hideOcha, ochaIs3d, ochaPlay, ochaRun } from '../ui/ocha.js';
 import { sfx } from '../ui/sound.js';
 
 
@@ -51,7 +51,7 @@ const OBSTACLES = [
 const inPocket = () => run.got * PAY.jogCoin;
 
 function fresh() {
-  return { state: 'ready', t: 0, speed: 160, dist: 0, y: 0, vy: 0, obs: [], coins: [], fore: [], nextFore: 2.4, lastStatue: '', lastPet: -20, pals: [], nextPal: rnd(7, 12), viola: false, toys: [], toyAt: rnd(9, 19), told: [], found: [], lastFind: -9, got: 0, nextObs: 1.4, nextCoin: 0.8, step: 0, scroll: 0,
+  return { state: 'ready', t: 0, speed: 160, dist: 0, y: 0, vy: 0, obs: [], coins: [], fore: [], nextFore: 2.4, lastStatue: '', lastPet: -20, pals: [], nextPal: rnd(7, 12), viola: false, toys: [], toyAt: rnd(9, 19), told: [], found: [], lastFind: -9, got: 0, start: 0, tiredAt: 55, slow: false, nextObs: 1.4, nextCoin: 0.8, step: 0, scroll: 0,
     marks: [], nextX: LEAD, bag: Array.isArray(S.jogBag) ? S.jogBag.slice() : [], lastId: S.jogLast || null, seen: [] };
 }
 // How far the far bank has slid by, in skyline units.
@@ -639,6 +639,8 @@ function drawToy(f, x, y, m) {
 }
 
 let clock = 0;   // seconds the promenade has been alive; it does not stop when she does
+// what is still ahead when the run is over clears off the path
+const faded = paint => o => { if (run.clear === undefined || o.x < OX) { paint(o); return; } cx.save(); cx.globalAlpha *= run.clear; paint(o); cx.restore(); };
 function draw() {
   if (!cx) return;
   // The view rises as she jumps (the near layers more than the far), which is
@@ -654,8 +656,8 @@ function draw() {
   drawDeco();
   drawPaving();
   drawPals();
-  run.coins.forEach(drawCoin);
-  run.obs.forEach(drawObstacle);
+  run.coins.forEach(faded(drawCoin));
+  run.obs.forEach(faded(o => drawObstacle(o)));
   if (ochaIs3d()) placeOcha(cam); else drawOcha(OX, GROUND - run.y, run.y > 0.5, run.step);
   cx.restore();
   // the same light, softer, on the wall, the path and Ocha
@@ -743,7 +745,7 @@ function banner(text) {
 }
 
 /* ---------- the run ---------- */
-const rnd = (a, b) => a + Math.random() * (b - a);
+const rnd = (a, b) => a + Math.random() * (b - a), soft = x => { const u = Math.min(1, Math.max(0, x)); return u * u * (3 - 2 * u); };
 function spawnObstacle() {
   const pool = OBSTACLES.filter(o => run.t >= o.from);
   const o = pool[Math.floor(Math.random() * pool.length)];
@@ -761,7 +763,8 @@ function spawnCoins() {
 }
 function jump() {
   if (!run || !open) return;
-  if (run.state === 'ready' || run.state === 'paused') { run.state = 'running'; last = performance.now(); loop(); return; }
+  if (run.state === 'ready' || run.state === 'paused') { if (run.state === 'ready') run.start = ochaRun('go') / 1000; else ochaPlay('E040', { loop: true }); run.state = 'running'; last = performance.now(); loop(); return; }
+  if (run.state === 'over' && run.slow) { showCard(); return; }
   if (run.state === 'running' && run.y <= 0.5) { run.vy = 560; ochaPlay('E042'); sfx('jump'); }
 }
 function hit(o) {
@@ -772,7 +775,7 @@ function hit(o) {
 function update(dt) {
   run.t += dt;
   // An easy jog: starts gently and only creeps faster.
-  run.speed = Math.min(300, 160 + run.t * 1.5);
+  run.speed = Math.min(300, 160 + run.t * 1.5) * (run.t < run.start ? 0.35 + 0.65 * soft(run.t / run.start) : 1);      // her first steps are short, and the river wall keeps pace with them
   const dx = run.speed * dt;
   run.scroll += dx; run.dist += dx / 40; run.step += dt * run.speed / 40;
   const air = run.y > 0;
@@ -791,6 +794,8 @@ function update(dt) {
     if (Math.abs(c.x - OX) < 13 && Math.abs(c.y - py) < 26) { run.got++; sfx('coin'); return false; }
     return c.x > -10;
   });
+  // On a long run she tires now and then for a few steps, where nothing is in the way.
+  if (run.t >= run.tiredAt && run.y === 0 && !run.obs.some(o => o.x > OX - 20 && o.x < OX + run.speed * 2.4)) run.tiredAt = run.t + (ochaRun('tired') ? rnd(16, 26) : 1e9);
   const struck = run.obs.find(hit); if (struck) fail(struck);
 }
 function loop() {
@@ -826,7 +831,6 @@ function fail(o) {
 }
 function finish(fell) {
   run.state = 'over';
-  if (!fell) ochaPlay('E045', { loop: true });
   draw();
   const money = inPocket(), seconds = run.t, metres = run.dist;
   const best = metres > S.jogBest;
@@ -853,12 +857,31 @@ function finish(fell) {
       <button class="btn" id="jogAgain" style="flex:1">Jog again</button>
       <button class="btn ghost" id="jogHome" style="flex:1">Home</button>
     </div></div>`;
-  el.hidden = false;
   el.querySelector('#jogAgain').onclick = () => { el.hidden = true; reset(); };
   el.querySelector('#jogHome').onclick = close;
+  if (fell || !slowDown(best)) showCard();
+}
+const showCard = () => { if (run) run.slow = false; $('jogOver').hidden = false; };
+// The run is counted and kept already; she only runs out. A new best she cheers on the way, then her steps shorten until she
+// stands with her hands on her knees, and the card comes. What stood ahead of her clears off the path. A tap brings the card at once.
+function slowDown(best) {
+  const cheer = best ? ochaRun('cheer') : 0, ms = cheer + (cheer ? 0 : ochaRun('stop')); if (!ms) { ochaPlay('E045', { loop: true }); return false; }
+  const own = run, pace = run.speed, all = (cheer ? cheer + 1500 : ms) / 1000, from = cheer / 1000; let t = 0, prev = performance.now(), stopping = !cheer; run.slow = true; cancelAnimationFrame(raf);
+  const f = now => {
+    if (run !== own || !open || run.state !== 'over') return;
+    const dt = Math.min(0.05, (now - prev) / 1000); prev = now; t += dt;
+    if (!stopping && t >= from) { stopping = true; ochaRun('stop'); }
+    const v = pace * (1 - soft((t - from) / 1.5)), dx = v * dt; run.speed = v; run.scroll += dx; run.step += dx / 40; run.clear = Math.max(0, 1 - t / 0.35);
+    run.obs = run.obs.filter(o => { o.x -= dx; return o.x < OX || run.clear > 0; }); run.coins = run.coins.filter(c => { c.x -= dx; return run.clear > 0; }); stepFore(dx / PPM);
+    if (run.y > 0) { run.vy -= 1700 * dt; run.y = Math.max(0, run.y + run.vy * dt); }
+    alive(dt); draw();
+    if (run.slow && t >= all) showCard();
+    if (t < from + 2) raf = requestAnimationFrame(f);
+  };
+  raf = requestAnimationFrame(f); return true;
 }
 
-function reset() { ochaPlay('E040', { loop: true }); run = fresh(); setOut(); if (open) { callAnimals(); fetchToy(); } STATUES.filter(x => !(S.statues || []).includes(x.id)).slice(0, 3).forEach(x => statuePic(x.id)); makeClouds(); draw(); renderPanel(); }
+function reset() { if (!ochaRun('warm')) ochaPlay('E040', { loop: true }); run = fresh(); setOut(); if (open) { callAnimals(); fetchToy(); } STATUES.filter(x => !(S.statues || []).includes(x.id)).slice(0, 3).forEach(x => statuePic(x.id)); makeClouds(); draw(); renderPanel(); }
 
 function size() {
   if (!cv || !open) return;
