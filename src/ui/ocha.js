@@ -35,7 +35,7 @@ export function bringOcha(onProgress = () => {}) {
       if (!kitAllowed()) throw new Error('This account does not receive her files.');
       kit = await openPrivateKit();
       if (!kit) throw new Error('Her files could not be reached. Check the connection and try again.');
-      const { wear, hair } = S, now = n => !/^[BC]\d{3}/.test(n) || n.startsWith(wear) || n.startsWith(hair);
+      const { wear, hair } = S, now = n => !/late/.test(n) && (!/^[BC]\d{3}/.test(n) || n.startsWith(wear) || n.startsWith(hair));      // '…-late': moves she can do without at first
       await kit.load(now, onProgress);
       setTimeout(() => follow(kit, n => !now(n)), 6000);
     }
@@ -68,6 +68,9 @@ export const ochaHas = id => !three || three.has(id);
 export function ochaSay(mood) { if (three) three.mood(mood); }
 // A named clip (E code), for screens that direct her themselves.
 export function ochaPlay(clip, opts) { if (three) three.play(clip, opts); }
+// The jog's moments: 'warm' before it, 'go' her first steps, 'tired' for a while, 'cheer' for a new best, 'stop' until she stands.
+// Answers its length in milliseconds (0 where the kit has none).
+export function ochaRun(what) { try { return (three && three.run && three.run(what)) || 0; } catch (e) { return 0; } }
 // she is saying a line: true holds her talking pose until false (the bubble closed); ochaSay already holds it a few seconds
 // She shows what she has on: a move that suits it (dress skirt coat set shorts wide hair), 'any', or 'buy' for something just paid for.
 export function ochaShow(kind) { if (three) three.show(kind); }
@@ -94,6 +97,8 @@ export function ochaTap() { try { return (three && three.tap && three.tap()) || 
 export function ochaWorld(w) { world = w; if (three && three.world) three.world(w); }
 // Something to celebrate: she dances for a few seconds. Answers its length in milliseconds (0 = none).
 export function ochaDance() { try { return (three && three.dance && three.dance()) || 0; } catch (e) { return 0; } }
+// A small answer to what happens at the counter: 'yes', 'clap', 'drop', 'point'. Never over a dance or a move under way.
+export function ochaReact(what) { try { return (three && three.react && three.react(what)) || 0; } catch (e) { return 0; } }
 // The door borrows her for a hello. The answer puts her back where the game had her.
 export function greetOcha(el) {
   if (!three) return () => {};
