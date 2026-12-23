@@ -17,6 +17,7 @@ import { stampArt } from '../content/events.js';
 import { STORIES, CONDITIONS, CLIENTS } from '../content/text.js';
 import { hallUrl } from '../ui/hall-art.js';
 import { sfx } from '../ui/sound.js';
+import { ochaDance } from '../ui/ocha.js';
 
 let ROWS = 7, COLS = 7; // set by the shelf of the day (SHELVES in sim/balance.js)
 const rng = Math.random;
@@ -618,6 +619,7 @@ async function tryMove(a, b) {
   const finished = active().filter(p => p.got >= p.need);
   if (finished.length) {
     finished.forEach(settle); renderDesk(); sfx('served');
+    if (!reducedMotion()) ochaDance();   // she dances for every medicine delivered, and only then
     await sleep(reducedMotion() ? 200 : 800);
     fillSlots(); mood = 'idle'; renderDesk();
   }
