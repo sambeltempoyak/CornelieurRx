@@ -3,6 +3,7 @@
 // doll (col = top) where her model is not available.
 import { outfitTierPrice } from '../sim/economy.js';
 export const HEROINE = 'Ocha';
+// Each name is set in lettering of its own (styles/titles.css): run tools/titles.py after renaming or adding a piece.
 // Every piece is valued by what it is, not by when it was made. The tier
 // sets the price (dials: OUTFIT_TIERS in sim/economy.js); inside a tier the
 // order here is cheapest first.
@@ -36,6 +37,10 @@ export const OUTFITS = [
   fit('C010', 'Glam black', 5, 'dress', '#1E1F22', null, '#B2ABB4'),
   fit('C004', 'Fur coat', 5, 'coat', '#7E1F2B', '#E9D3BE', '#571019'),
 ];
+// The cloth the tailor can dye: the trousers, skirt or shorts of these, everything on those, the upper piece of the rest.
+const DYE_BOT = ['C008', 'C014', 'C019', 'C027'], DYE_ALL = ['C001', 'C002', 'C005', 'C007', 'C009', 'C010', 'C013'];
+// the same outfit in a dyed colour, for the drawings on its hanger
+export const dyed = (o, hex) => (!hex ? o : DYE_BOT.includes(o.id) ? { ...o, bot: hex } : DYE_ALL.includes(o.id) ? { ...o, top: hex, bot: o.bot && hex } : { ...o, top: hex });
 export const HAIR = [
   { id: 'B001', name: 'Long', col: '#2E2A2A' },
   { id: 'B004', name: 'Short bob', col: '#2E2A2A' },

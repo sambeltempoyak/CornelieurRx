@@ -12,7 +12,7 @@ let three = null, trying = null, host = null, hostOpts = null;
 
 export const kitUrl = () => (globalThis.CRX_KIT || CFG.kit || '').replace(/\/?$/, m => (m ? m : '/')).replace(/^\/$/, '');
 
-const put = el => { el.innerHTML = ''; three.mount(el, { ...hostOpts, outfit: S.wear, hair: S.hair }); };
+const put = el => { el.innerHTML = ''; three.dye(S.dyes); three.mount(el, { ...hostOpts, outfit: S.wear, hair: S.hair }); };
 
 // Bring her in, once. With a kit folder her files are read from it as they are
 // needed; from the server they are all fetched first (onProgress(done, total) in bytes).
@@ -37,14 +37,19 @@ export function bringOcha(onProgress = () => {}) {
 // Put her in `el`. If she is still arriving, she appears there when she is ready.
 export function showOcha(el, opts = {}) {
   host = el; hostOpts = opts;
-  if (three) { three.mount(el, { ...opts, outfit: S.wear, hair: S.hair }); return; }
+  if (three) { three.dye(S.dyes); three.mount(el, { ...opts, outfit: S.wear, hair: S.hair }); return; }
   el.innerHTML = '';
   if (kitUrl()) bringOcha().catch(e => console.warn('Her model is not available here:', e.message));
 }
 // What she wears changed.
-export function dressOcha() { if (three && host) three.dress(S.wear, S.hair); }
+export function dressOcha() { if (three && host) { three.dye(S.dyes); three.dress(S.wear, S.hair); } }
 // Try something on without owning it (the boutique). Resolves when she wears it.
-export function ochaTry(outfit = S.wear, hair = S.hair) { return three && host ? three.dress(outfit, hair) : Promise.resolve(); }
+// dyes: the colours to show it in, where they are not her own (the tailor's wheel).
+export function ochaTry(outfit = S.wear, hair = S.hair, dyes = S.dyes) { if (!three || !host) return Promise.resolve(); three.dye(dyes); return three.dress(outfit, hair); }
+// Show the main cloth in other colours, { outfit id: '#rrggbb' }, without anything being saved.
+export function ochaDye(dyes = S.dyes) { return three ? three.dye(dyes) : Promise.resolve(); }
+// What the tailor can dye on this outfit: { name, col } or null.
+export const ochaCloth = id => (three ? three.cloth(id) : null);
 // Can this piece be shown here? Only what the kit carries.
 export const ochaHas = id => !three || three.has(id);
 // A passing expression or gesture.

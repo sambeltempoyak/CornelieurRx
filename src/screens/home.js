@@ -406,7 +406,7 @@ const WHERE = [
   ['jog', 'Go jogging', 'along the river', ICON.jog],
   ['counter', 'Do pharmacy', 'a shift at the counter', WMARK('<rect x="2.5" y="8.5" width="19" height="7" rx="3.5" transform="rotate(-38 12 12)"/><path d="M9.300 8.400l5.400 7.200"/>')],
   ['wardrobe', 'Check wardrobe', 'what she owns', WMARK('<path d="M12 8.500V7a2 2 0 1 0-2-2"/><path d="M12 8.500L3.500 15a1 1 0 0 0 .600 1.800h15.800a1 1 0 0 0 .600-1.800z"/>')],
-  ['shops', 'Go shopping', 'six shops in town', WMARK('<path d="M5 8.500h14l-1 11.500H6z"/><path d="M9 8.500V7a3 3 0 0 1 6 0v1.500"/>')],
+  ['shops', 'Go shopping', 'four shops on Oxford Street', WMARK('<path d="M5 8.500h14l-1 11.500H6z"/><path d="M9 8.500V7a3 3 0 0 1 6 0v1.500"/>')],
 ];
 let offWhere = null, opens = 0, whereAt = 0; // whereAt: when the menu opened; the touch that opened it must not also press what appears under it
 const justOpened = () => performance.now() - whereAt < 400;

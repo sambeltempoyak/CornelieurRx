@@ -1,18 +1,21 @@
-// The shops in town, drawn in code: one room and one shopfront per shop, from
-// a small table of colours and a centrepiece. Rooms are 600 x 520 like her
+// The shops in town, drawn in code: one room per shop, from
+// a small table of colours and a centrepiece (the street outside: ui/street-art.js). Rooms are 600 x 520 like her
 // dressing room (ui/room-art.js): she stands at the middle, feet near y 465,
 // light from the right of the screen, warm umber shadows falling left, walls
 // in the middle values so she stays the brightest thing in the picture.
 const UMBER = '#3A2A22', BRASS = '#C9983B', BRASS_H = '#F0D08A', BRASS_D = '#8E6A24';
 
-// kind: what it sells ('fit' by tier, or 'hair'). deco: the centrepiece behind her.
+// kind: what it sells ('fit': outfits of these tiers, or 'hair'). deco: the centrepiece behind her. label: the kind of shop, as
+// the street says it. Every name comes from the history of pharmacy; story and link say how, and are shown when the name is tapped.
 export const SHOPS = [
-  { id: 'stride', name: 'Stride', kind: 'fit', tier: 1, line: 'Things to run in', wall: ['#6F8A84', '#A9BFB6'], floor: ['#A07C5C', '#D6B48E'], niche: ['#EEF3EC', '#C3D4CC'], accent: '#E58F6C', deco: 'mirror', pattern: 'slats' },
-  { id: 'weekend', name: 'The Weekend', kind: 'fit', tier: 2, line: 'Jerseys, hoodies, Saturdays', wall: ['#7C5244', '#B5826B'], floor: ['#6A5445', '#A58B74'], niche: ['#F6D9B8', '#E9A98C'], accent: '#5B7FB8', deco: 'window', pattern: 'brick' },
-  { id: 'counter', name: 'Counter & Co.', kind: 'fit', tier: 3, line: 'For the counter and the committee', wall: ['#1F3330', '#3A5750'], floor: ['#A58E79', '#DCC9B3'], niche: ['#F6E7D3', '#CFAE98'], accent: '#C9983B', deco: 'arch', pattern: 'panels' },
-  { id: 'maison', name: 'Maison Lilas', kind: 'fit', tier: 4, line: 'Tailoring, leather, good wool', wall: ['#4A3566', '#80629F'], floor: ['#9085A6', '#D6CBE2'], niche: ['#F5EAF4', '#CDB6D8'], accent: '#C9983B', deco: 'ring', pattern: 'panels' },
-  { id: 'eight', name: 'After Eight', kind: 'fit', tier: 5, line: 'For the nights the town remembers', wall: ['#2A1F3D', '#553561'], floor: ['#5C3B4C', '#A0707A'], niche: ['#F9DFC6', '#DFA48E'], accent: '#F0D08A', deco: 'gilt', pattern: 'stripes' },
-  { id: 'salon', name: 'The Salon', kind: 'hair', tier: 2, line: 'Four cuts, one mirror', wall: ['#A96F7E', '#DDA9AE'], floor: ['#CDB9AD', '#F1E6DC'], niche: ['#FCF3EC', '#E4CBC2'], accent: '#C9983B', deco: 'bulbs', pattern: 'stripes' },
+  { id: 'dorothy', name: "Dorothy's", kind: 'fit', tiers: [1, 2], label: 'Casual', line: 'For Saturdays and running shoes', wall: ['#7C5244', '#B5826B'], floor: ['#6A5445', '#A58B74'], niche: ['#F6D9B8', '#E9A98C'], accent: '#5B7FB8', deco: 'window', pattern: 'crystal',
+    story: 'Dorothy Hodgkin found the shape of medicines with X-rays. The pattern of her insulin crystals was printed for the 1951 Festival of Britain, so a molecule became decoration.', by: 'Science Museum Group', link: 'https://collection.sciencemuseumgroup.org.uk/objects/co8064471/insulin-8-25-festival-pattern-group-rexine' },
+  { id: 'barber', name: 'Barber & Surgeon', kind: 'hair', tiers: [2], label: 'Hair', line: 'Hair only, these days', wall: ['#A96F7E', '#DDA9AE'], floor: ['#CDB9AD', '#F1E6DC'], niche: ['#FCF3EC', '#E4CBC2'], accent: '#C9983B', deco: 'bulbs', pattern: 'stripes',
+    story: 'From 1540 to 1745 London\u2019s barbers and surgeons were one company. On the striped pole, red stood for surgery and white for barbering.', by: 'Worshipful Company of Barbers, Wikipedia', link: 'https://en.wikipedia.org/wiki/Worshipful_Company_of_Barbers' },
+  { id: 'mauveine', name: 'Mauveine', kind: 'fit', tiers: [4, 5], label: 'Couture', line: 'Tailoring, evenings, good wool', wall: ['#4A3566', '#80629F'], floor: ['#5C3B4C', '#A0707A'], niche: ['#F9DFC6', '#CDB6D8'], accent: '#F0D08A', deco: 'gilt', pattern: 'stripes',
+    story: 'William Perkin was set the task of making quinine, the malaria medicine. He found a purple dye instead, mauve, and once Queen Victoria was seen in it everyone wanted it.', by: 'Science Museum, Mauve mania', link: 'https://blog.sciencemuseum.org.uk/mauve-mania/' },
+  { id: 'bell', name: 'Jacob Bell', kind: 'fit', tiers: [3], label: 'Professional', line: 'For the counter and the committee', wall: ['#1F3330', '#3A5750'], floor: ['#A58E79', '#DCC9B3'], niche: ['#F6E7D3', '#CFAE98'], accent: '#C9983B', deco: 'arch', pattern: 'panels',
+    story: 'John Bell opened his pharmacy on Oxford Street in 1798. His son Jacob founded the Pharmaceutical Society in 1841.', by: 'John Bell & Croyden', link: 'https://johnbellcroyden.co.uk/blogs/about-us/our-history-through-the-ages' },
 ];
 export const shopById = id => SHOPS.find(s => s.id === id) || SHOPS[0];
 
@@ -38,6 +41,10 @@ const shade = (k, d) => `<path d="${d}" fill="url(#${k}side)"/>`;
 function wallPattern(k, s) {
   if (s.pattern === 'brick') return Array.from({ length: 17 }, (_, r) => `<path d="M0 ${60 + r * 20}H600" stroke="${UMBER}" stroke-width="1.5" opacity=".18"/>` +
     Array.from({ length: 11 }, (_, c) => `<path d="M${c * 60 + (r % 2 ? 30 : 0)} ${60 + r * 20}v20" stroke="${UMBER}" stroke-width="1.5" opacity=".14"/>`).join('')).join('');
+  if (s.pattern === 'crystal') {   // rings of dots round a hexagon, the way a crystal scatters X-rays
+    const cell = (x, y) => [0, 1, 2, 3, 4, 5].map(i => { const a = i * Math.PI / 3; return `<circle cx="${(x + 21 * Math.cos(a)).toFixed(1)}" cy="${(y + 21 * Math.sin(a)).toFixed(1)}" r="3.4"/>`; }).join('') + `<circle cx="${x}" cy="${y}" r="11" fill="none" stroke="#FFE2B0" stroke-width="2"/><circle cx="${x}" cy="${y}" r="3"/>`;
+    return `<g fill="#FFE2B0" opacity=".2">${Array.from({ length: 6 }, (_, r) => Array.from({ length: 11 }, (_, c) => cell(c * 62 + (r % 2 ? 31 : 0), 84 + r * 56)).join('')).join('')}</g>`;
+  }
   if (s.pattern === 'stripes') return Array.from({ length: 13 }, (_, i) => `<rect x="${i * 48}" y="56" width="24" height="346" fill="#fff" opacity=".055"/>`).join('');
   if (s.pattern === 'slats') return Array.from({ length: 30 }, (_, i) => `<path d="M${i * 20 + 10} 56V402" stroke="${UMBER}" stroke-width="2" opacity=".12"/>`).join('');
   return [0, 1, 2, 3, 4, 5, 6].map(i => { const x = -18 + i * 96; return `<rect x="${x}" y="70" width="80" height="320" rx="3" fill="#fff" opacity=".05"/><path d="M${x} 390V70h80" fill="none" stroke="${UMBER}" stroke-width="2" opacity=".3"/><path d="M${x} 390h80V70" fill="none" stroke="#FFE9C9" stroke-width="1.5" opacity=".2"/>`; }).join('');
@@ -110,19 +117,4 @@ export function shopRoom(s, cols = []) {
   <ellipse cx="270" cy="463" rx="62" ry="11" fill="${UMBER}" opacity=".4" filter="url(#${k}b3)"/>
   ${s.deco === 'gilt' ? '' : [150, 450].map(x => `<g transform="translate(${x} 0)"><path d="M0 0v84" stroke="url(#${k}brassv)" stroke-width="2"/><circle cy="120" r="64" fill="url(#${k}glow)"/><path d="M-16 104q0-22 16-22t16 22z" fill="${s.accent}"/><path d="M-16 104q0-22 16-22t16 22z" fill="url(#${k}side)"/><ellipse cy="105" rx="14" ry="3.5" fill="#FFF1D2"/></g>`).join('')}
   <rect width="600" height="520" fill="url(#${k}vig)"/></svg>`;
-}
-
-// The shopfront on the street of shops: an awning, a lit window, a door.
-export function shopFront(s) {
-  const k = 'sf' + s.id;
-  const stripes = Array.from({ length: 9 }, (_, i) => `<path d="M${20 + i * 20} 46l-6 30h20l-6-30z" fill="${i % 2 ? '#FFF8F0' : s.accent}"/>`).join('');
-  return `<svg viewBox="0 0 200 150" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs>${lin(k + 'w', s.wall[0], s.wall[1])}${lin(k + 'g', s.niche[0], s.niche[1], 0, 1)}
-    <linearGradient id="${k}s" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="${UMBER}" stop-opacity=".4"/><stop offset=".6" stop-color="${UMBER}" stop-opacity="0"/><stop offset="1" stop-color="#FFE9C9" stop-opacity=".2"/></linearGradient>
-    <radialGradient id="${k}l" cx=".6" cy=".1" r=".9"><stop offset="0" stop-color="#FFF1D2" stop-opacity=".95"/><stop offset=".7" stop-color="#FFF1D2" stop-opacity="0"/></radialGradient></defs>
-    <rect width="200" height="150" fill="url(#${k}w)"/><rect width="200" height="150" fill="url(#${k}s)"/>
-    <rect x="14" y="14" width="172" height="26" rx="4" fill="${UMBER}" opacity=".35"/><rect x="14" y="12" width="172" height="26" rx="4" fill="${s.wall[0]}"/><rect x="14" y="12" width="172" height="26" rx="4" fill="none" stroke="${BRASS_H}" stroke-width="1.2" opacity=".8"/>
-    <rect x="22" y="80" width="104" height="58" rx="3" fill="url(#${k}g)"/><rect x="22" y="80" width="104" height="58" rx="3" fill="url(#${k}l)"/><rect x="22" y="80" width="104" height="58" rx="3" fill="none" stroke="${BRASS}" stroke-width="2.5"/>
-    <path d="M138 138V92a20 20 0 0 1 40 0v46z" fill="${s.wall[0]}"/><path d="M138 138V92a20 20 0 0 1 40 0v46z" fill="url(#${k}s)"/><path d="M144 138V94a14 14 0 0 1 28 0v44z" fill="url(#${k}g)" opacity=".85"/><circle cx="168" cy="116" r="2.2" fill="${BRASS_H}"/>
-    <path d="M14 46h172l8 30H6z" fill="${s.accent}"/>${stripes}<path d="M6 76h188v5q-9 6-18 0t-18 0-18 0-18 0-18 0-18 0-18 0-18 0-18 0-10 0z" fill="${s.accent}"/><path d="M14 46h172l8 30H6z" fill="url(#${k}s)"/>
-    <rect y="138" width="200" height="12" fill="${UMBER}" opacity=".5"/></svg>`;
 }
