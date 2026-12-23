@@ -18,7 +18,8 @@ import { streetLife } from '../ui/street-life.js';
 import { postDue, openPost } from './keepsakes.js';
 import { warmRoom } from './wardrobe.js';
 import { plushHers, fetchPlushies } from './plushies.js';
-import { openRow } from '../ui/row.js';
+import { SYMBOL, TAG, buildingCard } from '../ui/building-words.js';
+import { openSpot, closeSpot, spotted } from '../ui/spot.js';
 import { reading, reread, openBooks, tellPurses } from '../ui/books.js';
 import { townBake } from '../ui/town-bake.js';
 import { sfx, soundButton } from '../ui/sound.js';
@@ -33,18 +34,6 @@ import { CASE, WHO, caseDue, drawCase, answerCase } from './committee.js';
 const LOOK = (() => { try { const q = new URLSearchParams(location.search).get('look'); if (q) localStorage.setItem('crx-look', q); return localStorage.getItem('crx-look') || 'capsule'; } catch (e) { return 'capsule'; } })();
 const PILLS = '<svg viewBox="0 0 32 32"><g transform="rotate(-38 16 16)"><rect x="4" y="10.500" width="24" height="11" rx="5.500" fill="#fff" opacity=".95"/><path d="M16 10.500h6.500a5.500 5.500 0 0 1 0 11H16z" fill="currentColor" opacity=".55"/><rect x="7" y="12.500" width="8" height="2.200" rx="1.100" fill="#fff"/></g></svg>';
 const HOLD_MS = 380;       // long press
-const TAG = { medaffairs: 'Medical', regulatory: 'Quality' };
-// One plain symbol per investment ladder, on a 24 grid: flask, trial sheet, factory, shield, price tag, parcel, mortarboard, pharmacy cross.
-const SYMBOL = {
-  rnd: '<path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.800 3h10.400a2 2 0 0 0 1.800-3l-5-9V3"/><path d="M7.500 15h9"/>',
-  clinical: '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2.500h6V4"/><path d="M8.500 13l2.500 2.500 4.500-5"/>',
-  cmc: '<path d="M3 21V10l5 3.500V10l5 3.500V5h4l1 16z"/><path d="M7 17h2M12 17h2"/>',
-  regulatory: '<path d="M12 3l8 3v6c0 4.500-3.200 7.800-8 9-4.800-1.200-8-4.500-8-9V6z"/><path d="M8.500 12l2.500 2.500 4.500-5"/>',
-  commercial: '<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.500" cy="8.500" r="1.400"/>',
-  supply: '<path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>',
-  lnd: '<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11.500V16c0 1.500 3 3 6 3s6-1.500 6-3v-4.500M22 9v6"/>',
-  medaffairs: '<path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"/>',
-};
 const K = CITY.tile / 200; // plot art is drawn in a 200 x 220 box
 let life = null;
 let nav = null, ptr = null, lineTimer = 0, popIx = -1, scale = 1, drawn = null, drawnStage = -1, seen = false, glide = 0, cullRaf = 0;
@@ -179,8 +168,7 @@ function top() {
 }
 const purse = () => reread($('homeBooks'));
 
-/* ---------- a building's sheet, and an empty plot's ---------- */
-const pic = (id, n) => `<svg class="bpic" viewBox="0 0 200 220" aria-hidden="true"><polygon points="0,170 100,120 200,170 100,220" fill="#DDEBCF"/>${buildingSvg(id, n)}</svg>`;
+/* ---------- a building from close by, and an empty plot ---------- */
 // Bought from the top, with no plot chosen: the free plot she can see best, never one behind her.
 function bestLot() {
   const box = cityEl(), W = box.clientWidth, x0 = box.scrollLeft; let best = -1, bd = Infinity;
@@ -201,31 +189,29 @@ function buy(id, lotIx) {
   const n = stagesBuilt(S.levels), neu = was !== drawnStage && (CITY.fixed || []).filter(f => f.at === n && f.name)[0];
   say({ text: `${l.building}. ${p.measure.name}: ${l.stage.charAt(0).toLowerCase() + l.stage.slice(1)}.${neu ? ` And look: ${neu.name} has joined the Quarter.` : ''}`, mood: 'proud' }, 7000);
 }
-// A part of her work, as the street of its fifteen buildings (ui/row.js): from a measure on top it opens at the
-// next one to build, from a building in the town at that one.
-const openPillar = (id, { lot, at } = {}) => openRow(id, { at, buy: x => buy(x, lot), find: findInCity });
-const openBuilding = (id, n) => openPillar(id, { at: n });
+// A building, a landmark or the ship from close by: the town moves in on it and she tells about it (ui/spot.js).
+function spot(at, card) {
+  if (spotted()) return;
+  where(false); hush(false); clearTimeout(lineTimer); cancelAnimationFrame(glide); sfx('tap');
+  openSpot(at, card, { scale, look: x => bake.look(x), shot: bake.shot, step: (on, still) => { herBox(c => c.toggle('spot', on), still, 520); if (on) ochaSay('smile'); }, ledger: entry => nav('ledger', entry) });
+}
+// Her building number n of a part of her work: on its plot, or the one that lies in the river.
+function openBuilding(id, n, afloat) {
+  const ix = S.lots.indexOf(`${id}:${n}`), sh = CITY.ship, q = ix >= 0 && !afloat ? CITY.plots[ix] : sh.pillar === id && sh.level === n && hasShip() ? sh : null;
+  if (q) spot(q === sh ? { x: q.x, y: q.y + 6, r: 62, h: 84 } : { x: q.x, y: q.y + 26, r: 76, h: 124 }, buildingCard(id, n));
+}
 // London's own blocks: a landmark, a royal park or a Victorian street that opens as she builds.
 const KIND = { landmark: 'London landmark', park: 'Royal park', street: 'Victorian street' };
 function openFixed(f) {
-  sheet(`<span class="eyebrow">${esc(KIND[f.kind] || 'London')}</span><h2>${esc(f.name)}</h2>${f.note ? `<p class="learn">${esc(f.note)}</p>` : ''}
-    <p class="muted">It joined the Quarter once ${f.at} of her buildings stood. It belongs to the city, so it stays where it is.</p>`);
+  spot({ x: f.x, y: f.y + (f.bridge ? 0 : 40), r: 136, h: f.kind === 'park' ? 130 : 170 }, { over: KIND[f.kind] || 'London', name: f.name,
+    pages: [['', `${f.note ? `<p>${esc(f.note)}</p>` : ''}<p class="sp-when">It joined the Quarter once ${f.at} of her buildings stood, and it stays where it is.</p>`]] });
 }
-// Slide to a building and make it plain which one it is: a ring pulses on its ground and it hops twice.
-function findInCity(id, n) {
-  const ix = S.lots.indexOf(`${id}:${n}`), sh = CITY.ship;
-  hush(false);
-  if (ix < 0) { // the one building that is not on a plot lies in the river
-    if (sh && sh.pillar === id && sh.level === n && hasShip()) { const box = cityEl(); box.scrollTo({ left: Math.max(0, sh.x * scale - box.clientWidth / 2), behavior: 'smooth' }); toast('She lies at anchor in the river.', 2600); cullSoon(); }
-    return;
-  }
-  const box = cityEl(), q = CITY.plots[ix], far = Math.abs(q.x * scale - box.scrollLeft - box.clientWidth / 2) / box.clientWidth;
-  centreOn(ix);
-  setTimeout(() => {
-    cull(); sfx('title');
-    const g = over('plot found', ix, `<polygon class="halo" points="0,170 100,120 200,170 100,220"/><polygon class="halo h2" points="0,170 100,120 200,170 100,220"/><g class="in"><g class="art">${art(ix)}</g></g><path class="pin" d="M100 6c-11 0-20 9-20 20 0 15 20 34 20 34s20-19 20-34c0-11-9-20-20-20z"/><circle class="pin dot" cx="100" cy="26" r="7"/>`);
-    setTimeout(() => g.remove(), 3600);
-  }, 250 + Math.min(1100, far * 700));
+// From the ledger to the town: the street stands at the building already, and she walks up to it once the page is there.
+function comeTo(id, n) {
+  const ix = S.lots.indexOf(`${id}:${n}`), q = ix >= 0 ? CITY.plots[ix] : CITY.ship, box = cityEl();
+  box.scrollLeft = q.x * scale - box.clientWidth / 2; cull();
+  const then = () => setTimeout(() => { if ($('scr-home').classList.contains('on')) openBuilding(id, n); }, 180);
+  if (document.body.dataset.flow) window.addEventListener('crx-flow', then, { once: true }); else then();
 }
 // An empty plot: she steps forward and asks, and the eight ladders stand beside her, each with the price of
 // its next level. One tap builds it right there.
@@ -277,7 +263,7 @@ function say(line, ms) {
 // ship. An empty plot asks what to build. A landmark still to come, a small park or a road opens nothing.
 function open(is, cx, cy) {
   if (is === 'house') return where(true);   // her house: she says which of her rooms
-  if (is === 'ship') return openBuilding(CITY.ship.pillar, CITY.ship.level);
+  if (is === 'ship') return openBuilding(CITY.ship.pillar, CITY.ship.level, true);
   if (typeof is === 'number') { const b = built(is); return b ? openBuilding(b.id, b.n) : openLot(is); }
   const f = is && CITY.fixed.find(x => x.id === is);
   if (f) openFixed(f); else ripple(cx, cy);
@@ -408,16 +394,17 @@ const SEAT = ['plushies', 'Plushies', WMARK('<circle cx="6.800" cy="6.800" r="2.
 const places = () => (plushHers().length ? [...WHERE, SEAT] : WHERE);
 let offWhere = null, opens = 0, whereAt = 0; // whereAt: when the menu opened; the touch that opened it must not also press what appears under it
 const justOpened = () => performance.now() - whereAt < 400;
-// She steps forward, or back: her box changes at once, and she glides from the one to the other.
+// Her box on the page changes at once, and she glides from the one to the other.
 let herLayer = null;
-function step(show, still, pie) {
+function herBox(change, still, ms) {
   const scr = $('scr-home');
-  if (still || reducedMotion()) { scr.classList.toggle('where', show); scr.classList.toggle('mid', !!pie); return; }
+  if (still || reducedMotion()) return change(scr.classList);
   const layer = herLayer ||= Object.assign(document.createElement('div'), { className: 'herlayer' });
   if (!layer.isConnected) scr.insertBefore(layer, $('homeSay'));
-  const up = ochaLift(layer, true); scr.classList.toggle('where', show); scr.classList.toggle('mid', !!pie);
-  if (up) ochaLand(show ? 460 : 380);
+  const up = ochaLift(layer, true); change(scr.classList);
+  if (up) ochaLand(ms);
 }
+const step = (show, still, pie) => herBox(c => { c.toggle('where', show); c.toggle('mid', !!pie); }, still, show ? 460 : 380);
 function where(show = !$('scr-home').classList.contains('where'), lotIx = -1, ask = null, still = false) {
   const scr = $('scr-home'), el = $('homeWhere');
   if (show === scr.classList.contains('where')) return;
@@ -450,6 +437,7 @@ export function initHome(navigate) {
     <div class="homeveil" id="homeVeil" aria-hidden="true"></div>
     <div class="homeocha" id="homeOcha" role="button" aria-label="Ocha. Tap to choose where she goes."></div>
     <div class="homesay" id="homeSay" aria-live="polite" role="button" aria-label="Tap for another word"></div>
+    <div class="homespot" id="homeSpot" hidden></div>
     <div class="wheremenu" id="homeWhere" role="menu" aria-label="Where to?" hidden></div>
     <button class="askpill" id="homeAsk" hidden><i aria-hidden="true">?</i><span>A question waits</span></button>
     <button class="askpill post" id="homePost" hidden><i aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M6 10h20v13H6z" fill="#FFF8EE"/><path d="M6 10l10 8 10-8" fill="none" stroke="#B8567A" stroke-width="2" stroke-linejoin="round"/></svg></i><span>The morning post</span></button>
@@ -461,7 +449,7 @@ export function initHome(navigate) {
   box.addEventListener('wheel', e => { box.scrollLeft += e.deltaY + e.deltaX; cullSoon(); e.preventDefault(); }, { passive: false });
   $('homeTop').addEventListener('click', e => {
     const c = e.target.closest('[data-pillar]');
-    if (c) openPillar(c.dataset.pillar);
+    if (c) nav('ledger', c.dataset.pillar);
     else if (e.target.closest('#homeTitle')) nav('mansion', 'titles');
     else if (e.target.closest('[data-books]')) openBooks(e.target.closest('[data-books]').dataset.books, { titles: () => nav('mansion', 'titles') });
   });
@@ -480,7 +468,7 @@ export function initHome(navigate) {
     where(false); buy(id, +inv.dataset.lot);
   });
   $('homeSay').onclick = e => { if (e.target.closest('#homeSayX')) return hush(true); quiet = 0; say(pickLine()); };
-  window.addEventListener('resize', () => { if ($('scr-home').classList.contains('on')) scene(); else drawn = null; });
+  window.addEventListener('resize', () => { closeSpot(true); if ($('scr-home').classList.contains('on')) scene(); else drawn = null; });
   on(what => {
     if (what === 'tick') return;
     if (!$('scr-home').classList.contains('on')) return;
@@ -492,19 +480,21 @@ export function initHome(navigate) {
   let lastSeen = 0;
   return {
     show(why) {
+      const to = why && why.building; if (to) why = undefined;
       top(); if (drawn && scale === (cityEl().clientHeight || 844) / CITY.h) sync(); else scene();
       cull(); bake.check();
       showOcha($('homeOcha'), { scene: 'home' });
+      if (to) comeTo(...to);
       const back = Date.now() - lastSeen > 30 * 60e3; lastSeen = Date.now();
       // she waits for a sheet to close before she speaks
       const hello = () => { if (!$('scr-home').classList.contains('on')) return; if ($('scrim').classList.contains('on')) return void setTimeout(hello, 700); say(pickLine(why || (back ? 'back' : undefined))); };
-      if (why === 'ask') setTimeout(goToAsker, 900); else hello();
+      if (why === 'ask') setTimeout(goToAsker, 900); else if (!to) hello();
       // a title she has not been told about yet
       const got = titlesEarned(S.levels, S.known);
       if (tellPurses()) return;
       if (got.length > (S.titles || 0)) announce(got[got.length - 1], got.length);
     },
-    hide() { clearTimeout(lineTimer); clearTimeout(hideTimer); where(false, -1, null, true); },
+    hide() { clearTimeout(lineTimer); clearTimeout(hideTimer); closeSpot(true); where(false, -1, null, true); },
     announce: () => { const got = titlesEarned(S.levels, S.known); if (got.length > (S.titles || 0)) announce(got[got.length - 1], got.length); },
   };
 }

@@ -17,6 +17,7 @@ import { watchKit } from './core/kit.js';
 import { chooseSave } from './screens/account.js';
 import { door } from './screens/door.js';
 import { wireSound, screenSound } from './ui/sound-wire.js';
+import { initLedger } from './screens/ledger-book.js';
 import { initShops } from './screens/shops.js';
 import { onBack } from './ui/back.js';
 import { flow, flowEnd } from './ui/flow.js';
@@ -61,7 +62,7 @@ function go(name, arg, both = false, how = null) {
   if (name === 'home' && offAway) { offAway(); offAway = null; }
   // at the counter her real figure takes the picture's place, where it is available
   if (name === 'counter' && ochaIs3d() && $('deskWho')) { $('deskWho').dataset.live = '1'; $('deskWho').innerHTML = ''; showOcha($('deskWho'), { scene: 'counter' }); }
-  screenSound(name === 'wardrobe' || name === 'plushies' ? 'mansion' : name);
+  screenSound(name === 'wardrobe' || name === 'plushies' || name === 'ledger' ? 'mansion' : name);
   screens[name].show(arg !== undefined ? arg : name === 'home' ? ({ counter: 'after_match', jog: 'after_jog' })[from] : undefined, how);
 }
 
@@ -107,6 +108,7 @@ function start(hot) {
   screens.mansion = initMansion(nav);
   screens.jog = initJog(nav);
   screens.shops = initShops(nav);
+  screens.ledger = initLedger(nav);
 
   shiftsSeen = S.shifts;
   on(what => {

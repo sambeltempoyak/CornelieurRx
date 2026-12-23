@@ -1,5 +1,5 @@
 // How each part of her work pays its way: one plain sentence, then a real case with its source.
-// The sums themselves are YIELD in sim/economy.js. Read by ui/row.js and ui/books.js.
+// The sums themselves are YIELD in sim/economy.js. Read by screens/ledger-book.js.
 export const EARNS = {
   rnd: { how: 'A discovery is lent to others, and a share of every sale comes back.', real: 'In 2019 the charity LifeArc sold part of its share in the cancer medicine Keytruda for almost 1.3 billion dollars, and spends it on new research.', src: 'LifeArc', url: 'https://www.lifearc.org/?p=5206' },
   clinical: { how: 'Companies pay for the trials of their medicines.', real: 'For each patient in such a trial, hospitals in England received about £9,200 on average between 2016 and 2019.', src: 'Clinical Leader, NIHR figures', url: 'https://www.clinicalleader.com/doc/benefits-to-uk-s-nhs-of-delivering-commercial-contract-research-valued-at-m-0001' },
