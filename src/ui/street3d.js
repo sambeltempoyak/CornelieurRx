@@ -410,7 +410,7 @@ function* makeSteps(shops, colsOf) {
     // she has left: the graphics memory is given back; the shapes stay, and are sent again on the next visit
     rest() { rt.dispose(); group.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); },
   };
-  try { const n = +localStorage.getItem(KEY) || 0; if (n > 1) step(Math.min(3, n) - 1);   // one step better than last time, in case that was a bad moment } catch (e) { /* private window */ }
+  try { const n = +localStorage.getItem(KEY) || 0; if (n > 1) step(Math.min(3, n) - 1); } catch (e) { /* private window */ }   // one step better than last time, in case that was a bad moment
   return w;
 }
 // The same place without its shapes: the camera and the doors, before a still picture of the street (assets/street.webp, in the page's style).
