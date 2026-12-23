@@ -17,13 +17,14 @@ import { watchKit } from './core/kit.js';
 import { chooseSave } from './screens/account.js';
 import { door } from './screens/door.js';
 import { wireSound, screenSound } from './ui/sound-wire.js';
+import { initLedger } from './screens/ledger-book.js';
 import { initShops } from './screens/shops.js';
 import { onBack } from './ui/back.js';
 import { flow, flowEnd } from './ui/flow.js';
 import { initFull } from './ui/fullscreen.js';
 import { installTip } from './ui/install.js';
 
-const VERSION = 'v0.18.0';
+const VERSION = 'v0.19.2';
 document.documentElement.dataset.ver = VERSION;
 let current = 'home', shiftsSeen = 0, offAway = null;
 const screens = {};
@@ -61,7 +62,7 @@ function go(name, arg, both = false, how = null) {
   if (name === 'home' && offAway) { offAway(); offAway = null; }
   // at the counter her real figure takes the picture's place, where it is available
   if (name === 'counter' && ochaIs3d() && $('deskWho')) { $('deskWho').dataset.live = '1'; $('deskWho').innerHTML = ''; showOcha($('deskWho'), { scene: 'counter' }); }
-  screenSound(name === 'wardrobe' || name === 'plushies' ? 'mansion' : name);
+  screenSound(name === 'wardrobe' || name === 'plushies' || name === 'ledger' ? 'mansion' : name);
   screens[name].show(arg !== undefined ? arg : name === 'home' ? ({ counter: 'after_match', jog: 'after_jog' })[from] : undefined, how);
 }
 
@@ -107,12 +108,14 @@ function start(hot) {
   screens.mansion = initMansion(nav);
   screens.jog = initJog(nav);
   screens.shops = initShops(nav);
+  screens.ledger = initLedger(nav);
 
   shiftsSeen = S.shifts;
   on(what => {
     // each shift worked brings one card to the mansion
     if (S.shifts > shiftsSeen) { shiftsSeen = S.shifts; if (!S.caseReady) patch({ caseReady: true }); }
     if (what === 'title' && current === 'home') screens.home.announce();
+    if (what === 'title' && current === 'ledger') setTimeout(() => { if (current === 'ledger') screens.home.announce(); }, 1500);   // the new line is written first
     if (what === 'reset') { shiftsSeen = S.shifts; go('home'); }
   });
   go(PREVIEW ? PREVIEW.screen : 'home');

@@ -12,8 +12,8 @@ import { ochaLift, ochaLand, ochaDrop, ochaGo, ochaAway } from './ocha.js';
 
 // How the next page arrives, by the move she makes for it: the clip's code, the way, and at which part of the clip the page starts to follow.
 const MOVES = { E121: ['up', 0.42], E122: ['left', 0.12], E123: ['right', 0.38], E125: ['round', 0.3] };
-const PLAIN = { jog: 'up', counter: 'left', wardrobe: 'round', shops: 'right', mansion: 'down', plushies: 'up' };   // without her
-const ALONE = ['mansion', 'plushies'], GO = { mansion: 'study' };   // pages she does not stand on; what her drawing calls a page
+const PLAIN = { jog: 'up', counter: 'left', wardrobe: 'round', shops: 'right', mansion: 'down', plushies: 'up', ledger: 'right' };   // without her
+const ALONE = ['mansion', 'plushies', 'ledger'], GO = { mansion: 'study' };   // pages she does not stand on; what her drawing calls a page
 const MS = 720, EASE = 'cubic-bezier(.62,.04,.2,1)', TOSS = 560;
 const WIDE = 1.25, ASIDE = .19;   // she throws with an arm held out: a wider picture of her, and she steps this far aside, in widths of the page
 const came = {};          // the way each page came in, for the way back
