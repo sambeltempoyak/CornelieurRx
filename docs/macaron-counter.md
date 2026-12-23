@@ -32,3 +32,14 @@
 - **Two specials together**: `igniteFor()` returns one `combo` when both swapped tiles are special (cross, three-line cross, wide blast, three flights, a butterfly carrying a rocket or bomb, a star spreading a special over a class, two stars clearing the shelf). `step()` reports every special that went off in `burst`, which the screen draws.
 - **Story pictures**: `STORY_ART` in `src/content/events.js`, one per storyline id; `stampArt(stamp, id)`.
 - **Outfits**: `outfitPrice(i, n, L)` prices outfit i of n in shifts of work (`PAY.outfitShifts`, `outfitStep`, `outfitSpread`), never below a few shifts at her current level.
+
+## Pharmacy pieces, the guide and free moves (23 Dec)
+
+- The four special pieces are now things from a pharmacy (`specialArt` in `src/ui/sugar.js`); the rules in `sim/match3.js` are unchanged.
+  Snake (`h` / `v`, four in a line) eats its row or column. Dropper (`fly`, a square) sends one drop to a pill somebody waits for.
+  Mortar (`bomb`, an L or a T) grinds what is around it. Flask (`jar`, five in a line) breaks and takes one class.
+- Every piece and every change of rule (a new story and its shelf, parcels, bonus questions, condition slips) is named once on a small
+  card over the box (`tell()` in `screens/counter.js`; remembered on the device under `crx-m3-seen`). The "?" sheet shows all of them
+  with pictures, and what changes from shift to shift.
+- A shift no longer ends when the moves run out. The line of light is a quick-hands bonus (`PAY.spareMove` per move of light left);
+  the shift lasts until everyone is served. `DIAL.moves` now sets how long the light lasts.
