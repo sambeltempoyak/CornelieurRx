@@ -7,7 +7,7 @@ import { START_MONEY } from '../sim/economy.js';
 import { levelCost, useBoon, advance, rankOf, stagesBuilt, titlesEarned, DAY_SECONDS, OFFLINE_CAP_DAYS } from '../sim/campus.js';
 
 const KEY = 'crx-save-05';
-const VERSION = 4;
+export const VERSION = 4;   // raise it when the shape of a save changes, and read docs/autosave.md first
 export const MANSION = 'mansion';
 export const LOTS = PILLARS.length * MAX_LEVEL; // one plot for every level of every pillar
 
@@ -44,6 +44,7 @@ function fresh() {
 }
 
 export let S = fresh();
+export let lost = false; // this phone had no readable game: the cloud save goes first (core/account.js)
 useBoon(() => S.boon);
 const listeners = new Set();
 export const on = fn => { listeners.add(fn); return () => listeners.delete(fn); };
@@ -67,19 +68,40 @@ export function settle(lots, levels) {
   return out;
 }
 
-function migrate(raw) {
+// Things this game does not know (an outfit taken out, a pillar renamed) are never thrown away: they wait
+// in s.kept, travel with every save, and come back by themselves when a later game knows them again.
+const list = v => (Array.isArray(v) ? v : []);
+const num = (v, d) => (typeof v === 'number' && Number.isFinite(v) ? v : d);
+function sortIds(raw, key, known, first) {
+  const all = [...new Set([first, ...list(raw[key]), ...list((raw.kept || {})[key])])].filter(id => typeof id === 'string');
+  return [all.filter(id => known.some(o => o.id === id)), all.filter(id => !known.some(o => o.id === id))];
+}
+function sortLevels(raw, ids) {
+  const was = { ...((raw.kept || {}).levels || {}) }, now = {}, over = {};
+  for (const [id, n] of Object.entries(raw.levels || {})) was[id] = Math.max(+was[id] || 0, +n || 0);
+  for (const id of ids) now[id] = Math.max(0, Math.min(MAX_LEVEL, Math.floor(was[id] || 0)));
+  for (const [id, n] of Object.entries(was)) if (n > (now[id] || 0)) over[id] = n;
+  return [now, over];
+}
+
+export function migrate(raw) {
   if (!raw || typeof raw !== 'object') return fresh();
   const s = Object.assign(fresh(), raw);
   const f = fresh();
-  s.levels = Object.fromEntries(Object.keys(f.levels).map(k => [k, Math.max(0, Math.min(MAX_LEVEL, Math.floor(+(raw.levels || {})[k] || 0)))]));
+  // a value of the wrong kind falls back to a new game's, one by one: a single damaged field never costs the rest
+  for (const [k, v] of Object.entries(f)) {
+    if (typeof v === 'number') s[k] = num(raw[k], v);
+    else if (Array.isArray(v)) s[k] = Array.isArray(raw[k]) ? raw[k] : v;
+    else if (v && typeof v === 'object') s[k] = raw[k] && typeof raw[k] === 'object' && !Array.isArray(raw[k]) ? raw[k] : v;
+  }
+  const [levels, over] = sortLevels(raw, Object.keys(f.levels)), [owned, ownedKept] = sortIds(raw, 'owned', OUTFITS, OUTFITS[0].id), [hairs, hairsKept] = sortIds(raw, 'hairs', HAIR, HAIR[0].id);
+  s.levels = levels; s.owned = owned; s.hairs = hairs;
+  if (ownedKept.length || hairsKept.length || Object.keys(over).length) s.kept = { owned: ownedKept, hairs: hairsKept, levels: over }; else delete s.kept;
   s.lots = settle(raw.lots, s.levels);
   delete s.plots;
-  if (!Array.isArray(s.plushies)) s.plushies = [];
   if (!OUTFITS.some(o => o.id === s.wear)) s.wear = OUTFITS[0].id;
-  s.owned = [...new Set([OUTFITS[0].id, ...(Array.isArray(raw.owned) ? raw.owned : [])])].filter(id => OUTFITS.some(o => o.id === id));
   s.dyes = Object.fromEntries(Object.entries(raw.dyes && typeof raw.dyes === 'object' ? raw.dyes : {}).filter(([id, c]) => s.owned.includes(id) && /^#[0-9a-f]{6}$/i.test(c)));
   if (!HAIR.some(h => h.id === s.hair)) s.hair = HAIR[0].id;
-  s.hairs = [...new Set([HAIR[0].id, ...(Array.isArray(raw.hairs) ? raw.hairs : [])])].filter(id => HAIR.some(h => h.id === id));
   s.titles = Math.min(+s.titles || 0, titlesEarned(s.levels).length);
   s.v = VERSION;
   return s;
@@ -87,10 +109,16 @@ function migrate(raw) {
 
 // Returns what the town earned while the app was closed, if anything.
 export function load(hotData) {
+  let text = null;
+  lost = false;
   try {
-    const raw = hotData && hotData.S ? hotData.S : JSON.parse(localStorage.getItem(KEY) || 'null');
-    if (raw) S = migrate(raw);
-  } catch (e) { /* storage may be blocked; play on without a save */ }
+    text = localStorage.getItem(KEY);
+    const raw = hotData && hotData.S ? hotData.S : JSON.parse(text || 'null');
+    if (raw && typeof raw === 'object') S = migrate(raw); else lost = true;
+  } catch (e) { // unreadable: set aside as it is, never overwritten without a copy
+    lost = true;
+    try { if (text) localStorage.setItem(KEY + '-damaged', text); } catch (e2) { /* storage may be blocked; play on */ }
+  }
   const days = Math.min(OFFLINE_CAP_DAYS, Math.max(0, (Date.now() - S.last) / 1000 / DAY_SECONDS));
   let away = null;
   if (days >= 1) {

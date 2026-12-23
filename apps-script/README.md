@@ -62,6 +62,8 @@ deployments > edit > *New version*.
 - **Owner's page:** `<site>/admin/`. The page is public and empty; the figures
   come from the script, only for a Google account in `ADMIN_EMAILS`.
 - **Saves:** `60 PLAYERS/saves/save-<id>.json`, one per player.
+  Each save also writes the readable tabs *Saves*, *Buildings* and *Additions* in
+  *CRX players*; they make themselves at the first save (docs/autosave.md).
 - An account can be signed in on up to five devices, for 90 days each. The
   sheet keeps only a fingerprint of each session key.
 - Never share `60 PLAYERS` or `70 PRIVATE`.
