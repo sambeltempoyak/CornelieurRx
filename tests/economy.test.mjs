@@ -46,6 +46,7 @@ test('orders are the size such an order really is, and grow with what she owns',
     if (!o.tier) { assert.ok(o.pay >= 10 && o.pay <= 48, `one prescription for ${o.pay}`); assert.equal(o.packs, 1); }
     else { const [a, b] = ORDERS[o.tier]; assert.ok(o.pay >= a * .8 && o.pay <= b * 1.2, `L${L} tier ${o.tier}: ${o.pay}`); assert.ok(o.packs >= 10); near(o.pay / o.packs, [2.5, 4, 7, 12, 22, 40][med.tier] * .6, o.packs > 10 ? .15 : 9); }
   }
+  for (let L = 0; L <= 120; L += 3) for (const r of [0, .2, .5, .9]) assert.ok(clientOrder(L, MEDS[0], 1.9, r, true).tier >= Math.max(1, usualTier(L)), 'a bulk order is never one box');
   assert.deepEqual(TIER_FROM.map(L => usualTier(L)), [0, 1, 2, 3, 4]);
   for (let L = 1; L <= 120; L++) assert.ok(orderWorth(L, usualTier(L)) >= orderWorth(L - 1, usualTier(L - 1)), `L${L}`);
   assert.equal(whoComes(0, 0), 0); assert.ok(priceOrder(20, MEDS[0], 1, 2, .5).pay > priceOrder(20, MEDS[0], 1, 1, .5).pay);

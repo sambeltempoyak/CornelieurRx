@@ -45,8 +45,8 @@ from one order. £15 leaves her £10, £500 leaves her £34, £2,000 and anythin
 The comparisons for a pharmacy and a hospital are a rough division: what England spends on medicines (£22.2 billion in 2025, half of it
 in hospitals), over about 10,400 pharmacies or 200 hospital trusts, over a stock of one or two thousand medicines.
 
-A large order comes once in a while among the usual ones, and small ones never quite stop (`whoComes`). `REST_OF_DAY`
-(£600) is the rest of the day's prescriptions, after the counter's own costs.
+A large order comes once in a while among the usual ones, and small ones never quite stop (`whoComes`). On a bulk day
+nobody comes for one box. `REST_OF_DAY` (£600) is the rest of the day's prescriptions, after the counter's own costs.
 
 ## What a building brings
 
@@ -104,20 +104,20 @@ place on the shelf.
 
 ## The way through
 
-A careful player with well-played shifts owns all 120 buildings after about 275 shifts (14 hours at three minutes each), the same
+A careful player with well-played shifts owns all 120 buildings after about 270 shifts (14 hours at three minutes each), the same
 as before the change.
 
 | Buildings | After shift | One order | The Foundation a shift | Her a shift | Known by |
 | --- | --- | --- | --- | --- | --- |
-| 5 | 9 | £19 | £1,200 | £78 | 1,500 |
-| 12 | 26 | £155 | £3,000 | £200 | 10,500 |
-| 20 | 45 | £630 | £8,900 | £370 | 52,000 |
-| 30 | 68 | £2,200 | £30,000 | £770 | 490,000 |
-| 60 | 140 | £108,000 | £1.5 million | £1,070 | 75 million |
-| 95 | 219 | £11 million | £142 million | £1,380 | 1.6 billion |
-| 119 | 274 | £336 million | £3.6 billion | £1,500 | 8.25 billion |
+| 5 | 8 | £41 | £1,300 | £79 | 1,300 |
+| 12 | 25 | £180 | £3,200 | £215 | 11,000 |
+| 20 | 43 | £700 | £9,300 | £395 | 54,000 |
+| 30 | 66 | £2,200 | £30,000 | £780 | 490,000 |
+| 60 | 136 | £113,000 | £1.5 million | £1,020 | 72 million |
+| 95 | 215 | £11 million | £143 million | £1,380 | 1.5 billion |
+| 119 | 269 | £355 million | £3.7 billion | £1,500 | 8.25 billion |
 
-First gym set after 4 shifts, first smart dress after 33, first designer coat after 46, the last evening dress after about 230.
+First gym set after 4 shifts, first smart dress after 32, first designer coat after 44, the last evening dress after about 230.
 
 ## Older games
 

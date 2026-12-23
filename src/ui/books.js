@@ -21,13 +21,14 @@ const lines = list => `<dl>${list.filter(Boolean).map(([what, n, cls = '']) => `
 const src = list => `<p class="bk-real">${list}</p>`;
 const a = (text, url) => `<a href="${url}" target="_blank" rel="noopener noreferrer">${text}</a>`;
 const levels = id => S.levels[id] || 0;
+const about = n => { const p = 10 ** Math.max(0, Math.floor(Math.log10(Math.max(1, n))) - 1); return gbp(Math.round(n / p) * p); };   // two figures: this is an average
 const of = id => { let n = 0; for (let i = 1; i <= levels(id); i++) n += takingOf(id, i); return n; };
 
 const WRITE = {
   theirs() {
     const day = usualDay(S.levels), take = takings(S.levels), own = PILLARS.filter(p => levels(p.id)).sort((x, y) => of(y.id) - of(x.id));
-    return `<p class="bk-lead"><b>The Cornelieur Foundation</b> builds the Quarter. It has no owners: what comes in goes back into medicines. An ordinary shift leaves it about ${gbp(day)}.</p>
-      ${lines([['Orders, after her part', `about ${gbp(day - take - REST_OF_DAY)}`], ['The day’s other prescriptions', gbp(REST_OF_DAY)], ['Her buildings, at closing time', take ? gbp(take) : 'none yet'], ...own.map(p => [esc(p.full), gbp(of(p.id)), 'sub'])])}
+    return `<p class="bk-lead"><b>The Cornelieur Foundation</b> builds the Quarter. It has no owners: what comes in goes back into medicines. An ordinary shift leaves it about ${about(day)}.</p>
+      ${lines([['Orders, after her part', `about ${about(day - take - REST_OF_DAY)}`], ['The day’s other prescriptions', gbp(REST_OF_DAY)], ['Her buildings, at closing time', take ? gbp(take) : 'none yet'], ...own.map(p => [esc(p.full), gbp(of(p.id)), 'sub'])])}
       ${src(`It is a real way to own things. The ${a('Wellcome Trust', 'https://wellcome.org/about-us/history-wellcome')} was left a whole medicine company, and the ${a('Novo Nordisk Foundation', 'https://novonordiskfonden.dk/en/who-we-are/ownership/')} still controls one. The profit goes to science and health.`)}`;
   },
   hers() {
@@ -52,7 +53,7 @@ export function openBooks(first = 'theirs', { titles } = {}) {
   const el = sheet(`<nav class="bk-tabs" aria-label="The books">${reading()}</nav><div class="bk-page" aria-live="polite"></div>`);
   const turn = id => { el.querySelectorAll('[data-books]').forEach(b => { b.classList.toggle('on', b.dataset.books === id); b.setAttribute('aria-current', b.dataset.books === id ? 'page' : 'false'); });
     el.querySelector('.bk-page').innerHTML = WRITE[id]() + (id === 'known' && titles ? '<button class="btn ghost" data-titles="1">See her titles</button>' : ''); };
-  turn(first);
+  turn(first); el.querySelector('.bk-tabs .on').focus({ preventScroll: true });
   el.addEventListener('click', e => { const b = e.target.closest('[data-books]'); if (b) turn(b.dataset.books); else if (e.target.closest('[data-titles]')) { closeSheet(); titles(); } });
   return el;
 }

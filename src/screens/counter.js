@@ -91,7 +91,7 @@ function newShift(chosen = null) {
     last = med.cls;
     let choices = [];
     if (mode) choices = shuffled([med.cls, ...shuffled(kinds.filter(k => k !== med.cls)).slice(0, 2)]);
-    const o = clientOrder(L, med, plan.size, rng());
+    const o = clientOrder(L, med, plan.size, rng(), dayId === 'bulk');
     // Clients come from the Clients sheet by their scale (1 a person .. 5 a world body), those who order this class first.
     const size = CLIENTS.filter(c => c.scale === o.tier + 1 && c.tierFrom <= plan.tierCap), fits = size.filter(c => c.classes.includes(med.cls));
     // Nobody comes twice in one shift; those she knows come more often (sim/loop.js).

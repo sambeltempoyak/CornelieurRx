@@ -278,6 +278,8 @@ main.full #scr-counter.on { height: 100%; padding: 0 8px max(10px, env(safe-area
 .served.few { flex-wrap: nowrap; } .served.few figure { flex: 0 1 78px; }
 .served canvas { width: 100%; height: 72px; display: block; border-bottom: 5px solid #F1DBE6; box-shadow: 0 1px 0 #D9A860; }
 .served figcaption { hyphens: auto; font-size: 11px; line-height: 1.15; margin-top: 6px; padding: 0 3px; color: #5C4A70; overflow-wrap: break-word; }
+/* a short phone after a busy shift: one row of small jars, so what comes next is in sight */
+@media (max-height: 700px) { .served canvas { height: 56px; } .served figcaption { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; } .served:not(.few) { flex-wrap: nowrap; } .served:not(.few) figure { flex: 0 1 46px; } .served:not(.few) canvas { height: 50px; } .served:not(.few) figcaption { display: none; } }
 .sheet .extras { text-align: center; margin: 8px 0 2px; font-size: 13.5px; color: #5C4A70; }
 
 /* tools wait under the two round buttons at the top, one on each side; only what she has is shown */

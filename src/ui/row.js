@@ -7,7 +7,7 @@ import { S } from '../core/store.js';
 import { PILLAR, MAX_LEVEL } from '../content/pillars.js';
 import { PAPERS, HISTORY } from '../content/paper-links.js';
 import { levelCost } from '../sim/campus.js';
-import { gbp, folk, takingOf, heardOf } from '../sim/economy.js';
+import { gbp, folk, brings } from '../sim/economy.js';
 import { EARNS } from '../content/earns.js';
 import { ICON } from './icons.js';
 import { buildingSvg } from './buildings/index.js';
@@ -25,7 +25,7 @@ const FAR = `<svg class="rw-far" viewBox="0 0 900 150" preserveAspectRatio="xMid
 const link = c => (c ? `<a class="rw-cite" href="${esc(c[1])}" target="_blank" rel="noopener noreferrer">${esc(c[0])}</a>` : '');
 
 // What a building gives back when a shift closes (sim/economy.js), and how such a place earns its keep in the real world.
-const gives = (id, n) => `<p class="rw-gives"><span>${ICON.foundation}<b class="num">${gbp(takingOf(id, n))}</b> every shift</span><span>${ICON.people}<b class="num">${folk(heardOf(id, n))}</b> more know her</span></p>`;
+const gives = (id, n) => { const b = brings(id, n); return `<p class="rw-gives"><span>${ICON.foundation}<b class="num">${gbp(b.coins)}</b> every shift</span><span>${ICON.purse}<b class="num">${gbp(b.purse)}</b> more salary</span><span>${ICON.people}<b class="num">${folk(b.people)}</b> more know her</span></p>`; };
 const earns = id => { const e = EARNS[id]; return `<p class="rw-learn"><b>How it pays its way.</b> ${esc(e.how)} ${esc(e.real)}${link([e.src, e.url])}</p>`; };
 
 function words(id, n, lot) {

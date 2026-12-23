@@ -111,7 +111,8 @@ export function whoComes(L, r = Math.random()) {
   return r < bigger ? u + 1 : r < bigger + smaller ? u - 1 : u;
 }
 // One order: { tier, packs, pay }. `size` is how large the orders are today (a bulk day, a rush hour).
-export function clientOrder(L, med, size = 1, r = Math.random()) { return priceOrder(L, med, whoComes(L, r), size, r); }
+// On a bulk day nobody comes for one box: her usual kind of client or a bigger one, a clinic at the least.
+export function clientOrder(L, med, size = 1, r = Math.random(), bulk = false) { return priceOrder(L, med, bulk ? Math.max(1, usualTier(L), whoComes(L, r)) : whoComes(L, r), size, r); }
 export function priceOrder(L, med, tier, size = 1, r = Math.random()) {
   if (!tier) { const n = Math.max(1, Math.round(size)); return { tier, packs: n, pay: Math.round(packPrice(med) * n + DISPENSING) }; }
   const pay = nice(orderWorth(L, tier) * size * (0.85 + 0.3 * ((r * 7.31) % 1)));
