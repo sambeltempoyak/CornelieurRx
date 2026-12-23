@@ -27,7 +27,7 @@
   <p>A recorded lo-fi piece plays on the calm screens, quieter at the counter. On the jog, and whenever the recording cannot be had, a small band written in code plays instead.</p>
   <div class="grid" id="music"></div>
   <h2>The recordings</h2>
-  <p>In the game the four take turns: each plays twice through, then crosses over into the next. Tap Home and mansion above first. "Next one now" lets you hear a cross-over without waiting. All are CC0 (public domain) from opengameart.org.</p>
+  <p>In the game ten pieces take turns in a shuffled order, each once through, crossing over into the next: eight recordings (CC0, public domain, from opengameart.org) and two written in code as they play. Tap Home and mansion above first. "Next one now" lets you hear a cross-over without waiting.</p>
   <div class="grid" id="tracks"></div>
   <div id="sets"></div>
   <h2>Switches, as in her study</h2>
@@ -50,17 +50,20 @@ const MOODS = [['home', 'Home and mansion', 'the recording'], ['counter', 'At th
 const mEl = document.getElementById('music');
 mEl.innerHTML = MOODS.map(([k, name, what]) => `<button class="pad" data-quiet data-mood="${k}"><b>${name}</b><span>${what}</span></button>`).join('');
 mEl.addEventListener('click', e => { const b = e.target.closest('[data-mood]'); if (!b) return; mEl.querySelectorAll('.pad').forEach(x => x.classList.toggle('on', x === b && b.dataset.mood)); setTimeout(() => music(b.dataset.mood || null), 0); });
-const TRACKS = [['florist.mp3', 'Florist', 'TAD · 1:51'], ['cat-caffe.mp3', 'Cat caffe', 'TAD · 2:12'], ['a-cup-of-tea.mp3', 'A cup of tea', 'TAD · 2:48'], ['chill-lofi-inspired.mp3', 'Chill lofi inspired', 'omfgdude · 1:59']];
-const ALL = TRACKS.map(t => MUSIC + t[0]);
+const TRACKS = [['florist.mp3', 'Florist', 'TAD · 1:51'], ['cat-caffe.mp3', 'Cat caffe', 'TAD · 2:12'], ['a-cup-of-tea.mp3', 'A cup of tea', 'TAD · 2:48'], ['chill-lofi-inspired.mp3', 'Chill lofi inspired', 'omfgdude · 1:59'],
+  ['cue.mp3', 'Cue', 'TAD · 2:26'], ['bartender.mp3', 'Bartender', 'TAD · 4:05'], ['rainy-forest.mp3', 'Rainy forest', 'TAD · 1:38'], ['oceanside.mp3', 'Oceanside', 'TAD · 1:42'],
+  ['code:ballad', 'Piano and saxophone ballad', 'written in code'], ['code:latenight', 'Late night: lo-fi with saxophone', 'written in code']];
+const url = f => (f.startsWith('code:') ? f : MUSIC + f);
+const ALL = TRACKS.map(t => url(t[0]));
 const tEl = document.getElementById('tracks');
-tEl.innerHTML = `<button class="pad on" data-quiet data-track="all"><b>All four, in turn</b><span>as in the game</span></button><button class="pad" data-quiet data-track="next"><b>Next one now</b><span>hear the cross-over</span></button>`
+tEl.innerHTML = `<button class="pad on" data-quiet data-track="all"><b>All ten, in turn</b><span>as in the game</span></button><button class="pad" data-quiet data-track="next"><b>Next one now</b><span>hear the cross-over</span></button>`
   + TRACKS.map(([f, name, by]) => `<button class="pad" data-quiet data-track="${f}"><b>Only ${name}</b><span>${by}</span></button>`).join('')
   + `<button class="pad" data-quiet data-track=""><b>No recording</b><span>the code band everywhere</span></button>`;
 tEl.addEventListener('click', e => {
   const b = e.target.closest('[data-track]'); if (!b) return; const k = b.dataset.track;
   if (k === 'next') { nextTrack(); return; }
   tEl.querySelectorAll('.pad').forEach(x => x.classList.toggle('on', x === b));
-  setTimeout(() => setTracks(k === 'all' ? ALL : k ? [MUSIC + k] : []), 0);
+  setTimeout(() => setTracks(k === 'all' ? ALL : k ? [url(k)] : []), 0);
 });
 setTracks(ALL);
 document.getElementById('mute').appendChild(soundButton());
