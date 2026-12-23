@@ -244,6 +244,7 @@ function guide() {
 
 function endShift() {
   shift.over = true; sfx('shift');
+  cards.length = 0; nextCard(); // no card is left hanging over the closing sheet
   $('scr-counter').classList.add('closed'); // the box steps aside: the hall and its tree are seen
   const waiting = active().length + shift.queue.length;
   const spare = waiting ? 0 : Math.round(shift.movesLeft * PAY.spareMove * shiftIncome(shift.L));
