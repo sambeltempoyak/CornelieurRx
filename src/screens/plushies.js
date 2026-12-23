@@ -23,7 +23,7 @@ export async function mountPlushies(body) {
   if (me !== turn) { s.close(); return; } seat = s; const { half, top } = s.room(ids.length), was = kept(), calm = reducedMotion();
   // those she has arranged lie as she left them; a new one drops in from above
   const old = ids.filter(id => was[id]), fresh = ids.filter(id => !was[id]);
-  for (const id of old) { await s.bring(id, { x: Math.max(-1, Math.min(1, was[id][0])) * half, y: was[id][1], a: was[id][2] }); if (me !== turn) return; }
+  s.pile.wait = true; await Promise.allSettled(old.map(id => s.bring(id, { x: Math.max(-1, Math.min(1, was[id][0])) * half, y: was[id][1], a: was[id][2] }))); if (me !== turn) return; s.pile.wait = false; s.wake();
   for (let i = 0; i < fresh.length; i++) { const t = await s.bring(fresh[i], { x: (((i + old.length) * .618 + .22) % 1 - .5) * (half * 2 - .9), y: calm ? .6 + i * .8 : top + .6 + (i % 3) * .3, a: Math.sin(i * 7 + 1) * .35 }); if (me !== turn) return; if (t && !calm) await new Promise(r => setTimeout(r, 170)); if (me !== turn) return; }
   if (calm) s.settle(); keep();
 }
@@ -34,7 +34,7 @@ function tag(id) {
   told = id; el.classList.remove('on'); void el.offsetWidth; el.classList.add('on'); away = setTimeout(hush, 9000);
 }
 function hush() { clearTimeout(away); const el = root && root.querySelector('.pltag'); if (el) el.classList.remove('on'); }
-// No WebGL here: their names, at least.
+// No WebGL here, or the toys did not come: their names, at least.
 function plain(ids) { root.querySelector('.plcv').remove(); const l = root.querySelector('.pllist'); l.className = 'pllist flat'; Object.assign(l.style, { width: 'auto', height: 'auto', clipPath: 'none', overflow: 'visible', padding: '16px', display: 'flex', flexWrap: 'wrap', gap: '8px' }); l.onclick = e => { const b = e.target.closest('[data-plush]'); if (b) tag(b.dataset.plush); }; }
 export function leavePlushies() { turn++; clearTimeout(away); if (seat) { keep(); seat.close(); seat = null; } root = null; }
 export const __seat = () => seat;   // for the checks

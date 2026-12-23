@@ -1,15 +1,12 @@
 /* Her window seat: soft toys in a heap in the bay window (screens/plushies.js). The window is a drawing, the toys lie on a canvas over it. */
-#scr-mansion:has(.mbody.bay) { background: linear-gradient(258deg, #8A5A72 0%, #64405F 46%, #3C2746 100%); }
-#scr-mansion:has(.mbody.bay) .mhead h1 { color: #FFEBDD; } #scr-mansion:has(.mbody.bay) .back { background: #FFEBDD; box-shadow: 0 2px 8px rgba(30,16,36,.35); }
-#scr-mansion:has(.mbody.bay) .mtabs button { background: rgba(40,22,48,.42); color: #FFE6D6; box-shadow: none; } #scr-mansion:has(.mbody.bay) .mtabs button.on { background: linear-gradient(120deg, #FFE3C4, #FFC9BE); color: #4A2340; box-shadow: 0 4px 14px rgba(30,16,36,.35); }
+#scr-mansion.bayroom { background: linear-gradient(258deg, #8A5A72 0%, #64405F 46%, #3C2746 100%); }
+#scr-mansion.bayroom .mhead h1 { color: #FFEBDD; } #scr-mansion.bayroom .back { background: #FFEBDD; box-shadow: 0 2px 8px rgba(30,16,36,.35); }
+#scr-mansion.bayroom .mtabs button { background: rgba(40,22,48,.42); color: #FFE6D6; box-shadow: none; } #scr-mansion.bayroom .mtabs button.on { background: linear-gradient(120deg, #FFE3C4, #FFC9BE); color: #4A2340; box-shadow: 0 4px 14px rgba(30,16,36,.35); }
 .mbody.bay { padding: 0; gap: 0; overflow: hidden; position: relative; }
 .plbay { position: relative; flex: 1; min-height: 0; overflow: hidden; isolation: isolate; }
 .prroom { position: absolute; left: 0; top: 0; width: 100%; height: calc(100% - var(--seat, 84px)); display: block; }
 .plcv { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; outline-offset: -4px; }
 .plcv.holding { cursor: grabbing !important; }
-.prroom .wk { animation: plwink 5.5s ease-in-out infinite; } .prroom .fl { animation: plglow 2.6s ease-in-out infinite; }
-@keyframes plwink { 0%, 86%, 100% { opacity: .9; } 93% { opacity: .25; } }
-@keyframes plglow { 0%, 100% { opacity: 1; } 50% { opacity: .55; } }
 /* the name on a swing tag: paper on a loop of string */
 .pltag { position: absolute; left: 50%; top: 22px; width: min(330px, calc(100% - 36px)); margin-left: calc(min(330px, 100% - 36px) / -2); padding: 21px 18px 13px; border-radius: 12px 12px 14px 14px; background: linear-gradient(165deg, #FFF9F2, #FBE9E2 62%, #F0E0F0); color: #4A3350; text-align: center; box-shadow: 0 12px 26px rgba(38,18,46,.36), inset 0 0 0 1px rgba(255,255,255,.7); transform-origin: 50% -22px; transform: translateY(-190%) rotate(-7deg); visibility: hidden; transition: transform .3s cubic-bezier(.5,0,.8,.4), visibility 0s .3s; }
 .pltag.on { transform: none; visibility: visible; transition: none; animation: plswing .95s cubic-bezier(.2,.8,.3,1); }
@@ -26,5 +23,5 @@
 .pllist button { min-height: 40px; border: 0; border-radius: 999px; padding: 0 14px; background: #FFEBDD; color: #4A2340; font: 600 13px var(--body); }
 .mtabs.five { gap: 5px; padding: 0 10px 8px; } .mtabs.five button { font-size: 13px; padding: 0 4px; min-width: 0; }
 @media (max-width: 379px) { .mtabs.five { gap: 4px; padding: 0 6px 8px; } .mtabs.five button { font-size: 12px; padding: 0 2px; } }
-@media (prefers-reduced-motion: reduce) { .prroom .wk, .prroom .fl, .pltag.on { animation: none; } .pltag { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .pltag.on { animation: none; } .pltag { transition: none; } }
 .jogfind img[src*="/plush/"] { width: 52px; height: 52px; }

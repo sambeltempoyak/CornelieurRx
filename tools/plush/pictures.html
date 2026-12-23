@@ -1,22 +1,36 @@
 <!doctype html><meta charset="utf-8"><title>Pictures of the soft toys</title>
-<!-- Makes assets/plush/<id>.webp, the small pictures for the jog's card and for phones without 3D. Serve the repo (npm start), open this
-     page, and save each picture under the name below it; or read window.pictures ({ id: data URL }) from a script. Run again when a toy changes. -->
-<style>body { background: #8f7a96; font: 14px sans-serif; color: #fff; display: flex; flex-wrap: wrap; gap: 12px } canvas { width: 420px; height: 560px; position: fixed; left: -999px } a { color: inherit; text-align: center } img { display: block }</style>
-<canvas id="cv"></canvas>
+<!-- Photographs every toy (tools/plush/shape.js, scene.js) for the game, which only has the pictures: assets/plush/<id>.webp, its light 3D body assets/plush/body/<id>.bin and .webp, the cushion
+     assets/plush/seat.webp, and src/ui/plush-bodies.js (how each toy is weighted). tools/plush/pictures.cjs opens this page and files them. -->
+<style>body { background: #8f7a96; margin: 0 } canvas.live { width: 900px; height: 900px; position: fixed; left: -2000px } img { width: 260px } </style>
+<script>globalThis.PHOTO = true;</script>
 <script type="module">
-import { openSeat } from '../../src/ui/plush-scene.js';
+import { openSeat, dress } from './scene.js';
+import { toy } from './shape.js';
 import { PLUSHIES } from '../../src/content/plushies.js';
-const SIZE = 192, cv = document.getElementById('cv'), out = {};
-for (const { id } of PLUSHIES) {
-  const s = await openSeat(cv.parentNode.insertBefore(cv.cloneNode(), cv)); s.pile.step = () => false; s.cushion.visible = false; s.room(1);
-  await s.bring(id, { x: 0, y: .35, a: 0 }); s.paint();
-  const src = document.querySelector('canvas'), w = src.width, h = src.height, c = Object.assign(document.createElement('canvas'), { width: w, height: h }), g = c.getContext('2d', { willReadFrequently: true });
-  g.drawImage(src, 0, 0); const d = g.getImageData(0, 0, w, h).data; let x0 = w, x1 = 0, y0 = h, y1 = 0;
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3] > 20) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
-  const k = (SIZE - 4) / Math.max(x1 - x0, y1 - y0), o = Object.assign(document.createElement('canvas'), { width: SIZE, height: SIZE }), q = o.getContext('2d'); q.imageSmoothingQuality = 'high';
-  q.drawImage(c, x0, y0, x1 - x0 + 1, y1 - y0 + 1, (SIZE - (x1 - x0) * k) / 2, SIZE - 2 - (y1 - y0) * k, (x1 - x0) * k, (y1 - y0) * k);
-  out[id] = o.toDataURL('image/webp', .86); s.close(); src.remove();
-  const a = Object.assign(document.createElement('a'), { href: out[id], download: id + '.webp', textContent: id + '.webp' }); a.prepend(Object.assign(new Image(), { src: out[id] })); document.body.append(a);
+const page = (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h }), out = {}, bodies = {}, PX = 300;   // PX: pixels for one unit, a toy is about 1.3 units
+// The light 3D toy: a coarse body, and its cloth photographed from the front in plain light and laid on it from there
+async function skin(id) {
+  dress(FULL, 1); const s = await live(1000, 1200, 1); s.cushion.visible = false; const mid = s.room(1).top / 2 - .31, t = await s.bring(id, { x: 0, y: mid, a: 0 }); s.paint(); dress(FULL); const seen = { d: new Float32Array(16) }; s.pile.view(t.body, seen);
+  const m = toy(id, LOW), at = Array.from({ length: m.n }, (_, i) => s.spot(seen.x + m.position[i * 3], seen.y + m.position[i * 3 + 1], m.position[i * 3 + 2])); let x0 = 1e9, x1 = 0, y0 = 1e9, y1 = 0; for (const [x, y] of at) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  const S = 320, w = x1 - x0, h = y1 - y0, k = page(S, S), g = k.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(s.cv, x0, y0, w, h, 0, 0, S, S);
+  g.globalCompositeOperation = 'destination-over'; const c = page(S, S); c.getContext('2d').drawImage(k, 0, 0); for (let r = 2; r < 40; r += 2) for (let a = 0; a < 16; a++) g.drawImage(c, Math.cos(a * .3927) * r, Math.sin(a * .3927) * r); g.fillStyle = '#A08890'; g.fillRect(0, 0, S, S);   // the cloth goes on past its edge, so no seam shows
+  window.skins[id] = k.toDataURL('image/webp', .8); const N = m.n, B = new ArrayBuffer(4 + N * 22 + m.index.length * 2), D = new DataView(B); D.setUint16(0, N, true); D.setUint16(2, m.index.length, true); let o = 4;
+  for (let i = 0; i < N * 3; i++, o += 2) D.setInt16(o, Math.round(m.position[i] * 16000), true); for (const [x, y] of at) { D.setUint16(o, Math.round((x - x0) / w * 65535), true); D.setUint16(o + 2, Math.round((y - y0) / h * 65535), true); o += 4; }
+  for (let i = 0; i < N; i++) { for (let j = 0; j < 3; j++) D.setInt8(o++, m.normal[i * 3 + j]); D.setInt8(o++, m.soft[i * 2] >> 1); } for (const a of [m.bi, m.bw]) for (const v of a) D.setUint8(o++, v); for (const v of m.index) { D.setUint16(o, v, true); o += 2; }
+  window.meshes[id] = { data: Array.from(new Uint8Array(B)), corners: N, triangles: m.index.length / 3 }; s.close(); s.cv.remove(); document.body.append(Object.assign(new Image(), { src: window.skins[id] }));
 }
-window.pictures = out;
+const live = async (w, h, n) => { const cv = document.createElement('canvas'); cv.className = 'live'; cv.style.width = w + 'px'; cv.style.height = h + 'px'; document.body.append(cv); const s = await openSeat(cv); s.pile.step = () => false; s.room(n); s.cv = cv; return s; };
+const FULL = { puff: .034, pile: .42, size: .023 }, LOW = { puff: .034, bare: true, size: .058 }; dress(FULL); window.skins = {}; window.meshes = {};
+for (const { id } of PLUSHIES) {
+  const s = await live(1000, 1200, 1); s.cushion.visible = false; const view = s.room(1), mid = view.top / 2 - .31, t = await s.bring(id, { x: 0, y: mid, a: 0 }); s.paint(); const seen = { x: 0, y: 0, c: 1, s: 0, d: new Float32Array(16) }; s.pile.view(t.body, seen);
+  const w = s.cv.width, h = s.cv.height, c = page(w, h), g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(s.cv, 0, 0); const d = g.getImageData(0, 0, w, h).data, [X, Y, unit] = s.spot(seen.x, seen.y); let x0 = w, x1 = 0, y0 = h, y1 = 0;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3] > 20) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  x0 -= 3; y0 -= 3; x1 += 4; y1 += 4; const k = PX / unit, o = page(Math.ceil((x1 - x0) * k), Math.ceil((y1 - y0) * k)), q = o.getContext('2d'); q.imageSmoothingQuality = 'high'; q.drawImage(c, x0, y0, x1 - x0, y1 - y0, 0, 0, (x1 - x0) * k, (y1 - y0) * k);
+  out[id] = o.toDataURL('image/webp', .84); bodies[id] = { at: [+((X - x0) / unit).toFixed(4), +((Y - y0) / unit).toFixed(4)], size: [+(o.width / PX).toFixed(4), +(o.height / PX).toFixed(4)], balls: toy(id, LOW).balls.map(b => Array.from(b, v => +(+v).toFixed(4))) };
+  s.close(); s.cv.remove(); document.body.append(Object.assign(new Image(), { src: out[id] })); await skin(id);
+}
+// the cushion, wide enough for any screen
+{ const s = await live(1640, 640, 1); s.paint(); const w = s.cv.width, h = s.cv.height, [, Y0, unit] = s.spot(0, 0), c = page(w, h), g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(s.cv, 0, 0); const d = g.getImageData(w >> 1, 0, 1, h).data; let top = 0; while (d[top * 4 + 3] < 20) top++;
+  const k = 220 / unit, o = page(Math.round(w * k), Math.round((h - top) * k)), q = o.getContext('2d'); q.imageSmoothingQuality = 'high'; q.drawImage(c, 0, top, w, h - top, 0, 0, o.width, o.height); out.seat = o.toDataURL('image/webp', .85); bodies.seat = { above: +((Y0 - top) / unit).toFixed(4), size: [+(w / unit).toFixed(4), +((h - top) / unit).toFixed(4)] }; s.close(); s.cv.remove(); document.body.append(Object.assign(new Image(), { src: out.seat })); }
+window.pictures = out; window.bodies = bodies;
 </script>

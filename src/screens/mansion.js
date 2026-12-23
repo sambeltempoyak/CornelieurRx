@@ -7,7 +7,7 @@ import { titlesEarned, stagesBuilt, titleMet, titleGaps, titleOf, mansionStage }
 import { gbp } from '../sim/economy.js';
 import { $, esc, sheet } from '../ui/dom.js';
 import { ICON } from '../ui/icons.js';
-import { dressOcha } from '../ui/ocha.js';
+import { dressOcha, hideOcha } from '../ui/ocha.js';
 import { mountWardrobe, refreshWardrobe, leaveWardrobe } from './wardrobe.js';
 import { mansionSvg } from '../ui/buildings/index.js';
 import { renderCards } from './committee.js';
@@ -80,7 +80,7 @@ function render() {
   else if (tab === 'toys') { seated = hers; mountPlushies(body); }
   else body.innerHTML = tab === 'titles' ? titles() : studyRoom();
   body.classList.toggle('room', tab === 'wardrobe');
-  body.classList.toggle('bay', tab === 'toys'); body.classList.toggle('den', tab !== 'wardrobe' && tab !== 'toys'); body.dataset.room = tab;
+  body.classList.toggle('bay', tab === 'toys'); $('scr-mansion').classList.toggle('bayroom', tab === 'toys'); body.classList.toggle('den', tab !== 'wardrobe' && tab !== 'toys'); body.dataset.room = tab;
   body.scrollTop = 0;
 }
 
@@ -93,7 +93,7 @@ export function initMansion(navigate) {
   scr.addEventListener('click', e => {
     const hb = e.target.closest('[data-honour]'); if (hb) { openHonour(+hb.dataset.honour); return; }
     const sb = e.target.closest('[data-statue]'); if (sb) { openStatue(sb.dataset.statue); return; }
-    const t = e.target.closest('[data-mtab]'); if (t) { if (tab === 'wardrobe' && t.dataset.mtab !== tab) { leaveWardrobe(); $('mansionBody').innerHTML = ''; } tab = t.dataset.mtab; render(); return; }
+    const t = e.target.closest('[data-mtab]'); if (t) { if (tab === 'wardrobe' && t.dataset.mtab !== tab) { leaveWardrobe(); hideOcha($('wardOcha')); $('mansionBody').innerHTML = ''; } tab = t.dataset.mtab; render(); return; }
     if (studyTap(e.target)) return;
     if (e.target.closest('[data-ask]')) nav('home', 'ask');
   });

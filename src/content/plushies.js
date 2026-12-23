@@ -1,7 +1,7 @@
 // Twelve soft toys of London's animals, an easter egg of the jog. One more can turn up each time her town
 // passes another ten buildings (`at`); she finds it on the promenade and it moves to her window seat.
 // Nobody is told how many there are: no screen may show a count, an outline or an empty place.
-// `kind` is the animal in the jog that comes by more often once she owns the toy (ui/jog-fore.js).
+// `kind` is the animal in the jog that comes by more often once she owns the toy (ui/critters.js).
 // `src`: where the true ones were read, 23 Dec 2026. The three without one are invented toys, not anybody's pet.
 const row = (id, name, what, kind, say, src) => ({ id, name, what, kind, say, src: src || null });
 const LIST = [
@@ -19,6 +19,7 @@ const LIST = [
   row('viola', 'Viola', 'A white husky', 'husky', 'London knows her. Now she knows the window seat.'),
 ];
 export const PLUSHIES = LIST.map((p, i) => ({ ...p, at: 10 * (i + 1) }));
+export const plushPic = id => new URL(`../../assets/plush/${id}.webp`, import.meta.url).href;
 export const PLUSH = Object.fromEntries(PLUSHIES.map(p => [p.id, p]));
 // The next toy that may turn up, or nothing: one for every ten buildings in her town, in this order.
 export const plushDue = (have, built) => PLUSHIES.find(p => !have.includes(p.id) && p.at <= built) || null;
