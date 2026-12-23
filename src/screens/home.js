@@ -4,11 +4,11 @@
 // there, and a long press moves a building to another plot. The eight measures
 // stay on top, and Ocha and the two ways to play stay at the bottom.
 import { PAPERS, HISTORY } from '../content/paper-links.js';
-import { S, on, upgrade, swapLots, patch, MANSION, LOTS } from '../core/store.js';
+import { S, on, upgrade, swapLots, newTitles, toldTitles, MANSION, LOTS } from '../core/store.js';
 import { PILLARS, PILLAR, MAX_LEVEL, TOTAL_LEVELS } from '../content/pillars.js';
 import { LINES } from '../content/lines.js';
-import { levelCost, stagesBuilt, titleOf, nextTitle, backdropStage, mansionStage, titlesEarned } from '../sim/campus.js';
-import { gbp } from '../sim/economy.js';
+import { levelCost, stagesBuilt, titleOf, nextTitle, backdropStage, mansionStage } from '../sim/campus.js';
+import { gbp, folk, PAY } from '../sim/economy.js';
 import { buildingSvg, mansionSvg } from '../ui/buildings/index.js';
 import { CITY, cityBase, cityItems, lot as lotSvg } from '../ui/buildings/art.js';
 import { showOcha, ochaSay, ochaTalk, ochaTap, ochaLift, ochaLand } from '../ui/ocha.js';
@@ -19,6 +19,7 @@ import { postDue, openPost } from './keepsakes.js';
 import { warmRoom } from './wardrobe.js';
 import { plushHers, fetchPlushies } from './plushies.js';
 import { openRow } from '../ui/row.js';
+import { reading, reread, openBooks, tellPurses } from '../ui/books.js';
 import { townBake } from '../ui/town-bake.js';
 import { sfx, soundButton } from '../ui/sound.js';
 import { fullButton } from '../ui/fullscreen.js';
@@ -103,7 +104,7 @@ function caseMenu(c) {
 // of London's own blocks have opened. When this changes the whole city is redrawn.
 const opened = () => { const n = stagesBuilt(S.levels); return (CITY.fixed || []).filter(f => f.at <= n).length; };
 const hasShip = () => (S.levels.clinical || 0) >= 1;
-const look = () => `${backdropStage(S.levels)}.${mansionStage(S.levels)}.${opened()}.${hasShip() ? 1 : 0}`;
+const look = () => `${backdropStage(S.levels)}.${mansionStage(S.levels, S.known)}.${opened()}.${hasShip() ? 1 : 0}`;
 function scene() {
   const box = cityEl(), town = $('homeTown'); if (!box) return;
   const keep = box.scrollLeft / (scale || 1);
@@ -113,7 +114,7 @@ function scene() {
   const stage = backdropStage(S.levels), m = CITY.mansion, n = stagesBuilt(S.levels);
   objs = [
     ...CITY.plots.map((q, ix) => plotObj(ix)),
-    { x: m.x, r: 130, y: m.y, is: 'house', svg: `<g transform="${place(m, m.scale || 1)}">${mansionSvg(mansionStage(S.levels))}</g>` },
+    { x: m.x, r: 130, y: m.y, is: 'house', svg: `<g transform="${place(m, m.scale || 1)}">${mansionSvg(mansionStage(S.levels, S.known))}</g>` },
     ...cityItems(stage, n, { ship: (S.levels.clinical || 0) >= 1 }).map(it => ({ x: it.x, r: it.r || 0, y: it.y, is: it.is, svg: it.svg })),
   ];
   if (!bake) bake = townBake({ ground: $('townGround'), objects: $('townObjects'), soft: $('townSoft'), W: CITY.w, H: CITY.h });
@@ -160,12 +161,13 @@ function centreOn(ix) {
   glide = requestAnimationFrame(step);
 }
 
-/* ---------- the top: eight measures, her title, the purse ---------- */
+/* ---------- the top: her title, the two purses and her name, eight measures ---------- */
 function top() {
-  const built = stagesBuilt(S.levels), t = titleOf(S.levels);
+  const built = stagesBuilt(S.levels), t = titleOf(S.levels, S.known);
   const C = 2 * Math.PI * 17;
   $('homeTop').innerHTML = `<div class="homebar"><button class="hometitle" id="homeTitle" aria-label="Her titles"><small>The Cornelieur Quarter · ${built}/${TOTAL_LEVELS}</small><b>${esc(t ? t.name : 'Pharmacist with plans')}</b></button>
-    <span class="homeright"><div class="purse" id="homePurse">${ICON.coin}<b class="num">${gbp(S.coins)}</b></div></span></div>
+    <span class="homeright" id="homeRight"></span></div>
+  <div class="homebooks" id="homeBooks">${reading()}</div>
   <div class="rings">${PILLARS.map((p, i) => {
     const lv = S.levels[p.id] || 0, f = lv ? Math.max(0.06, lv / MAX_LEVEL) : 0;
     return `<button class="ring" data-pillar="${p.id}" aria-label="${esc(p.measure.name)}: level ${lv} of ${MAX_LEVEL}"><svg viewBox="0 0 44 44" aria-hidden="true"><defs><linearGradient id="rg${i}" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#8E72D2"/><stop offset=".55" stop-color="#EE7FA0"/><stop offset="1" stop-color="#F6A27A"/></linearGradient></defs>
@@ -173,9 +175,9 @@ function top() {
       <g transform="translate(12.400 12.400) scale(.8)" fill="none" stroke="#5A4470" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${SYMBOL[p.id] || ''}</g>
       <circle cx="35" cy="35" r="8" fill="url(#rg${i})" stroke="#fff" stroke-width="1.500"/><text x="35" y="38.400" text-anchor="middle" font-size="${lv > 9 ? 8.5 : 9.5}" font-weight="700" fill="#fff">${lv}</text></svg><span>${esc(TAG[p.id] || p.short)}</span></button>`;
   }).join('')}</div>`;
-  const right = $('homePurse').parentNode; right.appendChild(sndBtn || (sndBtn = soundButton())); right.appendChild(fullButton());
+  const right = $('homeRight'); right.appendChild(sndBtn || (sndBtn = soundButton())); right.appendChild(fullButton());
 }
-function purse() { const el = $('homePurse'); if (el) el.querySelector('b').textContent = gbp(S.coins); }
+const purse = () => reread($('homeBooks'));
 
 /* ---------- a building's sheet, and an empty plot's ---------- */
 const pic = (id, n) => `<svg class="bpic" viewBox="0 0 200 220" aria-hidden="true"><polygon points="0,170 100,120 200,170 100,220" fill="#DDEBCF"/>${buildingSvg(id, n)}</svg>`;
@@ -237,7 +239,7 @@ function investMenu(ix) {
     const lv = S.levels[p.id] || 0, maxed = lv >= MAX_LEVEL, cost = maxed ? 0 : levelCost(p.id, lv), far = !maxed && S.coins < cost;
     return `<button role="menuitem" data-build="${p.id}" data-lot="${ix}" class="${maxed ? 'full' : far ? 'far' : 'lit'}" style="--i:${i}" ${maxed ? 'disabled' : ''} aria-label="${esc(p.full)}, ${maxed ? 'all levels built' : 'level ' + (lv + 1) + ', ' + gbp(cost) + (far ? ', not enough yet' : '')}"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SYMBOL[p.id] || ''}</svg></i></button>`;
   }).join('');
-  return `<p class="whereask">${ASKS[Math.floor(Math.random() * ASKS.length)]}${canAny() ? '' : '<small>Nothing within reach yet. A shift at the counter or a jog will help.</small>'}</p>${sym}`;
+  return `<p class="whereask">${ASKS[Math.floor(Math.random() * ASKS.length)]}${canAny() ? '' : '<small>The Foundation cannot pay for one yet. Every shift brings it closer.</small>'}</p>${sym}`;
 }
 
 /* ---------- her words ---------- */
@@ -461,6 +463,7 @@ export function initHome(navigate) {
     const c = e.target.closest('[data-pillar]');
     if (c) openPillar(c.dataset.pillar);
     else if (e.target.closest('#homeTitle')) nav('mansion', 'titles');
+    else if (e.target.closest('[data-books]')) openBooks(e.target.closest('[data-books]').dataset.books, { titles: () => nav('mansion', 'titles') });
   });
   $('homeOcha').onclick = () => where();
   $('homeHint').onclick = () => where();
@@ -496,21 +499,21 @@ export function initHome(navigate) {
       // she waits for a sheet to close before she speaks
       const hello = () => { if (!$('scr-home').classList.contains('on')) return; if ($('scrim').classList.contains('on')) return void setTimeout(hello, 700); say(pickLine(why || (back ? 'back' : undefined))); };
       if (why === 'ask') setTimeout(goToAsker, 900); else hello();
-      // a title she has not been told about yet
-      const got = titlesEarned(S.levels);
-      if (got.length > (S.titles || 0)) announce(got[got.length - 1], got.length);
+      if (!tellPurses()) announce();
     },
     hide() { clearTimeout(lineTimer); clearTimeout(hideTimer); where(false, -1, null, true); },
-    announce: () => { const got = titlesEarned(S.levels); if (got.length > (S.titles || 0)) announce(got[got.length - 1], got.length); },
+    announce,
   };
 }
 
-function announce(t, n) {
-  patch({ titles: n });
-  const nx = nextTitle(S.levels);
+// A title she has not been told about yet. When two or three came at once each has its own moment; of a whole row only the highest speaks.
+function announce() {
+  const all = newTitles(), t = all.length > 3 ? all.at(-1) : all[0]; if (!t) return;
+  toldTitles(all.length > 3 ? all : [t]);
+  const nx = nextTitle(S.levels, S.known);
   const el = sheet(`<div class="titlecard">${ICON.star}<span class="eyebrow">A new title</span><h2>${esc(t.name)}</h2><p>${esc(t.meaning)}</p></div>
-    ${nx ? `<p class="muted center">Next: ${esc(nx.name)}, at ${nx.at} levels.</p>` : ''}
-    <div class="row"><button class="btn ghost" id="tSee" style="flex:1">See her titles</button><button class="btn" id="tOk" style="flex:1">Lovely</button></div>`);
+    <p class="muted center">Known by ${folk(S.known)} people, and ${gbp(PAY.honour)} more in her salary for every shift.${nx ? `<br>Next: ${esc(nx.name)}, when ${folk(nx.known)} know her name.` : ''}</p>
+    <div class="row"><button class="btn ghost" id="tSee" style="flex:1">See her titles</button><button class="btn" id="tOk" style="flex:1">Lovely</button></div>`, { closed: () => setTimeout(() => { if ($('scr-home').classList.contains('on') && !$('scrim').classList.contains('on')) announce(); }, 450) });
   el.querySelector('#tOk').onclick = closeSheet;
   el.querySelector('#tSee').onclick = () => { closeSheet(); nav('mansion', 'titles'); };
   ochaSay('cheer');

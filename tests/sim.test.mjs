@@ -7,7 +7,7 @@ import { CASES } from '../src/content/cases.js';
 import { CLASSES, MEDS, CLASS } from '../src/content/formulary.js';
 import { SOURCES } from '../src/content/sources.js';
 import { levelCost, rankOf, stagesBuilt, titleOf, titlesEarned, nextTitle, titleGaps, backdropStage, mansionStage, measureOf } from '../src/sim/campus.js';
-import { gbp, REACH, START_MONEY, reachOf, PAY, shiftIncome, typicalPrice, clientOrder, usualTier } from '../src/sim/economy.js';
+import { REACH, START_MONEY, reachOf } from '../src/sim/economy.js';
 import { createBoard, findRuns, findMove, step, swap, canSwap, CRATE } from '../src/sim/match3.js';
 
 const zero = () => Object.fromEntries(PILLARS.map(p => [p.id, 0]));
@@ -39,20 +39,22 @@ test('titles: twenty-four, in order, each reachable and each needing its pillars
     assert.ok(Object.values(t.needs).reduce((a, b) => a + b, 0) <= t.at, t.name);
     for (const id of Object.keys(t.needs)) assert.ok(PILLARS.some(p => p.id === id), `${t.name} needs unknown ${id}`);
   });
-  assert.equal(titleOf(zero()), null);
-  assert.equal(titlesEarned(full()).length, 24);
-  assert.equal(titleOf(full()).name, TITLES.at(-1).name);
-  // levels alone are not enough: five levels of R&D do not make a neighbourhood pharmacist
-  assert.equal(titlesEarned({ ...zero(), rnd: 5 }).length, 0);
-  assert.equal(titlesEarned({ ...zero(), rnd: 3, medaffairs: 2 }).length, 1);
-  assert.equal(nextTitle({ ...zero(), rnd: 3, medaffairs: 2 }).at, 10);
-  const g = titleGaps(zero(), TITLES[2]);
-  assert.deepEqual(g.total, { have: 0, need: 15 }); assert.equal(g.pillars.length, 2);
+  assert.equal(titleOf(zero(), 0), null);
+  assert.equal(titlesEarned(full(), 8e9).length, 24);
+  assert.equal(titleOf(full(), 8e9).name, TITLES.at(-1).name);
+  // buildings alone are not enough, and neither is a name alone
+  const first = { ...zero(), rnd: 3, medaffairs: 2 };
+  assert.equal(titlesEarned(first, 999).length, 0); assert.equal(titlesEarned(first, 1000).length, 1);
+  assert.equal(titlesEarned(zero(), 8e9).length, 0); assert.equal(titlesEarned({ ...zero(), rnd: 5 }, 8e9).length, 0);
+  assert.equal(nextTitle(first, 1000).at, 10);
+  TITLES.forEach((t, i) => { if (i) assert.ok(t.known > TITLES[i - 1].known, `${t.name} asks for more people than the one before`); });
+  const g = titleGaps(zero(), TITLES[2], 7);
+  assert.deepEqual(g.known, { have: 7, need: TITLES[2].known }); assert.equal(g.pillars.length, 2);
 });
 
 test('the town and her house grow with her', () => {
   assert.equal(backdropStage(zero()), 0); assert.equal(backdropStage(full()), 12);
-  assert.equal(mansionStage(zero()), 0); assert.equal(mansionStage(full()), 4);
+  assert.equal(mansionStage(zero(), 0), 0); assert.equal(mansionStage(full(), 8e9), 4);
   assert.equal(measureOf(zero(), 'supply').stage, 'Not started');
   assert.equal(measureOf({ ...zero(), supply: 1 }, 'supply').level, 1);
 });
@@ -63,27 +65,8 @@ test('the art seam always returns something to draw', () => {
   for (let s = 0; s <= 12; s++) assert.match(backdropSvg(s), /^<g/);
 });
 
-test('money is pounds, and the buyers cascade so each stage can be paid for', () => {
-  assert.equal(gbp(850), '£850'); assert.equal(gbp(1234), '£1,234'); assert.equal(gbp(12300), '£12.3k');
-  assert.equal(gbp(4.5e6), '£4.5m'); assert.equal(gbp(1.2e9), '£1.2bn');
-  // The starting money buys one first investment, not all of them.
-  const firsts = Object.values(LADDER).map(p => p[0]);
-  assert.ok(START_MONEY >= Math.max(...firsts) && START_MONEY < firsts.reduce((x, y) => x + y, 0));
-  // Client pay follows the investment prices: a good shift is a fixed share of the next level.
-  for (const L of [0, 16, 40, 80, 119]) {
-    assert.ok(Math.abs(shiftIncome(L) * PAY.shiftsPerLevel / typicalPrice(L) - 1) < 1e-9);
-    let sum = 0; const n = 4000;
-    for (let i = 0; i < n; i++) sum += clientOrder(L, MEDS[i % MEDS.length], 4, (i * 0.6180339) % 1).pay;
-    const perShift = 4 * sum / n;
-    assert.ok(perShift > 0.6 * shiftIncome(L) && perShift < 1.4 * shiftIncome(L), `L${L}: ${perShift} vs ${shiftIncome(L)}`);
-  }
-  // Who orders grows with her levels.
-  assert.equal(usualTier(0), 0); assert.equal(usualTier(10), 1); assert.equal(usualTier(119), 4);
-  assert.ok(clientOrder(119, MEDS[0], 5, 0.5).tier >= 3);
-  assert.equal(reachOf(5), 4);
-});
-
 test('reach follows levels unlocked', () => {
+  assert.equal(reachOf(5), REACH.length - 1);
   assert.equal(rankOf(0).name, RANKS[0].name);
   assert.equal(rankOf(stagesBuilt(full())).name, RANKS.at(-1).name);
 });
@@ -225,21 +208,9 @@ test('shifts start plain and grow: more clients, then questions, then only the i
   assert.equal(shiftPlan(DIAL.illnessFrom - 1).ask[2], 0);
 });
 
-import { LADDER, PATH, investPrice, journey, jogCoinValue } from '../src/sim/economy.js';
 import { STORIES, CONDITIONS, CLIENTS, useText } from '../src/content/text.js';
 import { SHEET } from '../src/content/sheet-data.js';
 import { MED } from '../src/content/formulary.js';
-test('the ladder: 8 x 15 real prices, each level dearer, and a shift always pays a set share of the next one', () => {
-  assert.equal(Object.keys(LADDER).length, 8);
-  for (const [id, prices] of Object.entries(LADDER)) {
-    assert.equal(prices.length, 15, id);
-    prices.forEach((p, i) => { if (i) assert.ok(p > prices[i - 1], `${id} level ${i + 1}`); });
-    assert.equal(investPrice(id, 0), prices[0]); assert.equal(investPrice(id, 15), Infinity);
-  }
-  assert.equal(PATH.length, 120);
-  assert.equal(journey().shifts, 120 * PAY.shiftsPerLevel);
-  assert.ok(jogCoinValue(0) >= 1 && jogCoinValue(119) > jogCoinValue(0));
-});
 test('text sheets: seeds are playable, and rows in the sheet shape replace them', () => {
   for (const s of STORIES) { assert.ok(s.classes.length >= 5 && s.classes.length <= 6, s.id); s.classes.forEach(c => assert.ok(CLASS[c], `${s.id} ${c}`)); }
   for (let scale = 1; scale <= 5; scale++) assert.ok(CLIENTS.some(c => c.scale === scale), `clients at scale ${scale}`);
@@ -267,30 +238,6 @@ test('two specials swapped together go off as one bigger thing', () => {
   const carried = go('fly', 'v'); assert.equal(carried.flights.length, 1); assert.ok(n(carried) >= 7 + 4);
   const spread = go('jar', 'bomb'); assert.ok(n(spread) > 30, `star + bomb cleared ${n(spread)}`);
   assert.ok(spread.burst.filter(b => b.s === 'bomb').length >= 8);
-});
-
-import { outfitPrice } from '../src/sim/economy.js';
-test('outfits: dearer one by one, never pocket change, and priced in shifts of work', () => {
-  const n = 19;
-  assert.equal(outfitPrice(0, n, 0), 0);
-  for (let i = 2; i < n; i++) assert.ok(outfitPrice(i, n, 0) > outfitPrice(i - 1, n, 0), `outfit ${i}`);
-  for (const L of [0, 30, 60, 119]) for (let i = 1; i < n; i++) assert.ok(outfitPrice(i, n, L) >= 0.95 * PAY.outfitShifts * shiftIncome(L), `outfit ${i} at ${L}`);
-  assert.ok(outfitPrice(1, n, 0) <= 4 * shiftIncome(0)); // the first one is within reach on day one
-});
-
-import { outfitTierPrice, OUTFIT_TIERS, OUTFIT_FOLLOWS } from '../src/sim/economy.js';
-import { OUTFITS, TIERS, outfitCost } from '../src/content/outfits.js';
-test('outfits by kind: every piece has a tier, a dearer kind costs more, the first is hers', () => {
-  assert.equal(TIERS.length, OUTFIT_TIERS.length);
-  assert.equal(outfitCost(OUTFITS[0].id, 0), 0);
-  for (const o of OUTFITS) assert.ok(TIERS[o.tier], o.id);
-  for (const L of [0, 30, 60, 119]) {
-    const p = OUTFITS.map(o => outfitCost(o.id, L));
-    for (let i = 2; i < p.length; i++) assert.ok(p[i] >= p[i - 1], `${OUTFITS[i].id} at ${L}`);
-    if (OUTFIT_FOLLOWS) for (let t = 1; t < OUTFIT_TIERS.length; t++) assert.ok(outfitTierPrice(t, 0, L) >= 0.95 * OUTFIT_TIERS[t].shifts * shiftIncome(L));
-    else assert.deepEqual(p, OUTFITS.map(o => outfitCost(o.id, 0)));   // a tag is a tag: it does not move as she grows
-  }
-  assert.ok(outfitTierPrice(1, 0, 0) <= 3 * shiftIncome(0)); // a gym set is within reach in her first days
 });
 
 test('a shelf with gaps: nothing stands in a gap, tiles fall past it, and it survives a restock', async () => {

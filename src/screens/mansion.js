@@ -3,8 +3,8 @@
 import { S, on } from '../core/store.js';
 import { TITLES } from '../content/titles.js';
 import { PILLAR, TOTAL_LEVELS } from '../content/pillars.js';
-import { titlesEarned, stagesBuilt, titleMet, titleGaps, titleOf, mansionStage } from '../sim/campus.js';
-import { gbp } from '../sim/economy.js';
+import { titleMet, titleGaps, titleOf } from '../sim/campus.js';
+import { folk, likeOf } from '../sim/economy.js';
 import { $, esc, sheet } from '../ui/dom.js';
 import { ICON } from '../ui/icons.js';
 import { mansionSvg } from '../ui/buildings/index.js';
@@ -25,15 +25,17 @@ let tab = 'titles', nav = null, bare = false;   // bare: only the empty room so 
 // What she has not earned stands in the dark; the next one has a lamp on it. Each opens its story.
 const OWN = Object.keys(THINGS);
 function titles() {
-  const built = stagesBuilt(S.levels), now = titleOf(S.levels), all = SHOW_ALL;
-  const next = all ? null : TITLES.find(t => !titleMet(S.levels, t));
-  const piece = t => { const got = all || titleMet(S.levels, t);
-    return `<button class="piece ${got ? 'got' : ''} ${t === next ? 'next' : ''}" data-honour="${t.at}" aria-label="${got ? esc(t.name) : 'Not earned yet: at ' + t.at + ' levels'}"><svg viewBox="0 0 60 72" aria-hidden="true">${honourSvg(HONOURS[t.at])}</svg><em>${got ? esc(t.name) : t.at}</em></button>`; };
+  const now = titleOf(S.levels, S.known), all = SHOW_ALL, mine = t => titleMet(S.levels, t, S.known);
+  const next = all ? null : TITLES.find(t => !mine(t));
+  const piece = t => { const got = all || mine(t);
+    return `<button class="piece ${got ? 'got' : ''} ${t === next ? 'next' : ''}" data-honour="${t.at}" aria-label="${got ? esc(t.name) : `Not earned yet: it asks for ${folk(t.known)} people who know her`}"><svg viewBox="0 0 60 72" aria-hidden="true">${honourSvg(HONOURS[t.at])}</svg><em>${got ? esc(t.name) : folk(t.known, true)}</em></button>`; };
   const boards = OWN.map((k, i) => { const own = `<i class="own" title="${esc(THINGS[k][0])}"><svg viewBox="0 0 60 72" aria-hidden="true">${thingSvg(k)}</svg></i>`, row = TITLES.slice(i * 3, i * 3 + 3).map(piece);
     row.splice([3, 0, 2, 0, 3, 1, 3, 0][i], 0, own); return `<div class="board">${row.join('')}</div>`; });
-  const g = next && titleGaps(S.levels, next), short = g ? g.pillars.filter(x => x.have < x.need) : [], left = next ? Math.max(0, next.at - built) : 0;
+  // what the next one still waits for: people who know her, parts of her work, or both
+  const short = next ? titleGaps(S.levels, next, S.known).pillars.filter(x => x.have < x.need) : [], like = likeOf(S.known);
+  const wait = next ? [S.known < next.known ? `${folk(next.known)} people who know her` : '', short.length > 3 ? `${short.length} parts of her work` : short.map(x => `${esc(PILLAR[x.id].short)} at level ${x.need}`).join(' and ')].filter(Boolean) : [];
   return `<div class="shelfhead"><h2>${esc(now ? now.name : 'A shelf with room on it')}</h2>
-      <p class="muted">${next ? (left ? `${left} more ${left === 1 ? 'building' : 'buildings'} to the next honour.` : `The next honour waits for ${short.length > 3 ? `${short.length} parts of her work` : short.map(x => `${esc(PILLAR[x.id].short)} at level ${x.need}`).join(' and ')}.`) : 'Every place is filled.'}</p></div>
+      <p class="muted">Known by ${folk(S.known)} ${S.known === 1 ? 'person' : 'people'}${like ? `, more than ${like}` : ''}. ${next ? `The next honour waits for ${wait.join(', and ')}.` : 'Every place is filled.'}</p></div>
     <svg width="0" height="0" style="position:absolute"><defs><radialGradient id="thGlow"><stop offset="0" stop-color="#FFD58A" stop-opacity=".75"/><stop offset="1" stop-color="#FFB070" stop-opacity="0"/></radialGradient></defs></svg>
     <div class="shelf">${boards.join('')}</div>${finds()}`;
 }
@@ -54,13 +56,13 @@ function openStatue(id) {
 }
 function openHonour(at) {
   const t = TITLES.find(x => x.at === at), h = HONOURS[at]; if (!t) return;
-  const got = SHOW_ALL || titleMet(S.levels, t), g = titleGaps(S.levels, t), built = stagesBuilt(S.levels);
+  const got = SHOW_ALL || titleMet(S.levels, t, S.known), g = titleGaps(S.levels, t, S.known), heard = `${folk(t.known)} people`;
   const needs = g.pillars.length === 8 ? [`<i class="${g.pillars.every(x => x.have >= x.need) ? 'ok' : ''}">every pillar at level ${g.pillars[0].need}</i>`]
     : g.pillars.map(x => `<i class="${x.have >= x.need ? 'ok' : ''}">${esc(PILLAR[x.id].short)} ${x.need}</i>`);
   const why = g.pillars.length === 8 ? 'every part of her work' : g.pillars.map(x => PILLAR[x.id].full).join(g.pillars.length > 2 ? ', ' : ' and ');
-  sheet(`<div class="honour ${got ? '' : 'dark'}"><svg viewBox="0 0 60 72" aria-hidden="true">${honourSvg(h)}</svg><div><span class="eyebrow">${got ? 'On her shelf' : 'An empty place'} · ${t.at} levels</span><h2>${got ? esc(t.name) : 'Not hers yet'}</h2>${got ? `<p class="learn">${esc(t.meaning)}</p>` : ''}</div></div>
-    ${got ? `<div class="real"><span class="eyebrow">Its story</span><span>${esc(h.story)}</span></div><div class="real"><span class="eyebrow">Why it is hers</span><span>It came at ${t.at} levels, carried by ${esc(why)}.</span></div>`
-      : `<p class="muted">Something will stand here when she has built ${t.at} levels and these are in place:</p><span class="needs"><i class="${built >= t.at ? 'ok' : ''}">${t.at} levels</i>${needs.join('')}</span>`}`);
+  sheet(`<div class="honour ${got ? '' : 'dark'}"><svg viewBox="0 0 60 72" aria-hidden="true">${honourSvg(h)}</svg><div><span class="eyebrow">${got ? 'On her shelf' : 'An empty place'} · known by ${folk(t.known, true)}</span><h2>${got ? esc(t.name) : 'Not hers yet'}</h2>${got ? `<p class="learn">${esc(t.meaning)}</p>` : ''}</div></div>
+    ${got ? `<div class="real"><span class="eyebrow">Its story</span><span>${esc(h.story)}</span></div><div class="real"><span class="eyebrow">Why it is hers</span><span>It came when ${heard} knew her name, carried by ${esc(why)}. Each title adds to her salary.</span></div>`
+      : `<p class="muted">Something will stand here when ${heard} know her name and these are in place:</p><span class="needs"><i class="${S.known >= t.known ? 'ok' : ''}">known by ${folk(Math.min(S.known, t.known), true)} of ${folk(t.known, true)}</i>${needs.join('')}</span>`}`);
 }
 
 function render() {

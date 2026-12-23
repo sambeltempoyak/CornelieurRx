@@ -25,7 +25,7 @@ export function accountCard() {
 }
 
 export function chooseSave(c) {
-  const line = d => `${d.stages} ${d.stages === 1 ? 'building' : 'buildings'}, ${d.shifts} ${d.shifts === 1 ? 'shift' : 'shifts'}, ${gbp(d.coins)}`;
+  const line = d => `${d.stages} ${d.stages === 1 ? 'building' : 'buildings'}, ${d.shifts} ${d.shifts === 1 ? 'shift' : 'shifts'}, ${gbp(d.coins)} for the Foundation and ${gbp(d.purse)} in her purse`;
   const el = sheet(`<span class="eyebrow">Two games</span><h2>Which game should this phone keep?</h2>
     <div class="opts">
       <button class="opt" id="useCloud"><b>The cloud save</b><span>${esc(line(c.cloud))}, saved ${esc(ago(c.savedAt))}</span></button>

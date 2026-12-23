@@ -18,20 +18,20 @@
 - **Rules** (`src/sim/match3.js`): three in a line or four in a square clear. Four in a line leave a rocket (`h`/`v`), a square a butterfly (`fly`, flies to a pill somebody waits for), an L or T a bomb (`bomb`), five in a line a star (`jar`, clears a class). Specials go off when cleared or when swapped with a neighbour.
 - **Fairness** (`TUNE` in the same file): `luck` leans new pills toward what is waited for, `mercy` adds luck after each move that filled nothing, `cap` limits it.
 - **Difficulty** (`DIAL` in `src/sim/balance.js`): `shiftPlan(n)` gives moves, clients, pills per client, parcels, classes on the shelf, medicine tier and the mix of slip kinds for shift n. Investments do not change the shelf.
-- **Slips**: kind 0 shows medicine and class, kind 1 asks the class, kind 2 gives only the illness. A right answer pays `PAY.askBonus` more.
-- **Money** (`PAY` in `src/sim/economy.js`): a well-played shift earns `typicalPrice(levelsOwned) / PAY.shiftsPerLevel`. `clientOrder()` splits that among the clients and reads the buyer (patient, clinic, city, nation, country) from the order's size. One number, `shiftsPerLevel`, makes the whole game faster or slower.
-- **Tuning with numbers**: `node tools/balance.mjs 300` plays shifts with a simple bot and prints how often everyone is served at several points of the game, and what a shift earns against the next investment price.
+- **Slips**: kind 0 shows medicine and class, kind 1 asks the class, kind 2 gives only the illness. A right first answer pays her a fee (`PAY.advice`).
+- **Money**: since v0.18.0 in [economy.md](economy.md). An order is the size such an order really is; it splits between the Foundation and her own purse.
+- **Tuning with numbers**: `node tools/balance.mjs 300` plays shifts with a simple bot and prints how often everyone is served at several points of the game, and what the extras add.
 - **Stories**: an event in `src/content/events.js` names the classes on the shelf that day (`classes`).
 
 ## Text sheets, real prices (22 Dec, later)
 
 - **Words from the sheet**: `src/content/text.js` reads Storylines, Conditions and Clients in the columns of the "CRX content" sheet (`useText(bundle)`); `tools/import_text.mjs <folder>` bundles a JSON copy of the rows (and Medicines) into `src/content/sheet-data.js`. A storyline names the 5 or 6 classes on the shelf and the medicines asked for first; a client is picked by scale (1 person to 5 world organisation) and by the classes it orders.
-- **Three slips**: 0 medicine and class shown; 1 medicine shown, she taps the class; 2 only the condition shown, she taps the class and the slip then names the medicine. A first right answer pays `PAY.askBonus` more (twice that for a condition).
-- **Money on the real ladder**: `LADDER` in `src/sim/economy.js` holds the 8 x 15 researched prices; `PATH` is all 120 sorted; `shiftIncome(L) = PATH[L] / PAY.shiftsPerLevel`. `investPrice(ladder, owned)` is what the home screen charges. `journey()` (printed by `tools/balance.mjs`) shows the whole road: 360 good shifts at 3 per level.
-- **Who orders**: `usualTier(L)` by levels owned (`TIER_FROM`), with some slips one size smaller or bigger (`PAY.smallerShare`, `biggerShare`, `sizeStep`).
+- **Three slips**: 0 medicine and class shown; 1 medicine shown, she taps the class; 2 only the condition shown, she taps the class and the slip then names the medicine.
+- **Real prices**: `LADDER` in `src/sim/economy.js` holds the 8 x 15 researched prices; `investPrice(ladder, owned)` is what the home screen charges. `node tools/journey.mjs` shows the whole road.
+- **Who orders**: `usualTier(L)` by levels owned (`TIER_FROM`), with some slips one size smaller or bigger (`whoComes`).
 - **Two specials together**: `igniteFor()` returns one `combo` when both swapped tiles are special (cross, three-line cross, wide blast, three flights, a butterfly carrying a rocket or bomb, a star spreading a special over a class, two stars clearing the shelf). `step()` reports every special that went off in `burst`, which the screen draws.
 - **Story pictures**: `STORY_ART` in `src/content/events.js`, one per storyline id; `stampArt(stamp, id)`.
-- **Outfits**: `outfitPrice(i, n, L)` prices outfit i of n in shifts of work (`PAY.outfitShifts`, `outfitStep`, `outfitSpread`), never below a few shifts at her current level.
+- **Outfits**: fixed prices in `src/content/outfits.js`, paid from her own purse.
 
 ## Pharmacy pieces, the guide and free moves (23 Dec)
 
@@ -41,7 +41,7 @@
 - Every piece and every change of rule (a new story and its shelf, parcels, bonus questions, condition slips) is named once on a small
   card over the box (`tell()` in `screens/counter.js`; remembered on the device under `crx-m3-seen`). The "?" sheet shows all of them
   with pictures, and what changes from shift to shift.
-- A shift no longer ends when the moves run out. The line of light is a quick-hands bonus (`PAY.spareMove` per move of light left);
+- A shift no longer ends when the moves run out. The line of light is a quick-hands bonus for her own purse (`PAY.spareMove` per move of light left);
   the shift lasts until everyone is served. `DIAL.moves` now sets how long the light lasts.
 
 ## Every shift different (23 Dec)
@@ -53,8 +53,8 @@ All dials are at the end of `src/sim/balance.js`.
 - **Days** (`DAYS`, `dayFor`): from the third shift most shifts are a kind of day: delivery day (many parcels, each one opened pays),
   rush hour (three slips, small orders), bulk order (two very large orders), compounding day (each special piece made pays).
 - **The mixture** (`MIX`, `mixBatch`): numbers on three of the pills in the sign. Any pill of the class counts. A finished batch pays
-  `MIX.pay` of a shift's income times the batch number, then a bigger batch begins.
-- Extras are paid on top of the slips, so a shift can now earn roughly 10 to 40 percent more than `shiftIncome`; turn `MIX.pay` and
+  `MIX.pay` of the Foundation's ordinary day times the batch number, then a bigger batch begins.
+- Extras go to the Foundation on top of the orders, about a fifth of an ordinary day (`node tools/balance.mjs`); turn `MIX.pay` and
   the days' `per` down if the journey feels too quick.
 
 ## The story page (23 Dec)

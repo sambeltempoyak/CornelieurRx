@@ -7,7 +7,8 @@ import { createBoard, step, swap, canSwap, hasMatch, igniteFor, luckFor, reshuff
 import { shiftPlan, DIAL, SHELVES, DAYS, dayFor, pickShelf, shelfCells, MIX, mixBatch, FLAIR } from '../src/sim/balance.js';
 import { shake } from '../src/sim/match3.js';
 import { cluster, placeStarters, toolAfter, TOOL_CAP, REGULARS, serveClient, drawClient, servedOf, dayChoices } from '../src/sim/loop.js';
-import { PAY, journey, gbp } from '../src/sim/economy.js';
+import { PAY, gbp } from '../src/sim/economy.js';
+import { journey, PLAYERS } from './journey.mjs';
 
 const N = +process.argv[2] || 300;
 const clone = g => g.map(row => row.map(t => ({ ...t })));
@@ -60,10 +61,11 @@ for (const n of [0, 6, 12, 20, 30, 45]) {
   console.log(`${String(n).padStart(5)}  ${String(plan.clients).padStart(7)} ${String(plan.kinds).padStart(5)} ${String(plan.parcels).padStart(7)} | ${(100 * all / N).toFixed(0).padStart(9)}%  ${(sv / N).toFixed(2).padStart(10)}  ${(sp / N).toFixed(1).padStart(11)}`);
 }
 console.log(`\nPAY ${JSON.stringify(PAY)}`);
-const j = journey();
-console.log(`${j.shifts} good shifts to own all 120 levels, about ${Math.round(j.shifts * 3 / 60)} hours at 3 minutes a shift`);
-console.log('levels owned | after shifts | next level costs | a good shift earns');
-for (const m of j.marks) console.log(`${String(m.owned).padStart(12)} | ${String(m.shifts).padStart(12)} | ${gbp(m.next).padStart(16)} | ${gbp(m.perShift)}`);
+for (const player of Object.keys(PLAYERS)) {
+  const j = journey({ player });
+  console.log(`${player.padEnd(8)} ${j.shifts} good shifts to own all 120 levels, about ${Math.round(j.shifts * 3 / 60)} hours at 3 minutes a shift; ${gbp(j.earned)} through her own purse`);
+}
+console.log('(node tools/journey.mjs prints the way there, step by step)');
 
 
 // ---------------------------------------------------------------------------
@@ -87,7 +89,7 @@ function real(n, save, { starters = 0, tools = false, dayId = dayFor(n) } = {}) 
     if (mix.every(m => m.got >= m.need)) { const id = toolAfter(batch), full = save.tools[id] >= TOOL_CAP; extra += MIX.pay * (batch + 1) * (full ? 1.5 : 1); if (!full) save.tools[id]++; batch++; mix = mixBatch([...Array(plan.kinds).keys()], batch, cells); }
     let hit = false; const left = { ...counts };
     for (const p of slots) { const x = Math.min(left[p.k] || 0, doses - p.got); if (x > 0) { p.got += x; left[p.k] -= x; hit = true; } }
-    for (const p of slots) if (p.got >= doses) { const tier = Math.min(5, 1 + Math.floor(n / 72)), c = drawClient(people.filter(x => x.scale === tier), save, rnd(), rnd()), r = serveClient(save, c.id); save.clients = r.clients; if (r.step >= 0) thanks += REGULARS[r.step].pay; }
+    for (const p of slots) if (p.got >= doses) { const tier = Math.min(5, 1 + Math.floor(n / 72)), c = drawClient(people.filter(x => x.scale === tier), save, rnd(), rnd()), r = serveClient(save, c.id); save.clients = r.clients; if (r.step >= 0) thanks += REGULARS[r.step].pay / clients; }
     fill(); dry = hit ? 0 : dry + 1;
   };
   const run = (moved, ignite) => { const counts = {}; let res, crates = 0, made = 0, chain = 0, first = true; const want = [...new Set(slots.map(p => p.k))];
@@ -110,7 +112,7 @@ function real(n, save, { starters = 0, tools = false, dayId = dayFor(n) } = {}) 
   }
   return { moves, extra, thanks, used, batch };
 }
-console.log('\nThe real loop (shaped shelves, days, mixture, tools, starters, regulars); extras as a share of a shift\'s slips');
+console.log('\nThe real loop (shaped shelves, days, mixture, tools, starters, regulars); extras as a share of an ordinary day for the Foundation, thanks as a share of the shift\'s orders');
 console.log('how it is played            | moves a shift | slowest tenth | extras | thanks | mixtures | tools used');
 for (const [name, o] of [['as before', {}], ['with tools', { tools: true }], ['tools, after a jog', { tools: true, starters: 2 }]]) {
   const save = { tools: { tweezers: 0, shaker: 0 }, clients: {} }, out = []; let last = null;

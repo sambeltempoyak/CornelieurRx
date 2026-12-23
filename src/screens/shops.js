@@ -3,12 +3,13 @@
 // her wardrobe at home (screens/wardrobe.js); here she only buys.
 //   the street (ui/street3d.js): drag to look along it, tap a shop and it lights up, then she goes in
 //   inside: swipe or use the arrows; each piece goes on in a blink of light.
-//   Its name stands above her in lettering of its own, its price and a bank
-//   card to pay with below, and the drop calls the tailor for another colour.
+//   Its name stands above her in lettering of its own, its price and her own
+//   bank card below, and the drop calls the tailor for another colour.
+// She pays from her own purse (S.purse), never from the Foundation.
 import { S, on, buyOutfit, buyHair } from '../core/store.js';
 import { OUTFITS, HAIR, outfitCost, hairCost } from '../content/outfits.js';
-import { stagesBuilt } from '../sim/campus.js';
-import { gbp, shiftIncome } from '../sim/economy.js';
+import { stagesBuilt, titlesEarned } from '../sim/campus.js';
+import { gbp, change, herShift } from '../sim/economy.js';
 import { $, esc, toast } from '../ui/dom.js';
 import { ICON } from '../ui/icons.js';
 import { onBack } from '../ui/back.js';
@@ -18,7 +19,6 @@ import { SHOPS, shopById, shopRoom } from '../ui/shop-art.js';
 import { street as makeStreet, flatStreet, warmStreet, alone } from '../ui/street3d.js';
 
 const wait = ms => new Promise(r => setTimeout(r, ms));
-const L = () => stagesBuilt(S.levels);
 const mark = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const MARK = {
   prev: mark('<path d="M14.5 5.5L8 12l6.5 6.5"/>'), next: mark('<path d="M9.5 5.5L16 12l-6.5 6.5"/>'),
@@ -31,7 +31,7 @@ let nav = null, scr = null, inside = null, offIn = null;   // inside: { shop, id
 const stock = s => (s.kind === 'hair' ? HAIR.filter(h => ochaHas(h.id)) : OUTFITS.filter(o => s.tiers.includes(o.tier) && ochaHas(o.id)));
 const owns = (s, id) => (s.kind === 'hair' ? S.hairs.includes(id) : S.owned.includes(id));
 const forSale = s => stock(s).filter(x => !owns(s, x.id));
-const priceOf = (s, id) => (s.kind === 'hair' ? hairCost(id, L()) : outfitCost(id, L()));
+const priceOf = (s, id) => (s.kind === 'hair' ? hairCost(id) : outfitCost(id));
 
 /* ---------- the street ---------- */
 const colsOf = s => (s.kind === 'hair' ? ['#F2A2B4', '#B79AE0', '#F6E7D3'] : stock(s).map(o => o.top));
@@ -45,7 +45,7 @@ function street() {
       ${SHOPS.map(s => { const left = forSale(s), from = left.length ? Math.min(...left.map(x => priceOf(s, x.id))) : 0;
     return `<button class="shdoor" data-shop="${s.id}" aria-label="${esc(s.name)}, ${esc(s.label)}. ${left.length ? `${left.length} new, from ${gbp(from)}` : 'Everything here is hers'}">${esc(s.name)}</button>`; }).join('')}
       </div>
-    <header class="shhead"><button class="back" id="shBack" aria-label="Back to the town">${ICON.back}</button><h1>Oxford Street</h1><div class="rm-purse">${ICON.coin}<b class="num" id="shPurse">${gbp(S.coins)}</b></div></header>`;
+    <header class="shhead"><button class="back" id="shBack" aria-label="Back to the town">${ICON.back}</button><h1>Oxford Street</h1><div class="rm-purse" aria-label="Her purse">${ICON.purse}<b class="num" id="shPurse">${change(S.purse)}</b></div></header>`;
   const flat = why => { console.warn('The street is shown as a picture:', why); if (!scr.querySelector('#shTown')) return; town = flatStreet(); $('shTown').classList.add('flat'); ochaWorld(town); };
   if (broken) flat(broken); else try { town = makeStreet(SHOPS, colsOf); town.onfail = why => { broken = why; setTimeout(() => flat(why)); }; town.open(); ochaWorld(town); } catch (e) { flat(broken = e.message); }
   const el = scr.querySelector('#shOcha'); showOcha(el, { scene: 'street' });
@@ -106,10 +106,10 @@ function foot() {
   if (inside.bought) return `<p class="pay-say">It goes home with her.</p><div class="pay-end">${list.length ? '<button class="tl-link" data-more="1">Keep looking</button>' : ''}<button class="tl-link" data-out="1">Back to the street</button></div>`;
   if (list.length && !inside.id) return '';   // the first piece is on its way
   if (!list.length) return `<p class="pay-say">${s.kind === 'hair' ? 'Every cut here is already hers.' : 'Everything here is already hers.'}</p><div class="pay-end"><button class="tl-link" data-out="1">Back to the street</button></div>`;
-  const p = priceOf(s, inside.id), short = p - S.coins, shifts = Math.max(1, Math.ceil(short / Math.max(1, shiftIncome(L()))));
+  const p = priceOf(s, inside.id), short = Math.ceil(p - S.purse), shifts = Math.max(1, Math.ceil(short / herShift(stagesBuilt(S.levels), titlesEarned(S.levels, S.known).length)));
   return `<b class="pay-price num t-${inside.id}">${gbp(p)}</b>
     <button class="paycard ${short > 0 ? 'short' : ''}" data-take="1" ${inside.busy ? 'disabled' : ''} aria-label="Pay ${gbp(p)} by card">${CARD}</button>
-    <small class="pay-note">${short > 0 ? (shifts > 40 ? 'One for a later chapter of her town' : `${gbp(short)} short, about ${shifts} good ${shifts === 1 ? 'shift' : 'shifts'}`) : 'Tap to pay'}</small>`;
+    <small class="pay-note">${short > 0 ? (shifts > 40 ? 'One for a later chapter of her life' : `Her purse is ${gbp(short)} short, about ${shifts} ${shifts === 1 ? 'shift' : 'shifts'}`) : 'Tap to pay'}</small>`;
 }
 function draw() {
   if (!inside) return;
@@ -119,7 +119,7 @@ function draw() {
   scr.querySelector('.shin').classList.toggle('dyeing', !!inside.dyeing);
   if (!inside.dyeing) scr.querySelector('#shCard').innerHTML = foot();
   const d = scr.querySelector('#shDye'); d.hidden = !cloth; if (cloth) d.style.setProperty('--c', inside.dyes[inside.id] || cloth.col);
-  scr.querySelector('#shPurse').textContent = gbp(S.coins);
+  scr.querySelector('#shPurse').textContent = change(S.purse);
 }
 // The tailor: any piece can be ordered in a colour of her own, at no extra cost.
 function dyeing() {
@@ -137,7 +137,7 @@ function enter(id) {
   const s = shopById(id);
   going = false; through(() => {
   inside = { shop: s, id: null, busy: false, want: null, bought: false, dyeing: false, dyes: {} };   // dyes: colours ordered here and not yet paid for
-  scr.innerHTML = `<div class="shin" style="--w:${s.wall[0]};--a:${s.accent};--f0:${s.floor[0]}"><header class="shhead in"><button class="back" data-out="1" aria-label="Back to the street">${ICON.back}</button><button class="shname" data-story="1" aria-label="${esc(s.name)}: why it is called that"><b class="t-${s.id}">${esc(s.name)}</b><small>${esc(s.line)}</small></button><div class="rm-purse">${ICON.coin}<b class="num" id="shPurse">${gbp(S.coins)}</b></div></header>
+  scr.innerHTML = `<div class="shin" style="--w:${s.wall[0]};--a:${s.accent};--f0:${s.floor[0]}"><header class="shhead in"><button class="back" data-out="1" aria-label="Back to the street">${ICON.back}</button><button class="shname" data-story="1" aria-label="${esc(s.name)}: why it is called that"><b class="t-${s.id}">${esc(s.name)}</b><small>${esc(s.line)}</small></button><div class="rm-purse" aria-label="Her purse">${ICON.purse}<b class="num" id="shPurse">${change(S.purse)}</b></div></header>
     <div class="rm-stage" data-swipe="1"><div class="rm-set"><div class="rm-art">${shopRoom(s, colsOf(s))}</div><div class="rm-ocha" id="shOcha"></div><i class="shflash" id="shFlash"></i></div>
       <div class="shtitle" id="shTitle" aria-live="polite"></div><div class="shstory" id="shStory" hidden></div>
       <span id="shArrows"></span>
@@ -220,7 +220,7 @@ export function initShops(navigate) {
   nav = navigate; scr = $('scr-shops');
   scr.addEventListener('click', onClick);
   swipes(scr);
-  on(what => { if (what === 'tick' || !scr.classList.contains('on')) return; const p = scr.querySelector('#shPurse'); if (p) p.textContent = gbp(S.coins); });
+  on(what => { if (what === 'tick' || !scr.classList.contains('on')) return; const p = scr.querySelector('#shPurse'); if (p) p.textContent = change(S.purse); });
   setTimeout(() => { try { warmStreet(SHOPS, colsOf); } catch (e) { broken = e.message; } }, 6000);   // built little by little while she is at home, so the street opens at once
   return {
     show(id) { if (id && SHOPS.some(s => s.id === id)) enter(id); else street(); },

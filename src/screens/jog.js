@@ -17,7 +17,7 @@ import { PPM, RISE, DEPTH, PIECES, loadPieces, pieceReady, drawPiece, drawJoints
 import { statuePic, statueUrl } from '../ui/statue-art.js';
 import { focusBand, bandText, jogFocus } from '../sim/focus.js';
 import { rankOf, stagesBuilt } from '../sim/campus.js';
-import { gbp, jogCoinValue } from '../sim/economy.js';
+import { change, PAY } from '../sim/economy.js';
 import { drawLandmark, makeFiller, drawFiller, drawFillerLights, drawBoat } from '../ui/thames-art.js';
 import { $, fmt, esc } from '../ui/dom.js';
 import { showOcha, hideOcha, ochaIs3d, ochaPlay } from '../ui/ocha.js';
@@ -47,8 +47,8 @@ const OBSTACLES = [
   { id: 'bike', w: 34, h: 28, from: 30 },
 ];
 
-// One coin is worth more as her campus grows, so a jog always helps a little.
-const coinValue = () => jogCoinValue(stagesBuilt(S.levels));
+// A coin on the path is a fifty-pence piece, and what she finds is her own.
+const inPocket = () => run.got * PAY.jogCoin;
 
 function fresh() {
   return { state: 'ready', t: 0, speed: 160, dist: 0, y: 0, vy: 0, obs: [], coins: [], fore: [], nextFore: 2.4, lastStatue: '', lastPet: -20, pals: [], nextPal: rnd(7, 12), viola: false, toys: [], toyAt: rnd(9, 19), told: [], found: [], lastFind: -9, got: 0, nextObs: 1.4, nextCoin: 0.8, step: 0, scroll: 0,
@@ -702,7 +702,7 @@ function drawHud() {
   cx.textAlign = 'right';
   cx.fillStyle = '#3F3350'; cx.font = '650 15px Inter, system-ui, sans-serif';
   cx.fillText(`${Math.floor(run.dist)} m`, W - 12, 24);
-  if (hudMoney.got !== run.got) hudMoney = { got: run.got, text: gbp(run.got * coinValue()) };   // formatting money is slow; only when it changes
+  if (hudMoney.got !== run.got) hudMoney = { got: run.got, text: change(inPocket()) };   // formatting money is slow; only when it changes
   cx.fillStyle = '#8A5A14'; cx.fillText(hudMoney.text, W - 12, 44);
   cx.fillStyle = '#6A4AA8'; cx.font = '600 13px Inter, system-ui, sans-serif'; cx.fillText(`+${jogFocus(run.t)} focus`, W - 12, 62);
   // the landmark going by
@@ -826,9 +826,9 @@ function finish(fell) {
   run.state = 'over';
   if (!fell) ochaPlay('E045', { loop: true });
   draw();
-  const money = run.got * coinValue(), seconds = run.t, metres = run.dist;
+  const money = inPocket(), seconds = run.t, metres = run.dist;
   const best = metres > S.jogBest;
-  const gained = jogged({ coins: money, seconds, metres, bag: run.bag, last: run.lastId, found: run.found, toys: run.toys });
+  const gained = jogged({ purse: money, seconds, metres, bag: run.bag, last: run.lastId, found: run.found, toys: run.toys });
   const finds = run.found.map(id => STATUE[id].name), nextFind = statueNext(S.statues), km = S.jogTotal / 1000;
   const seen = run.seen, list = seen.length > 1 ? `${seen.slice(0, -1).join(', ')} and ${seen.at(-1)}` : seen[0];
   const list2 = run.viola ? ' Viola trotted along for a while.' : '';
@@ -844,7 +844,7 @@ function finish(fell) {
     <p class="muted jogkm">${km < 10 ? km.toFixed(2) : km.toFixed(1)} km jogged in all · ${S.statues.length} of ${STATUES.length} statues found${nextFind ? ` · the next waits at about ${nextFind.km} km` : ''}</p>
     <div class="perday">
       <div><b class="num">+${Math.round(gained)}</b>focus, now ${Math.round(S.focus)}</div>
-      <div><b class="num">+${gbp(money)}</b>picked up</div>
+      <div><b class="num">+${change(money)}</b>for her purse</div>
     </div>
     <div class="boardfx"><b>${esc(band.name)} at the counter:</b> ${esc(bandText(band))}.</div>
     <div class="row" style="flex-wrap:wrap">
@@ -913,7 +913,7 @@ function renderPanel() {
     <div class="focusbar ${band.id}"><div class="row spread"><b>Focus ${f}</b><span class="tag">${esc(band.name)}</span></div>
       <div class="bar"><i style="width:${f}%"></i></div>
       <span class="muted">At the counter: ${esc(bandText(band))}.</span></div>
-    <p class="muted">Each shift at the counter costs her some focus, and it fades slowly with time. A jog brings it back: the longer she runs, the more she gains. Each coin on the path is worth ${gbp(coinValue())} now, more as her campus grows. Best run: ${fmt(S.jogBest)} m.</p>`;
+    <p class="muted">Each shift at the counter costs her some focus, and it fades slowly with time. A jog brings it back: the longer she runs, the more she gains. Each coin on the path is a fifty-pence piece for her own purse. Best run: ${fmt(S.jogBest)} m.</p>`;
 }
 
 export function initJog(navigate) {

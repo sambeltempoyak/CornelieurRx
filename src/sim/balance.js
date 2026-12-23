@@ -67,16 +67,16 @@ export function pickShelf(n, r = Math.random(), lastId = null) {
 export const shelfCells = sh => sh.rows.join('').split('.').length - 1;
 
 // Days. From the third shift on, most shifts are a kind of day with its own twist
-// and its own small bonus (as a share of a shift's income, PAY in sim/economy.js style).
+// and its own small bonus (a share of the Foundation's ordinary day, usualDay in sim/economy.js).
 //   delivery  many tied parcels; each one opened pays
-//   rush      three slips at once, more clients, smaller orders
-//   bulk      two clients with very large orders
+//   rush      three slips at once, more clients, smaller orders: more of the money is her own work
+//   bulk      two clients with very large orders: more of it is the Foundation's (worth: how much dearer the day is)
 //   craft     making special pieces pays, up to a few
 export const DAYS = {
   plain: { name: '', pick: 'A quiet day', line: 'Only the slips' },
   delivery: { name: 'Delivery day', line: 'Parcels everywhere. Every one you open pays', short: 'Parcels that pay', parcels: 7, per: 0.03, cap: 12 },
-  rush: { name: 'Rush hour', line: 'Three clients at the desk at once, small orders', short: 'Three at once, small orders', slots: 3, clients: 3, doses: 0.6 },
-  bulk: { name: 'Bulk order', line: 'Only two clients, with very large orders', short: 'Two very large orders', clientsTo: 2, doses: 2.6 },
+  rush: { name: 'Rush hour', line: 'Three clients at the desk at once, small orders. Good for her own purse', short: 'Three at once. Good for her purse', slots: 3, clients: 3, doses: 0.6 },
+  bulk: { name: 'Bulk order', line: 'Only two clients, with very large orders. Good for the Foundation', short: 'Two large orders. Good for the Foundation', clientsTo: 2, doses: 2.6, worth: 1.3 },
   craft: { name: 'Compounding day', line: 'Every special piece you make pays', short: 'Special pieces that pay', per: 0.05, cap: 6 },
 };
 const DAY_ROUND = ['plain', 'delivery', 'rush', 'plain', 'craft', 'bulk'];
@@ -84,10 +84,10 @@ export const DAYS_FROM = 2;
 export const dayFor = n => (n < DAYS_FROM ? 'plain' : DAY_ROUND[(n - DAYS_FROM + 1) % DAY_ROUND.length]);
 
 // The mixture: a few classes to collect, any pill of the class counts, slips or not.
-// A finished batch pays MIX.pay of a shift's income, then a bigger batch begins.
+// A finished batch pays the Foundation MIX.pay of its ordinary day, then a bigger batch begins.
 export const MIX = { classes: 3, first: [14, 12, 10], grow: 1.3, pay: 0.1 };
 export const mixBatch = (kinds, batch, cells = 49) => kinds.slice(0, MIX.classes).map((cls, i) => ({ cls, need: Math.round(MIX.first[i % MIX.first.length] * Math.pow(MIX.grow, batch) * cells / 49), got: 0 }));
 
 // Flair: playing with care pays. Two special pieces swapped into each other, and a
-// long chain of falls, each pay a share of a shift's income, up to FLAIR.cap a shift.
+// long chain of falls, each pay her a share of what a day's orders leave her, up to FLAIR.cap a shift.
 export const FLAIR = { combo: 0.04, chainFrom: 4, chain: 0.02, cap: 0.3 };

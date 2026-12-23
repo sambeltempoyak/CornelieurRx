@@ -23,7 +23,8 @@ export function ledgerView(S, version = '') {
   return {
     version, built,
     pillars: Object.fromEntries(PILLARS.map(p => [p.id, p.short])),
-    titles: titlesEarned(S.levels).map(t => t.name),
+    titles: titlesEarned(S.levels, S.known).map(t => t.name),
+    honours: Object.fromEntries(titlesEarned(S.levels, S.known).map(t => [t.at, t.name])),
     statues: names(S.statues, STATUE), plushies: names(S.plushies, PLUSH),
     outfits: names(S.owned, CLOTHES), hairs: names(S.hairs, HAIRS),
   };

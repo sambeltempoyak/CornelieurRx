@@ -7,7 +7,7 @@ import { CASES } from '../content/cases.js';
 import { SOURCES } from '../content/sources.js';
 import { PILLAR } from '../content/pillars.js';
 import { rankOf, stagesBuilt } from '../sim/campus.js';
-import { gbp, shiftIncome } from '../sim/economy.js';
+import { gbp, folk, PAY, heardJudged } from '../sim/economy.js';
 import { postDue, openPost } from './keepsakes.js';
 import { $, fmt, esc, sheet, closeSheet } from '../ui/dom.js';
 
@@ -23,11 +23,11 @@ export function drawCase() {
 }
 export const WHO = { rnd: 'A researcher', clinical: 'A trial nurse', cmc: 'The plant manager', regulatory: 'An inspector', commercial: 'The sales lead', supply: 'A driver from the depot', lnd: 'A student', medaffairs: 'A doctor' };
 
-// An answer pays a fee on the scale of a shift, and a good one leaves a mark: the next level of that ladder costs a tenth less.
+// Whoever sits on a panel is paid for the sitting, not for being right: one fee, whatever she answers. A good answer
+// gives more healthy years, is talked about, and leaves a grant: the next level of that ladder costs a tenth less.
 export function reward(c, ix) {
-  const L = stagesBuilt(S.levels), fee = shiftIncome(L), scale = rankOf(L).ix + 1;
-  if (c.best === null) return { health: 18 * scale, coins: Math.round(fee * 0.3), good: true };
-  return ix === c.best ? { health: 25 * scale, coins: Math.round(fee * 0.4), good: true } : { health: 8 * scale, coins: Math.round(fee * 0.15), good: false };
+  const { ix: rank } = rankOf(stagesBuilt(S.levels)), scale = rank + 1, how = c.best === null ? 'fair' : ix === c.best ? 'good' : 'other';
+  return { purse: PAY.committee[rank], people: heardJudged(S.levels, how), health: { good: 25, fair: 18, other: 8 }[how] * scale, good: how !== 'other' };
 }
 
 function page(c, picked, foot) {
@@ -52,8 +52,8 @@ export function answerCase(c, ix, pillar) {
   const r = reward(c, ix), p = PILLAR[c.pillar || pillar], can = r.good && p && (S.levels[p.id] || 0) < p.levels.length;
   S.decided[c.id] = ix;
   patch({ caseNow: null, caseAt: -1, caseReady: false, ...(can ? { boon: { id: p.id, pct: 10 } } : {}) }, 'case');
-  gain({ coins: r.coins, health: r.health });
-  sheet(page(c, ix, `<div class="leaves"><span class="eyebrow">What it leaves</span><span><b class="num">+${gbp(r.coins)}</b> fee · <b class="num">+${fmt(r.health)}</b> healthy years${can ? ` · the next level of <b>${esc(p.short)}</b> costs 10% less` : ''}</span></div>
+  gain({ purse: r.purse, people: r.people, health: r.health });
+  sheet(page(c, ix, `<div class="leaves"><span class="eyebrow">What it leaves</span><span><b class="num">${gbp(r.purse)}</b> for her time · <b class="num">${folk(r.people)}</b> people hear of it · <b class="num">+${fmt(r.health)}</b> healthy years${can ? ` · a grant: the next level of <b>${esc(p.short)}</b> costs 10% less` : ''}</span></div>
     <button class="btn" id="caseKeep">Keep the letter</button>`)).querySelector('#caseKeep').onclick = closeSheet;
 }
 

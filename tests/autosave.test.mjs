@@ -2,8 +2,10 @@
 // phone, talking to Code.gs as written, with the clock in the test's hands.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { makeServer } from './gas-stub.mjs';
 import { covers, planner, waitFor, retryWait, BIG_WAIT, SMALL_WAIT, GAP } from '../src/core/autosave.js';
+import { VERSION } from '../src/core/store.js';
 
 const AUD = 'test-client.apps.googleusercontent.com';
 const book = {};
@@ -182,9 +184,9 @@ test('an older game neither reads nor overwrites a save of a newer kind', async 
   clock(t); const a = await phone();
   await a.acc.googleSignIn(token('ivy')); a.st.gain({ coins: 50 }); await pass(t, 30000);
   const key = a.acc.ACC.token, now = server.call('loadSave', key).result;
-  const newer = { ...JSON.parse(now.save), v: 5, coins: 77 };
+  const newer = { ...JSON.parse(now.save), v: VERSION + 1, coins: 77 };
   assert.equal(server.call('putSave', key, JSON.stringify(newer), {}, now.savedAt, false).ok, true);
-  assert.equal(spares().filter(([n]) => n === 'v4').length, 1);
+  assert.equal(spares().filter(([n]) => n === 'v' + VERSION).length, 1);
   a.st.gain({ coins: 1 }); await pass(t, 30000);
   assert.equal(JSON.parse(server.call('loadSave', key).result.save).coins, 77);
   assert.match(a.acc.ACC.error, /newer version/); assert.equal(a.st.S.coins, 4051);
@@ -199,4 +201,57 @@ test('spare copies: one a weekday, and one whenever buildings would disappear', 
   t.mock.timers.setTime(Date.parse('2027-01-04T11:00:00Z')); put(902, 5); assert.deepEqual(mine(901), []);
   t.mock.timers.setTime(Date.parse('2027-01-05T09:00:00Z')); put(903, 6); assert.deepEqual(mine(902), ['day']);
   t.mock.timers.setTime(Date.parse('2027-01-05T10:00:00Z')); put(904, 1); assert.deepEqual(mine(903), ['before-']);
+});
+
+// ---- the step from one purse to two (version 4 to 5 of the save) ----
+// A real game as v0.17.1 left it, sent up the way that version did.
+const OLD = JSON.parse(readFileSync(new URL('./saves/v0.17.1.json', import.meta.url)));
+const sendOld = (key, save, base = null) => { const r = server.call('putSave', key, JSON.stringify(save), { rank: 'City', shifts: save.shifts }, base, false); assert.equal(r.ok, true); return r.result.savedAt; };
+const line = who => server.tab('Saves').find(r => r.player === who);
+const same = (a, b) => { for (const k of ['coins', 'purse', 'known', 'shifts', 'levels', 'owned', 'told', 'titles']) assert.deepEqual(a.st.S[k], b.st.S[k], k); };
+
+test('one purse becomes two: the same on both phones, paid once, and the sheet can read it', async t => {
+  clock(t); sendOld(server.call('google', token('kim')).result.token, OLD);
+  assert.equal(line('kim').money, OLD.coins); assert.equal(line('kim').her_purse, ''); assert.equal(line('kim').known_by, '');
+  const a = await phone(); await a.acc.googleSignIn(token('kim')); await settle();
+  const b = await phone(); await b.acc.googleSignIn(token('kim')); await settle();
+  same(a, b); assert.equal(a.st.S.coins, OLD.coins); assert.ok(a.st.S.purse > 40); assert.ok(a.st.S.known > 1000); assert.equal(a.st.S.note, 'purses');
+  const pay = a.st.S.purse;
+  a.use(); a.st.patch({ note: '' }); a.st.gain({ coins: 700, purse: 60, people: 900 }); assert.ok(a.st.buyOutfit({ id: 'C014', price: 95 })); a.st.toldTitles(a.st.newTitles()); await pass(t, 70000);
+  assert.equal(a.st.S.purse, pay - 35);
+  assert.equal(line('kim').her_purse, pay - 35); assert.equal(line('kim').known_by, a.st.S.known); assert.equal(line('kim').money, OLD.coins + 700);
+  const log = server.tab('Additions').filter(r => r.player === 'kim' && r.what === 'Outfit'); assert.equal(log.length, 1); assert.equal(log[0].her_purse, pay - 35); assert.equal(log[0].money, OLD.coins + 700);
+  b.use(); await b.open(); await settle(); same(a, b); assert.equal(b.asked.length, 0, 'nothing to choose'); assert.equal(b.st.S.note, '');
+  // opening it again and again pays nothing more, not even when her purse is empty
+  a.use(); a.st.patch({ purse: 0 }); await pass(t, 70000); for (let i = 0; i < 3; i++) { a.st.load(); assert.equal(a.st.S.purse, 0); }
+  assert.equal(spares().find(([n, s]) => n === 'v4' && s.coins === OLD.coins)[1].purse, undefined, 'and her game as it was is kept');
+});
+
+test('an old game that never went up meets one with two purses', async t => {
+  clock(t); const key = server.call('google', token('lee')).result.token, base = sendOld(key, OLD), who = JSON.stringify({ token: key, user: { name: 'lee', email: 'lee@gmail.com' }, syncedAt: base, dirty: true });
+  const further = { ...OLD, coins: 5000, shifts: 14, levels: { ...OLD.levels, supply: 3 }, lots: OLD.lots.map((v, i) => (i === 3 ? 'supply:3' : v)) };
+  const a = await phone(); await a.acc.googleSignIn(token('lee')); a.st.patch({ mode: 0 }); await pass(t, 70000); assert.equal(JSON.parse(server.call('loadSave', key).result.save).v, VERSION);
+  // this phone played two shifts more with the old version, and its last upload was refused: the server had a newer kind
+  const o = server.call('putSave', key, JSON.stringify(further), {}, base, true); assert.equal(o.code, 'OLD_GAME');
+  const b = await phone(new Map([['crx-save-05', JSON.stringify(further)], ['crx-account', who]]));
+  await b.open(); await pass(t, 30000);
+  assert.equal(b.asked.length, 0, 'it holds everything the other has'); assert.equal(b.st.S.levels.supply, 3); assert.equal(b.st.S.coins, 5000); assert.equal(line('lee').buildings, 19); assert.equal(line('lee').her_purse, b.st.S.purse);
+  // the other way round: an old copy with less in it takes the newer game, although that one is still of the old kind
+  const key2 = server.call('google', token('moe')).result.token; sendOld(key2, further);
+  const c = await phone(new Map([['crx-save-05', JSON.stringify(OLD)], ['crx-account', JSON.stringify({ token: key2, user: { name: 'moe', email: 'moe@gmail.com' }, syncedAt: 1, dirty: false })]]));
+  await c.open(); await settle(); assert.equal(c.asked.length, 0); assert.equal(c.st.S.levels.supply, 3); assert.equal(c.st.S.shifts, 14);
+});
+
+test('a sheet from before gets the new columns at its right end, and nothing of the owner is touched', () => {
+  const s = makeServer({ props: { ROOT_FOLDER_ID: 'root', GOOGLE_CLIENT_ID: AUD, ADMIN_EMAILS: 'owner@gmail.com' }, tokeninfo: url => ({ code: 200, body: JSON.stringify(book[decodeURIComponent(url.split('id_token=')[1])]) }) });
+  s.ctx.setup(); const ss = s.ctx.playersBook_(), L = s.ctx.LEDGER;
+  for (const tab of ['Saves', 'Buildings', 'Additions']) ss.insertSheet(tab).appendRow([...L[tab], ...(tab === 'Saves' ? ['my notes'] : [])]);
+  const key = s.call('google', token('ned')).result.token, put = (save, base) => { const r = s.call('putSave', key, JSON.stringify(save), {}, base, false, { honours: { 5: 'Neighbourhood pharmacist', 15: 'City hero' }, titles: ['Neighbourhood pharmacist', 'City hero'] }); assert.equal(r.ok, true); return r.result.savedAt; };
+  const saves = ss.getSheetByName('Saves'), log = ss.getSheetByName('Additions');
+  let at = put({ v: 5, coins: 10, purse: 7.5, known: 12, levels: { rnd: 1 }, lots: ['rnd:1'], told: [15], titles: 1 }, null);
+  assert.deepEqual(saves.rows[0].slice(-3), ['my notes', 'her_purse', 'known_by']); assert.equal(log.rows[0].at(-1), 'her_purse');
+  saves.rows[1][L.Saves.length] = 'a friend';
+  at = put({ v: 5, coins: 10, purse: 9, known: 90, levels: { rnd: 1 }, lots: ['rnd:1'], told: [15, 5], titles: 2 }, at);
+  assert.equal(saves.rows.length, 2); assert.deepEqual(saves.rows[1].slice(-3), ['a friend', 9, 90]); assert.equal(saves.rows[0].filter(h => h === 'her_purse').length, 1);
+  assert.deepEqual(log.rows.at(-1).slice(3), ['Title', 'Neighbourhood pharmacist', 10, 9], 'the title that came last, not the highest one');
 });

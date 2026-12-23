@@ -6,7 +6,7 @@ import { seal } from '../ui/sugar.js';
 import { sfx } from '../ui/sound.js';
 import { CLIENTS } from '../content/text.js';
 import { STORY_FACTS } from '../content/story-facts.js';
-import { gbp, shiftIncome, levelsOwned } from '../sim/economy.js';
+import { gbp, usualDay } from '../sim/economy.js';
 import { TOOLS, POST, REGULARS, addTool, toolsOf, dayKey, postDue as due, postStory, servedOf, regularLevel, regularNext } from '../sim/loop.js';
 
 const FACTS = Object.values(STORY_FACTS).flatMap(s => s.facts);
@@ -20,18 +20,18 @@ export const TOOL_ART = {
 // A neighbour has no seal of office: a small face in its place.
 export const badge = tier => seal(tier) || '<svg class="seal" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14" fill="#FBE3DC" stroke="#D9A860" stroke-width="1.500"/><circle cx="16" cy="12.500" r="4.600" fill="#C97B94"/><path d="M7.500 25q1-7 8.500-7t8.500 7q-8.500 5.500-17 0z" fill="#C97B94"/></svg>';
 export const postDue = () => due(S);
-// The first visit of a day: a true story, a little money, and a tool for the drawer.
+// The first visit of a day: a true story, what came in for the Foundation while she was away, and a tool for the drawer.
 export function openPost(after = null) {
   if (!postDue()) return false;
   const n = Math.max(0, Math.floor(+(S.post || {}).n || 0)), f = FACTS[postStory(n, FACTS.length)];
   const have = toolsOf(S), id = have.shaker < have.tweezers ? 'shaker' : 'tweezers', tools = addTool(S, id);
-  const pay = Math.round(POST.pay * shiftIncome(levelsOwned(S.levels)) * (tools ? 1 : 1.5));
+  const pay = Math.round(POST.pay * usualDay(S.levels) * (tools ? 1 : 1.5));
   patch({ post: { day: dayKey(), n: n + 1 }, ...(tools ? { tools } : {}) }, 'post');
   gain({ coins: pay });
   sfx('page');
   const el = sheet(`<div class="postcard"><svg class="stampmark" viewBox="0 0 90 60" aria-hidden="true"><circle cx="58" cy="30" r="20" fill="none" stroke="#A65CC0" stroke-width="1.600"/><circle cx="58" cy="30" r="14.500" fill="none" stroke="#A65CC0" stroke-width="1"/><path d="M4 20q8-5 16 0t16 0M4 30q8-5 16 0t16 0M4 40q8-5 16 0t16 0" fill="none" stroke="#A65CC0" stroke-width="1.600"/><text x="58" y="33" text-anchor="middle" font-size="8" font-weight="700" fill="#A65CC0">${new Date().getDate()} ${new Date().toLocaleString('en-GB', { month: 'short' }).toUpperCase()}</text></svg>
     <span class="eyebrow">The morning post</span><h2>${esc(f[1])}</h2><small>${esc(f[0])}</small><p>${esc(f[2])}</p></div>
-    <div class="enclosed"><span>${tools ? TOOL_ART[id] : ''}</span><p><b>${gbp(pay)}</b>${tools ? ` and ${id === 'tweezers' ? 'a pair of tweezers' : 'a shaker'}` : ''}, with thanks from the Quarter.</p></div>
+    <div class="enclosed"><span>${tools ? TOOL_ART[id] : ''}</span><p><b>${gbp(pay)}</b> came in for the Foundation while she was away${tools ? `, and ${id === 'tweezers' ? 'a pair of tweezers' : 'a shaker'} for the drawer` : ''}.</p></div>
     <button class="btn" id="postOk">Thank you</button>`, { closed: after });
   el.querySelector('#postOk').onclick = closeSheet;
   return true;
@@ -45,7 +45,7 @@ export function openBook(focus = null) {
     return `<li class="${c.id === focus ? 'here' : ''}">${badge(c.scale - 1)}<span><b>${esc(shortName(c.name))}</b>${esc(lv ? REGULARS[lv - 1][who] : 'New')} · ${n} ${n === 1 ? 'order' : 'orders'}</span><i aria-label="${lv} of 4">${REGULARS.map((r, i) => `<u class="${i < lv ? 'on' : ''}"></u>`).join('')}</i>${next ? `<small>${next.at - n} more</small>` : '<small>✓</small>'}</li>`;
   };
   const el = sheet(`<span class="eyebrow">The client book</span><h2>${met.length ? `${met.length} of ${CLIENTS.length} clients met` : 'Nobody yet'}</h2>
-    <p class="muted">Clients come back. Serve one often and a thank-you comes with the order. Bigger ones arrive as the Quarter grows.</p>
+    <p class="muted">Clients come back. Serve one often and a gift for the Foundation comes with the order. Bigger ones arrive as the Quarter grows.</p>
     <ul class="book">${met.map(row).join('')}</ul><button class="btn" id="bookOk">Close the book</button>`);
   el.querySelector('#bookOk').onclick = closeSheet;
 }
