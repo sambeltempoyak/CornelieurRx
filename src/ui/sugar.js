@@ -69,6 +69,8 @@ const FORM = {
   pent: ['<path d="M50 10L83 35 70 73H30L17 35z" KK/>', 3],
 };
 const form = (shape, attrs) => FORM[shape][0].replace('KK', attrs);
+// The outline of a class for the renderer (pill-bake.js); without attributes, how far its letter sits from the middle.
+export const formArt = (shape, attrs) => (attrs === undefined ? FORM[shape][1] : form(shape, attrs));
 
 /* ---------- board skins ----------
    One rule for the eye: the board's ground and its pills sit at opposite ends
@@ -81,7 +83,7 @@ export const SKINS = {
   blister: { name: 'Blister pack', look: 'gel', sel: '#B03A66', hint: '#C4861A' },
 };
 // The deeper pill colours of the gel look, which sits on a pale foil ground.
-const DEEP = { A: '#5E9A6E', C: '#CC5F66', J: '#3B55A6', N: '#8767B5', R: '#3C9C9A', M: '#D07F3F', D: '#C98572', P: '#8C9A36', B: '#A2405A', H: '#C99A2E', G: '#B8559A', S: '#2FA9B8', V: '#8A847C', L: '#8C6A55' };
+export const DEEP = { A: '#5E9A6E', C: '#CC5F66', J: '#3B55A6', N: '#8767B5', R: '#3C9C9A', M: '#D07F3F', D: '#C98572', P: '#8C9A36', B: '#A2405A', H: '#C99A2E', G: '#B8559A', S: '#2FA9B8', V: '#8A847C', L: '#8C6A55' };
 
 // Where and how the class letter is written on a pill (in the 100 box).
 export function letterStyle(cls, shape, special, look) {
@@ -102,16 +104,16 @@ export function letterStyle(cls, shape, special, look) {
 //   jar    a potion flask: breaks, and takes every pill of one class
 const INK = '#2E2740', CREAM = '#FFF9EC', GOLD = '#E2B765';
 const ART = {
-  snake: (f, l) => `<path d="M13 49q9-17 18-3t18 0 18 0q5-8 12-9" fill="none" stroke="${l}" stroke-width="12.5" stroke-linecap="round"/><path d="M13 49q9-17 18-3t18 0 18 0q5-8 12-9" fill="none" stroke="${f}" stroke-width="8.5" stroke-linecap="round"/><ellipse cx="81" cy="36" rx="9.5" ry="7.5" transform="rotate(-24 81 36)" fill="${f}" stroke="${l}" stroke-width="2"/><path d="M89 31l6-4m-6 4l7 1" stroke="#E0607C" stroke-width="2.4" stroke-linecap="round" fill="none"/><circle cx="82.500" cy="33.500" r="1.900" fill="${INK}"/><path d="M22 41.500l3 6M40 44.500l-3 6M58 41.500l3 6" stroke="${l}" stroke-width="2.200" stroke-linecap="round"/>`,
+  snake: (f, l) => { const body = 'M17 52C21 33 31 33 36 44S50 59 56 45 63 31 73 35'; return `<path d="${body}" fill="none" stroke="${l}" stroke-width="13.5" stroke-linecap="round"/><path d="${body}" fill="none" stroke="${f}" stroke-width="9" stroke-linecap="round"/><path d="M84 38l7 1.500m-7-1.500l6 5" stroke="#E0607C" stroke-width="2.600" stroke-linecap="round" fill="none"/><ellipse cx="76" cy="36" rx="10" ry="8" transform="rotate(12 76 36)" fill="${f}" stroke="${l}" stroke-width="2.400"/><circle cx="78" cy="33.500" r="2.100" fill="${INK}"/><path d="M22 41l5 3M39 49l-4 4M53 50l5 3" stroke="${l}" stroke-width="2.400" stroke-linecap="round"/>`; },
   bomb: (f, l) => `<path d="M58 40L75 17" stroke="${l}" stroke-width="12" stroke-linecap="round"/><path d="M58 40L75 17" stroke="${f}" stroke-width="8" stroke-linecap="round"/><path d="M24 39h52q0 15-13 21l3 6H34l3-6Q24 54 24 39z" fill="${f}" stroke="${l}" stroke-width="2.600" stroke-linejoin="round"/><path d="M22 39h56" stroke="${l}" stroke-width="5" stroke-linecap="round"/><path d="M33 47q3 8 10 11" fill="none" stroke="${l}" stroke-width="2.200" stroke-linecap="round" opacity=".8"/>`,
   jar: (f, l) => `<path d="M43 20h14M45 20v14a19 19 0 1 0 10 0V20" fill="${f}" stroke="${l}" stroke-width="2.800" stroke-linejoin="round" stroke-linecap="round"/><path d="M33.500 50a16.500 16.500 0 0 0 33 0q-8-5-16.500 0t-16.500 0z" fill="${l}"/><rect x="44" y="12" width="12" height="8" rx="2.500" fill="#C98F5A" stroke="${l}" stroke-width="1.500"/><circle cx="45" cy="57" r="2.400" fill="${f}"/><circle cx="54" cy="60" r="1.700" fill="${f}"/><circle cx="56" cy="43" r="2" fill="${l}"/>`,
   fly: (f, l) => `<g transform="rotate(32 50 43)"><rect x="42" y="12" width="16" height="17" rx="7" fill="#F4A9B8" stroke="${l}" stroke-width="2.400"/><rect x="39" y="27" width="22" height="6" rx="2" fill="${f}" stroke="${l}" stroke-width="2.200"/><path d="M44.500 33h11v20l-5.500 9-5.500-9z" fill="${f}" stroke="${l}" stroke-width="2.400" stroke-linejoin="round"/><path d="M46.500 44h7v8.500l-3.500 5.500-3.500-5.500z" fill="${l}"/></g><path d="M31 62q5 8 0 12.500q-5-4.500 0-12.500z" fill="${f}" stroke="${l}" stroke-width="2" transform="rotate(0)"/>`,
 };
-export function specialArt(special) {
+export function specialArt(special, shade = true) {
   const key = special === 'h' || special === 'v' ? 'snake' : special, make = ART[key];
   if (!make) return '';
   const turn = special === 'v' ? ' transform="rotate(-90 50 43)"' : '';
-  return `<g${turn}><g transform="translate(0 2.500)" opacity=".32">${make(INK, INK)}</g>${make(CREAM, GOLD)}</g>`;
+  return `<g${turn}>${shade ? `<g transform="translate(0 2.500)" opacity=".32">${make(INK, INK)}</g>` : ''}${make(CREAM, GOLD)}</g>`;
 }
 // One drop, for the dropper's flight.
 export const dropArt = () => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><path d="M50 14q26 34 0 62q-26-28 0-62z" fill="${CREAM}" stroke="${GOLD}" stroke-width="5" stroke-linejoin="round"/><path d="M41 52q1 9 8 12" fill="none" stroke="${GOLD}" stroke-width="4" stroke-linecap="round"/></svg>`;
