@@ -24,7 +24,7 @@ import { flow, flowEnd } from './ui/flow.js';
 import { initFull } from './ui/fullscreen.js';
 import { installTip } from './ui/install.js';
 
-const VERSION = 'v0.22.0';
+const VERSION = 'v0.22.1';
 document.documentElement.dataset.ver = VERSION;
 let current = 'home', shiftsSeen = 0, offAway = null;
 const screens = {};
