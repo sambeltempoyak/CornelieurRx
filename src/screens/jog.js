@@ -516,7 +516,6 @@ function statueLayer(id, fresh) {
 const KINDS = Object.keys(PIECES);
 const PETS = ['corgi', 'pigeon', 'spaniel', 'cat', 'corgi', 'pigeon', 'spaniel'];
 const PATH_PALS = ['spaniel', 'cat', 'corgi'];
-const EVERYDAY = ['corgi', 'spaniel', 'cat', 'ginger', 'pigeon', 'husky'];
 const tall = kind => critters.size(kind).h;
 const zOf = (dy, h = 0) => DEPTH * Math.min(RISE / (RISE + dy * Math.min(1, (H - GROUND - 9) / 194)), h ? 1 - h * PPM / RISE : 1);   // on a shorter screen a little farther off; no higher than the edge
 const mAt = z => PPM * DEPTH / z;   // units in a metre there
@@ -557,7 +556,10 @@ function sendToy() {
 }
 // The animals of the toys she owns come by often: she knows them now.
 const friends = () => S.plushies.map(id => PLUSH[id]).filter(p => p && critters.has(p.kind));
-function callAnimals() { loadPieces(); for (const k of EVERYDAY) critters.load(k); for (const id of S.plushies) if (PLUSH[id]) critters.load(PLUSH[id].kind); }
+function callAnimals() {
+  const again = () => { if (open && run && run.state === 'ready') draw(); };   // before she sets off nothing moves, so a picture that arrives is painted at once
+  for (const w of [...loadPieces(), ...critters.EVERYDAY.map(k => critters.load(k)), ...S.plushies.map(id => PLUSH[id] && critters.load(PLUSH[id].kind))]) Promise.resolve(w).then(again);
+}
 // The first thing is there before she sets off, with company
 function setOut() {
   const kind = Math.random() < .5 ? 'books' : 'bench', p = PIECES[kind], z = zOf(p.dy, p.tall), it = { kind, z, look: 0, x: .15 }; run.lastFore = kind;

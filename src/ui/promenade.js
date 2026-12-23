@@ -14,12 +14,14 @@ export const PIECES = {
 const pics = {};
 // Unpacked away from the main thread and kept, so nothing is decoded in the middle of a run.
 export function loadPieces() {
+  const all = [];
   for (const p of Object.values(PIECES)) for (const [name] of p.looks) {
-    if (pics[name]) continue;
+    if (pics[name]) { all.push(pics[name].wait); continue; }
     const at = new URL(`../../assets/jog/${name}.webp`, import.meta.url).href, hold = pics[name] = { im: null };
-    fetch(at).then(r => { if (!r.ok) throw new Error(name); return r.blob(); }).then(b => createImageBitmap(b)).then(im => { hold.im = im; })
-      .catch(() => { const im = new Image(); im.onload = () => { hold.im = im; }; im.onerror = () => { delete pics[name]; }; im.src = at; });
+    all.push(hold.wait = fetch(at).then(r => { if (!r.ok) throw new Error(name); return r.blob(); }).then(b => createImageBitmap(b)).then(im => { hold.im = im; })
+      .catch(() => new Promise(done => { const im = new Image(); im.onload = () => { hold.im = im; done(); }; im.onerror = () => { delete pics[name]; done(); }; im.src = at; })));
   }
+  return all;
 }
 export const pieceReady = kind => PIECES[kind].looks.every(l => pics[l[0]] && pics[l[0]].im);
 // (x, y): where its foot stands; m: units in a metre there
