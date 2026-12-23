@@ -58,6 +58,7 @@ const SHELL = [
   'src/ui/icons.js',
   'src/ui/ocha.js',
   'src/ui/ocha3d.js',
+  'src/ui/ocha-legs.js',
   'src/ui/ocha-light.js',
   'src/ui/row.js', 'styles/row.css', 'src/screens/study.js', 'styles/rooms.css',
   'src/ui/papers.js',
