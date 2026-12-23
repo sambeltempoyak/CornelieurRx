@@ -76,7 +76,10 @@ export function ochaTalk(on = true) { if (three) three.talk(on); }
 export function ochaTurn(quarters = 1) { if (three) three.turn(quarters); }
 // She is about to leave for another page ('jog', 'counter', 'wardrobe', 'shops', 'home'): her own move, if she has
 // one for it. Answers { code, ms }: the clip and its length, so the page can follow her hand (ui/flow.js); null = none.
-export function ochaGo(dest) { try { const ms = (three && three.go && three.go(dest)) || 0; return ms ? { ms, code: String(three.pose()[2]).split(' ')[0] } : null; } catch (e) { return null; } }
+// For 'plushies' and 'study' also { marks, x }, and it takes { toy, follow }: see go() in ui/ocha3d.js.
+export function ochaGo(dest, opts) { try { return (three && three.go && three.go(dest, opts)) || null; } catch (e) { console.warn(e); return null; } }
+// Where her palms are, [left, right], in CSS pixels of her canvas's box.
+export function ochaHand() { try { return (three && three.hands && three.hands()) || null; } catch (e) { return null; } }
 // Between pages: onto a layer above them, looking exactly as she did (stay: the same page, another box for her)...
 export const ochaLift = (layer, stay) => !!(three && host && three.lift(layer, stay));
 // ...and into the box she has now, gliding there in ms. Resolves when she stands in it.
