@@ -11,6 +11,7 @@ import { S, on, jogged } from '../core/store.js';
 import { OUTFITS } from '../content/outfits.js';
 import { GAP, LEAD, landmark, drawFromBag } from '../content/thames.js';
 import { STATUE, STATUES, statueDue, statueNext } from '../content/statues.js';
+import { warmFore } from '../ui/jog-fore.js';
 import { statuePic, statueUrl } from '../ui/statue-art.js';
 import { focusBand, bandText, jogFocus } from '../sim/focus.js';
 import { rankOf, stagesBuilt } from '../sim/campus.js';
@@ -19,6 +20,9 @@ import { drawLandmark, makeFiller, drawFiller, drawFillerLights, drawBoat } from
 import { $, fmt, esc } from '../ui/dom.js';
 import { showOcha, hideOcha, ochaIs3d, ochaPlay } from '../ui/ocha.js';
 import { sfx } from '../ui/sound.js';
+
+let front = null;   // the promenade in three dimensions (ui/jog-fore.js), once it is ready
+const PPM = 44, RISE = 175, DEPTH = 9;   // its measures: units in a metre on the path, how far its horizon lies above its edge, how far away the edge is
 
 // The world is measured in logical units; the canvas scales it to the screen.
 // W and H follow the screen's shape, so a phone held upright gets a tall sky.
@@ -46,7 +50,7 @@ const OBSTACLES = [
 const coinValue = () => jogCoinValue(stagesBuilt(S.levels));
 
 function fresh() {
-  return { state: 'ready', t: 0, speed: 160, dist: 0, y: 0, vy: 0, obs: [], coins: [], fore: [], nextFore: 120, lastStatue: '', found: [], lastFind: -9, got: 0, nextObs: 1.4, nextCoin: 0.8, step: 0, scroll: 0,
+  return { state: 'ready', t: 0, speed: 160, dist: 0, y: 0, vy: 0, obs: [], coins: [], fore: [], nextFore: 2.4, lastStatue: '', lastPet: -20, viola: false, found: [], lastFind: -9, got: 0, nextObs: 1.4, nextCoin: 0.8, step: 0, scroll: 0,
     marks: [], nextX: LEAD, bag: Array.isArray(S.jogBag) ? S.jogBag.slice() : [], lastId: S.jogLast || null, seen: [] };
 }
 // How far the far bank has slid by, in skyline units.
@@ -124,6 +128,7 @@ function drawObstacle(o) {
   }
   switch (o.id) {
     case 'cat': {
+      if (front) break;   // a real one sits there, in front of her (foreList)
       cat(x + 8, b, '#E3A56B', false, hit != null ? run.t + hit * 4 : run.t);
       if (hit != null) for (let i = 0; i < 3; i++) { // content, and saying so
         const a = hit - 0.35 - i * 0.45; if (a < 0 || a > 1.3) continue;
@@ -504,6 +509,7 @@ function drawPaving() {
     for (let r = 1; r < 6; r++) { const y = t + (r * r) * 6.5; if (y < b) { cx.beginPath(); cx.moveTo(0, y); cx.lineTo(w, y); cx.stroke(); } }
   });
   blit(cache.paving, -(s % 34), PATH);
+  if (front) return;   // everything nearer than the edge is drawn by ui/jog-fore.js
   // plane trees stand just out of sight in front: their shade drifts by a bit
   // faster than the path, and a round iron grate now and then (one layer)
   const fs = s * 1.3, per = 260;
@@ -578,31 +584,83 @@ function statueLayer(id, fresh) {
       cx.fillStyle = '#fff'; cx.font = '700 5.6px Inter, system-ui, sans-serif'; cx.fillText('NEW · FOR HER SHELF', SW / 2, SH - 27.4); }
   });
 }
-const COMMON = ['tub', 'trough', 'scarfbench', 'books', 'beers', 'circle', 'books', 'beers', 'trough'];
+// What stands on the promenade. x in metres from the middle of the screen, z metres away; dy: how far below the edge its foot is seen.
+// Only one or two are in sight at a time, large and low, so she, the coins and what she must jump over stay clear.
+const KINDS = {
+  books: { dy: 128, yaw: [.12, .3], old: 'books' }, bench: { dy: 122, yaw: [-1.05, -.7], alt: [.6, .95], old: 'scarfbench' },
+  pub: { dy: 132, yaw: [-1.15, -.85], alt: [.8, 1.1], old: 'beers' }, foxglove: { dy: 150, yaw: [-.35, .35], old: 'trough' },
+};
+const PETS = ['corgi', 'spaniel', 'cat', 'corgi', 'spaniel'];
+const zOf = (dy, h = 0) => DEPTH * Math.min(RISE / (RISE + dy * Math.min(1, (H - GROUND - 9) / 194)), h ? 1 - h * PPM / RISE : 1);   // on a shorter screen a little farther off; no higher than the edge
+const xOnScreen = f => W / 2 + f.x * PPM * DEPTH / f.z;
+const edgeX = z => (W / 2) * z / (PPM * DEPTH);   // half the width of the picture there, in metres
 // Statues are finds. One she has run far enough for (kilometres in all, this jog counted) comes by once and is hers
 // when it reaches the middle of the screen; now and then one she already has goes by again.
 function stepFore(dx) {
-  run.fore.forEach(f => { f.x -= dx; if (f.fresh && !f.got && f.x < W * 0.5) { f.got = true; run.found.push(f.statue); sfx('title'); } });
-  run.fore = run.fore.filter(f => f.x > -SW);
+  run.fore.forEach(f => { f.x -= dx; if (f.fresh && !f.got && f.x < 0) { f.got = true; run.found.push(f.statue); sfx('title'); } });
   run.nextFore -= dx;
   if (run.nextFore > 0) return;
   const have = [...(S.statues || []), ...run.found], coming = run.fore.some(f => f.fresh);
   const due = !coming && run.t > 5 && run.t - run.lastFind > 14 ? statueDue(have, (S.jogTotal || 0) + run.dist) : null;
-  let kind, statue = null, fresh = false;
-  if (due && statuePic(due.id).complete) { statue = due.id; fresh = true; run.lastFind = run.t; }
+  let statue = null, isNew = false;
+  if (due && statuePic(due.id).complete) { statue = due.id; isNew = true; run.lastFind = run.t; }
   else if (run.t > 12 && have.length > 1 && Math.random() < 0.09) { const pool = have.filter(k => k !== run.lastStatue); statue = run.lastStatue = pool[Math.floor(Math.random() * pool.length)]; statuePic(statue); }
-  else do { kind = COMMON[Math.floor(Math.random() * COMMON.length)]; } while (kind === run.lastFore);
-  if (kind) run.lastFore = kind;
-  run.fore.push({ kind, statue, fresh, x: W + SW / 2, dy: statue ? 104 : 58 + Math.random() * 36 });
-  run.nextFore = rnd(170, 330);
+  run.nextFore = rnd(5.5, 9);
+  if (statue) { const z = zOf(128); run.fore.push({ statue, fresh: isNew, z, x: edgeX(z) + 1.2 }); return; }
+  let kind; const names = Object.keys(KINDS); do { kind = names[Math.floor(Math.random() * names.length)]; } while (kind === run.lastFore); run.lastFore = kind;
+  const k = KINDS[kind], z = zOf(k.dy + rnd(-8, 8), front ? front.HEIGHT[kind] : 0), yaw = rnd(...(k.alt && Math.random() < .5 ? k.alt : k.yaw)), it = { kind, z, yaw, x: edgeX(z) + 1.7, seed: Math.random() };
+  run.fore.push(it);
+  if (front && kind === 'bench' && Math.random() < .5) run.fore.push({ kind: 'sitcat', z, y: .466, yaw: yaw > 0 ? -.5 : -1.1, x: it.x - .1, seed: Math.random(), mind: 1 });   // the bench is taken
+  if (front && run.t - run.lastPet > 5) sendPet(kind);
 }
+// The first thing is there before she sets off, with company
+function setOut() {
+  const kind = Math.random() < .5 ? 'books' : 'bench', z = zOf(KINDS[kind].dy, .9); run.lastFore = kind;
+  run.fore.push({ kind, z, yaw: kind === 'books' ? .2 : -.9, x: .15, seed: .4 }, kind === 'books' ? { kind: 'corgi', pet: 1, z: zOf(172, .62), yaw: Math.PI + .5, x: .95, v: 0, seed: .6, mind: 1 } : { kind: 'sitcat', z, y: .466, yaw: -1.1, x: .05, seed: .4, mind: 1 });
+}
+// Dogs and cats have somewhere to be: they go the same way as she does, a little slower, so she passes them slowly.
+// Viola, a white husky, is rare: once in a jog at most, and not in every jog.
+function sendPet(beside) {
+  if (run.fore.some(f => f.pet)) return;
+  const viola = !run.viola && run.t > 25 && Math.random() < .07; let kind = viola ? 'husky' : PETS[Math.floor(Math.random() * PETS.length)]; if (kind === run.lastKind) kind = kind === 'corgi' ? 'spaniel' : 'corgi';
+  run.lastPet = run.t; run.lastKind = kind; if (viola) run.viola = true;
+  const h = front.HEIGHT[kind], z = zOf({ husky: 172, cat: 176 }[kind] || 170, h), pace = run.speed / PPM;
+  if (!viola && beside === 'pub' && Math.random() < .5) { run.fore.push({ kind, pet: 1, z, yaw: Math.PI + .5, x: edgeX(z) + 1.1, v: 0, seed: Math.random(), mind: 1 }); return; }   // waits by the table
+  const cat = kind === 'cat', v = cat ? .75 : pace - rnd(.95, 1.25);
+  run.fore.push({ kind, pet: 1, z, yaw: cat && Math.random() < .6 ? Math.PI + .22 : -.24, x: edgeX(z) + .8, v, seed: Math.random(), mind: Math.random() < .7 });
+}
+// The animals live by the clock, not by her steps: they go on when she has stopped.
+function livePets(dt) {
+  for (const f of run.fore) {
+    if (f.v) f.x += f.v * dt * Math.cos(f.yaw) / Math.abs(Math.cos(f.yaw));
+    if (f.mind) { const near = Math.abs(f.x) < edgeX(f.z) * .75, to = near ? (Math.cos(f.yaw) < 0 ? 1 : -1) * .75 : 0; f.look = (f.look || 0) + (to - (f.look || 0)) * Math.min(1, dt * 3.2); }   // it looks up at us as it goes by
+  }
+  run.fore = run.fore.filter(f => f.x > -edgeX(f.z) - 2.4 && f.x < edgeX(f.z) + 9);
+}
+function foreList() {
+  const list = [];
+  for (const f of run.fore) {
+    if (!f.statue) { list.push(f); continue; }
+    const l = statueLayer(f.statue, f.fresh); if (l) list.push({ statue: l.c, key: f.statue + (f.fresh ? '+' : ''), x: f.x, z: f.z, w: SW, h: SH, sink: 24, zoom: 1.16 });
+  }
+  for (const o of run.obs) if (o.id === 'cat') { const z = DEPTH * RISE / (RISE - 9); list.push({ kind: 'sitcat', z, x: (o.x + 8 - W / 2) / PPM * z / DEPTH, yaw: o.hit != null ? Math.PI + .5 : Math.PI + .7, seed: .3, look: o.hit != null ? .3 : .5, happy: o.hit != null ? Math.min(1, o.hit * 2) : 0, hearts: o.hit }); }
+  return list;
+}
+function drawFront(cam, clock) {
+  if (!front || front.lost) { if (front) { front.el.remove(); front = null; } return; }
+  const na = washAlpha(day.tint) * 0.6;
+  front.draw(foreList(), { t: clock, scroll: run.scroll / PPM, cam, tint: day.tint.match(/\d+/g).map(Number), na: na > .01 ? na : 0, sun: Math.max(.15, 1 - day.night - day.lamps * .35) });
+}
+// without it: the drawn things of before, at the same places
 function drawFore(top) {
   for (const f of run.fore) {
-    if (!f.statue) { blit(foreLayer(f.kind), f.x - FW / 2, top + f.dy - (FH - 12)); continue; }
-    const l = statueLayer(f.statue, f.fresh); if (l) blit(l, f.x - SW / 2, top + f.dy - (SH - 24));
+    const x = xOnScreen(f), dy = RISE * DEPTH / f.z - RISE;
+    if (f.statue) { const l = statueLayer(f.statue, f.fresh); if (l) blit(l, x - SW / 2, top + Math.min(dy, 104) - (SH - 24)); continue; }
+    const k = KINDS[f.kind]; if (k) { const l = foreLayer(k.old), m = 1.5; cx.drawImage(l.c, x - FW * m / 2, top + dy - (FH - 12) * m, FW * m, FH * m); }
   }
 }
 
+let clock = 0;   // seconds the promenade has been alive; it does not stop when she does
 function draw() {
   if (!cx) return;
   // The view rises as she jumps (the near layers more than the far), which is
@@ -628,6 +686,7 @@ function draw() {
     ng.addColorStop(0, rgba(day.tint, 0)); ng.addColorStop(1, rgba(day.tint, na));
     cx.fillStyle = ng; cx.fillRect(0, wt - 70, W, H);
   }
+  drawFront(cam, clock);
   drawHud();
   if (run.state === 'ready') banner('Tap anywhere to jump');
   if (run.state === 'paused') banner('Paused · tap to go on');
@@ -635,6 +694,7 @@ function draw() {
 
 // Name the landmark nearest the middle of the screen, fading in and out.
 function caption() {
+  const v = run.fore.find(f => f.kind === 'husky'); if (v) { const a = Math.min(1, (edgeX(v.z) + .1 - Math.abs(v.x)) * 2.5); if (a > 0) return { l: { id: 'viola', name: 'Viola', place: 'Husky', note: 'London knows her' }, a }; }
   const { FAR } = L(), k = landK(FAR), o = along();
   let best = null, bd = Infinity;
   for (const l of run.marks) {
@@ -692,9 +752,9 @@ function drawHud() {
     cx.globalAlpha = 1;
   }
 }
-// The hint sits just above the Jump button, in the middle.
+// The hint hangs over the wall, clear of her and of what stands on the promenade.
 function banner(text) {
-  const bw = 180, bx = (W - bw) / 2, y = Math.max(GROUND + 24, jumpTopU - 18);
+  const bw = 180, bx = (W - bw) / 2, y = Math.max(GROUND - 122, 142);
   cx.fillStyle = paperGrad(bx, y - 17, bw, 28, .9);
   cx.beginPath(); cx.roundRect ? cx.roundRect(bx, y - 17, bw, 28, 14) : cx.rect(bx, y - 17, bw, 28); cx.fill();
   cx.fillStyle = '#4A3A5C'; cx.font = '600 12px Inter, system-ui, sans-serif'; cx.textAlign = 'center'; cx.fillText(text, W / 2, y + 1.5);
@@ -740,7 +800,7 @@ function update(dt) {
   if (run.t >= run.nextObs) spawnObstacle();
   if (run.t >= run.nextCoin) spawnCoins();
   run.obs.forEach(o => { o.x -= dx * (o.id === 'pigeon' ? 1.06 : 1); });
-  stepFore(dx * 1.3);
+  stepFore(dx / PPM);
   run.coins.forEach(c => { c.x -= dx; });
   run.obs = run.obs.filter(o => o.x + o.w > -10);
   const py = GROUND - run.y - 24;
@@ -756,10 +816,22 @@ function loop() {
     if (!run || run.state !== 'running') return;
     if (!open || document.hidden) { run.state = 'paused'; draw(); return; }
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
-    update(dt); draw();
+    update(dt); alive(dt); draw(); keepUp(dt);
     if (run.state === 'running') raf = requestAnimationFrame(f);
   };
   raf = requestAnimationFrame(f);
+}
+
+const alive = dt => { clock += dt; if (front) livePets(dt); else run.fore = run.fore.filter(f => f.x > -edgeX(f.z) - 2.4); };
+// A phone that falls behind gives something up, a step at a time (ui/jog-fore.js).
+let slow = 0;
+function keepUp(dt) {
+  slow = slow * .97 + (dt > .027 ? .03 : 0); if (!front || run.t < 3 || slow < .55) return;
+  slow = 0; if (!front.ease()) { front.el.remove(); front = null; run.fore = run.fore.filter(f => f.statue || KINDS[f.kind]); }
+}
+function bringFront() {
+  if (front || !open) return;
+  warmFore().then(f => { if (!f || f.lost || front || !open) return; front = f; $('jogOcha').after(f.el); slow = 0; size(); });
 }
 
 // She ran into something. The world stops, the thing reacts and so does she; only then the card comes.
@@ -772,7 +844,7 @@ function fail(o) {
   const f = now => {
     if (!run || run.state !== 'fail') return;
     const dt = Math.min(0.05, (now - prev) / 1000); prev = now;
-    o.hit += dt;
+    o.hit += dt; alive(dt);
     if (run.y > 0) { run.vy -= 3400 * dt; run.y = Math.max(0, run.y + Math.min(run.vy, 0) * dt); }
     draw();
     if (o.hit < hold) raf = requestAnimationFrame(f); else finish(true);
@@ -788,13 +860,14 @@ function finish(fell) {
   const gained = jogged({ coins: money, seconds, metres, bag: run.bag, last: run.lastId, found: run.found });
   const finds = run.found.map(id => STATUE[id].name), nextFind = statueNext(S.statues), km = S.jogTotal / 1000;
   const seen = run.seen, list = seen.length > 1 ? `${seen.slice(0, -1).join(', ')} and ${seen.at(-1)}` : seen[0];
+  const list2 = run.viola ? ' Viola trotted along for a while.' : '';
   const where = seen.length ? `She ran past ${list}.` : 'Not past a landmark yet.';
   const band = focusBand(S.focus);
   const el = $('jogOver');
   el.innerHTML = `<div class="jogcard">
     <span class="eyebrow">Jog over · ${Math.floor(metres)} m${best ? ' · a new best' : ''}</span>
     <h2>${seconds < 8 ? 'A short one.' : seconds < 40 ? 'A good jog.' : 'What a run.'}</h2>
-    <p class="muted">${esc(where)}</p>
+    <p class="muted">${esc(where)}${list2}</p>
     ${finds.length ? `<div class="jogfind"><span class="eyebrow">New for her shelf</span>${run.found.map(id => `<span><img src="${statueUrl(id)}" alt=""><b>${esc(STATUE[id].name)}</b></span>`).join('')}</div>` : ''}
     <p class="muted jogkm">${km < 10 ? km.toFixed(2) : km.toFixed(1)} km jogged in all · ${S.statues.length} of ${STATUES.length} statues found${nextFind ? ` · the next waits at about ${nextFind.km} km` : ''}</p>
     <div class="perday">
@@ -811,7 +884,7 @@ function finish(fell) {
   el.querySelector('#jogHome').onclick = close;
 }
 
-function reset() { ochaPlay('E040', { loop: true }); run = fresh(); STATUES.filter(x => !(S.statues || []).includes(x.id)).slice(0, 3).forEach(x => statuePic(x.id)); makeClouds(); draw(); renderPanel(); }
+function reset() { ochaPlay('E040', { loop: true }); run = fresh(); setOut(); STATUES.filter(x => !(S.statues || []).includes(x.id)).slice(0, 3).forEach(x => statuePic(x.id)); makeClouds(); draw(); renderPanel(); }
 
 function size() {
   if (!cv || !open) return;
@@ -824,26 +897,15 @@ function size() {
   // Upright phones put the path at about two thirds down, leaving the river
   // and the landmarks a tall sky and the thumb a wide promenade to tap on.
   GROUND = H / W > 1.25 ? Math.round(H * 0.64) : Math.round(H - Math.max(48, H * 0.22));
-  placeJump(ch);
   // 1.5x is sharp enough for drawings; a 3x phone would paint four times the pixels.
   dpr = Math.min(1.5, window.devicePixelRatio || 1);
   cache = {};
   cv.width = Math.round(cw * dpr); cv.height = Math.round(ch * dpr);
   cx.setTransform(scale * dpr, 0, 0, scale * dpr, 0, 0);
+  if (run && run.state === 'ready') { run.fore = []; setOut(); }
+  if (front) { front.forget(); front.size(W, H, GROUND + 9, scale, dpr); }
   if (run && run.state !== 'running') run.obs = run.obs.filter(o => o.x < W + 20);
   draw();
-}
-
-// The Jump button sits in the middle of the promenade just under the path,
-// where either thumb reaches it, rather than at the very bottom edge.
-let jumpTopU = 0;
-function placeJump(ch) {
-  const btn = $('jogJump'); if (!btn) return;
-  const pathPx = (GROUND + 9) * scale, size = btn.offsetHeight || 84;
-  const want = pathPx + Math.max(24, (ch - pathPx - size) * 0.3);
-  const topPx = Math.round(Math.min(want, ch - size - 24));
-  btn.style.top = `${topPx}px`;
-  jumpTopU = topPx / scale;
 }
 
 /* ---------- full screen ---------- */
@@ -854,7 +916,7 @@ function openRun() {
   document.body.classList.add('jogging');
   if (run.state === 'over') { $('jogOver').hidden = true; reset(); }
   showOcha($('jogOcha'), { scene: 'jog' });
-  size(); requestAnimationFrame(size);
+  bringFront(); size(); requestAnimationFrame(size);
 }
 // Leaving mid-run banks the run first and shows what she gained.
 function bank() {
@@ -869,6 +931,7 @@ function shut() {
   if (!open) return;
   open = false; cancelAnimationFrame(raf);
   hideOcha($('jogOcha'));
+  if (front) { front.el.remove(); front = null; }
   $('jogFull').hidden = true; $('jogOver').hidden = true;
   document.body.classList.remove('jogging');
   renderPanel();
@@ -916,6 +979,7 @@ export function initJog(navigate) {
   window.addEventListener('resize', () => requestAnimationFrame(size));
   on(what => { if (what === 'focus' || what === 'gain' || what === 'reset' || what === 'upgrade' || what === 'rank') renderPanel(); });
   reset();
+  setTimeout(() => warmFore().then(f => { if (f && !open) f.warm(); }), 9000);   // made ready while she is still in the town
   // Opening the tab goes straight into the full-screen run; the close button
   // comes back to this page with her focus.
   return { show: () => { renderPanel(); openRun(); }, hide: shut, stay: bank };

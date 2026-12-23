@@ -137,6 +137,7 @@ details summary { cursor: pointer; font-weight: 650; font-size: 13.5px; color: v
 @media (prefers-reduced-motion: reduce) { .scene .lbl.can .lv circle, .scene .glint, .scene .plot.pop .in { animation: none; } }
 
 .jogocha { position: absolute; left: 0; top: 0; pointer-events: none; will-change: transform; }
+.jogfull canvas.jogfore { position: absolute; left: 0; width: 100%; flex: none; pointer-events: none; }
 
 /* the Quarter */
 .scene .plot .plus circle { fill: #fff; opacity: .92; }
