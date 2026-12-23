@@ -17,6 +17,7 @@
   "jogLast": "empty",
   "levels": "object",
   "lots": "list",
+  "told": "list",
   "titles": "number",
   "lineIx": "number",
   "mode": "number",

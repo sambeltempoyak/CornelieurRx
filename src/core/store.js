@@ -27,7 +27,7 @@ function fresh() {
     jogBag: [], jogLast: null, // landmarks still to come on the Thames jog, and the last one seen
     levels: Object.fromEntries(PILLARS.map(p => [p.id, 0])),
     lots: Array(LOTS).fill(null), // what stands on each plot of the Quarter: 'pillar:level' or nothing
-    titles: 0,              // titles she has been told about
+    told: [], titles: 0,    // the titles she has been told about (their `at`, content/titles.js), and how many that is
     lineIx: 0,              // where she is in her lines
     mode: 0,                // how prescriptions read at the counter
     skin: 'macaron',        // the board's skin at the counter
@@ -117,7 +117,8 @@ export function migrate(raw) {
   s.dyes = Object.fromEntries(Object.entries(raw.dyes && typeof raw.dyes === 'object' ? raw.dyes : {}).filter(([id, c]) => s.owned.includes(id) && /^#[0-9a-f]{6}$/i.test(c)));
   if (!HAIR.some(h => h.id === s.hair)) s.hair = HAIR[0].id;
   twoPurses(s, raw);
-  s.titles = Math.min(+s.titles || 0, titlesEarned(s.levels, s.known).length);
+  const got = titlesEarned(s.levels, s.known).map(t => t.at);
+  s.told = Array.isArray(raw.told) ? got.filter(at => raw.told.includes(at)) : got.slice(0, Math.max(0, s.titles)); s.titles = s.told.length;
   s.v = VERSION;
   return s;
 }
@@ -266,6 +267,10 @@ export function wear(id) {
   if (!S.owned.includes(id)) return;
   S.wear = id; save(); emit('wardrobe');
 }
+
+// Titles she has earned and not heard of yet, the first one first. They do not always come in the order of the shelf.
+export const newTitles = () => titlesEarned(S.levels, S.known).filter(t => !S.told.includes(t.at));
+export const toldTitles = list => patch({ told: [...S.told, ...list.map(t => t.at)], titles: S.told.length + list.length });
 
 export function patch(obj, what = 'patch') {
   Object.assign(S, obj); save(); emit(what);
