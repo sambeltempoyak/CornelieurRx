@@ -106,3 +106,12 @@
 .sheet:has(.grab)::before { display: none; }
 .sheet .how { font-size: 14px; color: #4A3A5C; background: rgba(255,255,255,.7); border-radius: 12px; padding: 9px 12px; }
 @media (prefers-reduced-motion: reduce) { .where .homeocha, .wheremenu button { animation: none; } }
+
+/* ---------- v0.6: no pull-to-refresh; the jog's ending takes its time ---------- */
+html, body { overscroll-behavior: none; overflow: hidden; }
+main, .sheet, .shstreet, .mbody { overscroll-behavior: contain; }
+.jogover:not([hidden]) { animation: jogDim .7s ease-out both; }
+.jogover:not([hidden]) .jogcard { animation: jogCard .75s cubic-bezier(.2,.9,.3,1.08) .12s both; }
+@keyframes jogDim { from { opacity: 0; } }
+@keyframes jogCard { from { opacity: 0; transform: translateY(60px) scale(.94); } }
+@media (prefers-reduced-motion: reduce) { .jogover:not([hidden]), .jogover:not([hidden]) .jogcard { animation: none; } }
