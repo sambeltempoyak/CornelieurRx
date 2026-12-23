@@ -6,6 +6,7 @@
 // or Space to jump over what is on the path and pick up coins. The longer she
 // runs, the more focus she gains. Bumping into something ends the run, and
 // everything collected is kept.
+import { ochaFail } from '../ui/ocha.js';
 import { S, on, jogged } from '../core/store.js';
 import { OUTFITS } from '../content/outfits.js';
 import { GAP, LEAD, landmark, drawFromBag } from '../content/thames.js';
@@ -32,6 +33,7 @@ let clouds = [], leaving = null;
 
 const OBSTACLES = [
   { id: 'cone', w: 14, h: 24, from: 0 },
+  { id: 'cat', w: 16, h: 17, from: 4 },
   { id: 'bench', w: 38, h: 20, from: 6 },
   { id: 'pigeon', w: 18, h: 14, from: 12 },
   { id: 'board', w: 22, h: 26, from: 20 },
@@ -42,7 +44,7 @@ const OBSTACLES = [
 const coinValue = () => jogCoinValue(stagesBuilt(S.levels));
 
 function fresh() {
-  return { state: 'ready', t: 0, speed: 160, dist: 0, y: 0, vy: 0, obs: [], coins: [], got: 0, nextObs: 1.4, nextCoin: 0.8, step: 0, scroll: 0,
+  return { state: 'ready', t: 0, speed: 160, dist: 0, y: 0, vy: 0, obs: [], coins: [], fore: [], nextFore: 120, lastStatue: '', got: 0, nextObs: 1.4, nextCoin: 0.8, step: 0, scroll: 0,
     marks: [], nextX: LEAD, bag: Array.isArray(S.jogBag) ? S.jogBag.slice() : [], lastId: S.jogLast || null, seen: [] };
 }
 // How far the far bank has slid by, in skyline units.
@@ -104,10 +106,31 @@ function drawOcha(x, groundY, airborne, step) {
   cx.restore();
 }
 
+// What the thing she ran into does about it. o.hit = seconds since.
+const ease = u => 1 - (1 - u) ** 3;
 function drawObstacle(o) {
-  const x = o.x, b = GROUND;
+  const x = o.x, b = GROUND, hit = o.hit;
   cx.save();
+  if (hit != null) {
+    if (o.id === 'cone' || o.id === 'board' || o.id === 'bike') {
+      // it topples forward, the way she was going, with one small bounce
+      const h = Math.max(0, hit - 0.15); // her foot catches it first
+      const u = Math.min(1, h / 0.42), back = h > 0.42 ? Math.max(0, 0.1 * Math.cos((h - 0.42) * 16) * Math.exp(-(h - 0.42) * 7)) : 0;
+      cx.translate(x + o.w, b); cx.rotate((u * u - back) * Math.PI / 2 * 0.96); cx.translate(-(x + o.w), -b);
+    } else if (o.id === 'bench') cx.translate(Math.sin(hit * 46) * 2.2 * Math.exp(-hit * 6), 0);
+    else if (o.id === 'pigeon') cx.translate(hit * 70, -(hit * 46 + hit * hit * 90));
+  }
   switch (o.id) {
+    case 'cat': {
+      cat(x + 8, b, '#E3A56B', false, hit != null ? run.t + hit * 4 : run.t);
+      if (hit != null) for (let i = 0; i < 3; i++) { // content, and saying so
+        const a = hit - 0.35 - i * 0.45; if (a < 0 || a > 1.3) continue;
+        const hx = x + 4 + i * 7 + Math.sin(a * 5 + i) * 2, hy = b - 22 - a * 22, r = 2.6;
+        cx.globalAlpha = Math.min(1, (1.3 - a) * 2); cx.fillStyle = '#EE7FA0';
+        cx.beginPath(); cx.moveTo(hx, hy + r); cx.bezierCurveTo(hx - r * 2, hy - r * 0.6, hx - r * 0.5, hy - r * 1.6, hx, hy - r * 0.4); cx.bezierCurveTo(hx + r * 0.5, hy - r * 1.6, hx + r * 2, hy - r * 0.6, hx, hy + r); cx.fill(); cx.globalAlpha = 1;
+      }
+      break;
+    }
     case 'cone':
       cx.fillStyle = '#E08A3C'; cx.beginPath(); cx.moveTo(x, b); cx.lineTo(x + o.w / 2, b - o.h); cx.lineTo(x + o.w, b); cx.closePath(); cx.fill();
       cx.fillStyle = '#F8F4F1'; cx.fillRect(x + 4, b - 12, o.w - 8, 3); break;
@@ -123,7 +146,14 @@ function drawObstacle(o) {
       cx.fillStyle = '#7FA08F'; cx.fillRect(x + 3, b - 9 - bob, 4, 2);
       cx.fillStyle = '#D69B6B'; cx.beginPath(); cx.moveTo(x - 0.5, b - 11 - bob); cx.lineTo(x - 3, b - 10 - bob); cx.lineTo(x - 0.5, b - 9.5 - bob); cx.fill();
       cx.fillStyle = '#6E7A82'; cx.beginPath(); cx.moveTo(x + 15, b - 7 - bob); cx.lineTo(x + 20, b - 5 - bob); cx.lineTo(x + 15, b - 3 - bob); cx.fill();
-      cx.strokeStyle = '#D69B6B'; cx.lineWidth = 1; cx.beginPath(); cx.moveTo(x + 8, b - 1 - bob); cx.lineTo(x + 8, b); cx.moveTo(x + 11, b - 1 - bob); cx.lineTo(x + 11, b); cx.stroke();
+      if (hit == null) { cx.strokeStyle = '#D69B6B'; cx.lineWidth = 1; cx.beginPath(); cx.moveTo(x + 8, b - 1 - bob); cx.lineTo(x + 8, b); cx.moveTo(x + 11, b - 1 - bob); cx.lineTo(x + 11, b); cx.stroke(); }
+      else { // off it goes, wings beating
+        const flap = Math.sin(hit * 34) * 9;
+        cx.fillStyle = '#A7B0B6'; cx.beginPath(); cx.moveTo(x + 5, b - 8); cx.quadraticCurveTo(x + 10, b - 12 - flap, x + 17, b - 9 - flap * 1.2); cx.lineTo(x + 13, b - 6); cx.closePath(); cx.fill();
+        cx.restore(); cx.save(); // feathers stay behind and drift down
+        for (let i = 0; i < 4; i++) { const fy = b - 14 + hit * (16 + i * 5), fx = x + 4 + i * 5 + Math.sin(hit * 4 + i * 2) * 4; if (fy > b - 1) continue; cx.globalAlpha = Math.max(0, 1 - hit / 1.6); cx.fillStyle = '#C9D0D4'; cx.beginPath(); cx.ellipse(fx, fy, 2.4, 0.9, Math.sin(hit * 5 + i), 0, Math.PI * 2); cx.fill(); }
+        cx.globalAlpha = 1;
+      }
       break;
     }
     case 'board': { // a café's sandwich board: wooden frame, slate, a chalk cup with steam
@@ -150,6 +180,11 @@ function drawObstacle(o) {
     }
   }
   cx.restore();
+  if (hit != null && o.id === 'bench' && hit < 1.1) { // that was her shin
+    cx.save(); cx.globalAlpha = Math.max(0, 1 - hit / 1.1); cx.fillStyle = '#F3D58A';
+    for (let i = 0; i < 3; i++) { const a = hit * 3 + i * 2.1, sx = x + 4 + Math.cos(a) * 11, sy = b - o.h - 10 - hit * 8 + Math.sin(a) * 3; cx.beginPath(); for (let k = 0; k < 10; k++) { const r = k % 2 ? 1.2 : 3, t = k * Math.PI / 5 + a; cx.lineTo(sx + Math.cos(t) * r, sy + Math.sin(t) * r); } cx.fill(); }
+    cx.restore();
+  }
 }
 
 function drawCoin(c) {
@@ -479,22 +514,121 @@ function drawPaving() {
       cx.beginPath(); cx.ellipse(x + 10, y + 60, 26, 8, 0, 0, Math.PI * 2); cx.stroke();
       cx.beginPath(); cx.ellipse(x + 10, y + 60, 17, 5, 0, 0, Math.PI * 2); cx.stroke();
       for (let r = 0; r < 12; r++) { const a = r * Math.PI / 6; cx.beginPath(); cx.moveTo(x + 10 + Math.cos(a) * 17, y + 60 + Math.sin(a) * 5); cx.lineTo(x + 10 + Math.cos(a) * 26, y + 60 + Math.sin(a) * 8); cx.stroke(); }
-      // nearer to us: a big flower tub, and a bench with someone's forgotten scarf
-      const tx = x + 120, ty = y + 44;
-      cx.fillStyle = shadow(tx, ty + 1, 30); cx.beginPath(); cx.ellipse(tx - 8, ty + 1, 28, 5.5, 0, 0, Math.PI * 2); cx.fill();
-      cx.fillStyle = '#B9A994'; cx.beginPath(); cx.moveTo(tx - 16, ty - 16); cx.lineTo(tx + 16, ty - 16); cx.lineTo(tx + 12, ty); cx.lineTo(tx - 12, ty); cx.closePath(); cx.fill();
-      cx.fillStyle = '#CDBFAB'; cx.fillRect(tx - 17, ty - 18, 34, 3.5);
-      cx.fillStyle = '#6F8F7A'; for (let i = -14; i <= 14; i += 4) { cx.beginPath(); cx.ellipse(tx + i, ty - 22 - Math.abs(i % 3), 5, 6, 0, 0, Math.PI * 2); cx.fill(); }
-      const fc = ['#F2A2A2', '#FFFFFF', '#F3D58A', '#F7CBC3', '#C9A6D8'];
-      for (let i = 0; i < 14; i++) { cx.fillStyle = fc[(i + j) % 5]; cx.beginPath(); cx.arc(tx - 14 + i * 2.1 + (i % 2), ty - 23 - ((i * 5 + j) % 7), 2, 0, Math.PI * 2); cx.fill(); }
-      const bx = x + 196, by = y + 78;
-      cx.fillStyle = shadow(bx + 24, by + 2, 40); cx.beginPath(); cx.ellipse(bx + 18, by + 2, 38, 5.5, 0, 0, Math.PI * 2); cx.fill();
-      cx.fillStyle = '#3F5A4E'; cx.fillRect(bx + 2, by - 12, 3, 12); cx.fillRect(bx + 43, by - 12, 3, 12); cx.fillRect(bx + 1, by - 26, 2.5, 14); cx.fillRect(bx + 44.500, by - 26, 2.500, 14);
-      cx.fillStyle = '#B7794B'; cx.fillRect(bx, by - 14, 48, 3.5); cx.fillRect(bx, by - 21, 48, 3); cx.fillRect(bx, by - 27, 48, 3);
-      cx.fillStyle = '#F2A2A2'; cx.beginPath(); cx.moveTo(bx + 30, by - 28); cx.lineTo(bx + 37, by - 28); cx.lineTo(bx + 36, by - 13); cx.lineTo(bx + 31, by - 15); cx.closePath(); cx.fill();
     }
   });
   blit(cache.shade, -(fs % per) - per, top + 20);
+  drawFore(top);
+}
+
+/* ---------- the promenade nearer to us: things that go by in front ---------- */
+// Each thing is painted once into its own small layer (base at the middle of its bottom edge) and slid past
+// a little faster than the path. Statues are rare and never the same twice running; each wears a small plate.
+const STATUES = {
+  banksy: ['Blind Patriotism', 'Banksy · Waterloo Place, 2026'],
+  meeting: ['The Meeting Place', 'Paul Day · St Pancras, 2007'],
+  nightingale: ['Florence Nightingale', 'A. G. Walker · Waterloo Place, 1915'],
+  victoria: ['Queen Victoria', 'C. B. Birch · Blackfriars Bridge, 1896'],
+  eros: ['Eros (Anteros)', 'Alfred Gilbert · Piccadilly Circus, 1893'],
+  boadicea: ['Boadicea and Her Daughters', 'T. Thornycroft · Westminster Bridge, 1902'],
+  newton: ['Newton', 'Eduardo Paolozzi · British Library, 1995'],
+};
+const BRONZE = '#5E6B5F', BRONZE_L = '#84927F', STONE = '#CFC4B4', STONE_D = '#A99C8C';
+const plinth = (w, h) => { cx.fillStyle = shadow(0, 0, w + 26); cx.beginPath(); cx.ellipse(-8, 0, w * 0.8 + 10, 5, 0, 0, Math.PI * 2); cx.fill(); const g = cx.createLinearGradient(-w / 2, 0, w / 2, 0); g.addColorStop(0, STONE_D); g.addColorStop(1, STONE); cx.fillStyle = g; cx.fillRect(-w / 2, -h, w, h); cx.fillStyle = '#E2D8C8'; cx.fillRect(-w / 2 - 2, -h - 3, w + 4, 3); cx.fillRect(-w / 2 - 2, -3, w + 4, 3); };
+const bronze = () => { const g = cx.createLinearGradient(-20, 0, 20, 0); g.addColorStop(0, '#3F4A42'); g.addColorStop(0.6, BRONZE); g.addColorStop(1, BRONZE_L); return g; };
+const person = (x, base, h, lean = 0) => { // a standing figure, feet at base
+  cx.beginPath(); cx.ellipse(x + lean * h * 0.5, base - h * 0.93, h * 0.075, h * 0.085, 0, 0, Math.PI * 2); cx.fill();
+  cx.beginPath(); cx.moveTo(x - h * 0.11, base); cx.lineTo(x - h * 0.13 + lean * h * 0.4, base - h * 0.8); cx.quadraticCurveTo(x + lean * h * 0.45, base - h * 0.88, x + h * 0.13 + lean * h * 0.4, base - h * 0.8); cx.lineTo(x + h * 0.11, base); cx.closePath(); cx.fill();
+};
+const FORE = {
+  tub() { cx.fillStyle = shadow(0, 1, 30); cx.beginPath(); cx.ellipse(-8, 1, 28, 5.5, 0, 0, Math.PI * 2); cx.fill();
+    cx.fillStyle = '#B9A994'; cx.beginPath(); cx.moveTo(-16, -16); cx.lineTo(16, -16); cx.lineTo(12, 0); cx.lineTo(-12, 0); cx.closePath(); cx.fill(); cx.fillStyle = '#CDBFAB'; cx.fillRect(-17, -18, 34, 3.5);
+    cx.fillStyle = '#6F8F7A'; for (let i = -14; i <= 14; i += 4) { cx.beginPath(); cx.ellipse(i, -22 - Math.abs(i % 3), 5, 6, 0, 0, Math.PI * 2); cx.fill(); }
+    const fc = ['#F2A2A2', '#FFFFFF', '#F3D58A', '#F7CBC3', '#C9A6D8']; for (let i = 0; i < 14; i++) { cx.fillStyle = fc[i % 5]; cx.beginPath(); cx.arc(-14 + i * 2.1 + (i % 2), -23 - ((i * 5) % 7), 2, 0, Math.PI * 2); cx.fill(); } },
+  trough() { // a long cast-iron trough of lavender and tulips
+    cx.fillStyle = shadow(0, 1, 44); cx.beginPath(); cx.ellipse(-10, 1, 40, 5, 0, 0, Math.PI * 2); cx.fill();
+    const g = cx.createLinearGradient(-30, 0, 30, 0); g.addColorStop(0, '#34443E'); g.addColorStop(1, '#55685E'); cx.fillStyle = g; cx.beginPath(); cx.roundRect(-30, -13, 60, 13, 2); cx.fill(); cx.fillStyle = '#6E8278'; cx.fillRect(-31, -15, 62, 2.5);
+    for (let i = 0; i < 16; i++) { const x = -27 + i * 3.6; cx.strokeStyle = '#5E8A68'; cx.lineWidth = 1; cx.beginPath(); cx.moveTo(x, -15); cx.lineTo(x + (i % 3 - 1), -24 - (i % 4) * 2); cx.stroke(); cx.fillStyle = i % 3 ? '#9C86DE' : i % 2 ? '#F6A27A' : '#EE7FA0'; cx.beginPath(); cx.ellipse(x + (i % 3 - 1), -26 - (i % 4) * 2, 1.7, 3, 0, 0, Math.PI * 2); cx.fill(); } },
+  scarfbench() { cx.fillStyle = shadow(24, 2, 40); cx.beginPath(); cx.ellipse(-6, 2, 38, 5.5, 0, 0, Math.PI * 2); cx.fill();
+    cx.fillStyle = '#3F5A4E'; cx.fillRect(-22, -12, 3, 12); cx.fillRect(19, -12, 3, 12); cx.fillRect(-23, -26, 2.5, 14); cx.fillRect(20.5, -26, 2.5, 14);
+    cx.fillStyle = '#B7794B'; cx.fillRect(-24, -14, 48, 3.5); cx.fillRect(-24, -21, 48, 3); cx.fillRect(-24, -27, 48, 3);
+    cx.fillStyle = '#F2A2A2'; cx.beginPath(); cx.moveTo(6, -28); cx.lineTo(13, -28); cx.lineTo(12, -13); cx.lineTo(7, -15); cx.closePath(); cx.fill(); },
+  books() { // a second-hand book table, as under Waterloo Bridge: trestles, rows of spines, a crate
+    cx.fillStyle = shadow(30, 2, 60); cx.beginPath(); cx.ellipse(-6, 2, 50, 6, 0, 0, Math.PI * 2); cx.fill();
+    cx.strokeStyle = '#6E5642'; cx.lineWidth = 2; cx.beginPath(); for (const x of [-30, 30]) { cx.moveTo(x - 6, 0); cx.lineTo(x, -17); cx.lineTo(x + 6, 0); } cx.stroke();
+    const g = cx.createLinearGradient(0, -22, 0, -16); g.addColorStop(0, '#C9A57E'); g.addColorStop(1, '#9A7A5A'); cx.fillStyle = g; cx.fillRect(-42, -21, 84, 5);
+    const cols = ['#B24E57', '#F3D58A', '#5B7FB8', '#F6F1E6', '#6F8F7A', '#C9A6D8', '#E58F6C', '#3F5363'];
+    for (let r = 0; r < 2; r++) for (let i = 0; i < 26; i++) { cx.fillStyle = cols[(i * 3 + r * 5 + (i >> 2)) % cols.length]; cx.fillRect(-40 + i * 3.1 + r * 0.8, -21 - 4.5 - r * 1.2, 2.5, 4.5 + (i % 3) * 0.6); }
+    cx.fillStyle = '#A9825E'; cx.fillRect(-54, -10, 14, 10); cx.fillStyle = '#8A6A4E'; cx.fillRect(-54, -6, 14, 1); for (let i = 0; i < 5; i++) { cx.fillStyle = cols[(i * 2 + 1) % cols.length]; cx.save(); cx.translate(-52 + i * 2.5, -10); cx.rotate(-0.12); cx.fillRect(0, -5, 2, 6); cx.restore(); } },
+  beers() { // a pub's picnic bench with two pints left in the sun
+    cx.fillStyle = shadow(26, 2, 50); cx.beginPath(); cx.ellipse(-6, 2, 42, 6, 0, 0, Math.PI * 2); cx.fill();
+    cx.strokeStyle = '#8A6A4E'; cx.lineWidth = 2.6; cx.beginPath(); cx.moveTo(-22, 0); cx.lineTo(-10, -22); cx.moveTo(22, 0); cx.lineTo(10, -22); cx.stroke();
+    cx.fillStyle = '#B98A62'; cx.fillRect(-32, -11, 64, 3.2); cx.fillStyle = '#C9A57E'; cx.fillRect(-24, -25, 48, 4);
+    for (const x of [-9, 6]) { cx.fillStyle = '#E9A93C'; cx.fillRect(x, -34, 6, 9); cx.fillStyle = '#FFF6E2'; cx.fillRect(x - 0.4, -36, 6.8, 2.6); cx.strokeStyle = 'rgba(255,255,255,.7)'; cx.lineWidth = 0.8; cx.strokeRect(x, -36, 6, 11); } },
+  circle() { // stone seats in a ring round a low bronze, as in the library's forecourt
+    cx.fillStyle = shadow(30, 3, 60); cx.beginPath(); cx.ellipse(-8, 3, 46, 7, 0, 0, Math.PI * 2); cx.fill();
+    for (const [x, y, w] of [[-34, -2, 16], [-12, 3, 20], [16, 2, 18], [36, -3, 12]]) { const g = cx.createLinearGradient(x - w / 2, 0, x + w / 2, 0); g.addColorStop(0, STONE_D); g.addColorStop(1, STONE); cx.fillStyle = g; cx.beginPath(); cx.roundRect(x - w / 2, y - 9, w, 9, 2); cx.fill(); cx.fillStyle = '#E2D8C8'; cx.fillRect(x - w / 2, y - 10, w, 2); }
+    cx.fillStyle = bronze(); cx.beginPath(); cx.moveTo(-6, -8); cx.bezierCurveTo(-14, -22, -2, -34, 4, -24); cx.bezierCurveTo(12, -30, 14, -14, 6, -8); cx.closePath(); cx.fill(); cx.fillStyle = '#F3EADC'; cx.beginPath(); cx.arc(1, -19, 3, 0, Math.PI * 2); cx.fill(); },
+  // ---- statues (all stylised, about one and a half times her height) ----
+  banksy() { plinth(30, 34); cx.translate(0, -37); cx.fillStyle = '#4A4F57';
+    person(2, 0, 46, 0.12); cx.beginPath(); cx.moveTo(6, -2); cx.lineTo(20, 4); cx.lineTo(22, 1); cx.lineTo(9, -6); cx.fill(); // the foot stepping off into air
+    cx.strokeStyle = '#3A3E44'; cx.lineWidth = 1.6; cx.beginPath(); cx.moveTo(12, -20); cx.lineTo(16, -70); cx.stroke();
+    const g = cx.createLinearGradient(-14, 0, 18, 0); g.addColorStop(0, '#6A707A'); g.addColorStop(1, '#9AA0A8'); cx.fillStyle = g;
+    cx.beginPath(); cx.moveTo(16, -69); cx.bezierCurveTo(4, -64, 2, -50, -10, -38); cx.bezierCurveTo(-2, -36, 6, -40, 14, -46); cx.closePath(); cx.fill(); },
+  meeting() { plinth(34, 20); cx.translate(0, -23); cx.fillStyle = bronze(); person(-5, 0, 70, 0.07); person(7, 0, 64, -0.08);
+    cx.beginPath(); cx.moveTo(-10, -50); cx.quadraticCurveTo(2, -40, 13, -47); cx.lineTo(13, -41); cx.quadraticCurveTo(2, -34, -10, -44); cx.fill(); },
+  nightingale() { plinth(24, 46); cx.translate(0, -49); cx.fillStyle = bronze();
+    cx.beginPath(); cx.moveTo(-11, 0); cx.quadraticCurveTo(-8, -26, -4, -36); cx.lineTo(4, -36); cx.quadraticCurveTo(8, -26, 11, 0); cx.closePath(); cx.fill();
+    cx.beginPath(); cx.ellipse(0, -41, 3.6, 4.2, 0, 0, Math.PI * 2); cx.fill(); cx.beginPath(); cx.moveTo(4, -32); cx.lineTo(12, -36); cx.lineTo(12, -33); cx.lineTo(5, -28); cx.fill();
+    cx.fillStyle = '#F3D58A'; cx.beginPath(); cx.arc(13, -38, 2.4, 0, Math.PI * 2); cx.fill(); cx.fillStyle = 'rgba(243,213,138,.3)'; cx.beginPath(); cx.arc(13, -38, 6, 0, Math.PI * 2); cx.fill(); },
+  victoria() { plinth(28, 42); cx.translate(0, -45); cx.fillStyle = bronze();
+    cx.beginPath(); cx.moveTo(-13, 0); cx.quadraticCurveTo(-10, -24, -5, -34); cx.lineTo(5, -34); cx.quadraticCurveTo(10, -24, 13, 0); cx.closePath(); cx.fill();
+    cx.beginPath(); cx.ellipse(0, -39, 3.8, 4.4, 0, 0, Math.PI * 2); cx.fill(); cx.beginPath(); cx.moveTo(-4, -43); cx.lineTo(-3, -48); cx.lineTo(-1, -45); cx.lineTo(0, -49); cx.lineTo(1, -45); cx.lineTo(3, -48); cx.lineTo(4, -43); cx.fill();
+    cx.strokeStyle = BRONZE; cx.lineWidth = 1.6; cx.beginPath(); cx.moveTo(9, -8); cx.lineTo(11, -40); cx.stroke(); cx.beginPath(); cx.arc(11, -42, 2.2, 0, Math.PI * 2); cx.fill(); cx.beginPath(); cx.arc(-8, -24, 3, 0, Math.PI * 2); cx.fill(); },
+  eros() { // the fountain's bronze basin and the winged archer on one foot, in aluminium
+    cx.fillStyle = shadow(20, 1, 50); cx.beginPath(); cx.ellipse(-8, 1, 34, 5, 0, 0, Math.PI * 2); cx.fill();
+    cx.fillStyle = bronze(); cx.beginPath(); cx.moveTo(-22, 0); cx.lineTo(-16, -12); cx.lineTo(16, -12); cx.lineTo(22, 0); cx.closePath(); cx.fill(); cx.beginPath(); cx.moveTo(-12, -12); cx.quadraticCurveTo(0, -30, 12, -12); cx.fill(); cx.fillRect(-4, -44, 8, 20); cx.beginPath(); cx.ellipse(0, -44, 9, 3, 0, 0, Math.PI * 2); cx.fill();
+    cx.translate(0, -47); const g = cx.createLinearGradient(-12, 0, 12, 0); g.addColorStop(0, '#8E979C'); g.addColorStop(1, '#D4DADD'); cx.fillStyle = g; cx.strokeStyle = '#B9C1C5'; cx.lineCap = 'round';
+    cx.lineWidth = 2.4; cx.beginPath(); cx.moveTo(0, 0); cx.lineTo(3, -12); cx.moveTo(3, -12); cx.lineTo(-8, -6); cx.stroke(); // one leg down, one flung back
+    cx.beginPath(); cx.moveTo(1, -11); cx.lineTo(8, -22); cx.lineTo(12, -20); cx.lineTo(5, -10); cx.fill(); cx.beginPath(); cx.arc(11, -24, 2.6, 0, Math.PI * 2); cx.fill();
+    cx.beginPath(); cx.moveTo(6, -20); cx.quadraticCurveTo(-6, -34, -12, -22); cx.quadraticCurveTo(-4, -22, 4, -16); cx.fill();
+    cx.lineWidth = 1.2; cx.beginPath(); cx.arc(15, -18, 7, -1.3, 1.3); cx.stroke(); cx.beginPath(); cx.moveTo(9, -19); cx.lineTo(17, -11); cx.stroke(); },
+  boadicea() { plinth(58, 30); cx.translate(0, -33); cx.fillStyle = bronze(); cx.strokeStyle = BRONZE; cx.lineCap = 'round';
+    for (const x of [14, 24]) { cx.beginPath(); cx.moveTo(x - 6, 0); cx.lineTo(x - 5, -12); cx.quadraticCurveTo(x, -24, x + 9, -22); cx.lineTo(x + 13, -30); cx.lineTo(x + 15, -22); cx.lineTo(x + 17, -14); cx.lineTo(x + 12, -12); cx.lineTo(x + 6, -10); cx.lineTo(x + 8, 0); cx.closePath(); cx.fill(); } // two rearing horses
+    cx.lineWidth = 1.4; cx.beginPath(); cx.arc(-14, -7, 7, 0, Math.PI * 2); cx.stroke(); cx.fillRect(-24, -13, 26, 4);
+    person(-12, -12, 30, 0); cx.lineWidth = 1.2; cx.beginPath(); cx.moveTo(-9, -34); cx.lineTo(-2, -52); cx.stroke(); // the queen, spear raised
+    person(-20, -12, 18, 0); person(-5, -12, 18, 0); },
+  newton() { plinth(34, 30); cx.translate(0, -33); cx.fillStyle = bronze(); // bent over his compasses
+    cx.fillRect(-14, -8, 12, 8); cx.beginPath(); cx.moveTo(-12, -8); cx.lineTo(-10, -22); cx.quadraticCurveTo(-2, -36, 10, -28); cx.lineTo(6, -22); cx.quadraticCurveTo(0, -24, -2, -16); cx.lineTo(8, -12); cx.lineTo(8, 0); cx.lineTo(3, 0); cx.lineTo(3, -8); cx.closePath(); cx.fill();
+    cx.beginPath(); cx.arc(12, -26, 4.4, 0, Math.PI * 2); cx.fill(); cx.strokeStyle = BRONZE_L; cx.lineWidth = 1.4; cx.beginPath(); cx.moveTo(10, -20); cx.lineTo(13, -2); cx.moveTo(10, -20); cx.lineTo(18, -2); cx.stroke(); },
+};
+const FW = 150, FH = 140; // a thing's layer: base at (FW / 2, FH - 12)
+function foreLayer(kind) {
+  return (cache.fore ||= {})[kind] ||= layer(FW, FH, () => {
+    cx.save(); cx.translate(FW / 2, FH - 12); cx.save(); FORE[kind](); cx.restore();
+    const st = STATUES[kind];
+    if (st) { // its plate
+      cx.textAlign = 'center'; cx.font = '650 5.2px Inter, system-ui, sans-serif'; const w = Math.max(cx.measureText(st[0]).width, cx.measureText(st[1]).width * 0.82) + 10;
+      cx.fillStyle = 'rgba(255,250,246,.94)'; cx.beginPath(); cx.roundRect(-w / 2, -16, w, 13, 2.5); cx.fill();
+      cx.fillStyle = '#4A3A5C'; cx.fillText(st[0], 0, -10.4); cx.font = '500 4.2px Inter, system-ui, sans-serif'; cx.fillStyle = '#6A5C80'; cx.fillText(st[1], 0, -5.2);
+    }
+    cx.restore();
+  });
+}
+const COMMON = ['tub', 'trough', 'scarfbench', 'books', 'beers', 'circle', 'books', 'beers', 'trough'];
+function stepFore(dx) {
+  run.fore.forEach(f => { f.x -= dx; });
+  run.fore = run.fore.filter(f => f.x > -FW);
+  run.nextFore -= dx;
+  if (run.nextFore > 0) return;
+  let kind;
+  if (run.t > 12 && Math.random() < 0.16) { const pool = Object.keys(STATUES).filter(k => k !== run.lastStatue); kind = run.lastStatue = pool[Math.floor(Math.random() * pool.length)]; }
+  else do { kind = COMMON[Math.floor(Math.random() * COMMON.length)]; } while (kind === run.lastFore);
+  run.lastFore = kind;
+  run.fore.push({ kind, x: W + FW / 2, dy: STATUES[kind] ? 96 : 58 + Math.random() * 36 });
+  run.nextFore = rnd(170, 330);
+}
+function drawFore(top) {
+  for (const f of run.fore) blit(foreLayer(f.kind), f.x - FW / 2, top + f.dy - (FH - 12));
 }
 
 function draw() {
@@ -634,6 +768,7 @@ function update(dt) {
   if (run.t >= run.nextObs) spawnObstacle();
   if (run.t >= run.nextCoin) spawnCoins();
   run.obs.forEach(o => { o.x -= dx * (o.id === 'pigeon' ? 1.06 : 1); });
+  stepFore(dx * 1.3);
   run.coins.forEach(c => { c.x -= dx; });
   run.obs = run.obs.filter(o => o.x + o.w > -10);
   const py = GROUND - run.y - 24;
@@ -641,7 +776,7 @@ function update(dt) {
     if (Math.abs(c.x - OX) < 13 && Math.abs(c.y - py) < 26) { run.got++; sfx('coin'); return false; }
     return c.x > -10;
   });
-  if (run.obs.some(hit)) finish();
+  const struck = run.obs.find(hit); if (struck) fail(struck);
 }
 function loop() {
   cancelAnimationFrame(raf);
@@ -655,9 +790,26 @@ function loop() {
   raf = requestAnimationFrame(f);
 }
 
-function finish() {
-  run.state = 'over'; sfx('trip');
-  ochaPlay('E045', { loop: true });
+// She ran into something. The world stops, the thing reacts and so does she; only then the card comes.
+function fail(o) {
+  run.state = 'fail'; o.hit = 0; sfx('trip');
+  const ms = ochaFail(o.id); if (!ms) ochaPlay('E045', { loop: true });
+  const hold = Math.max(1500, Math.min(2800, ms || 0)) / 1000;
+  cancelAnimationFrame(raf);
+  let prev = performance.now();
+  const f = now => {
+    if (!run || run.state !== 'fail') return;
+    const dt = Math.min(0.05, (now - prev) / 1000); prev = now;
+    o.hit += dt;
+    if (run.y > 0) { run.vy -= 3400 * dt; run.y = Math.max(0, run.y + Math.min(run.vy, 0) * dt); }
+    draw();
+    if (o.hit < hold) raf = requestAnimationFrame(f); else finish(true);
+  };
+  raf = requestAnimationFrame(f);
+}
+function finish(fell) {
+  run.state = 'over';
+  if (!fell) ochaPlay('E045', { loop: true });
   draw();
   const money = run.got * coinValue(), seconds = run.t, metres = run.dist;
   const best = metres > S.jogBest;
@@ -734,12 +886,12 @@ function openRun() {
 function close() {
   if (!open) return;
   // Leaving mid-run banks the run first and shows what she gained.
-  if (run && (run.state === 'running' || run.state === 'paused') && run.t > 1) { finish(); return; }
+  if (run && (run.state === 'running' || run.state === 'paused' || run.state === 'fail') && run.t > 1) { cancelAnimationFrame(raf); finish(); return; }
   open = false;
   hideOcha($('jogOcha'));
   $('jogFull').hidden = true; $('jogOver').hidden = true;
   document.body.classList.remove('jogging');
-  try { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); } catch (e) { /* ignore */ }
+  try { if (document.fullscreenElement === $('jogFull')) document.exitFullscreen().catch(() => {}); } catch (e) { /* ignore */ } // the game's own full screen stays
   if (run.state === 'over') reset();
   renderPanel();
   const to = leaving || 'home'; leaving = null; nav(to);
@@ -767,10 +919,9 @@ export function initJog(navigate) {
   const full = document.createElement('div');
   full.id = 'jogFull'; full.className = 'jogfull'; full.hidden = true;
   full.innerHTML = `
-    <canvas id="jogCv" aria-label="Jogging along the Thames. Tap anywhere or press Jump to jump over things on the path and collect coins."></canvas>
+    <canvas id="jogCv" aria-label="Jogging along the Thames. Tap anywhere to jump over things on the path and collect coins."></canvas>
     <div class="jogocha" id="jogOcha"></div>
     <button class="jogx" id="jogExit" aria-label="End the jog">✕</button>
-    <button class="jumpbtn" id="jogJump" aria-label="Jump">Jump<em>or tap anywhere</em></button>
     <div class="jogover" id="jogOver" hidden></div>`;
   document.body.appendChild(full);
   cv = $('jogCv');
@@ -778,7 +929,6 @@ export function initJog(navigate) {
   // 'desynchronized': on Android that skips the screen's own refresh and tears.)
   cx = cv.getContext('2d', { alpha: false }) || cv.getContext('2d');
   cv.addEventListener('pointerdown', e => { e.preventDefault(); jump(); });
-  $('jogJump').addEventListener('pointerdown', e => { e.preventDefault(); jump(); });
   $('jogExit').onclick = close;
   $('jogStart').onclick = openRun;
   window.addEventListener('keydown', e => {

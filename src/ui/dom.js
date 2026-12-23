@@ -1,4 +1,5 @@
 // Small DOM helpers shared by every screen.
+import { onBack } from './back.js';
 export const $ = id => document.getElementById(id);
 export const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
@@ -22,13 +23,17 @@ export function toast(msg, ms = 2600) {
 }
 
 // Bottom sheet. Returns the sheet element so the caller can wire buttons.
-let onClose = null;
+let onClose = null, offBack = null, openedAt = 0;
+const noBack = () => { if (offBack) { offBack(); offBack = null; } };
 export function sheet(html, { closable = true, closed = null } = {}) {
   const scrim = $('scrim');
-  scrim.innerHTML = `<div class="sheet" role="dialog" aria-modal="true">${html}</div>`;
+  scrim.innerHTML = `<div class="sheet" role="dialog" aria-modal="true">${closable ? '<i class="grab" aria-hidden="true"></i>' : ''}${html}</div>`;
   scrim.classList.add('on');
   scrim.dataset.closable = closable ? '1' : '';
-  onClose = closed;
+  onClose = closed; openedAt = performance.now();
+  // the phone's back button closes a card that may be closed
+  if (closable) { if (!offBack) offBack = onBack(() => { offBack = null; closeSheet(); }); } else noBack();
+  swipeDown(scrim.firstElementChild, closable);
   const first = scrim.querySelector('button, a');
   if (first) first.focus({ preventScroll: true });
   return scrim.firstElementChild;
@@ -38,12 +43,30 @@ export function closeSheet() {
   if (!scrim.classList.contains('on')) return;
   scrim.classList.remove('on');
   scrim.innerHTML = '';
+  noBack();
   const fn = onClose; onClose = null;
   if (fn) fn();
 }
+// A card is pulled down by its top edge to close it.
+function swipeDown(el, closable) {
+  const grab = closable && el.querySelector('.grab'); if (!grab) return;
+  let y0 = null, dy = 0;
+  grab.addEventListener('pointerdown', e => { y0 = e.clientY; dy = 0; try { grab.setPointerCapture(e.pointerId); } catch (x) { /* fine */ } });
+  grab.addEventListener('pointermove', e => {
+    if (y0 === null) return; dy = Math.max(0, e.clientY - y0);
+    el.style.animation = 'none'; el.style.transition = 'none'; el.style.transform = `translateY(${dy}px)`;
+  });
+  const end = () => {
+    if (y0 === null) return; y0 = null;
+    if (dy > 70) { el.style.transition = 'transform .16s ease-in'; el.style.transform = 'translateY(100%)'; setTimeout(() => { if (el.isConnected) closeSheet(); }, 150); }
+    else { el.style.transition = 'transform .2s'; el.style.transform = ''; }
+  };
+  grab.addEventListener('pointerup', end); grab.addEventListener('pointercancel', end);
+}
 export function initSheet() {
   const scrim = $('scrim');
-  scrim.addEventListener('click', e => { if (e.target === scrim && scrim.dataset.closable) closeSheet(); });
+  // A card opened by a touch must not be closed by that same touch's click, which lands on the dim area around it.
+  scrim.addEventListener('click', e => { if (e.target === scrim && scrim.dataset.closable && performance.now() - openedAt > 400) closeSheet(); });
   window.addEventListener('keydown', e => { if (e.key === 'Escape' && scrim.dataset.closable) closeSheet(); });
 }
 

@@ -49,6 +49,10 @@ const PARTS = ['jawOpen', 'viseme_aa', 'viseme_E', 'viseme_I', 'viseme_O'], OPEN
 // faces for the older clips a screen may ask for by name (they play as they are; her mouth stays shut all the same)
 const CALM = { E059: 'soft', E054: 'smile', E052: 'cool', E053: 'cool', E038: 'smile', E058: 'shy', E056: 'sulk', E055: 'beam', E071: 'kiss', E014: 'beam', E015: 'beam', E013: 'beam', E037: 'smile', E012: 'smile', E020: 'smile', E004: 'beam', E051: 'cool', E057: 'cool' };
 // The older gestures were keyed brisk; played a little slower they read as smooth instead of busy.
+// her moves for leaving the town page, by where she goes (the kit's clips-go.glb): hop to the river, walk off to the left, pull the next page in, turn on her toes
+const GO = { jog: ['E121'], counter: ['E122'], wardrobe: ['E123', 'E125'], shops: ['E125', 'E123'], boutique: ['E125', 'E123'] };
+// how a jog ends, by what she ran into (clips-go.glb): pets the cat, rears back from the pigeon, holds her shin, trips forward onto her hands
+const FAIL = { cat: 'E131', pigeon: 'E132', bench: 'E133', cone: 'E134', board: 'E134', bike: 'E134' };
 const PACE = { E040: 1, E041: 1, E042: 1, E043: 1, E045: 0.8, E047: 1, E010: 0.8, E001: 0.8, E050: 0.8 }, paceOf = code => PACE[code] || (code >= 'E074' ? 1 : 0.8);
 // The jog is the one quick scene: the leap must last exactly as long as she is in the air (0.66 s in jog.js), and cut in and out at once.
 const FIT = { E042: 0.66 }, QUICK = 0.1;
@@ -94,6 +98,9 @@ export async function openKit(base, from = null) {
   const xi = !!sheet.game.faceXi, KEYS16 = morphs => Object.keys(morphs[0]?.morphTargetDictionary || {});
   const game = { clips: clipsG.animations, face: faceJ.clips || {}, use: faceJ.use || {}, rest: sheet.game.rest, head: sheet.game.head };
   // later sets of clips (the calm stances) come as extra files beside the first
+  // The clips are keyed once, on her first dress. Every other outfit is fuller here and thinner there, so each has a few small
+  // turns of the upper arms per clip (fit.json, made by fitoutfit.py from that outfit's own mesh) that keep hands and sleeves out of the cloth.
+  if (sheet.game.fit) game.fit = await at(sheet.game.fit).then(u => fetch(u)).then(r => (r.ok ? r.json() : null)).catch(() => null);
   for (const x of sheet.game.more || []) { try { game.clips.push(...(await get(x.clips)).animations); } catch (e) { console.warn('clips missing:', x.clips); } }
   const clipBy = code => game.clips.find(a => a.name.split(' ')[0] === code) || game.clips.find(a => a.name.startsWith(code));
 
@@ -141,18 +148,27 @@ export async function openKit(base, from = null) {
   // a game clip fitted to this outfit's skeleton: hips height, the shorter neck, soles on the floor, hair sway
   const clipFor = (b, a) => b.clips[a.name + '|' + (hairOn && hairOn.sway[a.name] ? hairOn.id : '')] ||= (() => {
     const c = a.clone(), sw = hairOn && hairOn.sway[a.name]; if (sw) c.tracks.push(...sw);
-    const lift = -((b.f.floor_mm || {})[a.name]?.[0] || 0) / 1000, k = b.hips.y / game.rest[1], old = game.rest;
+    const lift = -((b.f.floor_mm || {})[a.name]?.[0] || 0) / 1000, k = b.hips.y / game.rest[1], old = game.rest, fit = ((game.fit && game.fit.outfits[b.f.id]) || {})[a.name.split(' ')[0]];
     for (const t of c.tracks) {
       if (/Hips\.position$/.test(t.name)) { const v = t.values = t.values.slice(); for (let i = 0; i < v.length; i += 3) { v[i] = b.hips.x + (v[i] - old[0]) * k; v[i + 1] = b.hips.y + (v[i + 1] - old[1]) * k + lift; v[i + 2] = b.hips.z + (v[i + 2] - old[2]) * k; } }
+      else if (fit && /(Left|Right)Arm\.quaternion$/.test(t.name) && fit[/LeftArm/.test(t.name) ? 'L' : 'R']) {
+        const d = fit[/LeftArm/.test(t.name) ? 'L' : 'R'], n = d.length / 3, v = t.values = t.values.slice();
+        for (let i = 0; i < t.times.length; i++) {
+          const x = Math.min(n - 1, t.times[i] * game.fit.fps), j = Math.min(n - 2, Math.floor(x)), u = n > 1 ? x - j : 0, g = m => (n > 1 ? d[3 * j + m] * (1 - u) + d[3 * j + 3 + m] * u : d[m]) / 1000;
+          const ax = g(0), ay = g(1), az = g(2), aw = Math.sqrt(Math.max(0, 1 - ax * ax - ay * ay - az * az)), bx = v[4 * i], by = v[4 * i + 1], bz = v[4 * i + 2], bw = v[4 * i + 3];
+          v[4 * i] = aw * bx + ax * bw + ay * bz - az * by; v[4 * i + 1] = aw * by - ax * bz + ay * bw + az * bx; v[4 * i + 2] = aw * bz + ax * by - ay * bx + az * bw; v[4 * i + 3] = aw * bw - ax * bx - ay * by - az * bz;
+        }
+      }
       else if (game.head && /Head\.position$/.test(t.name)) { const v = t.values = t.values.slice(), h = b.hb.userData.rest; for (let i = 0; i < v.length; i += 3) { v[i] += h.x - game.head[0]; v[i + 1] += h.y - game.head[1]; v[i + 2] += h.z - game.head[2]; } }
     }
     return c;
   })();
 
   /* playing: one stance for the scene, and now and then a small gesture that melts back into it */
-  let st = '', moving = false, after = null, nod = 0, turnTo = 0, nextStep = 60, chain = 0, lastRest = '', talkLeft = 0, on = null, act = null, loopCode = 'E080', once = null, face = null, nextRest = 9, sinceGesture = 99, want = { outfit: null, hair: null }, raf = 0, last = 0, yaw = 0, host = null, ro = null;
+  let hold = false, st = '', moving = false, after = null, nod = 0, turnTo = 0, nextStep = 60, chain = 0, lastRest = '', talkLeft = 0, on = null, act = null, loopCode = 'E080', once = null, face = null, nextRest = 9, sinceGesture = 99, want = { outfit: null, hair: null }, raf = 0, last = 0, yaw = 0, host = null, ro = null;
   const rnd = (a, b) => a + Math.random() * b, pick = l => l[Math.floor(Math.random() * l.length)];
   function start(code, { loop = true, fade = 0.6 } = {}) {
+    hold = false;
     const a = (code === 'E080' && clipBy(code + st)) || clipBy(code) || (loop && clipBy('E001')); if (!a || !body) return null;
     const next = body.mix.clipAction(clipFor(body, a));
     next.reset(); next.setLoop(loop ? T.LoopRepeat : T.LoopOnce, loop ? Infinity : 1); next.clampWhenFinished = !loop; const code4 = a.name.slice(0, 4); next.timeScale = FIT[code4] ? a.duration / FIT[code4] : paceOf(code4); if (on && on.mirror) fade = Math.min(fade, loop ? 0.12 : QUICK);
@@ -233,7 +249,7 @@ export async function openKit(base, from = null) {
     unaim(); body.mix.update(dt); aim(); sinceGesture += dt; talkLeft -= dt;
     if (after && (after[1] -= dt) < 0) { setLook(after[0], 3.6); after = null; }   // the face that belongs to the second half of a move
     const rest = () => { const l = on.rest.filter(r => r[2] === '*' || r[2] === st), m = l.filter(r => r[0] !== lastRest), r = pick(m.length ? m : l); if (!r) return; lastRest = r[0]; if (start(r[0], { loop: false, fade: r[2] === '*' ? 0.7 : 0.5 })) { setLook(r[1], 4); after = r[4] ? [...r[4]] : null; moving = true; if (r[3] !== undefined) st = r[3]; } };
-    if (once && act && !act.isRunning()) {
+    if (once && act && !act.isRunning() && !hold) {
       if (on && on.rest.length && moving && chain < 2 && !SAID[st] && Math.random() < 0.4) { chain++; rest(); }   // now and then one move flows into another
       else { chain = 0; moving = false; const was = act.getClip().duration, nx = start(loopCode, { fade: 0.8 }); if (nx && on && on.mirror) nx.time = was % nx.getClip().duration; }   // the jog picks up on the step the leap landed on
     }
@@ -298,6 +314,14 @@ export async function openKit(base, from = null) {
     // she is saying something (a line in her bubble): true holds the talking pose until false, a number holds it that many seconds
     talk(v = true) { if (v === false) talkLeft = 0; else talk(v === true ? 600 : +v || TALK); },
     play(code, { loop = false, face: f } = {}) { if (!body) return; f = f || (!loop && CALM[code]); if (loop) loopCode = code; else if (SAID[st]) { const to = SAID[st][1]; st = to; talkLeft = 0; } if (start(code, { loop, fade: 0.7 })) moving = false; if (f) setLook(f, 4.5); },
+    // leaving this page: a short move toward where she is going, one of several at random. Returns its length in milliseconds
+    // (0 when there is none), so the page can let it show before its own wipe covers her.
+    go(dest) { const l = GO[dest]; if (!l || !body || !on || on.mirror) return 0; const code = pick(l.filter(c => clipBy(c))); if (!code) return 0; st = ''; talkLeft = 0; chain = 9; nextRest = 30; const a = start(code, { loop: false, fade: 0.15 }); if (!a) return 0; moving = false; setLook(dest === 'jog' ? 'beam' : 'smile', 2); return Math.round(a.getClip().duration / a.timeScale * 1000); },
+    // the jog ended on something: what she does about it, by the thing she hit. She holds the last pose until the next play().
+    // Returns the move's length in milliseconds, 0 when the kit has none (the page then falls back to its own ending).
+    fail(kind) { const code = FAIL[kind]; if (!code || !body || !clipBy(code)) return 0; const a = start(code, { loop: false, fade: 0.12 }); if (!a) return 0; hold = true; setLook(kind === 'cat' ? 'smile' : kind === 'pigeon' ? 'curious' : 'pout', 4); return Math.round(a.getClip().duration / a.timeScale * 1000); },
+    // she was tapped: a small pleased start in the pose she stands in (only her face when she is mid-sentence)
+    tap() { if (!body || !on || on.mirror) return 0; setLook(pick(['smile', 'wink', 'curious']), 2.5); if (SAID[st] || once) return 0; const a = start('E124' + st, { loop: false, fade: 0.2 }); if (a) { moving = false; nextRest = Math.max(nextRest, 6); } return a ? Math.round(a.getClip().duration * 1000) : 0; },
     // a quarter turn (or any part of one), eased; turn(0) brings her to face front again
     turn(quarters = 1) { yawTo = quarters ? (yawTo === null ? yaw : yawTo) + quarters * Math.PI / 2 : Math.round(yaw / (2 * Math.PI)) * 2 * Math.PI; },
     has: id => sheet.outfits.some(o => o.id === id) || sheet.hair.some(h => h.id === id),

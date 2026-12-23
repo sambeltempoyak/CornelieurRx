@@ -24,8 +24,23 @@ let ac = null, master = null, sfxBus = null, musicBus = null, bandBus = null, tu
 // Nothing is fetched before her first touch, and then only one piece at a time:
 // each plays twice through, the next is fetched near the end and the two cross
 // over. Until the first arrives, when none can be had, and on the jog, the band plays.
-let TRACKS = ['florist', 'cat-caffe', 'a-cup-of-tea', 'chill-lofi-inspired'].map(n => `assets/music/${n}.mp3`);
-const CALM = { home: 1, mansion: 1, counter: 1 }, PLAYS = 2;
+// 'code:ballad' is not a file: the slow piano and saxophone piece below, written as it plays.
+let TRACKS = [...['florist', 'cat-caffe', 'a-cup-of-tea', 'chill-lofi-inspired'].map(n => `assets/music/${n}.mp3`), 'code:ballad'];
+const CALM = { home: 1, mansion: 1, counter: 1, shops: 1 }, PLAYS = 1;
+// The pieces take turns in a shuffled order, each once through, and a visit never opens with the piece the last one heard.
+const TUNE_KEY = 'crx-tune';
+let order = [], at = -1;
+function nextIndex() {
+  const n = TRACKS.length; if (n < 2) return 0;
+  let last = at >= 0 ? order[at] : -1;
+  if (at < 0) { try { last = TRACKS.indexOf(localStorage.getItem(TUNE_KEY)); } catch (e) { /* fine */ } }
+  if (++at >= order.length || at === 0) {
+    order = TRACKS.map((_, i) => i); for (let i = n - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
+    if (order[0] === last) order.push(order.shift());
+    at = 0;
+  }
+  return order[at];
+}
 let cur = null, nxt = null, skip = false; // a piece: { i, url, state: 'loading' | 'ready' | 'failed', buf, src, g, t0, played }
 const listeners = new Set();
 const lastAt = {};
@@ -129,6 +144,7 @@ const SONGS = [['F', 'Em', 'Dm', 'C'], ['Dm', 'G', 'C', 'Am'], ['Am', 'F', 'C', 
 const MOODS = {
   home: { bpm: 72, lead: 0.3, drums: 1, hats: 0.5, level: 1 },
   mansion: { bpm: 72, lead: 0.3, drums: 1, hats: 0.5, level: 1 },
+  shops: { bpm: 72, lead: 0.3, drums: 1, hats: 0.5, level: 1 },
   counter: { bpm: 72, lead: 0, drums: 0.8, hats: 0.35, level: 0.6 },   // the shelf plays the tune here
   jog: { bpm: 88, lead: 0.36, drums: 1, hats: 1, level: 0.85 },
 };
@@ -205,6 +221,102 @@ export class Lofi {
   }
 }
 
+/* ---------- a slow ballad written as it plays: piano in rolling triplets, a soft saxophone over it ---------- */
+// Slow 12/8 in C major (the match notes stay in tune with it). Eight bar sections: the saxophone sings
+// two or three bars and breathes, every third section the piano takes the tune. Nothing is recorded.
+const FORMS = [['C', 'Am', 'Dm', 'G', 'Em', 'Am', 'Dm', 'G'], ['F', 'G', 'Em', 'Am', 'Dm', 'G', 'C', 'C'], ['Am', 'F', 'C', 'G', 'Dm', 'Em', 'F', 'G']];
+const SCALE = [0, 2, 4, 5, 7, 9, 11];
+const SAX_BARS = [[[0, 7], [9, 3]], [[0, 3], [3, 3], [6, 6]], [[1, 5], [6, 3], [9, 3]], [[0, 10]], [[3, 3], [6, 6]], [[0, 2], [2, 1], [3, 6], [9, 3]], [[0, 6], [6, 6]], [[0, 9], [10, 1], [11, 1]]];
+export const BALLAD_BARS = 40, BALLAD_BPM = 58;
+export class Ballad {
+  constructor(c, out, t0 = c.currentTime + 0.1) {
+    this.c = c; this.next = t0; this.bar = 0; this.form = FORMS[0]; this.sax0 = 67; this.lead = 76; this.rest = false;
+    const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 7000;
+    this.out = c.createGain(); this.out.gain.value = 0.46; this.out.connect(lp).connect(out);
+    // a room: two and a half seconds of fading noise
+    const n = Math.floor(c.sampleRate * 2.5), ir = c.createBuffer(1, n, c.sampleRate), d = ir.getChannelData(0);
+    let low = 0; for (let i = 0; i < n; i++) { low += ((Math.random() * 2 - 1) - low) * 0.35; d[i] = low * (1 - i / n) ** 2.4; }
+    const room = c.createConvolver(); room.buffer = ir; const wet = c.createGain(); wet.gain.value = 0.9; room.connect(wet).connect(this.out);
+    this.send = c.createGain(); this.send.gain.value = 1; this.send.connect(room);
+    this.pno = c.createBiquadFilter(); this.pno.type = 'lowpass'; this.pno.frequency.value = 3200; this.pno.Q.value = 0.5; this.pno.connect(this.out);
+    const ps = c.createGain(); ps.gain.value = 0.3; this.pno.connect(ps).connect(this.send);
+    this.saxBus = c.createGain(); this.saxBus.gain.value = 1; this.saxBus.connect(this.out);
+    const ss = c.createGain(); ss.gain.value = 0.42; this.saxBus.connect(ss).connect(this.send);
+    // her vibrato, shared by every sax note; each note lets it in late
+    this.vib = c.createOscillator(); this.vib.frequency.value = 5.1; this.vib.start(t0);
+    this.live = [this.vib];
+  }
+  setMood() { /* one manner everywhere */ }
+  stop() { this.live.forEach(n => { try { n.stop(); } catch (e) { /* already */ } }); try { this.out.disconnect(); } catch (e) { /* fine */ } }
+  fill(until) { while (this.next < until) this.writeBar(); }
+
+  key(t, m, vel = 1, d = 2.6) {
+    const c = this.c, f = hz(m);
+    tone(c, this.pno, { t, f, a: 0.005, d, peak: 0.15 * vel });
+    tone(c, this.pno, { t, f: f * 1.003, a: 0.005, d: d * 0.8, peak: 0.05 * vel, type: 'triangle' });
+    tone(c, this.pno, { t, f: f * 2, a: 0.004, d: d * 0.45, peak: 0.055 * vel });
+    tone(c, this.pno, { t, f: f * 3, a: 0.003, d: d * 0.2, peak: 0.022 * vel });
+  }
+  // One saxophone note: reed buzz through a mouth that opens with the breath, a scoop up to the note, vibrato arriving late.
+  sax(t, m, d, vel = 1) {
+    const c = this.c, f = hz(m), end = t + d;
+    const o = c.createOscillator(), o2 = c.createOscillator(), mix = c.createGain(), lp = c.createBiquadFilter(), pk = c.createBiquadFilter(), g = c.createGain(), vg = c.createGain();
+    o.type = 'sawtooth'; o2.type = 'square'; mix.gain.value = 0.3;
+    for (const x of [o, o2]) { x.frequency.setValueAtTime(f * 0.972, t); x.frequency.exponentialRampToValueAtTime(f, t + 0.09); }
+    vg.gain.value = 0; vg.gain.setValueAtTime(0, t + Math.min(0.28, d * 0.4)); vg.gain.linearRampToValueAtTime(d > 0.6 ? 17 : 5, t + Math.min(0.75, d * 0.8));
+    this.vib.connect(vg); vg.connect(o.detune); vg.connect(o2.detune);
+    lp.type = 'lowpass'; lp.Q.value = 1.1; lp.frequency.setValueAtTime(600, t); lp.frequency.linearRampToValueAtTime(1900 + 1100 * vel, t + 0.11); lp.frequency.linearRampToValueAtTime(1750, t + Math.min(d, 0.5)); lp.frequency.setTargetAtTime(700, end - 0.12, 0.08);
+    pk.type = 'peaking'; pk.frequency.value = 1150; pk.Q.value = 1.3; pk.gain.value = 7;
+    const peak = 0.13 * vel;
+    g.gain.value = 0; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(peak, t + 0.07); g.gain.linearRampToValueAtTime(peak * 0.8, t + Math.min(d * 0.6, 0.35));
+    if (d > 0.9) g.gain.linearRampToValueAtTime(peak * 0.95, t + d * 0.7); // a long note swells
+    g.gain.setTargetAtTime(0, end - 0.1, 0.06);
+    o.connect(lp); o2.connect(mix).connect(lp); lp.connect(pk).connect(g).connect(this.saxBus);
+    o.start(t); o2.start(t); o.stop(end + 0.4); o2.stop(end + 0.4);
+    o.onended = () => { try { this.vib.disconnect(vg); } catch (e) { /* gone */ } };
+    hiss(c, this.saxBus, { t, a: 0.05, d: Math.max(0.12, d - 0.05), peak: 0.011 * vel, f: 2600, q: 0.6 });   // the air in the note
+    hiss(c, this.saxBus, { t, a: 0.012, d: 0.06, peak: 0.03 * vel, f: 1800, q: 0.8 });                          // the tongue
+  }
+  // the nearest note of the chord (or of the scale) to `near`, inside the horn's comfortable range
+  pitch(ch, near, chordOnly, lo = 58, hi = 77) {
+    const pcs = chordOnly ? [...new Set([ch.bass, ...ch.v].map(x => x % 12))] : SCALE;
+    const ok = []; for (let m = lo; m <= hi; m++) if (pcs.includes(m % 12) && Math.abs(m - near) <= (chordOnly ? 5 : 2) && m !== near) ok.push(m);
+    return ok.length ? ok[Math.floor(Math.random() * ok.length)] : Math.max(lo, Math.min(hi, near));
+  }
+  writeBar() {
+    const c = this.c, beat = 60 / BALLAD_BPM, tr = beat / 3, t0 = this.next, inSec = this.bar % 8, sec = Math.floor(this.bar / 8);
+    if (inSec === 0) this.form = FORMS[sec % FORMS.length];
+    const ch = CH[this.form[inSec]], at = i => t0 + i * tr + rnd(0, 0.012);
+    const piano = sec % 3 === 2, intro = this.bar < 2, breath = inSec === 3 || inSec === 7;
+    const sings = !intro && !piano && (breath ? chance(0.3) : !this.rest || chance(0.6));
+    // left hand and bass
+    this.key(at(0), ch.bass + 12, 0.95, 3.4); this.key(at(6), ch.bass + 19, 0.6, 2.4);
+    tone(c, this.out, { t: at(0), f: hz(ch.bass), a: 0.02, d: beat * 2.6, peak: 0.15 });
+    if (chance(0.5)) tone(c, this.out, { t: at(9), f: hz(ch.bass + (chance(0.5) ? 7 : 12)), a: 0.02, d: beat * 0.9, peak: 0.09 });
+    // right hand: the chord in rolling triplets, thinner while the saxophone sings
+    const roll = [0, 1, 2, 3, 2, 1, 0, 1, 2, 3, 2, 1];
+    for (let i = 1; i < 12; i++) {
+      if (sings && i % 3 && chance(0.4)) continue;
+      this.key(at(i), ch.v[roll[i]] + (i > 5 && chance(0.3) ? 12 : 0), (i % 3 === 0 ? 0.5 : 0.34) * rnd(0.85, 1), 1.7);
+    }
+    // brushes, barely there
+    for (const i of [3, 9]) hiss(c, this.out, { t: at(i), a: 0.04, d: 0.24, peak: 0.022, f: 3400, q: 0.5 });
+    // the tune
+    const cells = SAX_BARS[Math.floor(Math.random() * SAX_BARS.length)];
+    if (sings) {
+      cells.forEach(([i, n], k) => {
+        const long = n >= 5 || k === cells.length - 1;
+        this.sax0 = this.pitch(ch, this.sax0, long);
+        this.sax(at(i), this.sax0, n * tr * (long ? 0.96 : 0.9), long ? rnd(0.85, 1) : rnd(0.6, 0.8));
+      });
+    } else if (piano && !breath) {
+      cells.forEach(([i, n]) => { this.lead = this.pitch(ch, this.lead, n >= 5, 72, 91); this.key(at(i), this.lead, 0.8, Math.max(1.2, n * tr * 1.6)); this.key(at(i), this.lead - 12, 0.3, 1.2); });
+    }
+    this.rest = !sings;
+    this.bar++; this.next = t0 + 12 * tr;
+  }
+}
+
 /* ---------- the live player ---------- */
 function ensure() {
   if (ac) return ac;
@@ -222,32 +334,40 @@ function ensure() {
 function musicLevel() { return prefs.music && mood && MOODS[mood] ? 0.75 * MOODS[mood].level : 0; }
 function loadTrack(i) {
   const t = { i, url: TRACKS[i], state: 'loading', played: 0 };
+  if (t.url.startsWith('code:')) { t.code = true; t.state = 'ready'; t.dur = BALLAD_BARS * 4 * 60 / BALLAD_BPM; return t; }
   fetch(t.url).then(r => (r.ok ? r.arrayBuffer() : Promise.reject(r.status)))
     // decoded at the file's own rate and in mono, so a piece stays near 15 to 20 MB of memory
     .then(a => new (globalThis.OfflineAudioContext || globalThis.webkitOfflineAudioContext)(1, 2, 32000).decodeAudioData(a))
-    .then(buf => { t.buf = buf; t.state = 'ready'; })
+    .then(buf => { t.buf = buf; t.dur = buf.duration * PLAYS; t.state = 'ready'; })
     .catch(() => { t.state = 'failed'; })
     .then(() => { if (cur === t) syncMusic(); });
   return t;
 }
 function startTrack(t, when, fade) {
   t.g = ac.createGain(); t.g.gain.value = 0; t.g.gain.setValueAtTime(0, when); t.g.gain.setTargetAtTime(1, when, fade / 3); t.g.connect(tuneBus);
+  try { localStorage.setItem(TUNE_KEY, t.url); } catch (e) { /* fine */ }
+  if (t.code) { // written as it goes; a pause starts it afresh
+    const b = t.src = new Ballad(ac, t.g, when + 0.1); t.t0 = when; b.fill(when + 1);
+    t.pump = setInterval(() => { if (t.src === b && ac.state === 'running') b.fill(ac.currentTime + 1); }, 200);
+    return;
+  }
   t.src = ac.createBufferSource(); t.src.buffer = t.buf; t.src.loop = true; t.src.connect(t.g);
   t.src.start(when, t.played % t.buf.duration); t.t0 = when - t.played;
 }
 function stopTrack(t, fade) {
   if (!t.src) return;
   const now = ac.currentTime, s = t.src, g = t.g;
-  t.played = now - t.t0; t.src = null; // it picks up where it left off
+  if (t.code) clearInterval(t.pump);
+  t.played = t.code ? 0 : now - t.t0; t.src = null; // a recording picks up where it left off
   g.gain.cancelScheduledValues(now); g.gain.setTargetAtTime(0, now, fade / 3);
   setTimeout(() => { try { s.stop(); g.disconnect(); } catch (e) { /* gone */ } }, fade * 1000 + 400);
 }
 // Once a second while a piece plays: fetch the next near the end, then cross over.
 function turn() {
   if (!ac || ac.state !== 'running' || !cur || !cur.src || TRACKS.length < 2) return;
-  const played = ac.currentTime - cur.t0, total = cur.buf.duration * PLAYS;
-  if (!nxt && (skip || played > total - 45)) nxt = loadTrack((cur.i + 1) % TRACKS.length);
-  if (nxt && nxt.state === 'failed') { nxt = null; skip = false; cur.t0 += cur.buf.duration; return; } // no signal: once more round, then ask again
+  const played = ac.currentTime - cur.t0, total = cur.dur;
+  if (!nxt && (skip || played > total - 45)) nxt = loadTrack(nextIndex());
+  if (nxt && nxt.state === 'failed') { nxt = null; skip = false; cur.t0 += cur.buf ? cur.buf.duration : 60; return; } // no signal: once more round, then ask again
   if (nxt && nxt.state === 'ready' && (skip || played >= total - 3.5)) {
     // the old piece is in its own closing fade; the new one rises under it
     const old = cur; stopTrack(old, 4); old.buf = null;
@@ -257,7 +377,7 @@ function turn() {
 function syncMusic() {
   if (!ac || ac.state !== 'running') return;
   const on = prefs.music && mood && MOODS[mood], t = ac.currentTime, calm = on && CALM[mood] && TRACKS.length;
-  if (calm && !cur) cur = loadTrack(0);
+  if (calm && !cur) cur = loadTrack(nextIndex());
   const useTune = calm && cur.state === 'ready';
   const wait = calm && cur.state === 'loading' && !band; // a moment of quiet beats two pieces in a row
   const useBand = on && !useTune && !wait;
@@ -272,7 +392,7 @@ function syncMusic() {
 // Other recorded pieces, in the order they take turns (or none: the band plays everywhere).
 export function setTracks(urls) {
   if (cur && cur.src) stopTrack(cur, 0.4);
-  TRACKS = (urls || []).filter(Boolean); cur = nxt = null; skip = false; syncMusic();
+  TRACKS = (urls || []).filter(Boolean); cur = nxt = null; skip = false; order = []; at = -1; syncMusic();
 }
 // Move on to the next piece now, with the usual cross-over (the listening page uses it).
 export function nextTrack() { skip = true; }
