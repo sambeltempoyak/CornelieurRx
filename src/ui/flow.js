@@ -105,7 +105,7 @@ export function flow(from, to, { open, shut, page, ready = () => null, arrive = 
     await frames(); if (over) return;
     if (alone && marks && marks.catch) return void await pulled();
     if (alone && marks && marks.gone) return void await tossed();
-    await Promise.all([till(move ? move.ms * part : 0), drawn]); if (over) return;
+    await Promise.all([till(move ? move.wait + (move.ms - move.wait) * part : 0), drawn]); if (over) return;
     await frames(); if (over) return;
     const o = { duration: MS, easing: EASE, fill: 'both' }, turned = k => back ? k.slice().reverse() : k;   // on the way back the same two pages play in reverse
     top.classList.add('above');
