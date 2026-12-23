@@ -570,7 +570,7 @@ export const PILLARS = [
     "example": "BioNTech BioNTainer site, Kigali, Rwanda, inaugurated December 2023",
     "look": "Stacked shipping-container clean rooms: BioNTech, Kigali",
     "history": "Kariko and Weissman's modified mRNA won the 2023 Nobel Prize. BioNTech packed the process into container modules: one makes mRNA, the other formulates it in lipid.",
-    "learn": "mRNA is made by enzymes, not cells, so plants are small and fast to switch. Lipids, cold chain and skilled staff are the limits.",
+    "learn": "mRNA is made by enzymes, not cells, so plants are small and fast to switch. Lipid formulation, filling and the cold chain are the limits.",
     "basis": "BioNTech said it was investing 150 million dollars (about 120 million pounds) to finish its Kigali mRNA facility.",
     "paper": "Kis Z, Kontoravdi C, Shattock R, Shah N, 2021, Resources, production scales and time required for producing RNA vaccines for the global pandemic demand, Vaccines 9(1):3",
     "url": "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC7824664/"
@@ -596,7 +596,7 @@ export const PILLARS = [
     "example": "Samsung Biologics Plant 4, Songdo, Incheon, 2022",
     "look": "Huge white blocks of bioreactor halls: Samsung Biologics, Songdo, Incheon",
     "history": "Antibodies are grown in living cells in steel bioreactors of up to 15,000 litres, then purified. Plant 4 alone holds 240,000 litres, the largest single plant of its kind.",
-    "learn": "Capacity is counted in litres and titre. A plant takes about four years to build, so betting on demand early is the strategy.",
+    "learn": "Capacity is counted in litres and titre. A plant is a huge fixed cost, so betting on demand early is the strategy.",
     "basis": "Samsung Biologics budgeted about 1.7 trillion won for Plant 4 and about 1.5 billion dollars (1.2 billion pounds) for Plant 5.",
     "paper": "Kelley B, 2009, Industrialization of mAb production technology: the bioprocessing industry at a crossroads, mAbs 1(5):443-452",
     "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC2759494/"
@@ -814,9 +814,9 @@ export const PILLARS = [
     "building": "Listed authority",
     "price": 1900000000,
     "stage": "150 countries, where other regulators rely on her approvals",
-    "example": "WHO-Listed Authorities, Geneva; Indonesia's BPOM listed in December 2025 for vaccines",
+    "example": "WHO-Listed Authorities, Geneva; Indonesia's BPOM recommended for listing in December 2025, for vaccines",
     "look": "Hall of flags with a wall listing the trusted authorities: WHO, Geneva",
-    "history": "WHO now names the agencies that others may rely on, in place of the old stringent authority list. BPOM was listed in December 2025 for vaccine regulation, a first for a developing country.",
+    "history": "WHO now names the agencies that others may rely on, in place of the old stringent authority list. In December 2025 its expert group recommended listing BPOM for vaccine regulation.",
     "learn": "Being listed turns a national approval into a global reference. It helps local makers export and shortens review elsewhere.",
     "basis": "A reference agency at full scale: the US FDA human drugs programme was funded at 2,498 million dollars (about 1.9 billion pounds) in fiscal 2026.",
     "paper": "World Health Organization, WHO-Listed Authority listing summary: BPOM, Indonesia",
@@ -1300,7 +1300,7 @@ export const PILLARS = [
     "history": "Salerno was medieval Europe's first famous medical school. In 1231 Emperor Frederick II ordered that doctors be examined by the Salerno masters. His laws also kept the physician's work apart from the apothecary's.",
     "learn": "A school becomes powerful when the state accepts its examination. Licensing by exam, and the split between prescribing and dispensing, both start here.",
     "basis": "Estimate: a rented hall, a few masters' fees and an examination board for one year.",
-    "paper": "de Divitiis E, Cappabianca P, de Divitiis O, 2004, The schola medica salernitana: the forerunner of the modern university medical schools, Neurosurgery 55(4):722-744",
+    "paper": "de Divitiis E, Cappabianca P, de Divitiis O, 2004, The schola medica salernitana: the forerunner of the modern university medical schools, Neurosurgery 55(4):722-745",
     "url": ""
    },
    {
@@ -1490,12 +1490,12 @@ export const PILLARS = [
     "building": "First public pharmacy",
     "price": 7000,
     "stage": "500 customers at one market",
-    "example": "Drug sellers' shops of Abbasid Baghdad, traditionally dated to about 754",
+    "example": "Drug sellers' shops of Abbasid Baghdad, about 800",
     "look": "Arched shop in a covered market beside a hospital: Abbasid Baghdad",
-    "history": "Histories of pharmacy place the first public drug shops in Baghdad in the 8th century, with 754 as the traditional date. Later, inspectors checked the shops and the weights of the trained pharmacist, the saydalani.",
+    "history": "By the early 9th century privately owned drug shops were multiplying in Baghdad. At first nobody regulated them. Later an inspector, the muhtasib, checked the shops and the mixing of the trained pharmacist, the saydalani.",
     "learn": "A pharmacy is a fixed place the public can walk into, with a named person who answers for the quality of what is sold. Inspection followed quickly.",
     "basis": "Estimate: a small rented shop, shelves, scales, jars and opening stock of dried drugs.",
-    "paper": "Hadzovic S, 1997, Pharmacy and the great contribution of Arab-Islamic science to its development, Medicinski Arhiv 51(1-2):47-50",
+    "paper": "Tschanz DW, 2013, Medieval Islamic pharmacy, Aspetar Sports Medicine Journal 2(4)",
     "url": ""
    },
    {
@@ -1547,7 +1547,7 @@ export const PILLARS = [
     "history": "The first drug information centre opened at the University of Kentucky hospital in 1962. Pharmacists there collected the literature and answered questions about medicines from doctors and nurses.",
     "learn": "Answering a medicine question is a service in itself. Find the evidence, judge it, and give a clear answer in time. Company medical information teams do the same.",
     "basis": "Estimate: five information pharmacists, journal and database subscriptions and an enquiry line for one year.",
-    "paper": "Parker PF, 1965, The University of Kentucky drug information center, American Journal of Hospital Pharmacy 22:42-47",
+    "paper": "Gabay MP, 2017, The evolution of drug information centers and specialists, Hospital Pharmacy 52(7):452-453",
     "url": ""
    },
    {
