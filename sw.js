@@ -1,6 +1,6 @@
 // Offline shell. Bump CACHE whenever a file in SHELL changes.
 // Only caches named crx-v* are the shell's: her private files have their own (core/kit.js) and outlive an update.
-const CACHE = 'crx-v0.15.0';
+const CACHE = 'crx-v0.16.0';
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest', 'styles/app.css', 'styles/counter.css', 'styles/home.css', 'styles/wardrobe.css', 'styles/polish.css', 'styles/flow.css', 'styles/shops.css', 'styles/titles.css', 'styles/door.css',
   'assets/icon.svg', 'assets/icon-192.png', 'assets/icon-512.png',
@@ -67,7 +67,7 @@ const SHELL = [
   'src/ui/tailor.js',
   'src/ui/street3d.js',
   'src/ui/promenade.js', 'src/ui/critters.js', 'src/ui/critter-sheets.js',
-  'src/content/plushies.js', 'src/screens/plushies.js', 'src/ui/plush-made.js', 'src/ui/plush-room.js', 'src/ui/plush-scene.js', 'src/ui/plush-shape.js', 'src/ui/plush-soft.js', 'src/ui/plush-work.js', 'styles/plush.css',
+  'src/content/plushies.js', 'src/screens/plushies.js', 'src/ui/plush-room.js', 'src/ui/plush-scene.js', 'src/ui/plush-bodies.js', 'src/ui/plush-soft.js', 'styles/plush.css',
   'assets/street.webp',
   'assets/walk/corgi.webp', 'assets/walk/spaniel.webp', 'assets/walk/cat.webp', 'assets/walk/ginger.webp', 'assets/walk/pigeon.webp', 'assets/walk/husky.webp',
   'assets/jog/books.webp', 'assets/jog/bench.webp', 'assets/jog/bench1.webp', 'assets/jog/pub.webp', 'assets/jog/pub1.webp', 'assets/jog/foxglove.webp',

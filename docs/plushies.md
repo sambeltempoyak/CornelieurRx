@@ -4,9 +4,12 @@ A second secret collection, next to the statues: twelve London animals (`src/con
 
 - **Finding.** One more can turn up in the jog for every ten buildings in the town (10, 20 ... 120). It sits by itself on the promenade
   and is hers once it reaches the middle of the screen. No page says how many there are or that one is missing.
-- **The window seat** (mansion, the tab appears with the first toy): drag, throw and pile. `ui/plush-shape.js` sews each toy from round
-  limbs, `ui/plush-soft.js` moves them (soft bodies, flat, at rest nothing runs), `ui/plush-scene.js` draws them.
-- **In the jog afterwards.** The live animal of an owned toy walks by often. `tools/jog/pets.mjs` makes them (`assets/jog/<kind>.bin`, loaded
-  only for owned toys).
-- **Pictures** for the card and for phones without 3D: `tools/plush/pictures.html`.
+- **The window seat** (mansion, the tab appears with the first toy): drag, throw and pile. `ui/plush-soft.js` moves them (soft bodies, flat;
+  at rest nothing runs), `ui/plush-scene.js` draws them: a coarse body of about 2,400 triangles with a photograph of its cloth on it,
+  dented where a neighbour presses. Loaded only when the room opens, let go when it closes.
+- **Where they come from.** `tools/plush/shape.js` sculpts each toy, `tools/plush/pictures.cjs` photographs them: `assets/plush/body/` (the
+  light bodies), `assets/plush/<id>.webp` (pictures for the jog and its card), `ui/plush-bodies.js` (weights).
+- **In the jog afterwards.** The live animal of an owned toy walks by often, as flat pictures: `ui/critters.js`, `assets/walk/`, made by
+  `tools/jog/pets.mjs` (shapes) and `tools/jog/walk.cjs` (photographs).
+- **Speed.** `tools/plush/compare.html` runs the furry toys of v0.15.0, the light ones and flat pictures on the phone that opens it.
 - To look at everything: `?shelf=all`.

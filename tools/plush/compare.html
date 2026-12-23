@@ -1,0 +1,33 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="robots" content="noindex"><title>Three window seats, one phone</title>
+<!-- How fast does this phone draw the soft toys: the furry ones of v0.15.0, the light round ones, and flat pictures? Same twelve toys, same tumbling. -->
+<style>
+* { box-sizing: border-box } html, body { margin: 0; height: 100%; overflow: hidden } body { background: linear-gradient(#5B5590, #B77A9E 55%, #E6A08C); font: 500 15px/1.45 Inter, system-ui, sans-serif; color: #3E2A48 }
+canvas { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none } #top { position: fixed; left: 0; right: 0; top: 0; padding: 16px 18px; color: #FFEFE2; background: linear-gradient(#3C2746e0, #3C274600); padding-bottom: 34px; pointer-events: none }
+#top b { display: block; font: 600 21px/1.2 Georgia, serif } #card { position: fixed; inset: auto 12px 12px; padding: 18px; border-radius: 18px; background: #FFF6EF; box-shadow: 0 14px 36px #2A123655; max-height: 92%; overflow: auto; max-width: 560px; margin: auto }
+h1 { font: 600 22px/1.2 Georgia, serif; color: #7A2F5C; margin: 0 0 6px } p { margin: 0 0 12px } table { width: 100%; border-collapse: collapse; margin: 0 0 12px; font-variant-numeric: tabular-nums } th, td { text-align: right; padding: 8px 4px; white-space: nowrap; border-top: 1px solid #EBD9DC } th:first-child, td:first-child { text-align: left } thead th { border: 0; white-space: normal; font-size: 12px; font-weight: 600; color: #6A5478; vertical-align: bottom }
+button { width: 100%; min-height: 48px; border: 0; border-radius: 999px; background: linear-gradient(120deg, #C4552F, #C24A78, #7654BE); color: #fff; font: 600 16px Inter, system-ui, sans-serif; margin-top: 6px } button.b { background: #F0E0EA; color: #5A3458 } small { color: #6A5478; display: block }
+</style>
+<div id="top" hidden><b></b><span></span></div>
+<div id="card"><h1>Which toys suit this phone?</h1><p>Twelve toys tumble for a few seconds, three times: with fur, light, and flat. Then you see how fast each one ran. It takes under a minute.</p><button id="go">Start</button></div>
+<script type="module">
+import { PLUSHIES } from '../../src/content/plushies.js';
+const $ = s => document.querySelector(s), wait = ms => new Promise(r => setTimeout(r, ms)), KINDS = [['Furry', 'As in v0.15.0', '../../tools/plush/scene.js'], ['Light 3D', 'No fur, puffier', '../../src/ui/plush-scene.js'], ['Flat', '2D pictures', '../../tools/plush/flat.js']], rows = [];
+async function run([name, what, src]) {
+  $('#top').hidden = false; $('#top b').textContent = name; $('#top span').textContent = 'Getting ready'; const cv = document.createElement('canvas'); document.body.prepend(cv); const m = await import(src), a = performance.now(), s = await m.openSeat(cv, { steady: true }), { half } = s.room(12);
+  for (let i = 0; i < 12; i++) await s.bring(PLUSHIES[i].id, { x: ((i * .618 + .22) % 1 - .5) * (half * 2 - .9), y: .6 + i * .55, a: Math.sin(i * 7) * .4 }); const ready = performance.now() - a; $('#top span').textContent = what; await wait(1200);
+  // a hand goes round with one toy while the others hop: the same for all three
+  const list = [...s.toys.values()], it = list[5]; it.to = .35; s.pile.hold(it.body, it.body.cx, it.body.cy); const gaps = []; let last = 0, n = 0, t0 = performance.now();
+  await new Promise(ok => { const f = now => { if (last) gaps.push(now - last); last = now; const t = (now - t0) / 1000; s.pile.move(it.body, Math.sin(t * 1.7) * half * .7, 1.7 + Math.sin(t * 2.3) * .9); if (++n % 40 === 0) s.pile.hop(list[(n / 40 * 5) % 12].body, 3); s.wake(); if (t < 7) requestAnimationFrame(f); else ok(); }; requestAnimationFrame(f); });
+  // then as many pictures as it can, each one waited for: what one really costs
+  $('#top span').textContent = 'Counting'; await wait(60); const gl = name === 'Flat' ? null : cv.getContext('webgl2') || cv.getContext('webgl'), px = new Uint8Array(4), c = document.createElement('canvas').getContext('2d', { willReadFrequently: true }); c.canvas.width = c.canvas.height = 1;
+  const done = () => gl ? gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px) : (c.drawImage(cv, 0, 0, 1, 1), c.getImageData(0, 0, 1, 1)); s.paint(1 / 60); done(); let k = 0; const b = performance.now(); while (performance.now() - b < 1500 || k < 3) { s.pile.wake(); s.pile.step(1 / 60); s.paint(1 / 60); done(); k++; } const cost = (performance.now() - b) / k;
+  s.close(); cv.remove(); const sum = gaps.reduce((x, y) => x + y, 0), worst = gaps.sort((x, y) => x - y)[Math.floor(gaps.length * .95)]; rows.push({ name, fps: gaps.length / sum * 1000, worst, cost, ready }); await wait(500);
+}
+$('#go').onclick = async () => {
+  rows.length = 0; $('#card').hidden = true; try { for (const k of KINDS) await run(k); } catch (e) { rows.push({ name: 'Stopped: ' + e.message, fps: 0, worst: 0, cost: 0, ready: 0 }); }
+  $('#top').hidden = true; const text = `Plushies on ${innerWidth}x${innerHeight} at ${devicePixelRatio}x: ` + rows.map(r => `${r.name} ${r.fps.toFixed(0)} fps, slow frames ${r.worst.toFixed(0)} ms, one picture ${r.cost.toFixed(1)} ms, ready in ${(r.ready / 1000).toFixed(1)} s`).join(' | ');
+  $('#card').hidden = false; $('#card').innerHTML = `<h1>On this phone</h1><table><thead><tr><th></th><th>Frames a second</th><th>Slow frames</th><th>Cost of one</th><th>Ready in</th></tr></thead><tbody>${rows.map(r => `<tr><td></td><td>${r.fps.toFixed(0)}</td><td>${r.worst.toFixed(0)} ms</td><td>${r.cost.toFixed(r.cost < 10 ? 1 : 0)} ms</td><td>${(r.ready / 1000).toFixed(1)} s</td></tr>`).join('')}</tbody></table><p><small>60 frames a second is smooth. A cost under about 8 ms leaves room for everything else.</small></p><button id="copy">Copy for Claude</button><button class="b" id="again">Run again</button>`;
+  $('#card').querySelectorAll('tbody td:first-child').forEach((d, i) => { d.textContent = rows[i].name; }); window.result = text;
+  $('#copy').onclick = async () => { try { await navigator.clipboard.writeText(text); $('#copy').textContent = 'Copied'; } catch (e) { $('#copy').textContent = 'Could not copy: a screenshot will do'; } }; $('#again').onclick = () => location.reload();
+};
+</script></html>

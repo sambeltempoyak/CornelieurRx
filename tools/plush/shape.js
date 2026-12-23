@@ -165,12 +165,14 @@ function reach(p, l) {
   const px = x - a[0], py = y - a[1], pz = z - a[2], bx = b[0] - a[0], by = b[1] - a[1], bz = b[2] - a[2], h = clamp((px * bx + py * by + pz * bz) / (bx * bx + by * by + bz * bz || 1));
   return (hyp(px - bx * h, py - by * h, pz - bz * h) - l.ra - (l.rb - l.ra) * h) * k;
 }
-export function toy(id) {
-  const t = TOYS[id](), L = t.L, f = p => { let d = 9; for (const l of L) { const q = reach(p, l), k = l.k, e = Math.abs(d - q); d = Math.min(d, q); if (e < k) { const h = 1 - e / k; d -= h * h * k * .25; } } return d; };
-  const lo = [9, 9, 9], hi = [-9, -9, -9]; for (const l of L) for (const [p, r] of [[l.a, l.ra], [l.b, l.rb]]) for (let i = 0; i < 3; i++) { const w = r * Math.max(1, l.s ? l.s[i] : 1) * 1.15 + .05; lo[i] = Math.min(lo[i], p[i] - w); hi[i] = Math.max(hi[i], p[i] + w); }
-  const s = CELL, N = lo.map((v, i) => Math.ceil((hi[i] - v) / s / 4) * 4 + 1), nx = N[0], nxy = N[0] * N[1], g = new Float32Array(nxy * N[2]).fill(1), at = (x, y, z) => x + nx * y + nxy * z;
+// size: how fine the grid is; puff: stuffed fuller by so much all round; bare: the cloth body alone; pile: how much of the fur's length is left
+export function toy(id, { size = CELL, puff = 0, bare = false, pile = 1 } = {}) {
+  const t = TOYS[id](), L = t.L, f = p => { let d = 9; for (const l of L) { const q = reach(p, l) - (l.p || 0), k = l.k, e = Math.abs(d - q); d = Math.min(d, q); if (e < k) { const h = 1 - e / k; d -= h * h * k * .25; } } return d; };
+  if (puff) { for (const l of L) { l.p = puff * clamp((l.ra + l.rb) / 2 / .15, .12, 1) * (l.s ? Math.min(...l.s) : 1); if (l.k > .02) l.k *= 1.4; } for (const b of t.balls) b[3] += puff * .9; } if (bare) { for (const l of L) { l.ra = Math.max(l.ra, .036); l.rb = Math.max(l.rb, .036); if (l.s) l.s = [l.s[0], l.s[1], Math.max(.95, l.s[2])]; if (Math.min(l.ra, l.rb) < .1) l.p = .02; } t.eyes = []; t.bits = []; t.threads = []; t.whisk = null; }
+  const lo = [9, 9, 9], hi = [-9, -9, -9]; for (const l of L) for (const [p, r] of [[l.a, l.ra], [l.b, l.rb]]) for (let i = 0; i < 3; i++) { const w = r * Math.max(1, l.s ? l.s[i] : 1) * 1.15 + .05 + puff; lo[i] = Math.min(lo[i], p[i] - w); hi[i] = Math.max(hi[i], p[i] + w); }
+  const s = size, N = lo.map((v, i) => Math.ceil((hi[i] - v) / s / 4) * 4 + 1), nx = N[0], nxy = N[0] * N[1], g = new Float32Array(nxy * N[2]).fill(1), at = (x, y, z) => x + nx * y + nxy * z;
   // the grid is only worked out near the skin: a block of cells whose middle is far from it is skipped
-  const far = s * 4 * .87 + .03;
+  const far = s * 4 * .87 + .03 + puff;
   for (let z = 0; z < N[2]; z += 4) for (let y = 0; y < N[1]; y += 4) for (let x = 0; x < N[0]; x += 4) {
     const m = f([lo[0] + (x + 1.5) * s, lo[1] + (y + 1.5) * s, lo[2] + (z + 1.5) * s]), all = Math.abs(m) * 1 < far * 1.25;
     for (let c = z; c < Math.min(z + 4, N[2]); c++) for (let b = y; b < Math.min(y + 4, N[1]); b++) for (let a = x; a < Math.min(x + 4, N[0]); a++) g[at(a, b, c)] = all ? f([lo[0] + a * s, lo[1] + b * s, lo[2] + c * s]) : m;
@@ -191,6 +193,7 @@ export function toy(id) {
   const out = { p: [], n: [], w: [], soft: [], fur: [], col: [] }, pal = t.cloths.map(rgb), e = s * .5;
   const normal = p => { const n = [0, 1, 2].map(i => { const a = p.slice(), b = p.slice(); a[i] += e; b[i] -= e; return f(a) - f(b); }), l = hyp(...n) || 1; return n.map(v => v / l); };
   for (const p of P) {
+    if (puff) for (let i = 0; i < 3; i++) { const n = normal(p), d = clamp(f(p), -s * .4, s * .4); for (let j = 0; j < 3; j++) p[j] -= n[j] * d * .9; }   // onto the true skin: rounder on a coarse grid
     const n = normal(p), w = new Array(CLOTHS).fill(-.12); let near = 9, fur = .02, sum = 0, tot = 0;
     for (const l of L) { const d = reach(p, l); if (d > .2) continue; for (const [j, more] of typeof l.c === 'function' ? l.c(p, l) : [[l.c, .05]]) w[j] = Math.max(w[j], more - Math.max(0, d) - (l.hard ? 0 : 0)); if (d < near) near = d; const q = Math.exp(-Math.max(0, d) / .012); sum += q * (l.f ?? .024); tot += q; }
     if (tot > 0) fur = sum / tot;
@@ -217,7 +220,7 @@ export function toy(id) {
   balls = balls.map(b => [b[0] - mx, b[1] - my, b[3], b[4]]); const V = out.p.map(p => { const q = spin(p); return [q[0] - mx, q[1] - my, q[2] - mz]; }), n = V.length, K = balls.length;
   const res = { id, n, wool: t.wool ? 1 : 0, balls, foot: my, cloths: pal.flat(), position: new Float32Array(n * 3), normal: new Int8Array(n * 3), wa: new Int8Array(n * 3), wb: new Int8Array(n * 3), col: new Uint8Array(n * 3), soft: new Uint8Array(n * 2), fur: new Int8Array(n), bi: new Uint8Array(n * 4), bw: new Uint8Array(n * 4), index: Uint16Array.from(I) };
   V.forEach((p, i) => { const N2 = spin(out.n[i]); for (let k = 0; k < 3; k++) { res.position[i * 3 + k] = p[k]; res.normal[i * 3 + k] = Math.round(clamp(N2[k], -1, 1) * 127); res.wa[i * 3 + k] = Math.round(clamp(out.w[i][k] / .12, -1, 1) * 127); res.wb[i * 3 + k] = Math.round(clamp(out.w[i][k + 3] / .12, -1, 1) * 127); res.col[i * 3 + k] = Math.round(clamp(out.col[i][k]) * 255); }
-    res.soft[i * 2] = Math.round(out.soft[i][0] * 255); res.soft[i * 2 + 1] = Math.round(out.soft[i][1] * 255); res.fur[i] = out.fur[i] < 0 ? -1 : Math.round(Math.min(.06, out.fur[i]) * 2000);
+    res.soft[i * 2] = Math.round(out.soft[i][0] * 255); res.soft[i * 2 + 1] = Math.round(out.soft[i][1] * 255); res.fur[i] = out.fur[i] < 0 ? -1 : Math.round(Math.min(.06, out.fur[i]) * pile * 2000);
     // the skin follows the balls near it
     const W = balls.map((b, k) => [Math.exp(-(((p[0] - b[0]) ** 2 + (p[1] - b[1]) ** 2) / (b[2] * b[2] * .75))) + 1e-6, k]).sort((a, b) => b[0] - a[0]).slice(0, 4), T = W.reduce((a, b) => a + b[0], 0); for (let k = 0; k < 4; k++) { res.bi[i * 4 + k] = W[k] ? W[k][1] : 0; res.bw[i * 4 + k] = W[k] ? Math.round(W[k][0] / T * 255) : 0; } });
   return res;
