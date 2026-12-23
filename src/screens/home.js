@@ -16,6 +16,9 @@ import { ICON } from '../ui/icons.js';
 import { streetLife } from '../ui/street-life.js';
 import { townBake } from '../ui/town-bake.js';
 import { sfx, soundButton } from '../ui/sound.js';
+import { fullButton } from '../ui/fullscreen.js';
+import { onBack } from '../ui/back.js';
+import { toast } from '../ui/dom.js';
 
 // The two ways to play. Three looks are kept so one can be chosen by eye:
 // capsule (one medicine capsule, two halves), signs (enamel street plates),
@@ -23,7 +26,18 @@ import { sfx, soundButton } from '../ui/sound.js';
 const LOOK = (() => { try { const q = new URLSearchParams(location.search).get('look'); if (q) localStorage.setItem('crx-look', q); return localStorage.getItem('crx-look') || 'capsule'; } catch (e) { return 'capsule'; } })();
 const PILLS = '<svg viewBox="0 0 32 32"><g transform="rotate(-38 16 16)"><rect x="4" y="10.500" width="24" height="11" rx="5.500" fill="#fff" opacity=".95"/><path d="M16 10.500h6.500a5.500 5.500 0 0 1 0 11H16z" fill="currentColor" opacity=".55"/><rect x="7" y="12.500" width="8" height="2.200" rx="1.100" fill="#fff"/></g></svg>';
 const HOLD_MS = 380;       // long press
-const TAG = { medaffairs: 'Medical' };
+const TAG = { medaffairs: 'Medical', regulatory: 'Quality' };
+// One plain symbol per investment ladder, on a 24 grid: flask, trial sheet, factory, shield, price tag, parcel, mortarboard, pharmacy cross.
+const SYMBOL = {
+  rnd: '<path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.800 3h10.400a2 2 0 0 0 1.800-3l-5-9V3"/><path d="M7.500 15h9"/>',
+  clinical: '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2.500h6V4"/><path d="M8.500 13l2.500 2.500 4.500-5"/>',
+  cmc: '<path d="M3 21V10l5 3.500V10l5 3.500V5h4l1 16z"/><path d="M7 17h2M12 17h2"/>',
+  regulatory: '<path d="M12 3l8 3v6c0 4.500-3.200 7.800-8 9-4.800-1.200-8-4.500-8-9V6z"/><path d="M8.500 12l2.500 2.500 4.500-5"/>',
+  commercial: '<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.500" cy="8.500" r="1.400"/>',
+  supply: '<path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>',
+  lnd: '<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11.500V16c0 1.500 3 3 6 3s6-1.500 6-3v-4.500M22 9v6"/>',
+  medaffairs: '<path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"/>',
+};
 const K = CITY.tile / 200; // plot art is drawn in a 200 x 220 box
 let life = null;
 let nav = null, ptr = null, lineTimer = 0, popIx = -1, scale = 1, drawn = null, drawnStage = -1, seen = false, glide = 0, cullRaf = 0;
@@ -118,12 +132,17 @@ function centreOn(ix) {
 /* ---------- the top: eight measures, her title, the purse ---------- */
 function top() {
   const built = stagesBuilt(S.levels), t = titleOf(S.levels);
-  $('homeTop').innerHTML = `<div class="chips">${PILLARS.map(p => {
-    const lv = S.levels[p.id] || 0;
-    return `<button class="chip" data-pillar="${p.id}" style="--c:${p.color}" aria-label="${esc(p.measure.name)}: level ${lv} of ${MAX_LEVEL}"><b>${esc(p.measure.name)}</b><span><i style="width:${100 * lv / MAX_LEVEL}%"></i></span><em>${esc(TAG[p.id] || p.short)}<u>${lv}</u></em></button>`;
-  }).join('')}</div>
-  <div class="homebar"><button class="titlepill" id="homeTitle">${ICON.star}<span>${esc(t ? t.name : 'Pharmacist with plans')}</span><em>${built}/${TOTAL_LEVELS}</em></button><span class="homeright" style="display:flex;align-items:center;gap:6px;flex:none"><div class="purse" id="homePurse">${ICON.coin}<b class="num">${gbp(S.coins)}</b></div></span></div>`;
-  $('homePurse').parentNode.appendChild(sndBtn || (sndBtn = soundButton()));
+  const C = 2 * Math.PI * 17;
+  $('homeTop').innerHTML = `<div class="homebar"><button class="hometitle" id="homeTitle" aria-label="Her titles"><small>The Cornelieur Quarter · ${built}/${TOTAL_LEVELS}</small><b>${esc(t ? t.name : 'Pharmacist with plans')}</b></button>
+    <span class="homeright"><div class="purse" id="homePurse">${ICON.coin}<b class="num">${gbp(S.coins)}</b></div></span></div>
+  <div class="rings">${PILLARS.map((p, i) => {
+    const lv = S.levels[p.id] || 0, f = lv ? Math.max(0.06, lv / MAX_LEVEL) : 0;
+    return `<button class="ring" data-pillar="${p.id}" aria-label="${esc(p.measure.name)}: level ${lv} of ${MAX_LEVEL}"><svg viewBox="0 0 44 44" aria-hidden="true"><defs><linearGradient id="rg${i}" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#8E72D2"/><stop offset=".55" stop-color="#EE7FA0"/><stop offset="1" stop-color="#F6A27A"/></linearGradient></defs>
+      <circle cx="22" cy="22" r="17" fill="rgba(255,252,250,.92)" stroke="rgba(120,90,160,.2)" stroke-width="4"/>${f ? `<circle cx="22" cy="22" r="17" fill="none" stroke="url(#rg${i})" stroke-width="4" stroke-linecap="round" stroke-dasharray="${(C * f).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 22 22)"/>` : ''}
+      <g transform="translate(12.400 12.400) scale(.8)" fill="none" stroke="#5A4470" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${SYMBOL[p.id] || ''}</g>
+      <circle cx="35" cy="35" r="8" fill="url(#rg${i})" stroke="#fff" stroke-width="1.500"/><text x="35" y="38.400" text-anchor="middle" font-size="${lv > 9 ? 8.5 : 9.5}" font-weight="700" fill="#fff">${lv}</text></svg><span>${esc(TAG[p.id] || p.short)}</span></button>`;
+  }).join('')}</div>`;
+  const right = $('homePurse').parentNode; right.appendChild(sndBtn || (sndBtn = soundButton())); right.appendChild(fullButton());
 }
 function purse() { const el = $('homePurse'); if (el) el.querySelector('b').textContent = gbp(S.coins); }
 
@@ -276,10 +295,11 @@ function carry() {
 }
 const cityPoint = e => { const box = cityEl(), r = box.getBoundingClientRect(); return [(e.clientX - r.left + box.scrollLeft) / scale, (e.clientY - r.top) / scale]; };
 function down(e) {
-  if (ptr) return;
+  // a touch whose end never arrived must not leave the town deaf to the next one
+  if (ptr) { if (ptr.mode === 'drag' || e.timeStamp - ptr.t0 < 60) return; clearTimeout(ptr.timer); ptr = null; }
   cancelAnimationFrame(glide);
   const box = cityEl(), [x, y] = cityPoint(e);
-  ptr = { id: e.pointerId, el: null, ix: plotAt(x, y), x0: e.clientX, y0: e.clientY, cx: e.clientX, cy: e.clientY, sx: box.scrollLeft, mode: '', over: -1, vx: 0, t: e.timeStamp };
+  ptr = { t0: e.timeStamp, far: 0, id: e.pointerId, el: null, ix: plotAt(x, y), x0: e.clientX, y0: e.clientY, cx: e.clientX, cy: e.clientY, sx: box.scrollLeft, mode: '', over: -1, vx: 0, t: e.timeStamp };
   if (ptr.ix >= 0 && built(ptr.ix)) ptr.timer = setTimeout(hold, HOLD_MS);
   try { box.setPointerCapture(e.pointerId); } catch (x) { /* fine */ }
 }
@@ -287,7 +307,8 @@ function move(e) {
   const d = ptr; if (!d || e.pointerId !== d.id) return;
   const box = cityEl(), dt = Math.max(1, e.timeStamp - d.t);
   d.vx = 0.7 * d.vx + 0.3 * (e.clientX - d.cx) / dt; d.t = e.timeStamp; d.cx = e.clientX; d.cy = e.clientY;
-  if (!d.mode && (d.cx - d.x0) ** 2 + (d.cy - d.y0) ** 2 > 100) { clearTimeout(d.timer); d.mode = 'pan'; }
+  d.far = Math.max(d.far, (d.cx - d.x0) ** 2 + (d.cy - d.y0) ** 2);
+  if (!d.mode && d.far > 196) { clearTimeout(d.timer); d.mode = 'pan'; }
   if (d.mode === 'pan') { box.scrollLeft = d.sx - (d.cx - d.x0); moving(); cullSoon(); }
   else if (d.mode === 'drag') { e.preventDefault(); carry(); }
 }
@@ -299,7 +320,10 @@ function up(e) {
     if (d.over >= 0) { popIx = d.over; swapLots(d.ix, d.over); }
     return;
   }
-  if (d.mode === 'pan') {
+  // a quick touch that slipped a little is still a tap
+  const slip = d.mode === 'pan' && d.far < 900 && e.timeStamp - d.t0 < 260 && e.type !== 'pointercancel';
+  if (slip) cityEl().scrollLeft = d.sx;
+  if (d.mode === 'pan' && !slip) {
     // let the street coast a little
     const box = cityEl(); let v = e.timeStamp - d.t > 80 ? 0 : d.vx * 16, last = 0;
     const coast = t => { if (ptr || Math.abs(v) < 0.4) return; box.scrollLeft -= v; v *= 0.94; moving(); if (t - last > 60) { last = t; cull(); } glide = requestAnimationFrame(coast); };
@@ -313,7 +337,40 @@ function up(e) {
   const sh = CITY.ship; if (sh && hasShip() && Math.abs(x - sh.x) < CITY.tile * 0.9 && Math.abs(y - sh.y) < CITY.tile * 0.5) return openBuilding(sh.pillar, sh.level);
   let best = null, bd = 1;
   for (const f of CITY.fixed || []) { const q = Math.abs(x - f.x) / (CITY.tile * 1.08) + Math.abs(y - (f.y - 22)) / (CITY.tile * 0.7); if (q < bd) { bd = q; best = f; } }
-  if (best) openFixed(best);
+  if (best) return openFixed(best);
+  // a touch that lands on a road or a garden beside something still opens the nearest thing
+  let near = -2, nd = 1.7;
+  CITY.plots.forEach((q, i) => { const k = Math.abs(x - q.x) / (CITY.tile / 2) + Math.abs(y - (q.y - (S.lots[i] ? 14 : 0))) / (CITY.tile / 4); if (k < nd) { nd = k; near = i; } });
+  for (const f of CITY.fixed || []) { const q = 1.2 * (Math.abs(x - f.x) / (CITY.tile * 1.08) + Math.abs(y - (f.y - 22)) / (CITY.tile * 0.7)); if (q < nd) { nd = q; best = f; near = -2; } }
+  if (near >= 0) open(near); else if (best) openFixed(best);
+}
+
+/* ---------- tap her: she steps forward and offers what to do next ---------- */
+const WMARK = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const WHERE = [
+  ['jog', 'Go jogging', 'along the river', ICON.jog],
+  ['counter', 'Do pharmacy', 'a shift at the counter', WMARK('<rect x="2.5" y="8.5" width="19" height="7" rx="3.5" transform="rotate(-38 12 12)"/><path d="M9.300 8.400l5.400 7.200"/>')],
+  ['wardrobe', 'Check wardrobe', 'what she owns', WMARK('<path d="M12 8.500V7a2 2 0 1 0-2-2"/><path d="M12 8.500L3.500 15a1 1 0 0 0 .600 1.800h15.800a1 1 0 0 0 .600-1.800z"/>')],
+  ['shops', 'Go shopping', 'six shops in town', WMARK('<path d="M5 8.500h14l-1 11.500H6z"/><path d="M9 8.500V7a3 3 0 0 1 6 0v1.500"/>')],
+];
+let offWhere = null, opens = 0;
+function where(show = !$('scr-home').classList.contains('where')) {
+  const scr = $('scr-home'), el = $('homeWhere');
+  if (show === scr.classList.contains('where')) return;
+  scr.classList.toggle('where', show); el.hidden = !show;
+  if (!show) { if (offWhere) { offWhere(); offWhere = null; } el.innerHTML = ''; return; }
+  // once in a while the pharmacy sounds worse than it is
+  const egg = ++opens > 1 && Math.random() < 0.16;
+  el.innerHTML = WHERE.map(([go, name, sub, art], i) => `<button role="menuitem" data-go="${go}" ${egg && go === 'counter' ? 'data-egg="1"' : ''} style="--i:${i}"><i>${art}</i><span><b>${egg && go === 'counter' ? 'Do drugs' : name}</b><em>${egg && go === 'counter' ? 'the legal kind, behind a counter' : sub}</em></span></button>`).join('');
+  hush(false); clearTimeout(lineTimer);
+  ochaSay(egg ? 'wink' : 'smile'); sfx('tap');
+  offWhere = onBack(() => { offWhere = null; where(false); });
+}
+function choose(go, egg) {
+  if (egg) toast('Dispensing them, she means. Strictly on prescription.', 2600);
+  if (offWhere) { offWhere(); offWhere = null; }
+  $('homeWhere').hidden = true; // she stays forward while the page changes; hide() puts her back
+  if (go === 'wardrobe') nav('mansion', 'wardrobe'); else nav(go);
 }
 
 function render() { top(); scene(); }
@@ -324,12 +381,11 @@ export function initHome(navigate) {
     <div class="city" id="homeCity"><div class="town" id="homeTown" role="img" aria-label="The Cornelieur Quarter"><div class="tl" id="townGround"></div><svg id="homeLife" class="lifesvg" preserveAspectRatio="none"></svg><div class="tl" id="townObjects"></div><svg id="homeScene" class="scene" preserveAspectRatio="none"></svg></div></div>
     <div class="citygrade" aria-hidden="true"></div>
     <div class="hometop" id="homeTop"></div>
-    <div class="homeocha" id="homeOcha" role="button" aria-label="Ocha. Tap to open her wardrobe."></div>
+    <div class="homeveil" id="homeVeil" aria-hidden="true"></div>
+    <div class="homeocha" id="homeOcha" role="button" aria-label="Ocha. Tap to choose where she goes."></div>
     <div class="homesay" id="homeSay" aria-live="polite" role="button" aria-label="Tap for another word"></div>
-    <div class="homeplay" data-look="${LOOK}">
-      <button class="pb play" id="homePlay" aria-label="Play: a shift at the counter"><i class="art" aria-hidden="true">${PILLS}</i><span>Play</span><em>the counter</em></button>
-      <button class="pb jog" id="homeJog" aria-label="Jog along the river"><i class="art" aria-hidden="true">${ICON.jog}</i><span>Jog</span><em>the river</em></button>
-    </div>`;
+    <div class="wheremenu" id="homeWhere" role="menu" aria-label="Where to?" hidden></div>
+    <button class="wherehint" id="homeHint" aria-label="Where to? Choose what she does next"><i aria-hidden="true">${PILLS}</i><span>Where to?</span></button>`;
   const box = $('homeCity');
   box.addEventListener('pointerdown', down); box.addEventListener('pointermove', move);
   box.addEventListener('pointerup', up); box.addEventListener('pointercancel', up);
@@ -340,9 +396,10 @@ export function initHome(navigate) {
     if (c) openPillar(c.dataset.pillar);
     else if (e.target.closest('#homeTitle')) nav('mansion', 'titles');
   });
-  $('homePlay').onclick = () => nav('counter');
-  $('homeJog').onclick = () => nav('jog');
-  $('homeOcha').onclick = () => nav('mansion', 'wardrobe');
+  $('homeOcha').onclick = () => where();
+  $('homeHint').onclick = () => where();
+  $('homeVeil').onclick = () => where(false);
+  $('homeWhere').addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) choose(b.dataset.go, b.dataset.egg); });
   $('homeSay').onclick = e => { if (e.target.closest('#homeSayX')) return hush(true); quiet = 0; say(pickLine()); };
   window.addEventListener('resize', () => { if ($('scr-home').classList.contains('on')) scene(); else drawn = null; });
   on(what => {
@@ -365,7 +422,7 @@ export function initHome(navigate) {
       const got = titlesEarned(S.levels);
       if (got.length > (S.titles || 0)) announce(got[got.length - 1], got.length);
     },
-    hide() { clearTimeout(lineTimer); clearTimeout(hideTimer); },
+    hide() { clearTimeout(lineTimer); clearTimeout(hideTimer); where(false); },
     announce: () => { const got = titlesEarned(S.levels); if (got.length > (S.titles || 0)) announce(got[got.length - 1], got.length); },
   };
 }

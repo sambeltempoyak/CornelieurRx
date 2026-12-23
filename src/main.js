@@ -16,10 +16,16 @@ import { watchKit } from './core/kit.js';
 import { chooseSave } from './screens/account.js';
 import { door } from './screens/door.js';
 import { wireSound, screenSound } from './ui/sound-wire.js';
+import { initShops } from './screens/shops.js';
+import { onBack } from './ui/back.js';
+import { flow } from './ui/flow.js';
+import { initFull } from './ui/fullscreen.js';
+import { installTip } from './ui/install.js';
+import { ochaGo } from './ui/ocha.js';
 
-const VERSION = 'v0.4.0';
+const VERSION = 'v0.5.0';
 document.documentElement.dataset.ver = VERSION;
-let current = 'home', shiftsSeen = 0;
+let current = 'home', shiftsSeen = 0, offAway = null;
 const screens = {};
 // Older names other screens still use.
 const ALIAS = { town: ['home'], campus: ['home'], committee: ['mansion', 'cards'], ocha: ['mansion', 'wardrobe'] };
@@ -33,18 +39,24 @@ function go(name, arg) {
   $('main').scrollTop = 0;
   $('app').classList.toggle('at-counter', name === 'counter');
   $('main').classList.toggle('full', name !== 'jog'); // every screen fills the phone; only sheets scroll
-  // Like the jog, the counter takes the whole screen where the browser allows it.
-  try {
-    if (name === 'counter' && !PREVIEW && document.documentElement.requestFullscreen && !document.fullscreenElement) document.documentElement.requestFullscreen({ navigationUI: 'hide' }).catch(() => {});
-    else if (name !== 'counter' && name !== 'jog' && document.fullscreenElement) document.exitFullscreen().catch(() => {});
-  } catch (e) { /* not offered here */ }
+  // The phone's back button brings her home from any other page.
+  if (name !== 'home' && !offAway) offAway = onBack(() => { offAway = null; if (current !== 'home') go('home'); });
+  if (name === 'home' && offAway) { offAway(); offAway = null; }
   // at the counter her real figure takes the picture's place, where it is available
   if (name === 'counter' && ochaIs3d() && $('deskWho')) { $('deskWho').dataset.live = '1'; $('deskWho').innerHTML = ''; showOcha($('deskWho'), { scene: 'counter' }); }
   screenSound(name);
   screens[name].show(arg !== undefined ? arg : name === 'home' ? ({ counter: 'after_match', jog: 'after_jog' })[from] : undefined);
 }
 
-function intro() {
+// A change of page asked for by a screen: she makes her move, a wipe covers the change.
+function travel(name, arg) {
+  if (ALIAS[name]) [name, arg = ALIAS[name][1]] = [ALIAS[name][0], arg];
+  if (name === current || PREVIEW) return go(name, arg);
+  const from = current, lead = from === 'home' && name !== 'home' ? Math.min(700, ochaGo(name === 'mansion' ? 'wardrobe' : name) || 0) : 0;
+  flow(name, () => go(name, arg), { from, lead });
+}
+
+function intro(then) {
   const el = sheet(`
     <span class="eyebrow">Welcome</span>
     <h2>A plot by the river, and a pharmacist with plans</h2>
@@ -55,7 +67,7 @@ function intro() {
       <div><i>4</i><span><b>Her mansion.</b> The wardrobe, her titles, and the cards: real dilemmas with no easy answer.</span></div>
     </div>
     <p class="muted">There is no timer and nothing to lose.</p>
-    <button class="btn" id="start">See the town</button>`, { closable: true, closed: () => patch({ intro: true }) });
+    <button class="btn" id="start">See the town</button>`, { closable: true, closed: () => { patch({ intro: true }); if (then) then(); } });
   el.querySelector('#start').onclick = closeSheet;
 }
 
@@ -68,12 +80,13 @@ function start(hot) {
   load(hot);
   initSheet();
   wireSound();
-  const nav = (name, arg) => go(name, arg);
+  const nav = (name, arg) => travel(name, arg);
   screens.home = initHome(nav);
   screens.counter = initCounter(nav);
   initCommittee(nav);
   screens.mansion = initMansion(nav);
   screens.jog = initJog(nav);
+  screens.shops = initShops(nav);
 
   shiftsSeen = S.shifts;
   on(what => {
@@ -101,13 +114,19 @@ function start(hot) {
   };
   window.addEventListener('offline', offerJog);
 
+  // On the website each visit starts with a nudge to install; an installed game fills the screen by itself.
+  const hosted = location.protocol === 'https:' && window.top === window && !globalThis.CRX_KIT;
+  const tip = () => { if (hosted) installTip(); };
+  initFull();
+
   const accountOpen = initAccount(); // reads the saved sign-in before the gate looks at it
   watchKit();
   // First the door (sign in, be let in, her files onto the phone), then the welcome for a new game.
   door(r => {
     if (r && r.choice) chooseSave(r.choice);
-    else if (!S.intro) intro();
+    else if (!S.intro) intro(tip);
     else if (navigator.onLine === false) offerJog();
+    else tip();
   });
 
   // Then, quietly: find the server, check the account, ask for newer content for next time.

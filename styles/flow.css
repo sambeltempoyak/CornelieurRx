@@ -1,0 +1,38 @@
+/* Page changes (src/ui/flow.js): a wipe in her colours, and what the town does as she leaves. */
+.flow { position: absolute; inset: 0; z-index: 120; overflow: hidden; pointer-events: auto; }
+.flow i { position: absolute; inset: -2px; background:
+  radial-gradient(90% 60% at 78% 12%, rgba(255,226,170,.55), rgba(255,226,170,0) 70%),
+  linear-gradient(150deg, #F8B48C 0%, #EE86A4 42%, #A67ADB 78%, #7654BE 100%); will-change: transform, opacity, clip-path; }
+.flow i::after { content: ""; position: absolute; inset: 0; background: radial-gradient(60% 40% at 30% 80%, rgba(255,255,255,.22), rgba(255,255,255,0) 70%); }
+.flow.out i { transition: transform .32s cubic-bezier(.5,0,.8,.4), opacity .32s ease-in, clip-path .32s ease-in; }
+
+.f-from-left i { animation: fl-l .32s cubic-bezier(.2,.7,.2,1) both; } .f-from-left.out i { transform: translateX(104%); }
+.f-from-right i { animation: fl-r .32s cubic-bezier(.2,.7,.2,1) both; } .f-from-right.out i { transform: translateX(-104%); }
+.f-rise i { animation: fl-u .32s cubic-bezier(.2,.7,.2,1) both; border-radius: 46% 54% 0 0 / 7% 5% 0 0; background: linear-gradient(180deg, #BFD8F2 0%, #A9B8EC 38%, #A67ADB 80%, #7654BE 100%); } .f-rise.out i { transform: translateY(-106%); border-radius: 0 0 50% 50% / 0 0 6% 6%; }
+.f-fall i { animation: fl-d .32s cubic-bezier(.2,.7,.2,1) both; } .f-fall.out i { transform: translateY(104%); }
+.f-bloom i { animation: fl-o .3s ease-out both; } .f-bloom.out i { opacity: 0; }
+.f-diag i { animation: fl-dg .34s ease-out both; } .f-diag.out i { clip-path: polygon(130% 0, 130% 0, 100% 100%, 100% 100%); }
+.f-diag-right i { animation: fl-dr .34s ease-out both; } .f-diag-right.out i { clip-path: polygon(-30% 0, -30% 0, 0 100%, 0 100%); }
+.f-iris-her i { animation: fl-ih .34s ease-in both; } .f-iris-her.out i { opacity: 0; }
+.f-iris-river i { animation: fl-ir .34s ease-in both; background: radial-gradient(circle at 50% 80%, #CFE4F6 0%, #A9B8EC 40%, #8C6BD6 100%); } .f-iris-river.out i { opacity: 0; }
+@keyframes fl-l { from { transform: translateX(-104%); } }
+@keyframes fl-r { from { transform: translateX(104%); } }
+@keyframes fl-u { from { transform: translateY(104%); } }
+@keyframes fl-d { from { transform: translateY(-104%); } }
+@keyframes fl-o { from { opacity: 0; } }
+@keyframes fl-dg { from { clip-path: polygon(0 0, 0 0, -30% 100%, -30% 100%); } to { clip-path: polygon(0 0, 130% 0, 100% 100%, -30% 100%); } }
+@keyframes fl-dr { from { clip-path: polygon(100% 0, 100% 0, 130% 100%, 130% 100%); } to { clip-path: polygon(-30% 0, 100% 0, 130% 100%, 0 100%); } }
+@keyframes fl-ih { from { clip-path: circle(0 at 30% 72%); } to { clip-path: circle(150% at 30% 72%); } }
+@keyframes fl-ir { from { clip-path: circle(0 at 50% 82%); } to { clip-path: circle(150% at 50% 82%); } }
+
+/* the town, as she leaves it */
+#scr-home[data-flow] .town { transition: transform .36s cubic-bezier(.5,0,.9,.6); }
+#scr-home[data-flow="dive"] .town { transform: scale(2.1); }
+#scr-home[data-flow="slide-right"] .town { transform: translateX(22%); }
+#scr-home[data-flow="slide-left"] .town { transform: translateX(-22%); }
+#scr-home[data-flow="lean"] .town { transform: scale(1.12); }
+#scr-home[data-flow] .hometop, #scr-home[data-flow] .homesay, #scr-home[data-flow] .wheremenu, #scr-home[data-flow] .wherehint { opacity: 0; transition: opacity .2s; }
+#scr-home[data-flow="slide-right"] .homeocha { transform: translateX(-60%); transition: transform .36s ease-in; }
+#scr-home[data-flow="slide-left"] .homeocha { transform: translateX(40%); transition: transform .36s ease-in; }
+#scr-home[data-flow="dive"] .homeocha { transform: translateY(-10%) scale(.8); opacity: 0; transition: transform .34s cubic-bezier(.3,-0.6,.7,1), opacity .2s .14s; }
+@media (prefers-reduced-motion: reduce) { .flow { display: none; } }

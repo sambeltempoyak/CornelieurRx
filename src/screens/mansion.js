@@ -69,7 +69,7 @@ function render() {
   $('mansionTabs').innerHTML = TABS.map(([id, name]) => `<button data-mtab="${id}" class="${tab === id ? 'on' : ''}" aria-current="${tab === id ? 'page' : 'false'}">${name}${id === 'cards' && S.caseReady ? '<i class="dot"></i>' : ''}</button>`).join('');
   const body = $('mansionBody');
   if (tab === 'cards') { body.innerHTML = '<div id="cardsRoom" class="cards"></div>'; renderCards(); }
-  else if (tab === 'wardrobe') mountWardrobe(body);   // her dressing room keeps itself up to date
+  else if (tab === 'wardrobe') mountWardrobe(body, () => { leaveWardrobe(); nav('shops'); });   // her dressing room keeps itself up to date
   else body.innerHTML = tab === 'titles' ? titles() : study();
   body.classList.toggle('room', tab === 'wardrobe');
   if ($('sndSlot')) $('sndSlot').appendChild(toggles || (toggles = soundToggles()));
