@@ -23,7 +23,7 @@ import { initFull } from './ui/fullscreen.js';
 import { installTip } from './ui/install.js';
 import { ochaGo } from './ui/ocha.js';
 
-const VERSION = 'v0.8.3';
+const VERSION = 'v0.8.4';
 document.documentElement.dataset.ver = VERSION;
 let current = 'home', shiftsSeen = 0, offAway = null;
 const screens = {};
