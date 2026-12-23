@@ -542,7 +542,7 @@ function stepFore(dx) {
   if (kind === 'bench' && Math.random() < .5) run.fore.push(onBench(it));   // the bench is taken
   if (run.t - run.lastPet > 4) sendPet(kind);
 }
-const onBench = b => ({ kind: 'ginger', seat: 1, z: b.z - .001, x: b.x + (b.look ? -.12 : -.04), move: 'sit', flip: !!b.look, seed: Math.random() });
+const onBench = (b, side = Math.random() < .5) => ({ kind: 'ginger', seat: 1, z: b.z - .001, x: b.x + (side ? .02 : -.48), move: 'sit', flip: !!side, seed: Math.random() });
 // Soft toys are finds too, and a secret: one more can turn up for every ten buildings in her town (content/plushies.js). It sits on
 // the promenade by itself and is hers when it reaches the middle of the screen.
 let toyPic = null;
@@ -623,7 +623,7 @@ function drawFore(top) {
     if (f.statue) { const l = statueLayer(f.statue, f.fresh), k = Math.min(1.16, (y - top + 8) / 118); if (l) cx.drawImage(l.c, x - SW * k / 2, y - (SH - 24) * k, SW * k, SH * k); continue; }
     if (f.toy) { drawToy(f, x, y, m); continue; }
     if (PIECES[f.kind]) { drawPiece(cx, f.kind, f.look, x, y, m); continue; }
-    const o = { move: f.move, view: 'front', flip: f.flip, speed: Math.abs(f.v || 0) }, up = f.seat ? .53 * m : 0;
+    const o = { move: f.move, view: 'front', flip: f.flip, speed: Math.abs(f.v || 0) }, up = f.seat ? .565 * m : 0;
     if (f.seat) critters.draw(cx, f.kind, x, y - up, m, clock + f.seed * 3, o); else critter(f.kind, x, y, m, clock + f.seed * 3, o);
   }
 }
