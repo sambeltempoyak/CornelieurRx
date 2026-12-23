@@ -465,11 +465,11 @@ export const PILLARS = [
     "stage": "10,000 tablets a year from her first press",
     "example": "William Brockedon's patent for pills shaped by pressure in a die, London, 1843",
     "look": "Small Victorian workshop with a hand-worked tablet press: London",
-    "history": "Brockedon, an artist, patented a hand die and punch in 1843. Powder pressed into a tablet gave the same dose each time. Burroughs Wellcome later sold such tablets as Tabloids.",
+    "history": "Brockedon, an artist, patented a pill die in 1843. A measured powder went into a tube and a hammer pressed it solid. In 1884 Burroughs Wellcome registered the name Tabloid for its own compressed medicines.",
     "learn": "A tablet is a dose you can count. Weight, hardness and how fast it breaks up are the things to control.",
     "basis": "Estimate: a small single-punch or bench rotary tablet press with tooling costs roughly 10,000 to 30,000 pounds.",
-    "paper": "Wellcome Collection, Brockedon patent (archive WF/M/H/10), papers of the Wellcome Foundation Ltd",
-    "url": "https://content.www.wellcomecollection.org/works/tbumw3kw"
+    "paper": "Science Museum Group Collection, Brockedon metal pill die, Europe, 1843-1900 (object co131280)",
+    "url": "https://collection.sciencemuseumgroup.org.uk/objects/co131280/brockedon-metal-pill-die-europe-1843-1900"
    },
    {
     "n": 4,
@@ -1063,11 +1063,11 @@ export const PILLARS = [
     "stage": "On the shelf in one neighbourhood",
     "example": "Guild of Pepperers, London, first recorded 1180",
     "look": "Medieval shop with sacks and scales: Sopers Lane, City of London",
-    "history": "London's pepperers imported and sold spices and drugs by weight. Their guild is recorded from 1180. It later became the Grocers' Company, and the apothecaries split from the Grocers in 1617.",
+    "history": "London's pepperers sold spices and drugs in bulk. Their guild is recorded from 1180. It merged with the spicers in 1345 as the Grocers, and the apothecaries left to form their own Society in 1617.",
     "learn": "Every stock needs a record. A stock card shows what came in, what went out and what is left. Without it nobody knows when to order.",
     "basis": "Shelving, scales, jars and a first small stock for a lock-up store.",
     "paper": "Management Sciences for Health, 2012, MDS-3: Managing Access to Medicines and Health Technologies, chapter 23: Inventory management",
-    "url": "https://msh.org/wp-content/uploads/2013/04/mds3-ch23-inventorymgmt-mar2012.pdf"
+    "url": "https://msh.org/wp-content/uploads/2026/07/mds3-ch23-inventorymgmt-mar2012.pdf"
    },
    {
     "n": 2,
