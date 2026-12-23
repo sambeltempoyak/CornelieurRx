@@ -1,11 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
+import { readFileSync, statSync } from 'node:fs';
 import { PLUSHIES, PLUSH, plushDue } from '../src/content/plushies.js';
-import { TOYS, toy } from '../src/ui/plush-shape.js';
+import { BODIES } from '../src/ui/plush-bodies.js';
+import { SHEETS } from '../src/ui/critter-sheets.js';
 import { Pile } from '../src/ui/plush-soft.js';
-
-const made = Object.fromEntries(PLUSHIES.map(p => [p.id, toy(p.id)]));
 
 test('twelve soft toys, one more for every ten buildings', () => {
   assert.equal(PLUSHIES.length, 12); assert.deepEqual(PLUSHIES.map(p => p.at), Array.from({ length: 12 }, (_, i) => 10 * (i + 1)));
@@ -14,16 +13,18 @@ test('twelve soft toys, one more for every ten buildings', () => {
   assert.equal(plushDue(PLUSHIES.map(p => p.id), 120), null);
 });
 test('each toy has a body, a picture, a live animal and a story', () => {
-  const here = new Set(['husky', 'corgi', 'cat']);
+  const heavy = f => statSync(new URL(f, import.meta.url)).size; let all = 0;
   for (const p of PLUSHIES) {
-    assert.ok(TOYS[p.id] && PLUSH[p.id] === p && p.name && p.what && p.say, p.id);
-    assert.ok(existsSync(new URL(`../assets/plush/${p.id}.webp`, import.meta.url)), p.id + ' picture');
-    assert.ok(here.has(p.kind) || existsSync(new URL(`../assets/jog/${p.kind}.bin`, import.meta.url)), p.id + ' animal');
-    const t = made[p.id]; assert.ok(t.balls.length <= 8 && t.index.length / 3 < 9000 && t.position.every(Number.isFinite), p.id);
+    assert.ok(BODIES[p.id].balls.length <= 8 && PLUSH[p.id] === p && p.name && p.what && p.say, p.id);
+    const kb = heavy(`../assets/plush/${p.id}.webp`) / 1024; all += kb; assert.ok(kb < 40, p.id + ' picture is light');
+    assert.ok(SHEETS[p.kind]?.front.walk, p.id + ' animal'); assert.ok(heavy(`../assets/walk/${p.kind}.webp`) < 90 * 1024, p.kind + ' is light');
   }
+  assert.ok(all < 400);
+  // the light bodies: her phone draws her own 3D figure as well
+  let weight = 0; for (const p of PLUSHIES) { const b = readFileSync(new URL(`../assets/plush/body/${p.id}.bin`, import.meta.url)), n = b.readUInt16LE(0), m = b.readUInt16LE(2); assert.equal(b.length, 4 + n * 22 + m * 2); assert.ok(m / 3 < 3000, p.id + ' is a coarse body'); weight += b.length + heavy(`../assets/plush/body/${p.id}.webp`); } assert.ok(weight < 750 * 1024);
 });
 test('the heap comes to rest, and again after one toy has been pulled out', () => {
-  const pile = new Pile(1.5), body = PLUSHIES.map((p, i) => pile.add(p.id, made[p.id].balls, Math.sin(i * 7), .6 + i * .8, 0));
+  const pile = new Pile(2.9), body = PLUSHIES.map((p, i) => pile.add(p.id, BODIES[p.id].balls, Math.sin(i * 7) * .9, .6 + i * .8, 0));
   const rest = () => { let n = 0; while (pile.step(1 / 60) && n < 1500) n++; return n; };
   assert.ok(rest() < 1500); for (const b of body) assert.ok(Number.isFinite(b.x + b.y) && Math.abs(b.x) < 1.7 && b.y > 0, b.id);
   pile.hold(body[0], body[0].x, body[0].y); for (let i = 0; i < 60; i++) { pile.move(body[0], 0, i * .05); pile.step(1 / 60); } pile.drop(body[0]);
@@ -32,4 +33,8 @@ test('the heap comes to rest, and again after one toy has been pulled out', () =
 test('the page never says how many toys there are', () => {
   const src = readFileSync(new URL('../src/screens/plushies.js', import.meta.url), 'utf8');
   assert.ok(!/\bof (12|twelve)\b|length\} of/.test(src));
+});
+test('nothing of the toys is fetched or run before their room is open', () => {
+  const text = f => readFileSync(new URL(f, import.meta.url), 'utf8'), page = text('../src/screens/plushies.js');
+  assert.ok(/await import\('\.\.\/ui\/plush-scene\.js'\)/.test(page) && !/^import .*plush-(scene|soft|bodies)/m.test(page)); assert.ok(!/plush-(scene|soft)/.test(text('../src/screens/mansion.js')));
 });
