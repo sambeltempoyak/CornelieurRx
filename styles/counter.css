@@ -45,85 +45,34 @@ main.full #scr-counter.on { height: 100%; padding: 0 8px max(10px, env(safe-area
 /* today's formulary: one pill for each class on the shelf */
 .formulary { flex: none; align-self: center; display: flex; }
 .formulary button { width: 38px; height: 36px; padding: 0; border: 0; background: none; display: grid; place-items: center; position: relative; }
-.formulary svg { width: 30px; height: 30px; opacity: .55; transition: opacity .25s, transform .25s; }
-.formulary .want svg { opacity: 1; transform: scale(1.22); }
-.formulary .want::after { content: ""; position: absolute; left: 50%; bottom: 0; width: 16px; height: 3px; margin-left: -8px; border-radius: 2px; background: #B03A66; }
 
 
 /* the contract is a ribbon */
-.order { flex: none; align-self: center; width: calc(100% - 28px); display: grid; grid-template-columns: 30px 1fr auto; gap: 8px; align-items: center; padding: 5px 14px 5px 12px; font-size: 12.5px; line-height: 1.25; position: relative; background: linear-gradient(#FFF3EC, #FCDDD9); box-shadow: 0 4px 12px rgba(80,72,120,.18); }
-.order[hidden] { display: none; }
-.order::before, .order::after { content: ""; position: absolute; top: 5px; bottom: -5px; width: 18px; background: #EFB9B8; z-index: -1; }
-.order::before { left: -12px; clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 45% 50%); }
-.order::after { right: -12px; clip-path: polygon(0 0, 100% 0, 55% 50%, 100% 100%, 0 100%); }
-.order b { display: block; font-family: var(--display); font-size: 14px; font-weight: 650; }
-.order .ic svg { width: 32px; height: 32px; display: block; }
-.order .bar { display: block; height: 6px; background: rgba(120,70,90,.16); border-radius: 4px; margin-top: 3px; overflow: hidden; }
-.order .bar i { display: block; height: 100%; border-radius: 4px; transition: width .3s; }
-.order .pay { text-align: right; font-weight: 700; font-size: 14px; }
-.order .pay small { font-weight: 500; font-size: 12px; }
 
 /* the box */
 .boardwrap { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; }
-.mbox { position: relative; padding: 11px; border-radius: 20px; background: var(--box); box-shadow: 0 1px 0 rgba(255,255,255,.9) inset, 0 -3px 0 rgba(96,122,164,.35) inset, 0 12px 26px rgba(80,72,120,.28); }
-.mbox::before { content: ""; pointer-events: none; position: absolute; inset: 4.5px; border: 1.2px solid var(--gold); border-radius: 16px; }
-#board { display: block; position: relative; touch-action: none; border-radius: 12px; background: linear-gradient(#8FABCD, #A9C1DD); box-shadow: inset 0 4px 10px rgba(60,80,125,.4), 0 0 0 2px rgba(255,255,255,.55); }
+#board { display: block; position: relative; touch-action: none; }
 .mbox .charm.pull { display: none; }
 
 /* skin: an apothecary drawer of pale wood, lined with sage felt */
-[data-skin=drawer] .mbox { border-radius: 10px; padding: 12px; background: repeating-linear-gradient(92deg, rgba(150,105,70,.10) 0 2px, transparent 2px 9px), linear-gradient(170deg, #F1DCC2, #DDBB95 60%, #CFA982); box-shadow: 0 1px 0 rgba(255,255,255,.8) inset, 0 -3px 0 rgba(140,100,70,.35) inset, 0 12px 26px rgba(80,72,120,.28); }
-[data-skin=drawer] .mbox::before { inset: 5px; border: 0; border-radius: 4px; background: radial-gradient(circle at 5px 5px, #C9A25E 2.6px, transparent 3.2px) 0 0 / 100% 100%, radial-gradient(circle at calc(100% - 5px) 5px, #C9A25E 2.6px, transparent 3.2px), radial-gradient(circle at 5px calc(100% - 5px), #C9A25E 2.6px, transparent 3.2px), radial-gradient(circle at calc(100% - 5px) calc(100% - 5px), #C9A25E 2.6px, transparent 3.2px); }
-[data-skin=drawer] #board { border-radius: 3px; background: #4E6A5E; box-shadow: 0 0 0 2px #B48F6A, 0 0 0 3px rgba(255,255,255,.35); }
 [data-skin=drawer] .charm.bow { display: none; }
 [data-skin=drawer] .charm.pull { display: block; position: absolute; left: 50%; bottom: -19px; width: 84px; height: 26px; margin-left: -42px; z-index: 2; pointer-events: none; filter: drop-shadow(0 2px 2px rgba(80,60,60,.35)); }
 
 /* skin: a blister pack, pressed foil with clear bubbles */
-[data-skin=blister] .mbox { border-radius: 14px; padding: 12px; background: repeating-linear-gradient(45deg, rgba(255,255,255,.35) 0 1px, transparent 1px 5px), repeating-linear-gradient(-45deg, rgba(120,128,160,.18) 0 1px, transparent 1px 5px), linear-gradient(135deg, #EEF0F6, #C9CEDD 45%, #F3F4F8 60%, #BFC5D8); box-shadow: 0 1px 0 #fff inset, 0 -2px 0 rgba(110,118,150,.4) inset, 0 12px 26px rgba(80,72,120,.28); }
-[data-skin=blister] .mbox::before { inset: 5px; border: 1.2px dashed rgba(110,118,150,.55); border-radius: 10px; }
-[data-skin=blister] #board { border-radius: 8px; background: linear-gradient(135deg, #D6DAE7, #C3C8DA); box-shadow: 0 0 0 1.5px rgba(255,255,255,.8); }
 [data-skin=blister] .charm { display: none; }
-.mbox .bow { position: absolute; width: 54px; height: 45px; left: 64px; bottom: -26px; z-index: 2; pointer-events: none; filter: drop-shadow(0 3px 3px rgba(80,60,90,.28)); }
 
 .hopper { position: absolute; left: 0; top: 0; z-index: 25; pointer-events: none; }
 /* closing time: the box and the signs step aside and the hall shows */
 .lid, .story, .order, .formulary, .mbox, .leave { transition: opacity .5s; }
-.closed .lid, .closed .tray, .closed .order, .closed .formulary, .closed .mbox, .closed .leave { opacity: 0; }
+.closed .lid, .closed .story, .closed .rimlight, .closed .desk .tools, .closed .tray, .closed .order, .closed .formulary, .closed .mbox, .closed .leave { opacity: 0; }
 
 /* Ocha and the slips */
-.desk { flex: none; display: grid; grid-template-columns: 116px minmax(0, 1fr); gap: 6px; align-items: end; }
-.booth { position: relative; height: 142px; margin: -8px -2px 0 -8px; }
 .who { position: absolute; left: 0; right: 0; bottom: 26px; z-index: 2; pointer-events: none; display: flex; justify-content: center; filter: drop-shadow(0 3px 5px rgba(70,50,90,.28)); }
 .who img { width: 124px; height: auto; display: block; }
 .who.happy { animation: hop .5s ease-out; }
 @keyframes hop { 40% { transform: translateY(-7px) rotate(-1.5deg); } }
-.top-slab { position: absolute; left: 0; right: 0; bottom: 24px; height: 13px; z-index: 1; border-radius: 0 10px 10px 0; background: linear-gradient(#FFFDF9, #F6DFDC); box-shadow: 0 3px 5px rgba(80,60,90,.2); }
-.front { position: absolute; left: 0; right: 7px; bottom: 0; height: 25px; border-radius: 0 0 10px 0; background: repeating-linear-gradient(90deg, #F6C4C3 0 12px, #FBD9D5 12px 24px); display: grid; place-items: center; }
-.front span { font-family: var(--display); font-weight: 650; font-size: 13px; background: var(--paperc); border: 1.2px solid var(--gold); border-radius: 7px; padding: 0 9px; line-height: 18px; }
-.slips { display: grid; gap: 6px; }
-.slip { min-width: 0; min-height: 132px; position: relative; display: flex; flex-direction: column; gap: 3px; padding: 11px 9px 9px; font-size: 12.5px; line-height: 1.25; background: linear-gradient(#FFFAF5, #FEEDEB); border-radius: 4px 4px 13px 13px; filter: drop-shadow(0 4px 7px rgba(80,72,120,.2));
-  -webkit-mask: radial-gradient(circle at 6px 0, transparent 3.6px, #000 4.1px) 0 0 / 12px 100%; mask: radial-gradient(circle at 6px 0, transparent 3.6px, #000 4.1px) 0 0 / 12px 100%; }
-.slip.empty { -webkit-mask: none; mask: none; background: rgba(255,250,245,.72); border: 1.5px dashed #C99CA9; border-radius: 13px; align-items: center; justify-content: center; text-align: center; font-size: 13px; }
-.slip .nm { font-family: var(--display); font-weight: 650; font-size: 14.5px; align-items: flex-start; display: flex; justify-content: space-between; gap: 4px; }
-.slip .nm span:first-child { overflow-wrap: break-word; line-height: 1.12; }
-.slip .rx { font-style: italic; color: #A23C5C; }
-.slip .seal { flex: none; width: 26px; height: 26px; margin: -5px -3px -3px 0; filter: drop-shadow(0 1px 1px rgba(80,50,70,.3)); }
-.slip .lot { display: flex; align-items: center; justify-content: space-between; gap: 4px; font-weight: 700; font-size: 13.5px; }
-.slip .say { overflow-wrap: break-word; hyphens: auto; font-size: 13px; }
-.slip .need { display: flex; align-items: center; gap: 5px; font-weight: 650; font-size: 12.5px; line-height: 1.15; margin-top: auto; }
-.slip .need svg { width: 27px; height: 27px; flex: none; margin: -3px 0 -3px -3px; }
-.pips { height: 8px; border-radius: 5px; background: #F3D9D8; overflow: hidden; }
-.pips i { display: block; height: 100%; border-radius: 5px; background: var(--pc); box-shadow: inset 0 0 0 1.2px var(--pd); transition: width .3s; }
-.choices { display: flex; flex-direction: column; gap: 4px; margin-top: auto; }
-.choices button { display: flex; align-items: center; gap: 5px; border: 1px solid #E3BDBF; background: #fff; border-radius: 9px; padding: 2px 6px; font-size: 12px; line-height: 1.15; font-weight: 650; min-height: 30px; text-align: left; }
-.choices button svg { width: 22px; height: 22px; flex: none; }
-.choices button:disabled { opacity: .45; text-decoration: line-through; }
-.slip.done::after { content: "Dispensed"; position: absolute; right: 8px; bottom: 30px; font-family: var(--display); font-weight: 650; font-size: 15px; color: #2F6B45; border: 2px solid #2F6B45; border-radius: 7px; padding: 1px 7px; transform: rotate(-9deg); background: rgba(255,250,245,.92); animation: stamp .3s cubic-bezier(.3,1.6,.6,1); }
 @keyframes stamp { from { transform: rotate(-9deg) scale(2); opacity: 0; } }
-.desk.three { grid-template-columns: 84px minmax(0, 1fr); gap: 5px; }
 .desk.three .who img { width: 100px; margin-left: -8px; }
-.desk.three .slips { gap: 5px; }
-.desk.three .slip { padding: 13px 6px 8px; }
-.desk.three .choices button svg { display: none; }
 
 /* focus, refresh, help */
 .round { flex: none; width: 46px; height: 46px; border-radius: 50%; border: 2px solid var(--gold); background: var(--paperc); font-family: var(--display); font-weight: 650; font-size: 18px; box-shadow: var(--lift); }
@@ -133,35 +82,16 @@ main.full #scr-counter.on { height: 100%; padding: 0 8px max(10px, env(safe-area
   main.full #scr-counter.on { gap: 5px; }
   .lid { padding-block: 4px 5px; margin-top: 7px; }
   .lid h1 { font-size: 21px; }
-  .booth { height: 122px; } .who img { width: 108px; }
-  .slip { min-height: 112px; gap: 2px; padding-top: 10px; }
 }
 @container counter (max-height: 690px) {
   .lid { display: none; }
   .leave { top: 8px; }
-  .mbox .bow { left: 14px; }
   .story { margin-top: 10px; }
-  .order { padding-block: 3px; }
-  .order .txt { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .booth { height: 108px; } .who { bottom: 20px; } .who img { width: 98px; } .top-slab { bottom: 19px; } .front { height: 20px; } .front span { line-height: 15px; font-size: 12px; }
-  .slip .say { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.15; }
-  .slip .need svg { width: 23px; height: 23px; }
 }
 
 /* help mirrors leave; moves are a line of light on the box */
 .leave.help { left: auto; right: 10px; font-family: var(--display); font-weight: 650; font-size: 19px; }
-.mbox .light { position: absolute; left: 22px; right: 22px; top: 2.5px; height: 5px; z-index: 1; border-radius: 3px; background: rgba(255,255,255,.75); box-shadow: 0 0 0 1px rgba(150,120,90,.25); overflow: hidden; }
-.mbox .light i { display: block; height: 100%; border-radius: 3px; background: linear-gradient(90deg, #E9B96A, #F3A9B5); transition: width .4s; }
-.mbox .light.low i { background: #E08A4E; }
-.slip .need .pay { margin-left: auto; font-weight: 700; font-size: 13.5px; }
-.slip .lot { justify-content: flex-end; }
-.slip .ask { margin-top: auto; font-size: 12px; font-weight: 650; color: var(--ink2); }
-.choices.pills { flex-direction: row; margin-top: 0; }
-.choices.pills button { flex: 1; justify-content: center; padding: 2px 0; min-height: 36px; }
-.choices.pills button svg { width: 28px; height: 28px; }
-.desk.three .choices.pills button svg { display: block; }
 
-.slip .cls { font-size: 11px; line-height: 1.15; color: var(--ink2); overflow-wrap: break-word; }
 /* the story sign never runs off the screen: a long name wraps, six pills sit closer */
 .story { max-width: 100%; }
 .stamp { flex: 0 1 auto; min-width: 0; height: auto; min-height: 40px; }
@@ -192,18 +122,6 @@ main.full #scr-counter.on { height: 100%; padding: 0 8px max(10px, env(safe-area
 .stamp svg { width: 28px; height: 28px; transform: none; }
 .stamp b { font-size: 15.5px; background: linear-gradient(100deg, #B24E6E 0%, #7A57B8 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .formulary { flex: 1 1 100%; justify-content: center; border-top: 1px solid rgba(183,154,224,.3); }
-.formulary .want::after { background: linear-gradient(90deg, #EE8FA8, #9C86DE); }
-#scr-counter:not([data-skin]) .mbox, [data-skin=macaron] .mbox { background: var(--panel); box-shadow: 0 1px 0 #fff inset, -2px 0 0 rgba(255,233,201,.9) inset, 0 -3px 0 rgba(150,120,190,.22) inset, 0 14px 28px rgba(110,80,150,.26); }
-#scr-counter:not([data-skin]) .mbox::before, [data-skin=macaron] .mbox::before { border-color: var(--hair); }
-#scr-counter:not([data-skin]) #board, [data-skin=macaron] #board { background: linear-gradient(200deg, #ABBFDE 0%, #94ABD1 100%); box-shadow: inset 0 4px 10px rgba(60,80,125,.36), 0 0 0 2px rgba(255,255,255,.7); }
-.mbox .light { background: rgba(255,255,255,.9); box-shadow: 0 0 0 1px rgba(150,120,190,.2); }
-.mbox .light i { background: linear-gradient(90deg, #EE8FA8, #C58BD0 55%, #9C86DE); }
-.mbox .light.low i { background: #EE8FA8; }
-.slip { background: linear-gradient(172deg, #FFF8F4, #FCEBEE 70%, #F4E6F4); filter: drop-shadow(0 4px 8px rgba(110,80,150,.2)); }
-.slip .nm { color: #4A2F55; }
-.choices button { border-color: rgba(183,154,224,.6); }
-.front { background: repeating-linear-gradient(90deg, #F6C4CB 0 12px, #F3D3E6 12px 24px); }
-.front span { border-color: var(--hair); color: #5A4470; }
 @container counter (max-height: 690px) { .story { margin-top: 8px; } }
 /* the lesson note is a pale panel too, and sits under the sign instead of over it */
 #app.at-counter .toast { top: 112px; background: linear-gradient(172deg, #FFF8F4, #FCEBEE 55%, #F1E4F5); color: #3F3350; box-shadow: 0 1px 0 #fff inset, 0 8px 22px rgba(110,80,150,.3); border-radius: 14px; }
@@ -228,15 +146,10 @@ main.full #scr-counter.on { height: 100%; padding: 0 8px max(10px, env(safe-area
 
 /* the mixture's numbers on the shelf pills, and the day's name under the story */
 .formulary button { position: relative; }
-.formulary button em { position: absolute; right: -4px; top: -3px; min-width: 16px; height: 16px; padding: 0 3px; border-radius: 8px; font: 700 10.5px/16px var(--body, inherit); font-style: normal; text-align: center; color: #fff; background: linear-gradient(140deg, #C24A78, #7654BE); box-shadow: 0 0 0 1.5px #FFF8F4; }
-.formulary button em.ok { background: #5FA98A; }
 .stamp { flex-wrap: wrap; }
 .stamp small.day { flex: 1 1 100%; margin: -3px 0 1px; text-align: center; font-size: 11.5px; font-weight: 650; letter-spacing: .02em; color: #7A57B8; }
 
 /* the shelf draws its own ground and border on the canvas, in its own shape; the box behind it is gone, so gaps show the hall */
-#scr-counter .mbox, #scr-counter[data-skin] .mbox { background: none; box-shadow: none; }
-#scr-counter .mbox::before, #scr-counter[data-skin] .mbox::before { display: none; }
-#scr-counter #board, #scr-counter[data-skin] #board { background: none; box-shadow: none; border-radius: 0; filter: drop-shadow(0 8px 12px rgba(90,64,130,.3)); }
 
 /* the story page: picture left, what it is about, one true story, the shelf */
 .storyhead { display: flex; gap: 14px; align-items: flex-start; margin: 6px 0 12px; }
@@ -251,3 +164,133 @@ main.full #scr-counter.on { height: 100%; padding: 0 8px max(10px, env(safe-area
 .realworld .btn.small { min-height: 36px; padding: 6px 14px; font-size: 13px; width: auto; }
 .sheet .legend.shelf.story { justify-content: flex-start; align-items: flex-start; align-content: flex-start; text-align: left; gap: 6px 12px; margin: 6px 0 14px; padding: 0; background: none; border: 0; box-shadow: none; font-size: 13px; color: #4A3F5C; }
 .sheet .legend.shelf.story svg { width: 20px; height: 20px; }
+
+/* ---------- crafted counter (23 Dec) ----------
+   No paper and no cards. The shelf is a porcelain tray (ui/tray.js) holding
+   rendered pills (ui/pill-bake.js); one counter runs the width of the room, she
+   stands behind it, and each order is a glass jar on top of it (ui/jar.js). */
+#scr-counter { --front: 54px; --slab: 12px; --deskh: 232px; --jar: 104px; }
+.desk.three { --deskh: 248px; --jar: 94px; }
+.mbox { position: relative; padding: 13px; }
+#tray { position: absolute; pointer-events: none; }
+#board { z-index: 1; }
+.rimlight { position: absolute; pointer-events: none; overflow: visible; }
+.rimlight path { fill: none; stroke: url(#rimg); stroke-linecap: round; transition: stroke-dasharray .6s cubic-bezier(.3,.9,.4,1); }
+.rimlight .lit { stroke-width: 3; }
+.rimlight .halo { stroke: rgba(255,226,170,.0); }
+.rimlight.low .lit { stroke-width: 2.2; }
+.mbox .bow { position: absolute; width: 54px; height: 45px; z-index: 2; pointer-events: none; filter: drop-shadow(0 3px 3px rgba(80,60,90,.3)); }
+
+.desk { flex: none; position: relative; height: var(--deskh); display: grid; grid-template-columns: 116px minmax(0, 1fr); gap: 4px; }
+.desk::before { content: ""; position: absolute; left: -8px; right: -8px; bottom: -14px; height: calc(var(--front) + 14px); background:
+  linear-gradient(180deg, rgba(96,52,110,.34) 0, rgba(96,52,110,0) 11px),
+  linear-gradient(90deg, rgba(120,84,160,.16), rgba(255,240,226,.22)),
+  repeating-linear-gradient(90deg, #F3C6D0 0 1px, #FBE3E4 1px 3px, #F6D2DA 3px 18px, #EDBECB 18px 20px); }
+.desk::after { content: ""; position: absolute; left: -8px; right: -8px; bottom: var(--front); height: var(--slab); z-index: 1; background: linear-gradient(180deg, #FFFFFF 0%, #FFF6F2 46%, #EBD5E6 62%, #D9BCD8 100%); box-shadow: 0 1px 0 #D9A860, 0 5px 8px rgba(84,46,110,.24); }
+.booth { position: relative; margin-left: -8px; }
+.who { bottom: calc(var(--front) + var(--slab) - 5px); }
+.who img { width: 118px; }
+.who[data-live] { width: 116px; height: 166px; }
+.front { position: absolute; left: 0; right: 0; bottom: 0; height: var(--front); display: grid; place-items: center; z-index: 2; }
+.front span { font-family: var(--display); font-weight: 650; font-size: 13px; line-height: 21px; padding: 0 11px; border-radius: 11px; color: #5A3A20; background: linear-gradient(160deg, #FBECC2, #E3B968 55%, #F5DC9E); box-shadow: 0 0 0 1px #B98A3E, 0 1px 0 1px rgba(255,255,255,.7) inset, 0 2px 4px rgba(90,50,90,.3); }
+
+.slips { display: grid; gap: 4px; min-width: 0; z-index: 2; }
+.slip { min-width: 0; display: grid; grid-template-rows: minmax(0, 1fr) var(--jar) var(--front); position: relative; box-shadow: none; }
+.slip.t3, .slip.t4 { box-shadow: none; }
+.slip.new { animation: arrive .5s cubic-bezier(.2,1.2,.4,1) both; }
+.slip.gone { transition: transform .23s ease-in, opacity .23s; transform: translateX(46px); opacity: 0; }
+@keyframes arrive { from { transform: translateX(60px); opacity: 0; } }
+.slip .who4 { align-self: end; padding: 0 4px 3px; color: #3B2850; text-shadow: 0 0 6px rgba(255,246,250,.95), 0 0 2px rgba(255,246,250,.9); }
+.slip .nm { display: flex; align-items: flex-start; gap: 3px; font-family: var(--display); font-weight: 650; font-size: 14.5px; line-height: 1.08; }
+.slip .nm span { flex: 1; min-width: 0; overflow-wrap: break-word; }
+.slip .seal { flex: none; width: 21px; height: 21px; margin: -2px 0 0; }
+.slip .say { font-size: 12.5px; line-height: 1.18; margin-top: 2px; overflow-wrap: break-word; hyphens: auto; }
+.glass { position: relative; margin-bottom: 3px; min-height: 0; }
+.glass canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.wants { position: absolute; left: 50%; top: 13px; transform: translateX(-50%); display: flex; align-items: center; gap: 1px; height: 28px; padding: 0 9px 0 4px; border-radius: 14px; background: linear-gradient(170deg, #FFFDF8, #F8E9E4); box-shadow: 0 0 0 1px #D9A860, 0 2px 5px rgba(70,40,100,.32); }
+.wants svg { width: 25px; height: 25px; }
+.wants b { font-size: 14px; color: #3B2850; min-width: 14px; text-align: center; }
+.done .wants b { color: #2F7A52; }
+.plinth { z-index: 2; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; gap: 1px; padding: 5px 3px 0; color: #4A2342; }
+.plinth .cls { font-size: 11.5px; line-height: 1.1; font-weight: 600; overflow-wrap: anywhere; }
+.plinth .pay { font-size: 15px; line-height: 1.15; }
+.plinth .skipq { min-height: 26px; padding: 0 16px; border: 0; border-radius: 13px; font: 650 12px var(--body); color: #5C3C98; background: rgba(255,255,255,.86); position: relative; }
+.plinth .skipq::after { content: ""; position: absolute; inset: -9px -14px; }
+.glass.asks { display: flex; flex-direction: column; justify-content: flex-end; }
+.asks p { margin: 0 0 2px; font: 650 13px/1.1 var(--display); text-align: center; color: #7A2F6A; text-shadow: 0 0 6px #fff, 0 0 2px #fff; }
+.choices.pills { display: flex; justify-content: center; }
+.choices button { flex: 1 1 0; min-width: 0; max-width: 46px; min-height: 48px; padding: 0; border: 0; background: none; display: grid; place-items: end center; }
+.choices button svg { width: 100%; max-width: 44px; height: auto; display: block; animation: offer 1.8s ease-in-out infinite; }
+.choices button:nth-child(2) svg { animation-delay: .2s; } .choices button:nth-child(3) svg { animation-delay: .4s; }
+@keyframes offer { 50% { transform: translateY(-3px); } }
+.choices button:disabled { opacity: .3; }
+.desk.three { grid-template-columns: 92px minmax(0, 1fr); gap: 2px; }
+.desk.three .who img { width: 98px; }
+.desk.three .slip .nm { font-size: 12.5px; line-height: 1.04; } .desk.three .slip .say { font-size: 11px; line-height: 1.12; } .desk.three .plinth .cls { font-size: 10.5px; } .desk.three .wants { padding-right: 7px; }
+.desk.three .slip .seal { width: 17px; height: 17px; }
+
+/* the sign: every pill in full colour; the mixture is the ring that fills round three of them */
+.formulary { gap: 3px; padding-top: 2px; min-width: 0; max-width: 100%; box-sizing: border-box; }
+#scr-counter .formulary button { position: relative; width: 44px; height: 46px; flex: 0 1 44px; min-width: 0; overflow: visible; }
+.formulary button > svg:not(.arc) { width: 30px; height: 30px; margin-top: -8px; transition: transform .25s; }
+.formulary button:not(.want) > svg:not(.arc) { transform: scale(.86); }
+.formulary .arc { position: absolute; left: 50%; top: 0; width: 38px; height: 38px; margin-left: -19px; transform: rotate(-90deg); }
+.arc circle { fill: none; stroke: rgba(150,110,190,.2); stroke-width: 3; }
+.arc .on { stroke: #A65CC0; stroke-linecap: round; transition: stroke-dasharray .4s; }
+.formulary em { position: absolute; left: 50%; bottom: -1px; transform: translateX(-50%); min-width: 20px; padding: 0 4px; border-radius: 7px; font: 700 11.5px/14px var(--body); text-align: center; color: #5B2E86; background: #FFF9F7; }
+.formulary em.ok { color: #2F7A52; }
+.formulary .want::after { content: ""; position: absolute; left: 50%; bottom: 3px; width: 5px; height: 5px; margin-left: -2.5px; border-radius: 50%; background: #C24A78; }
+.formulary .want.mix::after { bottom: auto; top: 0; margin-left: 13px; width: 7px; height: 7px; box-shadow: 0 0 0 1.5px #FFF9F7; }
+.stamp { flex-wrap: wrap; justify-content: center; }
+.stamp small.day { flex: 1 1 100%; margin: -3px 0 1px; text-align: center; font-size: 11.5px; font-weight: 650; letter-spacing: .02em; color: #7A57B8; }
+
+/* what flies over the counter, and the words that rise from it */
+#fx { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 4; pointer-events: none; }
+.bloom { position: absolute; inset: 0; z-index: 0; opacity: 0; pointer-events: none; background: radial-gradient(90% 55% at 50% 42%, rgba(255,226,170,.75), rgba(255,170,200,.35) 50%, rgba(255,170,200,0) 78%); }
+.rise { position: absolute; z-index: 5; pointer-events: none; transform: translate(-50%, -50%); white-space: nowrap; font: 700 30px/1 var(--display); color: #fff; -webkit-text-stroke: 5px #6A2D78; paint-order: stroke fill; filter: drop-shadow(0 3px 4px rgba(60,20,90,.4)); animation: rise 1.25s cubic-bezier(.2,.9,.3,1) both; }
+.rise.big { font-size: 34px; color: #FFE7A6; }
+.rise.money { font-size: 25px; color: #FFF6DC; -webkit-text-stroke-color: #8A4A12; }
+@keyframes rise { 0% { opacity: 0; transform: translate(-50%, -20%) scale(.5); } 18% { opacity: 1; transform: translate(-50%, -60%) scale(1.12); } 30% { transform: translate(-50%, -66%) scale(1); } 72% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -150%) scale(1); } }
+
+/* closing: the jars she sent, and what they came to */
+.tally { text-align: center; }
+.sheet .tally > b { display: block; font: 700 46px/1.05 var(--display); background: linear-gradient(100deg, #C4552F, #C24A78 50%, #7654BE); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.tally span { color: #5C4A70; font-size: 14.5px; }
+.served { display: flex; justify-content: center; gap: 2px; margin: 12px 0 0; padding-bottom: 2px; }
+.served figure { margin: 0; flex: 0 1 78px; min-width: 0; text-align: center; animation: arrive .45s cubic-bezier(.2,1.2,.4,1) both; animation-delay: calc(var(--i) * 90ms + .15s); }
+.served canvas { width: 100%; height: 72px; display: block; border-bottom: 5px solid #F1DBE6; box-shadow: 0 1px 0 #D9A860; }
+.served figcaption { hyphens: auto; font-size: 11px; line-height: 1.15; margin-top: 6px; padding: 0 3px; color: #5C4A70; overflow-wrap: break-word; }
+.sheet .extras { text-align: center; margin: 8px 0 2px; font-size: 13.5px; color: #5C4A70; }
+
+/* tools hang above her; the drawer shows only what is in it */
+.tools { position: absolute; left: 10px; top: 10px; z-index: 3; display: flex; gap: 6px; }
+.tools button { position: relative; width: 46px; height: 46px; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center; background: radial-gradient(circle at 60% 25%, #FFFFFF, #FBEAF0 60%, #E9D6F0); box-shadow: 0 0 0 1.5px #D9A860, 0 4px 8px rgba(84,46,110,.28); transition: transform .2s; }
+.tools svg { width: 32px; height: 32px; }
+.tools b { position: absolute; right: -4px; bottom: -3px; min-width: 18px; padding: 0 4px; border-radius: 9px; font-size: 12px; line-height: 18px; color: #fff; background: #7A4FA8; }
+.tools button.on { transform: translateY(-3px) scale(1.1); box-shadow: 0 0 0 3px #C24A78, 0 6px 14px rgba(150,50,110,.4); }
+.tools button.fresh { animation: gift .8s cubic-bezier(.2,1.4,.4,1); }
+@keyframes gift { 0% { transform: translateY(-90px) scale(.3); opacity: 0; } 60% { transform: scale(1.25); opacity: 1; } }
+.desk.three .tools { left: 4px; gap: 3px; } .desk.three .tools button { width: 42px; height: 42px; }
+/* a client she knows: one gold bead for each step (REGULARS in sim/loop.js) */
+.slip .mark { flex: none; display: grid; justify-items: center; font-style: normal; }
+.slip .known { display: flex; gap: 2px; margin-top: 2px; }
+.known u, .book u { width: 5px; height: 5px; border-radius: 50%; background: radial-gradient(circle at 65% 30%, #FFEDB4, #C98F33); box-shadow: 0 0 0 .5px #8A5A24; }
+.m3card > svg { flex: none; width: 40px; height: 40px; }
+.nextq { margin: 12px 0 8px; text-align: center; font: 650 16px var(--display); color: #4A2A66; }
+.nextday { display: flex; gap: 10px; margin: 0 0 8px; }
+.nextday .btn { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding: 9px 8px; }
+.sheet .nextday .btn b { font-size: 15.5px; color: #fff; } .nextday small { font-size: 12px; font-weight: 500; line-height: 1.2; color: #fff; }
+.sheet #toTown { width: 100%; }
+.book { list-style: none; margin: 10px 0 14px; padding: 0; }
+.book li { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto 50px; align-items: center; gap: 9px; padding: 8px 2px; border-bottom: 1px solid rgba(150,110,190,.2); font-size: 13px; color: #5C4A70; }
+.book li b { display: block; font: 650 15.5px/1.15 var(--display); color: #3B2850; }
+.book li.here { background: linear-gradient(90deg, rgba(255,226,170,.45), rgba(255,226,170,0)); }
+.book .seal { position: static; width: 28px; height: 28px; margin: 0; } .book i { display: flex; gap: 3px; } .book u { width: 8px; height: 8px; } .book u:not(.on) { background: none; box-shadow: 0 0 0 1px #C9B4D8; }
+.book small { text-align: right; font-size: 12px; }
+.postcard { position: relative; } .postcard .stampmark { position: absolute; right: 0; top: -4px; width: 92px; opacity: .75; transform: rotate(-8deg); }
+.postcard h2 { margin: 4px 90px 2px 0; } .postcard small { font-weight: 700; color: #8A4A7A; font-size: 13px; } .postcard p { font-size: 15.5px; line-height: 1.5; margin: 6px 0 0; }
+.enclosed { display: flex; align-items: center; gap: 12px; margin: 14px 0; padding-top: 12px; border-top: 1px dashed rgba(150,110,190,.5); } .enclosed svg { width: 42px; height: 42px; } .enclosed p { margin: 0; }
+
+@container counter (max-height: 760px) { #scr-counter { --deskh: 206px; --front: 48px; --jar: 86px; } .desk.three { --deskh: 224px; --jar: 78px; } .who img { width: 104px; } }
+@container counter (max-height: 690px) { #scr-counter { --deskh: 192px; --front: 44px; --jar: 76px; } .desk.three { --deskh: 210px; --jar: 68px; } .who img { width: 94px; } .plinth .pay { font-size: 13.5px; } }
+@media (prefers-reduced-motion: reduce) { .slip.new, .choices button svg, .served figure { animation: none; } .rise { animation-duration: .9s; } }

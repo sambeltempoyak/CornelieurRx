@@ -283,3 +283,32 @@ export function reshuffle(g, kinds, rng) {
   for (let r = 0; r < g.length; r++) g[r] = fresh[r];
   return g;
 }
+
+// The shaker: the same pills in a new order. Special pieces are kept, parcels stay
+// where they are, and of the orders tried the one with the most swaps for the
+// classes in `want` is taken. Falls back to fresh pills when none can be played.
+export function shake(g, kinds, rng, want = []) {
+  const places = [], loose = [];
+  g.forEach((row, r) => row.forEach((t, c) => { if (t.k >= 0) { places.push([r, c]); loose.push(t); } }));
+  let best = null, top = -1;
+  for (let n = 0; n < 60 && top < 6; n++) {
+    for (let i = loose.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [loose[i], loose[j]] = [loose[j], loose[i]]; }
+    places.forEach(([r, c], i) => { g[r][c] = loose[i]; });
+    if (hasMatch(g)) continue;
+    const s = wantedMoves(g, want); if (s <= top || !findMove(g)) continue;
+    top = s; best = loose.slice();
+  }
+  if (!best) return reshuffle(g, kinds, rng);
+  places.forEach(([r, c], i) => { g[r][c] = best[i]; best[i].fall = 0; });
+  return g;
+}
+// How many swaps would line up (or square) one of the classes in `want`.
+export function wantedMoves(g, want) {
+  let n = 0;
+  for (let r = 0; r < g.length; r++) for (let c = 0; c < g[0].length; c++) for (const [dr, dc] of [[0, 1], [1, 0]]) {
+    const a = { r, c }, b = { r: r + dr, c: c + dc };
+    if (b.r >= g.length || b.c >= g[0].length || !canSwap(g, a, b)) continue;
+    swap(g, a, b); if (findRuns(g).some(x => want.includes(x.k)) || findSquares(g).some(x => want.includes(x.k))) n++; swap(g, a, b);
+  }
+  return n;
+}

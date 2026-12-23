@@ -73,11 +73,11 @@ export const shelfCells = sh => sh.rows.join('').split('.').length - 1;
 //   bulk      two clients with very large orders
 //   craft     making special pieces pays, up to a few
 export const DAYS = {
-  plain: { name: '' },
-  delivery: { name: 'Delivery day', line: 'Parcels everywhere. Every one you open pays', parcels: 7, per: 0.03, cap: 12 },
-  rush: { name: 'Rush hour', line: 'Three clients at the desk at once, small orders', slots: 3, clients: 3, doses: 0.6 },
-  bulk: { name: 'Bulk order', line: 'Only two clients, with very large orders', clientsTo: 2, doses: 2.6 },
-  craft: { name: 'Compounding day', line: 'Every special piece you make pays', per: 0.05, cap: 6 },
+  plain: { name: '', pick: 'A quiet day', line: 'Only the slips' },
+  delivery: { name: 'Delivery day', line: 'Parcels everywhere. Every one you open pays', short: 'Parcels that pay', parcels: 7, per: 0.03, cap: 12 },
+  rush: { name: 'Rush hour', line: 'Three clients at the desk at once, small orders', short: 'Three at once, small orders', slots: 3, clients: 3, doses: 0.6 },
+  bulk: { name: 'Bulk order', line: 'Only two clients, with very large orders', short: 'Two very large orders', clientsTo: 2, doses: 2.6 },
+  craft: { name: 'Compounding day', line: 'Every special piece you make pays', short: 'Special pieces that pay', per: 0.05, cap: 6 },
 };
 const DAY_ROUND = ['plain', 'delivery', 'rush', 'plain', 'craft', 'bulk'];
 export const DAYS_FROM = 2;
