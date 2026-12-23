@@ -153,8 +153,8 @@ export const herDay = (L, clients = CLIENTS) => clients * herPart(orderWorth(L, 
 export const salary = (L, titles) => PAY.salary * L + PAY.honour * titles;
 // What an ordinary shift leaves in her purse.
 export const herShift = (L, titles) => herDay(L) + salary(L, titles);
-// A game from before she had a purse opens it with the pay of her last ten days, or fewer if she worked fewer.
-export const backPay = (L, titles, shifts) => Math.max(START_PURSE, Math.round(Math.min(10, shifts) * herShift(L, titles)));
+// A game from before she had a purse opens it with the pay of her last three days: a dress to begin with, not a whole wardrobe at once.
+export const backPay = (L, titles, shifts) => Math.max(START_PURSE, Math.round(Math.min(3, shifts) * herShift(L, titles)));
 
 /* ---------- her name: how many people have heard of her ---------- */
 export const WORLD = 8.25e9;            // everybody there is

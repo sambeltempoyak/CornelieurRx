@@ -89,7 +89,7 @@ function sortLevels(raw, ids) {
 }
 
 // Before version 5 she had one purse and no name. The whole old balance is the Foundation's; her own purse opens
-// with ten days of back pay, and she is as well known as others with as many buildings, enough for every title she
+// with three days of back pay, and she is as well known as others with as many buildings, enough for every title she
 // had. The fields are looked for in the save itself, so this happens once, and also mends one that was damaged.
 function twoPurses(s, raw) {
   const has = k => typeof raw[k] === 'number' && Number.isFinite(raw[k]), built = stagesBuilt(s.levels);
