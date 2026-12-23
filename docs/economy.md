@@ -104,8 +104,10 @@ place on the shelf.
 
 ## The way through
 
-A careful player with well-played shifts owns all 120 buildings after about 270 shifts (14 hours at three minutes each), the same
-as before the change.
+A careful player with well-played shifts owns all 120 buildings after about 270 shifts (14 hours at three minutes each), and all
+the clothes on the way. Before the change the same player needed about 260 with the clothes, which were then paid from the same
+money, and about 210 without them. So somebody who only builds is slower now: quick hands, right answers, dilemmas and jogs pay
+her own purse and no longer the town. To make the town quicker or slower, turn `YIELD`.
 
 | Buildings | After shift | One order | The Foundation a shift | Her a shift | Known by |
 | --- | --- | --- | --- | --- | --- |
