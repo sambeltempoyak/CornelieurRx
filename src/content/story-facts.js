@@ -40,7 +40,7 @@ export const STORY_FACTS = {
     about: 'When the grass and trees flower, the body of one person in four treats pollen as an enemy. Noses, eyes and skin flare, and for a few the reaction is an emergency.',
     facts: [
       ['1819', 'A doctor describes his own summer', 'John Bostock told a London medical society about the "summer catarrh" he had suffered every June since childhood. It was the first description of hay fever.'],
-      ['1873', 'Pollen is proved guilty', 'Charles Blackley of Manchester, a sufferer himself, rubbed pollen into scratches on his skin and flew kites with sticky slides to count grains in the air.'],
+      ['1859', 'Pollen is proved guilty', 'Charles Blackley of Manchester, a sufferer himself, rubbed pollen into scratches on his skin and flew kites with sticky slides to count grains in the air.'],
       ['1906', 'The word "allergy"', 'The Viennese children\'s doctor Clemens von Pirquet coined it, for a body that reacts differently after meeting something once.'],
       ['1911', 'The first allergy injections', 'Leonard Noon at St Mary\'s Hospital, London, gave small rising doses of grass pollen extract. The same idea is used in clinics today.'],
       ['2016', 'Thunderstorm asthma', 'On 21 November a storm over Melbourne burst pollen grains into fine dust. Thousands struggled to breathe within hours and ten people died.'],
@@ -52,7 +52,7 @@ export const STORY_FACTS = {
     facts: [
       ['2003', 'Europe\'s deadly August', 'The heatwave of summer 2003 caused about 70,000 extra deaths across Europe. Many were older people living alone in city flats.'],
       ['1995', 'Five days in Chicago', 'More than 700 people died in one July week. The study of who died, and why nobody checked on them, changed how cities plan for heat.'],
-      ['2013', 'A city makes a plan', 'After a 2010 heatwave killed more than a thousand people, Ahmedabad in India wrote South Asia\'s first heat action plan: early warnings, water points, trained health workers.'],
+      ['2013', 'A city makes a plan', 'After a 2010 heatwave killed hundreds of people, Ahmedabad in India wrote South Asia\'s first heat action plan: early warnings, public advice, trained health workers.'],
       ['2022', 'Britain passes 40 degrees', 'On 19 July 2022 the United Kingdom recorded 40.3 °C at Coningsby in Lincolnshire, its first reading above 40.'],
       ['2024', 'Heat at the Hajj', 'More than 1,300 pilgrims died as temperatures in Mecca passed 51 °C. Most had no access to the cooled tents and transport.'],
     ],
@@ -96,15 +96,15 @@ export const STORY_FACTS = {
       ['1820', 'Quinine from the bark', 'The French pharmacists Pierre Pelletier and Joseph Caventou isolated quinine from cinchona bark. The bitter tonic the British drank against malaria in India became the gin and tonic.'],
       ['1972', 'A medicine from an old book', 'Tu Youyou, working in a secret Chinese project, found artemisinin in sweet wormwood after reading a 1,600-year-old recipe. She won the Nobel Prize in 2015.'],
       ['1937', 'The yellow fever vaccine', 'Max Theiler made the 17D vaccine that is still used. One dose protects for life, and some borders will not let you in without the yellow card that proves it.'],
-      ['1947', 'A lucky car ride', 'At Johns Hopkins, a woman testing a new allergy medicine noticed her lifelong travel sickness had gone. The medicine became Dramamine.'],
-      ['1946', 'DEET', 'The mosquito repellent DEET was developed for the United States Army after jungle warfare, and reached the public in 1957.'],
+      ['1947', 'A lucky trolley ride', 'At Johns Hopkins, a woman testing a new allergy medicine found she could ride the trolley without her lifelong travel sickness. The medicine became Dramamine.'],
+      ['1946', 'DEET', 'The mosquito repellent DEET, developed in 1944 for the United States Army after jungle warfare, entered military use in 1946 and reached the public in 1957.'],
       ['1979', 'A patch behind the ear', 'The scopolamine patch for motion sickness was approved in the United States, the first medicine delivered through a skin patch.'],
     ],
   },
   haze: {
     about: 'When forests or cities burn, the smoke settles for days. The smallest particles reach deep into lungs and blood, and the shelf turns to inhalers, eye drops and heart medicines.',
     facts: [
-      ['1952', 'The Great Smog of London', 'For five days in December coal smoke sat over the city. At least 4,000 people died, and later studies suggest about 12,000. The Clean Air Act followed in 1956.'],
+      ['1952', 'The Great Smog of London', 'For five days in December coal smoke sat over the city. The government counted about 4,000 deaths, and later studies suggest about 12,000. The Clean Air Act followed in 1956.'],
       ['1948', 'Donora, Pennsylvania', 'Smog from a zinc works was trapped over the small town for five days. Twenty people died and nearly half the town fell ill. It began America\'s clean air laws.'],
       ['2015', 'Fires across Sumatra and Borneo', 'Smoke from burning forest and peat covered much of Southeast Asia for weeks. A Harvard and Columbia study estimated about 100,000 early deaths.'],
       ['1993', 'Six Cities', 'A Harvard study followed 8,000 adults in six American cities for years and found people in the dirtiest air died sooner. It turned attention to fine particles.'],
@@ -115,7 +115,7 @@ export const STORY_FACTS = {
     about: 'When millions travel to one holy place, they bring their health with them. Crowds share coughs, heat strains hearts, feet blister, and long-term medicines must not run out.',
     facts: [
       ['1865', 'Cholera at Mecca', 'Cholera killed thousands of pilgrims and travelled home with the survivors to Europe and beyond. Governments met in Constantinople the next year: an early step toward world health rules.'],
-      ['2002', 'A vaccine at the border', 'After meningitis outbreaks spread from the Hajj in 2000 and 2001, Saudi Arabia required every pilgrim to carry proof of the four-strain meningitis vaccine.'],
+      ['2002', 'A vaccine at the border', 'After a meningitis outbreak spread from the Hajj in 2000, Saudi Arabia required every pilgrim to carry proof of the four-strain meningitis vaccine.'],
       ['2024', 'The hottest Hajj', 'More than 1,300 pilgrims died as the temperature in Mecca passed 51 °C. Most had travelled without permits and had no shelter.'],
       ['Every year', 'The largest group', 'Indonesia sends more Hajj pilgrims than any other country, over 200,000 a year. Each flight group travels with its own doctor and nurses.'],
       ['2013', 'A city for 55 days', 'For the Kumbh Mela at Allahabad, India built a temporary city with hospitals and clinics for tens of millions of pilgrims, then took it down again.'],
@@ -158,7 +158,7 @@ export const STORY_FACTS = {
     facts: [
       ['14 November', 'Why this day', 'World Diabetes Day is the birthday of Frederick Banting, who with Charles Best first drew insulin from a pancreas in Toronto in 1921.'],
       ['1922', 'Leonard Thompson', 'A fourteen-year-old boy dying in a Toronto hospital was the first person given insulin. He lived thirteen more years.'],
-      ['1923', 'A patent for a dollar', 'Banting, Best and Collip sold their insulin patent to the University of Toronto for one dollar each, so that nobody could keep it from patients.'],
+      ['1923', 'A patent for a dollar', 'Banting, Best and Collip assigned their insulin patent to the University of Toronto for a token one dollar, so that nobody could keep it from patients.'],
       ['1957', 'From a meadow flower', 'The French doctor Jean Sterne tested metformin, descended from a compound in goat\'s rue, and named it Glucophage, "sugar eater". It is now the first medicine most patients receive.'],
       ['1982', 'Insulin from bacteria', 'Human insulin made by engineered bacteria went on sale, the first medicine ever produced by genetic engineering. Until then insulin came from pigs and cattle.'],
       ['1969', 'The shape of insulin', 'After 35 years of work, Dorothy Hodgkin in Oxford mapped the structure of insulin with X-rays.'],
