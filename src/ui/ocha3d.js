@@ -30,12 +30,12 @@ const OLD_SHOW = { dress: ['E059', 'E054', 'E052'], skirt: ['E059', 'E052', 'E05
 const DANCE = ['soft', 'smile', 'soft', 'beam', 'smile', 'beam', 'smile', 'beam', 'soft', 'smile', 'soft', 'wink'].map((f, i) => ['E' + (141 + i), f]);
 const SCENES = {
   home: { room: [0.45, 0.2], cam: [0, 1.4, 2.45, 1.38], loop: 'E080', rest: CITY, faces: ['rest', 'soft', 'rest', 'curious', 'rest', 'smile', 'wink'] },
-  wardrobe: { room: [0.3, 0.05], cam: [0.3, 1.42, 4.5, 0.955], loop: 'E080', rest: ROOM, faces: ['cool', 'soft', 'pout', 'cool'], turn: true, gap: [11, 9] },
-  boutique: { room: [0.3, 0.05], cam: [0.15, 1.42, 4.5, 0.955], loop: 'E080', rest: ROOM, faces: ['cool', 'soft', 'curious'], turn: true, gap: [11, 9] },
+  wardrobe: { room: [0.3, 0.05], cam: [0.3, 1.42, 4.5, 0.955], loop: 'E080', rest: ROOM, faces: ['cool', 'soft', 'pout', 'cool'], turn: true, gap: [3.5, 3.5] },
+  boutique: { room: [0.3, 0.05], cam: [0.15, 1.42, 4.5, 0.955], loop: 'E080', rest: ROOM, faces: ['cool', 'soft', 'curious'], turn: true, gap: [3.5, 3.5] },
   // the street is drawn from her own eye level: a level camera at her eyes, so the horizon runs through the middle of this picture
   street: { world: true, cam: [0, 1.6, 2.65, 1.6], loop: 'E080', rest: CITY, faces: ['soft', 'curious', 'rest', 'smile', 'curious'] },
   cards: { cam: [0.5, 1.38, 3.3, 1.24], loop: 'E080', rest: BOARD, faces: ['hmm', 'cool', 'curious', 'pout'] },
-  counter: { cam: [0.4, 1.4, 2.9, 1.3], loop: 'E080', rest: BOARD, faces: ['cool', 'hmm', 'soft', 'curious'], gap: [4, 4] },
+  counter: { room: [0.45, 0.12], cam: [0.4, 1.4, 2.9, 1.3], loop: 'E080', rest: BOARD, faces: ['cool', 'hmm', 'soft', 'curious'], gap: [4, 4] },
   jog: { cam: [-5.4, 1.0, 0, 1.0], loop: 'E040', rest: [], faces: [], mirror: true },
 };
 // She stands in poses Ejak set himself in Pawon's pose editor: '' her idle (left leg crossed), 'u' left hand up, 'o' legs open,
@@ -287,7 +287,7 @@ export async function openKit(base, from = null) {
     if (!l.length) { const old = (OLD_SHOW[kind] || OLD_SHOW.any).filter(c => clipBy(c)); if (old.length) play(pick(old)); return; }
     const m = l.filter(r => !showed.includes(r[0])), n = m.length ? m : l, here_ = n.filter(r => r[2] === st), r = pick(here_.length ? here_ : n);
     showed.push(r[0]); if (showed.length > 6) showed.shift(); saying = false; talkLeft = 0; after = null;
-    if (start(r[0], { loop: false, fade: r[2] === st ? 0.45 : 0.7 })) { moving = false; lastRest = r[0]; setLook(r[1], 4.5); stand(r[3]); nextRest = rnd(...(on.gap || [9, 8])); }
+    if (start(r[0], { loop: false, fade: r[2] === st ? 0.45 : 0.7 })) { moving = false; lastRest = r[0]; setLook(r[1], 4.5); stand(r[3]); nextRest = rnd(...(on.gap || [6, 6])); }
   }
   // A dance, straight from whatever pose she is in, not one of the last few. Asked for again while she is still at it, she adds one more when it ends.
   let dancing = false, encore = false; const danced = [];
@@ -316,7 +316,7 @@ export async function openKit(base, from = null) {
     else if (!once && on) {
       if (saying && talkLeft <= 0) { saying = false; start(loopCode, { fade: 0.8 }); nextStep = Math.min(nextStep, rnd(2, 2)); }   // she has said it: soon into another pose
       else if (!saying && on.rest.length && nextStep < 0) { change(fresh(idles.filter(stepTo))); nextRest = Math.max(nextRest, 4); }
-      else if (on.rest.length && (nextRest -= dt) < 0 && !saying) { nextRest = rnd(...(on.gap || [9, 8])); if (!rest()) nextStep = Math.min(nextStep, 0.5); }   // no move starts here: change the pose instead
+      else if (on.rest.length && (nextRest -= dt) < 0 && !saying) { nextRest = rnd(...(on.gap || [6, 6])); if (!rest()) nextStep = Math.min(nextStep, 0.5); }   // no move starts here: change the pose instead
       else if (on.faces.length && (nextLook -= dt) < 0) setLook(pick(on.faces), rnd(2.4, 2));
     }
     if (body) { hip.setFromMatrixPosition(body.hipBone.matrixWorld); shadow.position.set(hip.x, 0, hip.z); }   // her steps carry her a little: her shadow goes with her
@@ -389,7 +389,7 @@ export async function openKit(base, from = null) {
     restPose(); const a = start(loopCode, { fade: 0 }); if (a) a.time = t;
   }
   function setScene(name) {
-    on = SCENES[name] || SCENES.home; loopCode = on.loop; chain = 0; talkLeft = 0; saying = false; if (!on.mirror && !(air && air.stay)) stand(air && once && WHOLE.includes(once.slice(0, 4)) ? '' : fresh(idles)); nextRest = rnd(8, 6); nextLook = rnd(2, 3); look = LOOKS.rest;
+    on = SCENES[name] || SCENES.home; loopCode = on.loop; chain = 0; talkLeft = 0; saying = false; if (!on.mirror && !(air && air.stay)) stand(air && once && WHOLE.includes(once.slice(0, 4)) ? '' : fresh(idles)); nextRest = on.gap ? rnd(2.5, 2.5) : rnd(6, 5); nextLook = rnd(2, 3); look = LOOKS.rest;
     const [x, y, z, ty] = on.cam; cam.position.set(x, y, z); cam.lookAt(0, ty, 0); lookY = ty; nod = on.mirror ? 0 : Math.atan2(1.6 - y, Math.hypot(x, z)); turnTo = on.mirror ? 0 : 0.6 * Math.atan2(x, z);
     yaw = 0; yawTo = null; figure.visible = true; figure.rotation.y = 0; if (!air) figure.scale.x = on.mirror ? -1 : 1;
     shadow.visible = !on.mirror;
