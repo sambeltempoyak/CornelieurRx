@@ -23,7 +23,7 @@ import { STATUES, STATUE, statueNext } from '../content/statues.js';
 import { statueUrl } from '../ui/statue-art.js';
 
 const SHOW_ALL = (() => { try { return new URLSearchParams(location.search).get('shelf') === 'all'; } catch (e) { return false; } })(); // ?shelf=all shows the full shelf, to judge the design
-const TABS = [['wardrobe', 'Wardrobe'], ['titles', 'Shelf'], ['cards', 'Cards'], ['study', 'Study']];
+const TABS = [['wardrobe', 'Wardrobe'], ['titles', 'Shelf'], ['cards', 'Letters'], ['study', 'Study']];
 let tab = 'wardrobe', nav = null, toggles = null;
 
 // Her achievements: a shelf of twenty-four things, one for each title. What she
@@ -83,7 +83,7 @@ function study() {
 }
 
 function render() {
-  $('mansionTabs').innerHTML = TABS.map(([id, name]) => `<button data-mtab="${id}" class="${tab === id ? 'on' : ''}" aria-current="${tab === id ? 'page' : 'false'}">${name}${id === 'cards' && S.caseReady ? '<i class="dot"></i>' : ''}</button>`).join('');
+  $('mansionTabs').innerHTML = TABS.map(([id, name]) => `<button data-mtab="${id}" class="${tab === id ? 'on' : ''}" aria-current="${tab === id ? 'page' : 'false'}">${name}${id === 'cards' && S.caseNow ? '<i class="dot"></i>' : ''}</button>`).join('');
   const body = $('mansionBody');
   if (tab === 'cards') { body.innerHTML = '<div id="cardsRoom" class="cards"></div>'; renderCards(); }
   else if (tab === 'wardrobe') mountWardrobe(body, () => { leaveWardrobe(); nav('shops'); });   // her dressing room keeps itself up to date
