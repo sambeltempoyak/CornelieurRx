@@ -22,7 +22,7 @@ import { flow, flowEnd } from './ui/flow.js';
 import { initFull } from './ui/fullscreen.js';
 import { installTip } from './ui/install.js';
 
-const VERSION = 'v0.12.1';
+const VERSION = 'v0.13.0';
 document.documentElement.dataset.ver = VERSION;
 let current = 'home', shiftsSeen = 0, offAway = null;
 const screens = {};
@@ -75,7 +75,7 @@ function intro(then) {
       <div><i>1</i><span><b>Play.</b> Fill prescriptions on the match-3 shelf. Every shift pays.</span></div>
       <div><i>2</i><span><b>Invest.</b> The Cornelieur Quarter has 120 plots around her house. Tap an empty one and choose what to build. Long press a building to move it.</span></div>
       <div><i>3</i><span><b>Jog.</b> A run along the Thames picks up a little money and clears her head.</span></div>
-      <div><i>4</i><span><b>Her mansion.</b> The wardrobe, her titles, and the cards: real dilemmas with no easy answer.</span></div>
+      <div><i>4</i><span><b>Her mansion.</b> Her wardrobe, her shelf of honours, her study, and her letters: real questions with no easy answer.</span></div>
     </div>
     <p class="muted">There is no timer and nothing to lose.</p>
     <button class="btn" id="start">See the town</button>`, { closable: true, closed: () => { patch({ intro: true }); if (then) then(); } });

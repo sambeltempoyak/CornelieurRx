@@ -99,16 +99,14 @@ export async function openPrivateKit() {
       setTimeout(() => URL.revokeObjectURL(u), 120000);
       return u;
     },
-    // Everything of hers onto this phone now, so no screen waits for a file later.
-    // What is already kept is not asked for again. `first` names go in the first requests.
-    // onProgress(doneBytes, totalBytes). Three requests travel at a time.
-    async all(onProgress = () => {}, first = []) {
-      const size = n => +info.sizes[n] || 0, names = Object.keys(info.sizes);
+    // Files onto this phone: those `want(name)` says yes to. What is already kept is not asked for again.
+    // onProgress(doneBytes, totalBytes). lanes: how many requests travel at a time.
+    async load(want = () => true, onProgress = () => {}, lanes = 3) {
+      const size = n => +info.sizes[n] || 0, names = Object.keys(info.sizes).filter(want);
       const total = names.reduce((a, n) => a + size(n), 0);
       let done = 0; const lack = [];
       for (const n of names) { if (await kept(info.version, n)) done += size(n); else lack.push(n); }
       onProgress(done, total);
-      lack.sort((a, b) => first.includes(b) - first.includes(a));
       // parcels of about 2 MB: small enough for one answer, large enough to keep the round trips few
       const parcels = []; let cur = [], w = 0;
       for (const n of lack) { if (cur.length && (w + size(n) > 2e6 || cur.length >= 12)) { parcels.push(cur); cur = []; w = 0; } cur.push(n); w += size(n); }
@@ -131,7 +129,7 @@ export async function openPrivateKit() {
       };
       let next = 0;
       const lane = async () => { while (next < parcels.length) await one(parcels[next++]); };
-      await Promise.all([lane(), lane(), lane()]);
+      await Promise.all(Array.from({ length: lanes }, lane));
       onProgress(total, total);
     },
   };
