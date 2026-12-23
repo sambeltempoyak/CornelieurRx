@@ -688,7 +688,7 @@ function apiPutSave(token, json, stats, base, force, view) {
 
 /* ================= THE LEDGER: every game, readable =================
  * Three tabs beside Players in the CRX players sheet, written by each save:
- *   Saves      one line per player: money, levels, finds, wardrobe
+ *   Saves      one line per player: money, levels, finds, wardrobe, her purse, who knows her
  *   Buildings  one line per building: which plot, its x and y on the town plan
  *   Additions  one line for each new thing, with the time and the money left
  * They are for reading. The game itself comes back from the save file in
@@ -704,6 +704,9 @@ var LEDGER = {
   Buildings: ['player_id', 'player', 'key', 'building', 'pillar', 'level', 'plot', 'x', 'y', 'first_seen', 'moved_at'],
   Additions: ['time', 'player_id', 'player', 'what', 'which', 'money'],
 };
+// Columns the tabs were given later: in `money` is the Foundation's money, beside it now her own purse and how many people know her (game v0.18).
+// They stand after everything else and are found by their name, so a tab from before simply gets them at its right end.
+var LEDGER_LATER = { Saves: ['her_purse', 'known_by'], Additions: ['her_purse'] };
 var LEDGER_DATES = { saved_at: 1, first_seen: 1, moved_at: 1, time: 1 };
 
 // What a phone sends ends up in the owner's sheet, where a text that starts like a formula would run. This makes it plain text.
@@ -728,12 +731,31 @@ function ledgerTab_(name) {
     return sh;
   });
 }
-function below_(sh, rows) {
-  if (!rows.length) return;
+/** The column number of each later header of a tab, e.g. { her_purse: 30 }. What is missing is written first. */
+function later_(sh) {
+  var want = LEDGER_LATER[sh.getName()], find = function () {
+    var head = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(String), at = {};
+    want.forEach(function (h) { if (head.indexOf(h) >= 0) at[h] = head.indexOf(h) + 1; });
+    return at;
+  };
+  var at = find(), short = function () { return want.filter(function (h) { return !at[h]; }); };
+  if (short().length) locked_(function () {
+    at = find(); // another save may have been first
+    short().forEach(function (h) {
+      at[h] = sh.getLastColumn() + 1;
+      if (at[h] > sh.getMaxColumns()) sh.insertColumnsAfter(sh.getMaxColumns(), 1);
+      sh.getRange(1, at[h]).setValue(h).setFontWeight('bold');
+    });
+  });
+  return at;
+}
+function below_(sh, rows) { // answers with the row where they start
+  if (!rows.length) return 0;
   var at = sh.getLastRow() + 1, dates = LEDGER[sh.getName()];
   if (at + rows.length - 1 > sh.getMaxRows()) sh.insertRowsAfter(sh.getMaxRows(), at + rows.length - 1 - sh.getMaxRows() + 200);
   sh.getRange(at, 1, rows.length, rows[0].length).setValues(rows);
   dates.forEach(function (h, i) { if (LEDGER_DATES[h]) sh.getRange(at, i + 1, rows.length, 1).setNumberFormat('yyyy-mm-dd hh:mm'); });
+  return at;
 }
 
 /** The save as a person would tell it. Works without `view` too (an older game): ids then stand in for names. */
@@ -753,6 +775,8 @@ function reading_(save, view) {
 
 function ledger_(u, before, save, stats, view, at) {
   var id = String(u.id), who = cell_(u.name, 40), r = reading_(save, view), money = num_(save.coins);
+  // games before v0.18 have one purse and no name yet: those cells stay empty
+  var purse = save.purse === undefined ? '' : num_(save.purse), known = save.known === undefined ? '' : num_(save.known);
   var keys = Object.keys(r.town), mark = sha_(JSON.stringify(r.town)).slice(-12, -1).replace(/[^A-Za-z0-9]/g, 'x');
   mark = 'm' + mark; // never a number, never a formula
 
@@ -773,7 +797,8 @@ function ledger_(u, before, save, stats, view, at) {
     isNew('plushies').forEach(function (x) { add('Plushie', r.name('plushies', x)); });
     isNew('owned').forEach(function (x) { add('Outfit', r.name('outfits', x)); });
     isNew('hairs').forEach(function (x) { add('Hair', r.name('hairs', x)); });
-    for (var t = num_(before.titles); t < Math.min(num_(save.titles), r.titles.length); t++) add('Title', r.titles[t]);
+    if (Array.isArray(before.told) && Array.isArray(save.told)) isNew('told').forEach(function (x) { add('Title', r.name('honours', x)); });
+    else for (var t = num_(before.titles); t < Math.min(num_(save.titles), r.titles.length); t++) add('Title', r.titles[t]);
     if (u.rank && stats.rank && String(u.rank) !== String(stats.rank)) add('Reach', stats.rank);
     var answered = Object.keys(save.decided || {}).length - Object.keys(before.decided || {}).length;
     if (answered > 0) add('Dilemma', answered === 1 ? 'one answered' : answered + ' answered');
@@ -781,7 +806,8 @@ function ledger_(u, before, save, stats, view, at) {
 
   // The player's line. Found by id every time, so the owner may sort the tab.
   var sh = ledgerTab_('Saves'), towns = ledgerTab_('Buildings'), log = ledgerTab_('Additions');
-  var cols = LEDGER.Saves, row = rowOf_(sh, id), townWas = '';
+  var cols = LEDGER.Saves, more = later_(sh), logMore = news.length ? later_(log) : {}, row = rowOf_(sh, id), townWas = '';
+  var beside = function (rw) { sh.getRange(rw, more.her_purse).setValue(purse); sh.getRange(rw, more.known_by).setValue(known); };
   if (row) townWas = String(sh.getRange(row, cols.indexOf('town_mark') + 1).getValues()[0][0]);
   var statues = list_(save.statues), toys = list_(save.plushies), owned = list_(save.owned), levels = save.levels || {};
   var line = [id, who, at, money, num_(save.health), num_(save.focus), keys.length].concat(
@@ -790,16 +816,17 @@ function ledger_(u, before, save, stats, view, at) {
       statues.length, r.named('statues', statues).join(', '), toys.length, r.named('plushies', toys).join(', '),
       owned.length, r.named('outfits', owned).join(', '), r.named('hairs', list_(save.hairs)).join(', '), save.wear ? r.name('outfits', save.wear) : '',
       Object.keys(save.decided || {}).length, cell_(own_(view, 'version'), 20), townWas]);
-  if (row) sh.getRange(row, 1, 1, line.length).setValues([line]);
+  if (row) { sh.getRange(row, 1, 1, line.length).setValues([line]); beside(row); }
 
   if (row && !news.length && townWas === mark) return; // most saves end here
   locked_(function () {
-    if (!row && !(row = rowOf_(sh, id))) { below_(sh, [line]); row = sh.getLastRow(); }
+    if (!row && !(row = rowOf_(sh, id))) { row = below_(sh, [line]); beside(row); }
     if (townWas !== mark) {
       buildings_(towns, id, who, r.town, at);
       sh.getRange(row, cols.indexOf('town_mark') + 1).setValue(mark); // last, so a town that failed half way is done again
     }
-    below_(log, news.slice(0, 150));
+    var fresh = news.slice(0, 150), from = below_(log, fresh);
+    if (from) log.getRange(from, logMore.her_purse, fresh.length, 1).setValues(fresh.map(function () { return [purse]; }));
   });
 }
 function rowOf_(sh, id) {

@@ -584,7 +584,7 @@ export const PILLARS = [
     "look": "Dutch colonial main building with later vaccine halls behind: Bio Farma, Jalan Pasteur, Bandung",
     "history": "Bio Farma began as a colonial smallpox vaccine institute and moved to Bandung in 1923. It is now a WHO-prequalified supplier that exports vaccines to well over 100 countries.",
     "learn": "Vaccines are biological, so the process is the product. High fixed costs and long lead times mean few makers and fragile supply.",
-    "basis": "AstraZeneca planned 450 million pounds for a vaccine plant at Speke, Liverpool, in 2024. It cancelled the plan in 2025.",
+    "basis": "Sanofi spent nearly 500 million euros (about 420 million pounds) on Modulus, its vaccine plant at Neuville-sur-Saone near Lyon, opened in 2024.",
     "paper": "Plotkin S, Robinson JM, Cunningham G, Iqbal R, Larsen S, 2017, The complexity and cost of vaccine manufacturing: an overview, Vaccine 35(33):4064-4071",
     "url": ""
    },
@@ -1312,7 +1312,7 @@ export const PILLARS = [
     "look": "Federal-style brick hall: Philadelphia College of Pharmacy",
     "history": "Philadelphia's apothecaries founded the first college of pharmacy in North America in 1821. Evening lectures were added to the apprenticeship. One teacher could now give the same lesson to a whole class.",
     "learn": "A college turns a trade into a profession. It sets a shared syllabus, examines everyone the same way and gives a diploma that employers can trust.",
-    "basis": "Estimate: about the cost of training one UK pharmacist today, four years of fees at 9,535 pounds plus a paid foundation year.",
+    "basis": "Estimate: about the cost of training one UK pharmacist today, four years of fees at 9,790 pounds plus a paid foundation year.",
     "paper": "Saint Joseph's University, Philadelphia College of Pharmacy, web page",
     "url": "https://www.sju.edu/departments/philadelphia-college-pharmacy"
    },
@@ -1429,7 +1429,7 @@ export const PILLARS = [
     "look": "Palace-fronted university on a boulevard: Humboldt University, Unter den Linden, Berlin",
     "history": "Humboldt's Berlin joined teaching and research in one place. Justus Liebig, trained as an apothecary's apprentice, taught chemistry in Giessen by letting students do real research. Johns Hopkins brought the model to America in 1876.",
     "learn": "In a research university, students learn by making new knowledge. Global research should also build the skills of local researchers, not only collect their data.",
-    "basis": "From memory, not checked: the Francis Crick Institute in London, a research institute with UCL as a partner, cost about 650 million pounds.",
+    "basis": "The Francis Crick Institute in London, a research institute with UCL among its founders, cost 650 million pounds when it opened in 2016.",
     "paper": "Adegnika AA, Amuasi JH, Basinga P, et al., 2021, Embed capacity development within all global health research, BMJ Global Health 6(2):e004692",
     "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7893651/"
    },
@@ -1442,7 +1442,7 @@ export const PILLARS = [
     "look": "Domed red-brick hospital: Johns Hopkins Hospital, Baltimore",
     "history": "Johns Hopkins joined a hospital and a medical school under one plan, and that became the pattern for academic medicine. England named its first academic health science centres in 2009, among them UCLPartners in London.",
     "learn": "One organisation does three jobs: it treats patients, teaches students and runs research. The aim is to move a discovery into everyday care faster.",
-    "basis": "From memory, not checked: rebuilding the Royal London and Barts teaching hospitals cost about 1.1 billion pounds.",
+    "basis": "Rebuilding the Royal London and Barts teaching hospitals was a scheme of about 1 billion pounds, the money of its day.",
     "paper": "Dzau VJ, Ackerly DC, Sutton-Wallace P, et al., 2010, The role of academic health science systems in the transformation of medicine, The Lancet 375(9718):949-953",
     "url": "https://scholars.duke.edu/publication/727029"
    },

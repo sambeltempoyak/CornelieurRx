@@ -10,7 +10,7 @@
 // whole plan: docs/autosave.md). If another phone went further, that game is
 // taken; the player is asked only when each game has something the other lacks.
 import { CFG } from './config.js';
-import { S, VERSION, lost, on, replaceState, reset } from './store.js';
+import { S, VERSION, lost, migrate, on, replaceState, reset } from './store.js';
 import { ledgerView } from './ledger.js';
 import { AWAY, SMALL_WAIT, covers, planner, retryWait, waitFor } from './autosave.js';
 import { rankOf, stagesBuilt } from '../sim/campus.js';
@@ -61,7 +61,7 @@ function stats() {
 export function describe(raw) {
   if (!raw || typeof raw !== 'object') return null;
   const levels = raw.levels || {};
-  return { shifts: raw.shifts || 0, stages: Object.values(levels).reduce((a, b) => a + (+b || 0), 0), coins: +raw.coins || 0 };
+  return { shifts: raw.shifts || 0, stages: Object.values(levels).reduce((a, b) => a + (+b || 0), 0), coins: +raw.coins || 0, purse: +raw.purse || 0 };
 }
 
 // Whose game is on this phone. Another account signing in must not inherit it:
@@ -131,10 +131,12 @@ async function settle(got, mine) {
   const cloud = got.save ? JSON.parse(got.save) : null;
   // A save from a newer game than this one: neither read nor overwritten here.
   if (cloud && +cloud.v > VERSION) throw new ServerError('OLD_GAME', 'Your game was saved by a newer version. Close this one and open it again to update.');
-  if (!cloud || (mine && covers(S, cloud))) { await push(true); return 'phone'; }
-  if (covers(cloud, S)) { take(cloud, got.savedAt); return 'cloud'; }
-  if (covers(S, cloud)) { await push(true); return 'phone'; }
-  asking = { cloud: describe(cloud), phone: describe(S), cloudRaw: cloud, savedAt: got.savedAt };
+  // Compared as this game would open it: a save from before a field existed is given that field first.
+  const theirs = cloud && migrate(cloud);
+  if (!cloud || (mine && covers(S, theirs))) { await push(true); return 'phone'; }
+  if (covers(theirs, S)) { take(cloud, got.savedAt); return 'cloud'; }
+  if (covers(S, theirs)) { await push(true); return 'phone'; }
+  asking = { cloud: describe(theirs), phone: describe(S), cloudRaw: cloud, savedAt: got.savedAt };
   return 'choice';
 }
 export function take(cloud, savedAt) {

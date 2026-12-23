@@ -1,0 +1,111 @@
+// The money of the game against the promises made about it in docs/economy.md: what each purse receives, what
+// buildings bring, what things cost, how a title is earned, and how long the whole journey takes.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { LADDER, LADDER_LEVELS, PATH, START_MONEY, START_PURSE, ORDERS, TIER_FROM, PAY, WORLD, REST_OF_DAY, gbp, change, folk, investPrice, usualTier, orderWorth, whoComes, clientOrder, priceOrder, herPart, herDay, herShift, backPay,
+  takingOf, takings, usualDay, heardOf, heardAll, heardFrom, moreKnown, usuallyKnown, likeOf, brings, bringsAll } from '../src/sim/economy.js';
+import { titlesEarned, knownForTitles } from '../src/sim/campus.js';
+import { shiftPlan } from '../src/sim/balance.js';
+import { PILLARS } from '../src/content/pillars.js';
+import { EARNS } from '../src/content/earns.js';
+import { MEDS } from '../src/content/formulary.js';
+import { OUTFITS, HAIR, TIERS, DYE_FEE, outfitCost, hairCost } from '../src/content/outfits.js';
+import { reward } from '../src/screens/committee.js';
+import { S, replaceState } from '../src/core/store.js';
+import { journey, PLAYERS } from '../tools/journey.mjs';
+
+const levels = n => Object.fromEntries(Object.keys(LADDER).map(id => [id, n]));
+const near = (a, b, by) => assert.ok(Math.abs(a / b - 1) <= by, `${a} is not within ${by * 100}% of ${b}`);
+
+test('money and people are written the short way', () => {
+  assert.equal(gbp(850), '£850'); assert.equal(gbp(1234), '£1,234'); assert.equal(gbp(12300), '£12.3k'); assert.equal(gbp(4.5e6), '£4.5m'); assert.equal(gbp(1.2e9), '£1.2bn');
+  assert.equal(change(17.5), '£17.50'); assert.equal(change(1234.5), '£1,234');
+  assert.equal(folk(940), '940'); assert.equal(folk(12468), '12,400'); assert.equal(folk(12468, true), '12.4k'); assert.equal(folk(1243000), '1.24 million'); assert.equal(folk(8.25e9, true), '8.25bn');
+});
+
+test('the 120 prices: each level dearer, and the first gift buys one first building, not all of them', () => {
+  assert.equal(Object.keys(LADDER).length, 8); assert.equal(PATH.length, 120);
+  for (const [id, prices] of Object.entries(LADDER)) {
+    assert.equal(prices.length, LADDER_LEVELS, id);
+    prices.forEach((p, i) => { if (i) assert.ok(p > prices[i - 1], `${id} level ${i + 1}`); });
+    assert.equal(investPrice(id, 0), prices[0]); assert.equal(investPrice(id, 15), Infinity);
+  }
+  const firsts = Object.values(LADDER).map(p => p[0]);
+  assert.ok(START_MONEY >= Math.max(...firsts) && START_MONEY < firsts.reduce((x, y) => x + y, 0));
+});
+
+test('her part of an order: most of a small one, never more than £100', () => {
+  assert.equal(herPart(15), 10); assert.equal(herPart(2000), 100); assert.equal(herPart(2e6), 100); assert.equal(herPart(500), 34);
+  let was = 0; for (let pay = 1; pay < 5000; pay += 7) { const h = herPart(pay); assert.ok(h >= was && h <= pay, String(pay)); was = h; }
+});
+
+test('orders are the size such an order really is, and grow with what she owns', () => {
+  for (let L = 0; L <= 120; L += 5) for (const med of MEDS.filter((m, i) => i % 9 === 0)) for (const r of [0, .2, .5, .9, .999]) {
+    const o = clientOrder(L, med, 1, r);
+    assert.ok(Math.abs(o.tier - usualTier(L)) <= 1, `L${L}`); assert.equal(o.pay % 1, 0);
+    if (!o.tier) { assert.ok(o.pay >= 10 && o.pay <= 48, `one prescription for ${o.pay}`); assert.equal(o.packs, 1); }
+    else { const [a, b] = ORDERS[o.tier]; assert.ok(o.pay >= a * .8 && o.pay <= b * 1.2, `L${L} tier ${o.tier}: ${o.pay}`); assert.ok(o.packs >= 10); near(o.pay / o.packs, [2.5, 4, 7, 12, 22, 40][med.tier] * .6, o.packs > 10 ? .15 : 9); }
+  }
+  for (let L = 0; L <= 120; L += 3) for (const r of [0, .2, .5, .9]) assert.ok(clientOrder(L, MEDS[0], 1.9, r, true).tier >= Math.max(1, usualTier(L)), 'a bulk order is never one box');
+  assert.deepEqual(TIER_FROM.map(L => usualTier(L)), [0, 1, 2, 3, 4]);
+  for (let L = 1; L <= 120; L++) assert.ok(orderWorth(L, usualTier(L)) >= orderWorth(L - 1, usualTier(L - 1)), `L${L}`);
+  assert.equal(whoComes(0, 0), 0); assert.ok(priceOrder(20, MEDS[0], 1, 2, .5).pay > priceOrder(20, MEDS[0], 1, 1, .5).pay);
+});
+
+test('every building brings something for the Foundation, for her and for her name', () => {
+  for (const p of PILLARS) {
+    const e = EARNS[p.id]; assert.ok(e && e.how && e.real && e.src && /^https:/.test(e.url), p.id);
+    for (let n = 1; n <= 15; n++) {
+      const b = brings(p.id, n); assert.ok(b.coins > 0 && b.purse > 0 && b.people > 0);
+      const share = b.coins / LADDER[p.id][n - 1]; assert.ok(share > .015 && share < .042, `${p.id} ${n} brings ${share}`);   // a shift is a season: 7 to 16% a year
+      if (n > 1) { assert.ok(takingOf(p.id, n) > takingOf(p.id, n - 1)); assert.ok(heardOf(p.id, n) > heardOf(p.id, n - 1)); }
+    }
+  }
+  const all = PILLARS.reduce((a, p) => { const b = bringsAll(p.id, levels(4)); return { coins: a.coins + b.coins, people: a.people + b.people, purse: a.purse + b.purse }; }, { coins: 0, people: 0, purse: 0 });
+  assert.equal(all.coins, takings(levels(4))); assert.equal(all.people, heardAll(levels(4))); assert.equal(all.purse, 32 * PAY.salary);
+  assert.equal(takings(levels(0)), 0); assert.ok(usualDay(levels(0)) >= REST_OF_DAY);
+});
+
+test('her name only grows, and never past everybody there is', () => {
+  assert.equal(moreKnown(10, 5), 15); assert.equal(moreKnown(10, -5), 10); assert.equal(moreKnown(WORLD, 1e9), WORLD); assert.ok(heardFrom(1) >= 1);
+  let was = -1; for (let L = 0; L <= 120; L++) { const k = usuallyKnown(L); assert.ok(k > was, `L${L}`); was = k; }
+  assert.equal(likeOf(100), ''); assert.equal(likeOf(6e6), 'all of Scotland');
+  // with every building of the first levels she still needs people, and the other way round
+  assert.equal(titlesEarned(levels(15), 0).length, 0); assert.equal(titlesEarned(levels(0), WORLD).length, 0);
+  assert.equal(titlesEarned(levels(15), knownForTitles(levels(15))).length, 24);
+});
+
+test('a dilemma pays for her time, whatever she answers; a good answer is talked about more', () => {
+  replaceState({ v: 5, levels: levels(1), known: 100, purse: 10, note: '' });
+  const c = { best: 0 }, good = reward(c, 0), other = reward(c, 1), fair = reward({ best: null }, 1);
+  assert.equal(good.purse, other.purse); assert.equal(good.purse, PAY.committee[0]); assert.ok(good.people > fair.people && fair.people > other.people && other.people > 0); assert.ok(good.health > other.health && good.good && !other.good);
+  assert.equal(S.known, 100);
+});
+
+test('clothes cost what clothes cost: dearer one by one, kinds in order, and a purse can reach the first at once', () => {
+  assert.equal(outfitCost(OUTFITS[0].id), 0); assert.equal(hairCost(HAIR[0].id), 0);
+  OUTFITS.forEach((o, i) => { assert.ok(TIERS[o.tier], o.id); if (i) { assert.ok(o.price > OUTFITS[i - 1].price, `${o.id} after ${OUTFITS[i - 1].id}`); assert.ok(o.tier >= OUTFITS[i - 1].tier, o.id); } });
+  assert.ok(Math.max(...OUTFITS.map(o => o.price)) <= 100000); assert.ok(HAIR.every(h => h.price <= 120) && DYE_FEE < 60);
+  const day = herShift(0, 0); assert.ok(START_PURSE + 3 * day > OUTFITS[1].price, 'a first gym set within three shifts');
+  // and never all at once: the wardrobe is worth far more than she ever has in hand
+  assert.ok(OUTFITS.reduce((n, o) => n + o.price, 0) > 100 * herShift(119, 23));
+});
+
+test('back pay: ten days at the most, nothing less than a new game has', () => {
+  assert.equal(backPay(0, 0, 0), START_PURSE); assert.equal(backPay(40, 5, 400), backPay(40, 5, 10)); assert.ok(backPay(40, 5, 3) < backPay(40, 5, 10));
+  assert.ok(backPay(119, 23, 400) < OUTFITS.at(-1).price / 3);
+  assert.ok(herDay(0) >= 4 * 10 && shiftPlan(0).clients >= 3);
+});
+
+test('the whole journey takes about as long whatever she likes to build, and the last dress comes near the end', () => {
+  for (const player of Object.keys(PLAYERS)) {
+    const j = journey({ player }), at = i => j.titleAt[i];
+    assert.equal(j.levels, 120, player); assert.ok(j.shifts >= 250 && j.shifts <= 350, `${player}: ${j.shifts} shifts`);
+    assert.equal(j.clothesLeft, 0, player); assert.ok(j.clothesAt[0][1] <= 3); assert.ok(j.clothesAt.at(-1)[1] > 200 && j.clothesAt.at(-1)[1] < j.shifts, `${player}: the last one after shift ${j.clothesAt.at(-1)[1]}`);
+    assert.ok(at(0) <= 40 && j.titleAt.length === 24, `${player}: titles ${j.titleAt}`);
+    // the wait for the next building stays bearable all the way
+    const waits = j.levelAt.map((n, i) => n - (j.levelAt[i - 1] || 0)); assert.ok(Math.max(...waits) <= 8, `${player}: ${Math.max(...waits)} shifts for one building`);
+    // no purse of hers ever pays for a building: money stays money of its kind
+    assert.ok(j.earned < 5e5);
+  }
+});

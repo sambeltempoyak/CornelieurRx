@@ -1,8 +1,11 @@
 {
- "version": 4,
+ "version": 5,
  "fields": {
   "v": "number",
   "coins": "number",
+  "purse": "number",
+  "known": "number",
+  "note": "string",
   "health": "number",
   "focus": "number",
   "jogBest": "number",
@@ -14,12 +17,14 @@
   "jogLast": "empty",
   "levels": "object",
   "lots": "list",
+  "told": "list",
   "titles": "number",
   "lineIx": "number",
   "mode": "number",
   "skin": "string",
   "order": "empty",
   "fresh": "empty",
+  "bought": "object",
   "shifts": "number",
   "caseIx": "number",
   "caseReady": "boolean",
@@ -73,10 +78,10 @@
    "C022",
    "C023",
    "C024",
+   "C021",
    "C005",
    "C010",
-   "C004",
-   "C021"
+   "C004"
   ],
   "hair": [
    "B001",

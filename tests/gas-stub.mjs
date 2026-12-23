@@ -10,6 +10,7 @@ class Sheet {
   getLastRow() { return this.rows.length; }
   getLastColumn() { return this.rows.reduce((m, r) => Math.max(m, r.length), 0); }
   getMaxRows() { return Math.max(1000, this.rows.length); }
+  getMaxColumns() { return this.wide || Math.max(26, this.getLastColumn()); } insertColumnsAfter(at, n) { this.wide = this.getMaxColumns() + n; }
   getName() { return this.name; } setName(n) { this.name = n; } setFrozenRows() {} insertRowsAfter() {} deleteRow(n) { this.rows.splice(n - 1, 1); }
   appendRow(r) { this.rows.push(r.slice()); }
   getDataRange() { return this.getRange(1, 1, Math.max(1, this.getLastRow()), Math.max(1, this.getLastColumn())); }
