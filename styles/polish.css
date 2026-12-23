@@ -189,3 +189,4 @@ main, .sheet, .shstreet, .mbody { overscroll-behavior: contain; }
 /* v0.8.1: the source of each building's story, small and quiet */
 .real a.cite { align-self: flex-end; margin-top: 2px; font-size: 9.5px; line-height: 1.2; letter-spacing: .02em; color: #6E6289; text-decoration: none; border-bottom: 1px dotted rgba(110,98,137,.55); padding: 6px 0 0; }
 .real a.cite::before { content: 'Source: '; opacity: .8; }
+.townripple { position: absolute; width: 54px; height: 27px; border-radius: 50%; border: 2px solid rgba(255,250,240,.95); pointer-events: none; }

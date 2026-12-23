@@ -24,13 +24,14 @@ const link = c => (c ? `<a class="rw-cite" href="${esc(c[1])}" target="_blank" r
 
 function words(id, n, lot) {
   const p = PILLAR[id], l = p.levels[n - 1], lv = S.levels[id] || 0, key = id + ':' + n;
+  // further down the street nothing stands yet, so nothing is told: not even its name
+  if (n > lv + 1) return `<p class="rw-of">${esc(p.measure.name)} · ${n} of ${MAX_LEVEL}</p><h2>Not built yet</h2><p class="rw-learn">Its name and its story come when it stands. ${n - lv - 1 === 1 ? 'One building comes' : `${n - lv - 1} buildings come`} before it.</p>
+    <div class="rw-do"><button class="btn ghost" data-to="${lv + 1}">Back to the next one</button></div>`;
   const head = `<p class="rw-of">${esc(p.measure.name)} · ${n} of ${MAX_LEVEL}</p><h2>${esc(l.building)}</h2><p class="rw-after">after ${esc(l.example.replace(/^(A|An|The) /, x => x.toLowerCase()))}</p>`;
   if (n <= lv) return `${head}<p class="rw-stage">${esc(l.stage)}</p>
     <p class="rw-story">${esc(l.history)}${link(HISTORY[key])}</p>
     <p class="rw-learn">${esc(l.learn)}${link(PAPERS[key])}</p>
     <div class="rw-do"><button class="btn ghost" data-find="${n}">Find it in the town</button></div>`;
-  if (n > lv + 1) return `${head}<p class="rw-stage">${esc(l.stage)}</p><p class="rw-learn">Its story opens when it stands. ${n - lv - 1 === 1 ? 'One building comes' : `${n - lv - 1} buildings come`} before it.</p>
-    <div class="rw-do"><button class="btn ghost" data-to="${lv + 1}">Back to the next one</button></div>`;
   const cost = levelCost(id, lv), short = cost - S.coins;
   return `${head}<p class="rw-stage">${esc(l.stage)}</p><p class="rw-learn">${esc(l.basis)}</p>
     <div class="rw-do"><button class="btn" data-buy="1" ${short > 0 ? 'disabled' : ''}>${lv ? 'Build it' : 'Break ground'} · ${gbp(cost)}</button>
@@ -43,7 +44,7 @@ export function openRow(id, { at, buy, find } = {}) {
   const state = n => (n <= lv ? 'built' : n === lv + 1 ? 'next' : 'later');
   const el = sheet(`<div class="rw" style="--c:${p.color}">
     <div class="rw-sky">${FAR}<div class="rw-glow"></div>
-      <div class="rw-strip" tabindex="0" aria-label="${esc(p.full)}: ${lv} of ${MAX_LEVEL} built. Slide to look along the street.">${p.levels.map((l, i) => `<button class="rw-lot ${state(i + 1)}" data-to="${i + 1}" aria-label="${esc(l.building)}, ${state(i + 1) === 'built' ? 'built' : state(i + 1) === 'next' ? 'next' : 'later'}"><i></i><img alt="" draggable="false" data-n="${i + 1}"></button>`).join('')}</div>
+      <div class="rw-strip" tabindex="0" aria-label="${esc(p.full)}: ${lv} of ${MAX_LEVEL} built. Slide to look along the street.">${p.levels.map((l, i) => `<button class="rw-lot ${state(i + 1)}" data-to="${i + 1}" aria-label="${state(i + 1) === 'later' ? `Building ${i + 1}, not built yet` : `${esc(l.building)}, ${state(i + 1)}`}"><i></i><img alt="" draggable="false" data-n="${i + 1}"></button>`).join('')}</div>
       <p class="rw-name">${esc(p.full)}</p></div>
     <div class="rw-rule" aria-hidden="true">${p.levels.map((l, i) => `<button data-to="${i + 1}" class="${state(i + 1)}" tabindex="-1"></button>`).join('')}</div>
     <div class="rw-words" aria-live="polite"></div></div>`);
@@ -51,7 +52,9 @@ export function openRow(id, { at, buy, find } = {}) {
   const strip = el.querySelector('.rw-strip'), lots = [...strip.children], text = el.querySelector('.rw-words'), rule = [...el.querySelector('.rw-rule').children], far = el.querySelector('.rw-far');
   let now = 0, raf = 0, timer = 0;
   const step = () => lots[1].offsetLeft - lots[0].offsetLeft;
-  const near = n => { for (let i = Math.max(1, n - 2); i <= Math.min(MAX_LEVEL, n + 2); i++) { const im = lots[i - 1].querySelector('img'); if (!im.src) im.src = picUrl(id, i); } };
+  let reach = 0; // while the card is still rising only the building in front is drawn; its neighbours follow
+  setTimeout(() => { reach = 2; if (el.isConnected) near(now); }, 400);
+  const near = n => { for (let i = Math.max(1, n - reach); i <= Math.min(MAX_LEVEL, n + reach); i++) { const im = lots[i - 1].querySelector('img'); if (!im.src) im.src = picUrl(id, i); } };
   function front(n) {
     if (n === now) return; const was = now; now = n; near(n);
     lots.forEach((x, i) => x.classList.toggle('front', i === n - 1)); rule.forEach((x, i) => x.classList.toggle('on', i === n - 1));

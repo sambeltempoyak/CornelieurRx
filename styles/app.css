@@ -112,9 +112,14 @@ nav.tabs .dot { position: absolute; top: 6px; left: calc(50% + 8px); width: 9px;
 /* ---------- bottom sheet ---------- */
 .scrim { position: absolute; inset: 0; background: rgba(51,57,59,.45); display: none; align-items: flex-end; z-index: 30; }
 .scrim.on { display: flex; }
-.sheet { background: var(--paper); width: 100%; max-height: 88%; overflow-y: auto; border-radius: 22px 22px 0 0; padding: 10px 18px 22px; display: flex; flex-direction: column; gap: 12px; animation: rise .22s ease-out; }
+.sheet { background: var(--paper); width: 100%; max-height: 88%; overflow-y: auto; border-radius: 22px 22px 0 0; padding: 10px 18px 22px; display: flex; flex-direction: column; gap: 12px; will-change: transform; animation: sheetUp .36s cubic-bezier(.2,.86,.26,1); }
 .sheet::before { content: ""; width: 40px; height: 4px; border-radius: 2px; background: var(--rain); align-self: center; flex: none; }
-@keyframes rise { from { transform: translateY(30px); opacity: .4; } }
+@keyframes sheetUp { from { transform: translate3d(0,100%,0); } }
+.scrim.on { animation: scrimIn .3s ease-out; } @keyframes scrimIn { from { background-color: transparent; opacity: 0; } }
+/* a closed card on its way out: it slides down behind whatever opens next */
+.scrim.going { z-index: 29; pointer-events: none; animation: scrimOut .22s ease-in both; } @keyframes scrimOut { to { opacity: 0; } }
+.scrim.going .sheet { animation: sheetDown .22s ease-in both; } @keyframes sheetDown { to { transform: translate3d(0,100%,0); } }
+@media (prefers-reduced-motion: reduce) { .sheet, .scrim.on { animation: none; } }
 .sheet h2 { font-size: 22px; }
 .sheet .q { font-family: var(--display); font-size: 17px; color: var(--indigo); }
 .gauge { display: flex; align-items: center; gap: 10px; }
@@ -187,8 +192,8 @@ h2.sec { font-size: 19px; margin-top: 6px; }
 .campus .plot:hover, .campus .plot:focus-visible { filter: brightness(1.05) drop-shadow(0 0 3px rgba(73,84,109,.35)); }
 .campus .lbl { pointer-events: none; }
 .campus .lbl text { font-size: 7.5px; font-weight: 700; fill: var(--forest); font-family: inherit; }
-.campus .rise { animation: rise .9s cubic-bezier(.2,.9,.3,1.2) both; transform-box: fill-box; transform-origin: 50% 100%; }
-@keyframes rise { from { transform: scaleY(.2); opacity: .3; } to { transform: none; opacity: 1; } }
+.campus .rise { animation: campusRise .9s cubic-bezier(.2,.9,.3,1.2) both; transform-box: fill-box; transform-origin: 50% 100%; }
+@keyframes campusRise { from { transform: scaleY(.2); opacity: .3; } to { transform: none; opacity: 1; } }
 .campus .drone { animation: hover 2.4s ease-in-out infinite alternate; }
 @keyframes hover { to { transform: translate(6px, -3px); } }
 @media (prefers-reduced-motion: reduce) { .campus .rise, .campus .drone { animation: none; } }

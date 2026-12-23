@@ -291,7 +291,8 @@ export function shake(g, kinds, rng, want = []) {
   const places = [], loose = [];
   g.forEach((row, r) => row.forEach((t, c) => { if (t.k >= 0) { places.push([r, c]); loose.push(t); } }));
   let best = null, top = -1;
-  for (let n = 0; n < 60 && top < 6; n++) {
+  // sixty tries look for a generous shelf; rarely none of them helps an order, and then it looks on until one does
+  for (let n = 0; (n < 60 && top < 6) || (n < 300 && top < 1); n++) {
     for (let i = loose.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [loose[i], loose[j]] = [loose[j], loose[i]]; }
     places.forEach(([r, c], i) => { g[r][c] = loose[i]; });
     // A plain shuffle nearly always lines something up: move a pill out of each match until none is left.

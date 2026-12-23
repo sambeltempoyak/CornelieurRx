@@ -14,3 +14,11 @@ test('the town layers have a class of their own', () => {
   assert.ok(rules.length > 0);
   for (const [f, l] of rules) assert.match(l, /^\.town \.townlayer/, `${f}: ${l.slice(0, 80)}`);
 });
+
+// Two animations of one name: the later file wins everywhere. That is how every card once slid in from the left,
+// half off the screen (v0.11.0 to v0.13.2).
+test('no two animations share a name', () => {
+  const css = readdirSync(new URL('../styles', import.meta.url)).filter(f => f.endsWith('.css'));
+  const names = css.flatMap(f => [...read('styles/' + f).matchAll(/@keyframes\s+([\w-]+)/g)].map(m => m[1]));
+  assert.deepEqual(names.filter((n, i) => names.indexOf(n) !== i), []);
+});
