@@ -18,8 +18,13 @@ const put = el => { el.innerHTML = ''; three.dye(S.dyes); three.mount(el, { ...h
 
 // The rest of her wardrobe, one parcel at a time. A lost connection only means it is tried again later;
 // a piece asked for before it has arrived is fetched on its own.
+// What she owns comes before what is still in the shops, and nothing travels while a shift or a jog is on:
+// those want every picture the phone can draw.
+const busy = () => !!document.querySelector('#scr-counter.on, #scr-jog.on');
+const quiet = async () => { while (busy()) await new Promise(ok => setTimeout(ok, 4000)); };
 async function follow(kit, rest, tries = 0) {
-  try { await kit.load(rest, () => {}, 1); }
+  const hers = n => S.owned.some(id => n.startsWith(id)) || S.hairs.some(id => n.startsWith(id));
+  try { await kit.load(n => rest(n) && hers(n), () => {}, 1, quiet); await kit.load(rest, () => {}, 1, quiet); }
   catch (e) { if (tries < 6 && e.code !== 'NOT_APPROVED' && e.code !== 'SIGNED_OUT') setTimeout(() => follow(kit, rest, tries + 1), 30000 * (tries + 1)); }
 }
 

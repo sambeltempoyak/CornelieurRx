@@ -11,3 +11,15 @@ architecture, read `docs/autosave.md`, "Before a rebuild". In short:
   a save made by the version before. New ids and fields: `node tools/save_shape.mjs`.
 - The server must understand both the old and the new shape before the game changes.
 - This repository is public: no real player's save, name or address in it. The saves in `tests/saves/` are made by code.
+
+## The site serves a packed game
+Players get `index.html`, `dist/` and `sw.js`. All three are written by `npm run build` (`tools/build.mjs`) from `dev.html`,
+`src/`, `styles/` and `tools/sw.src.js`: never edit them by hand. Work on the source and open `dev.html` to see it.
+
+- After any change to the source, and before a release: `npm install` (once), `npm run build`, commit the result with the
+  change. `npm test` fails when this was forgotten; without it the change would not reach players.
+- A new page-level style sheet is a `<link>` line in `dev.html`. A file players need offline from the first visit goes in
+  `ASSETS` in `tools/build-inputs.mjs`.
+- A merge conflict in `dist/`, `index.html` or `sw.js`: take either side, run `npm run build`, commit.
+- The offline worker deletes only its own stores. Read the first comment of `tools/sw.src.js` and `docs/build.md` before
+  changing what a phone keeps or removes.

@@ -198,6 +198,24 @@ export async function openKit(base, from = null, first = {}) {
   }).catch(e => { delete worn[f.id]; throw e; });
   /* the tailor: another colour for the main cloth of an outfit (ocha-dye.js). colours = { outfit id: '#rrggbb' } */
   let colours = {}; const cloths = {};
+  /* Only the last few outfits and haircuts stay in the phone's graphics memory: each outfit holds a picture of about
+     5 MB there, a haircut five. One that is let go is read again from the phone's own copy when she next wears it. */
+  const lately = { worn: [], hairs: [] }, KEEP = { worn: 3, hairs: 2 }; let asked = {};
+  const wornNow = (kind, id) => { const l = lately[kind], i = l.indexOf(id); if (i >= 0) l.splice(i, 1); l.unshift(id); };
+  const letGo = o => o.traverse(x => { if (x.isMesh) { x.geometry.dispose(); if (x.skeleton) x.skeleton.dispose();   /* its bones are a small picture too */ for (const m of [].concat(x.material)) { if (m.map) m.map.dispose(); m.dispose(); } } });
+  function keepFew() {
+    for (const id of lately.worn.splice(KEEP.worn)) {
+      if ((body && body.f.id === id) || asked.outfit === id) { lately.worn.push(id); continue; }
+      const p = worn[id], c = cloths[id]; delete worn[id]; delete cloths[id];
+      if (p) p.then(b => { b.mix.stopAllAction(); b.mix.uncacheRoot(b.r); letGo(b.r); }, () => {});
+      if (c) c.then(t => { if (t) t.dispose(); }, () => {});
+    }
+    for (const id of lately.hairs.splice(KEEP.hairs)) {
+      if ((hairOn && hairOn.id === id) || asked.hair === id) { lately.hairs.push(id); continue; }
+      const p = hairs[id]; delete hairs[id];
+      if (p) p.then(h => { letGo(h.o); for (const t of [h.sf, h.sh, h.mf, h.mh]) if (t) t.dispose(); }, () => {});
+    }
+  }
   const clothOf = id => (sheet.game.dye || {})[id];
   const paint = async b => {
     const id = b.f.id, hex = colours[id] || null, d = clothOf(id); if (!d) return;
@@ -491,6 +509,7 @@ export async function openKit(base, from = null, first = {}) {
   async function dress(outfit, hair) {
     want = { outfit, hair };
     const f = sheet.outfits.find(x => x.id === outfit) || sheet.outfits[0], h = sheet.hair.find(x => x.id === hair) || sheet.hair.find(x => x.id === 'B001') || sheet.hair[0];
+    asked = { outfit: f.id, hair: h.id }; wornNow('worn', f.id); wornNow('hairs', h.id);
     const [b, hr] = await Promise.all([loadBody(f), loadHair(h)]);
     await paint(b);
     if (want.outfit !== outfit || want.hair !== hair) return;
@@ -499,6 +518,7 @@ export async function openKit(base, from = null, first = {}) {
     if (body !== b) { if (body) { body.mix.stopAllAction(); figure.remove(body.r); } body = b; figure.add(b.r); b.inv.decompose(headRig.position, headRig.quaternion, headRig.scale); b.hb.add(headRig); }
     if (hr.live) hr.live.wear(b.round);
     restPose(); const a = start(loopCode, { fade: 0 }); if (a) a.time = t;
+    keepFew();
   }
   function aimCam([x, y, z, ty]) {
     cam.position.set(x, y, z); cam.lookAt(0, ty, 0); lookY = ty; nod = on.mirror ? 0 : Math.atan2(1.6 - y, Math.hypot(x, z)); turnTo = on.mirror ? 0 : 0.6 * Math.atan2(x, z);

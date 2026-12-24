@@ -121,8 +121,8 @@ export async function openPrivateKit() {
       return u;
     },
     // Files onto this phone: those `want(name)` says yes to. What is already kept is not asked for again.
-    // onProgress(doneBytes, totalBytes). lanes: how many requests travel at a time.
-    async load(want = () => true, onProgress = () => {}, lanes = 3) {
+    // onProgress(doneBytes, totalBytes). lanes: how many requests travel at a time. before(): awaited ahead of each parcel.
+    async load(want = () => true, onProgress = () => {}, lanes = 3, before = null) {
       const size = n => +info.sizes[n] || 0, names = Object.keys(info.sizes).filter(want);
       const total = names.reduce((a, n) => a + size(n), 0);
       let done = 0; const lack = [];
@@ -149,7 +149,7 @@ export async function openPrivateKit() {
         }
       };
       let next = 0;
-      const lane = async () => { while (next < parcels.length) await one(parcels[next++]); };
+      const lane = async () => { while (next < parcels.length) { if (before) await before(); if (next < parcels.length) await one(parcels[next++]); } };
       await Promise.all(Array.from({ length: lanes }, lane));
       onProgress(total, total);
     },

@@ -24,7 +24,7 @@ import { flow, flowEnd } from './ui/flow.js';
 import { initFull } from './ui/fullscreen.js';
 import { installTip } from './ui/install.js';
 
-const VERSION = 'v0.22.3';
+const VERSION = 'v0.23.0';
 document.documentElement.dataset.ver = VERSION;
 let current = 'home', shiftsSeen = 0, offAway = null;
 const screens = {};
@@ -166,7 +166,14 @@ function start(hot) {
 
   try { window.claude?.hot?.snapshot?.(() => ({ S })); } catch (e) { /* not in a host */ }
   if ('serviceWorker' in navigator && location.protocol === 'https:' && window.top === window) {
-    navigator.serviceWorker.register('./sw.js').catch(() => { /* offline play is optional */ });
+    // The game opens from the phone's own copy. A newer version is fetched in the background and
+    // waits until the game is next started (sw.js): say so once, and change nothing under her hands.
+    navigator.serviceWorker.register('./sw.js').then(reg => {
+      reg.addEventListener('updatefound', () => {
+        const next = reg.installing; if (!next || !navigator.serviceWorker.controller) return;
+        next.addEventListener('statechange', () => { if (next.state === 'installed') toast('A newer version is ready. It opens the next time you start the game.', 4200); });
+      });
+    }).catch(() => { /* offline play is optional */ });
   }
 }
 
