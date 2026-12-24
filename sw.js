@@ -1,9 +1,9 @@
 // Offline shell. Bump CACHE whenever a file in SHELL changes.
 // Only caches named crx-v* are the shell's: her private files have their own (core/kit.js) and outlive an update.
-const CACHE = 'crx-v0.22.2';
+const CACHE = 'crx-v0.22.3';
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest', 'styles/app.css', 'styles/counter.css', 'styles/home.css', 'styles/wardrobe.css', 'styles/polish.css', 'styles/flow.css', 'styles/shops.css', 'styles/titles.css', 'styles/door.css',
-  'assets/icon.svg', 'assets/icon-192.png', 'assets/icon-512.png',
+  'assets/icon.svg', 'assets/crx-192.png',
   'assets/titles/B001.woff2', 'assets/titles/B003.woff2', 'assets/titles/B004.woff2', 'assets/titles/B005.woff2', 'assets/titles/C001.woff2', 'assets/titles/C002.woff2', 'assets/titles/C003.woff2', 'assets/titles/C004.woff2', 'assets/titles/C005.woff2', 'assets/titles/C006.woff2', 'assets/titles/C007.woff2', 'assets/titles/C008.woff2', 'assets/titles/C009.woff2', 'assets/titles/C010.woff2', 'assets/titles/C011.woff2', 'assets/titles/C013.woff2', 'assets/titles/C014.woff2', 'assets/titles/C015.woff2', 'assets/titles/C019.woff2', 'assets/titles/C020.woff2', 'assets/titles/C025.woff2', 'assets/titles/C027.woff2', 'assets/titles/barber.woff2', 'assets/titles/bell.woff2', 'assets/titles/dorothy.woff2', 'assets/titles/mauveine.woff2',
   'src/content/cases-more.js',
   'src/content/cases.js',

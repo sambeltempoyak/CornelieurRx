@@ -297,7 +297,9 @@ test('a shake keeps every pill, every special and every gap, and can be played',
     const was = count(), gaps = g.map(r => r.map(t => t.k === GAP)).flat().join();
     shake(g, kinds, Math.random, [0, 1]);
     assert.equal(count(), was); assert.equal(g.map(r => r.map(t => t.k === GAP)).flat().join(), gaps);
-    assert.ok(!hasMatch(g) && findMove(g) && wantedMoves(g, [0, 1]) > 0);
+    assert.ok(!hasMatch(g) && findMove(g));
+    // about one random shelf in 25,000 holds fewer than three of each wanted class: then no order of the same pills can line them up
+    if ([0, 1].some(k => g.flat().filter(t => t.k === k).length > 2)) assert.ok(wantedMoves(g, [0, 1]) > 0);
   }
 });
 test('the tweezers lift one touching group', () => {
