@@ -9,7 +9,7 @@ import { join } from 'node:path';
 // toys, the rarer animals) is kept the first time it is used.
 export const ASSETS = [
   'manifest.webmanifest',
-  'assets/icon.svg', 'assets/crx-192.png',
+  'assets/icon.svg', 'assets/pill-192.png',
   'assets/fonts/fraunces.woff2', 'assets/fonts/inter.woff2',
   'assets/street.webp', 'assets/room/dressing.webp',
   ...['corgi', 'spaniel', 'cat', 'ginger', 'pigeon', 'husky'].map(n => `assets/walk/${n}.webp`),
