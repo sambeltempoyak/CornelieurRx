@@ -1,0 +1,106 @@
+// The puzzle room: tatami and sudoku (src/sim/tatami.js, src/sim/sudoku.js), what a cleared board brings (core/store.js),
+// and her popularity in things one can picture (sim/popularity.js).
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as tatami from '../src/sim/tatami.js';
+import * as sudoku from '../src/sim/sudoku.js';
+import { gameFocus } from '../src/sim/focus.js';
+import { BOARD, boardGift, usualDay } from '../src/sim/economy.js';
+import { S, replaceState, clearedBoard, boardsCleared } from '../src/core/store.js';
+import { covers } from '../src/core/autosave.js';
+import { REACHED, reached, followers, popularity } from '../src/sim/popularity.js';
+import { popularityRows } from '../src/ui/popularity-words.js';
+import { PILLARS } from '../src/content/pillars.js';
+
+// How many answers a board has, counted by a second, plain solver that shares nothing with the makers: 2 means "more than one".
+function answersTatami(b) {
+  const v = b.printed.slice(); let count = 0;
+  const fits = (i, n) => { const r = i >> 3, c = i & 7; let inRow = 0, inCol = 0;
+    if (b.mats[b.mat[i]].some(j => v[j] === n)) return false;
+    for (let x = 0; x < 8; x++) { inRow += v[r * 8 + x] === n; inCol += v[x * 8 + c] === n; }
+    return inRow < 2 && inCol < 2 && !((r && v[i - 8] === n) || (r < 7 && v[i + 8] === n) || (c && v[i - 1] === n) || (c < 7 && v[i + 1] === n)); };
+  const go = () => { if (count > 1) return; let at = -1, can = null;
+    for (let i = 0; i < 64; i++) if (!v[i]) { const o = [1, 2, 3, 4].filter(n => fits(i, n)); if (!can || o.length < can.length) { at = i; can = o; } }
+    if (at < 0) { count++; return; } for (const n of can) { v[at] = n; go(); v[at] = 0; } };
+  go(); return count;
+}
+function answersSudoku(b) {
+  const v = b.printed.slice(); let count = 0;
+  const fits = (i, n) => { const r = Math.floor(i / 9), c = i % 9, br = r - r % 3, bc = c - c % 3;
+    for (let x = 0; x < 9; x++) if (v[r * 9 + x] === n || v[x * 9 + c] === n) return false;
+    for (let y = 0; y < 3; y++) for (let x = 0; x < 3; x++) if (v[(br + y) * 9 + bc + x] === n) return false;
+    return true; };
+  const go = () => { if (count > 1) return; let at = -1, can = null;
+    for (let i = 0; i < 81; i++) if (!v[i]) { const o = []; for (let n = 1; n <= 9; n++) if (fits(i, n)) o.push(n); if (!can || o.length < can.length) { at = i; can = o; if (o.length < 2) break; } }
+    if (at < 0) { count++; return; } for (const n of can) { v[at] = n; go(); v[at] = 0; } };
+  go(); return count;
+}
+
+for (const [name, G, answers] of [['tatami', tatami, answersTatami], ['sudoku', sudoku, answersSudoku]]) {
+  test(`${name}: every board has one answer, and her own hints reach it without a guess`, () => {
+    assert.deepEqual(Object.keys(G.LEVELS), ['easy', 'medium', 'hard']);
+    let was = Infinity;
+    for (const [level, L] of Object.entries(G.LEVELS)) {
+      assert.ok(L.name && L.printed < was, `${level} prints fewer numbers than the level before`); was = L.printed;
+      for (let no = 1; no <= 6; no++) {
+        const b = G.makeBoard(level, no), printed = b.printed.filter(Boolean).length, where = `${name} ${level} ${no}`;
+        assert.equal(b.printed.length, G.ALL, where); assert.ok(printed <= L.printed + (name === 'sudoku' ? 3 : 0) && printed >= L.printed - 2, `${where}: ${printed} printed`);
+        b.printed.forEach((n, i) => { if (n) assert.equal(n, b.answer[i], where); });
+        assert.equal(answers(b), 1, `${where} has one answer`);
+        assert.ok(G.finished(b, b.answer) && !G.clashes(b, b.answer).size, where); assert.ok(!G.finished(b, b.printed), where);
+        // the same number gives the same board on every phone
+        assert.deepEqual(G.makeBoard(level, no).printed, b.printed, where);
+        // hint after hint to the end: each one true, none of them a guess, and no step from a harder level than this one
+        const v = b.printed.slice(); let s, steps = 0;
+        while ((s = G.nextStep(b, v, L.deep))) { assert.equal(s.n, b.answer[s.i], `${where}: hint ${steps + 1}`); assert.ok(!v[s.i] && !G.blocked(b, v, s.i, s.n), where); assert.ok(G.pencil(b, v, s.i) & 1 << (s.n - 1), where); v[s.i] = s.n; steps++; }
+        assert.ok(v.every(Boolean), `${where} opens with its own hints`); assert.equal(steps, G.ALL - printed);
+      }
+    }
+    // a number where it may not stand is said to be blocked, and shows as a clash if it is put there all the same
+    const b = G.makeBoard('easy', 1), v = b.printed.slice(), free = v.findIndex(n => !n), wrong = G.NUMS.find(n => G.blocked(b, v, free, n));
+    assert.ok(wrong && G.blocked(b, v, free, wrong).why); v[free] = wrong; assert.ok(G.clashes(b, v).has(free));
+  });
+}
+
+test('a cleared board is counted, clears her head and pays the Foundation, and a save from before knows none', () => {
+  replaceState({ v: 5, coins: 100, focus: 50, levels: { rnd: 2, commercial: 1 } });
+  assert.deepEqual(S.cleared, {}); assert.equal(boardsCleared('tatami'), 0);
+  const day = usualDay(S.levels), a = clearedBoard('tatami', 'easy');
+  assert.deepEqual(a, { focus: gameFocus('easy'), coins: boardGift(S.levels, 'easy') }); assert.equal(S.coins, 100 + a.coins); assert.equal(S.focus, 50 + gameFocus('easy'));
+  const b = clearedBoard('tatami', 'hard'), c = clearedBoard('sudoku', 'medium'); clearedBoard('tatami', 'easy');
+  assert.ok(b.coins > c.coins && c.coins > a.coins && Math.abs(c.coins / day - BOARD.medium) < .06);
+  assert.deepEqual(S.cleared, { 'tatami:easy': 2, 'tatami:hard': 1, 'sudoku:medium': 1 });
+  assert.equal(boardsCleared('tatami'), 3); assert.equal(boardsCleared('tatami', 'easy'), 2); assert.equal(boardsCleared('sudoku'), 1); assert.equal(boardsCleared('sudoku', 'hard'), 0);
+  // her focus never passes 100, and the board still counts and pays
+  replaceState({ v: 5, focus: 97, cleared: S.cleared }); const d = clearedBoard('sudoku', 'hard');
+  assert.equal(S.focus, 100); assert.equal(d.focus, 3); assert.ok(d.coins > 0); assert.equal(boardsCleared('sudoku'), 2);
+  // nonsense in a save is dropped, whole numbers are kept
+  replaceState({ v: 5, cleared: { 'tatami:easy': 3.7, 'sudoku:hard': -2, x: 'many', y: null } }); assert.deepEqual(S.cleared, { 'tatami:easy': 3 });
+  // the further of two games has cleared at least as many boards of every kind
+  const far = { shifts: 2, cleared: { 'tatami:easy': 2, 'sudoku:hard': 1 } };
+  assert.ok(covers(far, { shifts: 2, cleared: { 'tatami:easy': 2 } })); assert.ok(covers(far, { shifts: 2 })); assert.ok(!covers(far, { shifts: 2, cleared: { 'tatami:easy': 3 } })); assert.ok(!covers({ shifts: 2 }, far));
+});
+
+// A number as the ladders write it: 1,000 · 2.5 million · 1.5 billion.
+const written = n => (n >= 1e9 ? `${n / 1e9} billion` : n >= 1e6 ? `${n / 1e6} million` : n.toLocaleString('en-GB'));
+test('her popularity in things one can picture says what her own ladders say', () => {
+  for (const [id, list] of Object.entries(REACHED)) {
+    const p = PILLARS.find(x => x.id === id); assert.ok(p && list.length === p.levels.length, id);
+    list.forEach((n, i) => {
+      const stage = p.levels[i].stage, where = `${id} level ${i + 1}: "${stage}"`;
+      if (i) assert.ok(n >= list[i - 1], where);
+      if (n) assert.match(stage, new RegExp(`(^|[^\\d,.])${written(n).replace('.', '\\.')}(?![\\d,.]*\\d)`), where); else assert.ok(!/^\d/.test(stage), where);
+      assert.equal(reached({ [id]: i + 1 }, id), n);
+    });
+    assert.equal(reached({}, id), 0); assert.equal(reached({ [id]: 99 }, id), list.at(-1));
+  }
+  // followers: none before anyone knows her, fewer than those who know her, more as her name grows, never past everybody
+  assert.equal(followers(0), 0); assert.equal(followers(9), 0);
+  let was = 0; for (const known of [10, 600, 5e4, 2e6, 9e7, 8.25e9]) { const f = followers(known); assert.ok(f > was && f < known / 4, `${known}: ${f}`); was = f; }
+  // the journal leaves out what she has not begun, and writes the rest in words
+  assert.deepEqual(popularityRows(0, {}), []);
+  const rows = popularityRows(213120, { rnd: 4, clinical: 3, cmc: 3, regulatory: 3, commercial: 4, supply: 3, lnd: 3, medaffairs: 4 });
+  assert.deepEqual(rows.map(r => r[0]), ['Followers on Instagram', 'Patients she looks after', 'Students sponsored and trained', 'Patients in her trials', 'Doses her plants make in a year']);
+  assert.equal(popularity(1e6, { rnd: 15, lnd: 15, medaffairs: 15, clinical: 15, regulatory: 15, cmc: 15 }).length, 7);
+  assert.ok(popularityRows(8.25e9, { rnd: 15, lnd: 15, medaffairs: 15, clinical: 15, regulatory: 15, cmc: 15 }).every(r => r[0] && /\d/.test(r[1])));
+});

@@ -53,7 +53,7 @@ export function answerCase(c, ix, pillar) {
   S.decided[c.id] = ix;
   patch({ caseNow: null, caseAt: -1, caseReady: false, ...(can ? { boon: { id: p.id, pct: 10 } } : {}) }, 'case');
   gain({ purse: r.purse, people: r.people, health: r.health });
-  sheet(page(c, ix, `<div class="leaves"><span class="eyebrow">What it leaves</span><span><b class="num">${gbp(r.purse)}</b> for her time · <b class="num">${folk(r.people)}</b> people hear of it · <b class="num">+${fmt(r.health)}</b> healthy years${can ? ` · a grant: the next level of <b>${esc(p.short)}</b> costs 10% less` : ''}</span></div>
+  sheet(page(c, ix, `<div class="leaves"><span class="eyebrow">What it leaves</span><span><b class="num">${gbp(r.purse)}</b> for her time · <b class="num">+${folk(r.people)}</b> popularity · <b class="num">+${fmt(r.health)}</b> healthy years${can ? ` · a grant: the next level of <b>${esc(p.short)}</b> costs 10% less` : ''}</span></div>
     <button class="btn" id="caseKeep">Keep the letter</button>`)).querySelector('#caseKeep').onclick = closeSheet;
 }
 

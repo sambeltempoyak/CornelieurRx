@@ -38,7 +38,7 @@ export const boughtLine = (id, n) => { const b = boughtAt(id, n); return b ? `Bo
 
 export const cite = c => (c ? `<a class="srcline" href="${esc(c[1])}" target="_blank" rel="noopener noreferrer">${esc(c[0])}</a>` : '');
 export const after = l => `after ${esc(l.example.replace(/^(A|An|The) /, x => x.toLowerCase()))}`;
-export const gives = (id, n) => { const g = brings(id, n); return `<span>${ICON.foundation}<b class="num">${gbp(g.coins)}</b> every shift</span><span>${ICON.purse}<b class="num">${gbp(g.purse)}</b> more salary</span><span>${ICON.people}<b class="num">${folk(g.people)}</b> more know her</span>`; };
+export const gives = (id, n) => { const g = brings(id, n); return `<span>${ICON.foundation}<b class="num">${gbp(g.coins)}</b> every shift</span><span>${ICON.purse}<b class="num">${gbp(g.purse)}</b> more salary</span><span>${ICON.people}<b class="num">+${folk(g.people)}</b> popularity</span>`; };
 export const story = (id, n) => `${esc(PILLAR[id].levels[n - 1].history)}${cite(HISTORY[id + ':' + n])}`;
 export const lesson = (id, n) => `${esc(PILLAR[id].levels[n - 1].learn)}${cite(PAPERS[id + ':' + n])}`;
 

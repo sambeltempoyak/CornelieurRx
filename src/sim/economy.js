@@ -129,14 +129,21 @@ export const orderHealth = (med, tier) => (1 + 0.4 * med.tier) * (1 + 2 * tier);
 /* ---------- the Foundation: what comes in at closing time ---------- */
 export const REST_OF_DAY = 600;   // the day's other prescriptions, after the counter's own costs
 // What a building brings at the close of every shift, as a share of its price, after wages,
-// power and upkeep. The town's clock is quick: for a building one shift stands for a season,
-// so these are 7 to 15 per cent a year. How each part earns: content/earns.js.
-export const YIELD = { commercial: 0.038, cmc: 0.036, supply: 0.033, rnd: 0.029, regulatory: 0.026, clinical: 0.023, medaffairs: 0.02, lnd: 0.018 };
+// power and upkeep. The town's clock is quick: for a building one shift stands for half a year,
+// so these are 6 to 12 per cent a year. How each part earns: content/earns.js.
+// This is the dial for the pace of the whole town. Until v1.0.0 a shift stood for a season
+// (1.8 to 3.8 per cent); since then a shift brings the Foundation about a third more.
+export const YIELD = { commercial: 0.06, cmc: 0.0575, supply: 0.0525, rnd: 0.045, regulatory: 0.0425, clinical: 0.0375, medaffairs: 0.0325, lnd: 0.03 };
 export const takingOf = (id, n) => nice(LADDER[id][n - 1] * YIELD[id]);
 export const takings = levels => sum(levels, takingOf);
 // An ordinary day for the Foundation. Every bonus that goes to it is a share of this.
 const CLIENTS = 4.5;   // clients on an ordinary day
 export const usualDay = levels => { const L = levelsOwned(levels); return REST_OF_DAY + takings(levels) + CLIENTS * orderWorth(L, usualTier(L)); };
+// A board cleared in the puzzle room is a sponsored one, as a sponsored walk is: friends of the
+// Foundation give for it, more for a harder board. Like every gift it is a share of an ordinary
+// day, so it stays worth clearing all the way: a medium board brings what such a day brings.
+export const BOARD = { easy: 0.6, medium: 1, hard: 1.5 };
+export const boardGift = (levels, level) => nice((BOARD[level] || BOARD.easy) * usualDay(levels));
 
 /* ---------- her own purse ---------- */
 export const PAY = {
@@ -160,7 +167,7 @@ export const backPay = (L, titles, shifts) => Math.max(START_PURSE, Math.round(M
 export const WORLD = 8.25e9;            // everybody there is
 // People who hear of her at the close of every shift through a building of level 1 to 15, and
 // how much each part of her work is seen: patients and students talk about her, a factory does not.
-export const HEARD = [40, 120, 700, 5000, 22000, 60000, 130000, 300000, 550000, 800000, 1100000, 1700000, 3000000, 6000000, 11000000];
+export const HEARD = [50, 160, 900, 6500, 29000, 78000, 170000, 390000, 720000, 1000000, 1400000, 2200000, 3900000, 7800000, 14000000];
 export const SEEN = { medaffairs: 2, lnd: 1.6, rnd: 1.2, clinical: 1.2, supply: 1, regulatory: 0.6, commercial: 0.5, cmc: 0.4 };
 export const heardOf = (id, n) => nice(HEARD[n - 1] * SEEN[id]);
 export const heardAll = levels => sum(levels, heardOf);

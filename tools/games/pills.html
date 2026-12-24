@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<!-- The nine number pills of the mini games, baked with the game's own pill renderer (src/ui/pill-bake.js) into one
+     picture: assets/games/pills.webp, three by three, 1 at the top left. Run `node tools/games/pills.cjs`. -->
+<html lang="en"><head><meta charset="utf-8"><title>Number pills</title>
+<link rel="stylesheet" href="../../styles/fonts.css">
+<style>body { margin: 0; background: #D9D8A9; font: 700 20px Fraunces, serif; } canvas { display: block; }</style></head>
+<body>1234567890
+<script type="module">
+// Each number: the outline it has and the macaron it is (shell, the darker tone of its digit, the cream between).
+export const PILLS = [
+  ['1', 'heart', '#F0929A', '#7A1F33', '#FFF1EC'], ['2', 'shield', '#8FA5E6', '#1B2A66', '#FDF6EA'], ['3', 'diamond', '#BFA4E2', '#4A2A78', '#FBF1F6'],
+  ['4', 'capsule', '#F7B27E', '#7A3A0C', '#FFF6E6'], ['5', 'circle', '#84D3C9', '#0F5550', '#FFF8EE'], ['6', 'hex', '#B4D08C', '#35562B', '#FBF3DC'],
+  ['7', 'square', '#F6D873', '#6B4A00', '#FFF9E6'], ['8', 'pent', '#D9788F', '#4F0E22', '#FBDDE0'], ['9', 'oval', '#C9A98F', '#523624', '#FFF6EA'],
+];
+const PX = 160;
+// The renderer presses a class letter into a pill. A number has to be read at a glance on a small square, so for
+// these it is set larger and pressed darker. The game's own file stays as it is: the two lines are changed in a copy.
+let src = await (await fetch('../../src/ui/pill-bake.js')).text();
+const swap = (a, b) => { if (!src.includes(a)) throw new Error('pill-bake.js has changed: ' + a); src = src.replace(a, b); };
+swap(`from './sugar.js'`, `from '${new URL('../../src/ui/sugar.js', location.href).href}'`);
+swap(`g.font = '700 40px Fraunces, Georgia, serif'`, `g.font = '700 56px Fraunces, Georgia, serif'`);
+swap(`g.fillText(cls, 50, 57 + dy)`, `g.fillText(cls, 50, 62.5 + dy)`);
+swap(`al=mix(al,al*al*1.05+.0*uDark,.75*(1.-uIcing)*smoothstep(.01,-.02,tt.g));`, `al=mix(al,mix(al*al,uDark,.3)*.8,.96*(1.-uIcing)*smoothstep(.01,-.02,tt.g));`);
+const bake = await import(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })));
+const { SHELL } = await import('../../src/ui/sugar.js');
+for (const [n, , shell, dark, fill] of PILLS) SHELL[n] = { shell, dark, fill };
+await document.fonts.load('700 56px Fraunces'); await document.fonts.ready;
+if (!bake.canBake()) throw new Error('no WebGL2 here');
+const sheet = document.createElement('canvas'); sheet.width = sheet.height = PX * 3; const g = sheet.getContext('2d');
+for (const [k, [n, shape]] of PILLS.entries()) { const c = await bake.bakePill(n, shape, null, 'macaron', PX); if (!c) throw new Error('the pill ' + n + ' was not made'); g.drawImage(c, k % 3 * PX, Math.floor(k / 3) * PX); }
+document.body.textContent = ''; document.body.appendChild(sheet);
+window.sheetReady = sheet.toDataURL('image/webp', 0.86);
+</script></body></html>

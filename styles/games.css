@@ -1,0 +1,126 @@
+/* The puzzle room (src/screens/games.js): Tatami and Sudoku on one page. Paper screens and a round window behind, the board in a
+   porcelain rim with a gilt line like the counter's shelf, Ocha at the lower left with her words, the pills and the tools beside her. */
+#scr-games { padding: 0; gap: 0; position: relative; overflow: hidden; background: #B7A0D2; color: #3F3350;
+  --gpanel: linear-gradient(172deg, #FFF8F4 0%, #FCEBEE 48%, #F1E4F5 100%); --gup: 0 1px 0 #fff inset, 0 1px 2px rgba(84,62,120,.12), 0 8px 20px rgba(110,70,150,.2);
+  --gdeep: linear-gradient(120deg, #C4552F 0%, #C24A78 46%, #7654BE 100%); }
+.groom { position: absolute; inset: 0; width: 100%; height: 100%; }
+.gstage { position: relative; width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; padding-top: max(8px, env(safe-area-inset-top)); user-select: none; -webkit-user-select: none; --c: 40px; --n: 8; }
+.gstage button { touch-action: manipulation; }
+.gstage button:focus-visible { outline: 3px solid #7654BE; outline-offset: 2px; }
+
+.ghead { flex: none; width: 100%; display: flex; align-items: center; justify-content: space-between; padding: 0 12px; z-index: 2; }
+#scr-games .back { flex: none; background: rgba(255,255,255,.94); color: #5A4470; box-shadow: 0 2px 8px rgba(84,62,120,.25); }
+.ghelp { font: 650 19px var(--display); }
+.gname { text-align: center; padding: 4px 22px 5px; border-radius: 18px; background: rgba(255,255,255,.92); box-shadow: var(--gup); min-width: 150px; }
+.gname h1 { font-size: 21px; line-height: 1.08; padding-bottom: 1px; background: linear-gradient(100deg, #B24E6E, #7A57B8); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.gname p { font-size: 12.5px; line-height: 1.25; font-weight: 500; color: #62567A; white-space: nowrap; }
+
+/* how hard: three words in one porcelain capsule */
+.glevels { flex: none; display: flex; margin-top: 7px; padding: 3px; border-radius: 999px; background: rgba(255,255,255,.74); box-shadow: 0 1px 0 #fff inset, 0 3px 8px rgba(90,60,130,.18); z-index: 2; }
+.glevels button { border: 0; background: none; min-height: 36px; min-width: 78px; padding: 0 14px; border-radius: 999px; font: 650 13px var(--body); color: #62567A; }
+.glevels .on { background: var(--gdeep); color: #fff; box-shadow: 0 3px 8px rgba(150,96,170,.35), inset 0 1px 0 rgba(255,255,255,.35); }
+
+/* the round window stands behind the board, as tall as the phone allows (--moon, set with the board's size) */
+.gmoon { flex: none; height: var(--moon, 0px); margin: 4px 0 -4px; display: flex; justify-content: center; overflow: hidden; }
+.gmoon svg { height: 100%; width: auto; aspect-ratio: 2 / 1; display: block; }
+
+.gbox { flex: none; position: relative; width: calc(var(--c) * var(--n)); height: calc(var(--c) * var(--n)); margin: 13px 0 16px; }
+#gFloor { position: absolute; pointer-events: none; }
+.gcells { position: absolute; inset: 0; display: grid; grid-template: repeat(var(--n), var(--c)) / repeat(var(--n), var(--c)); }
+.gcells button { position: relative; border: 0; background: none; padding: 13% 14%; border-radius: 9px; display: grid; grid-template: repeat(2, 1fr) / repeat(2, 1fr); place-items: center; }
+.gcells button:focus-visible { outline-offset: -3px; z-index: 2; }
+.making .gcells { pointer-events: none; }
+/* the nine number pills are one picture, three by three */
+.gp { display: block; background: url(../assets/games/pills.webp) 0 0 / 300% 300% no-repeat; pointer-events: none; }
+.gp[data-n="2"] { background-position: 50% 0; } .gp[data-n="3"] { background-position: 100% 0; }
+.gp[data-n="4"] { background-position: 0 50%; } .gp[data-n="5"] { background-position: 50% 50%; } .gp[data-n="6"] { background-position: 100% 50%; }
+.gp[data-n="7"] { background-position: 0 100%; } .gp[data-n="8"] { background-position: 50% 100%; } .gp[data-n="9"] { background-position: 100% 100%; }
+.gcells .gp { position: absolute; left: 3%; top: 1%; width: 94%; height: 94%; }
+/* a printed number lies on its porcelain dish, a little smaller, so one sees at once which ones came with the board */
+.gcells .set .gp { left: 10%; top: 8%; width: 80%; height: 80%; }
+.gcells .in .gp { animation: gSet .24s cubic-bezier(.2,.9,.3,1.3); }
+@keyframes gSet { from { transform: translateY(-9px) scale(1.18); opacity: .3; } }
+/* the chosen square is a cushion laid on the board */
+.gcells button::before { content: ""; position: absolute; inset: 9%; border-radius: 9px; opacity: 0; transition: opacity .14s; }
+.gcells .sel::before { opacity: 1; background: linear-gradient(200deg, #FFFDFB, #F9D3DC 60%, #D9BDEB); box-shadow: 0 0 0 2px #fff, 0 0 0 4px #A24C86, 0 3px 6px rgba(60,40,100,.4); }
+.gcells .same::before { opacity: 1; background: radial-gradient(circle, #FFFBE8 30%, #FFE9A8 100%); box-shadow: 0 0 8px 2px rgba(255,240,180,.95); }
+.gcells .why::before { opacity: 1; box-shadow: 0 0 0 2.5px #7654BE; background: rgba(240,225,255,.75); }
+.gcells .via::before { opacity: 1; border: 2px dashed #FFE9B0; background: rgba(255,233,176,.2); }
+.gcells .here::before { opacity: 1; background: #FFF6D8; box-shadow: 0 0 0 3px #E0A23A, 0 0 14px 4px rgba(255,226,140,.95); }
+.gcells .odd::before { opacity: 1; background: #FFE3B8; box-shadow: 0 0 0 2.5px #C8702A; }
+.gcells .odd .gp { transform: rotate(-9deg); }
+.gcells i { font: 700 calc(var(--c) * .31)/1 var(--body); font-style: normal; position: relative; }
+.gcells i:nth-of-type(1) { color: #96263F; } .gcells i:nth-of-type(2) { color: #24459A; } .gcells i:nth-of-type(3) { color: #5B2F96; } .gcells i:nth-of-type(4) { color: #8A430C; }
+/* the tray is dark lacquer: nine small notes to a square, in the pale colour of each pill, and softer lights */
+[data-kind="sudoku"] .gcells button { grid-template: repeat(3, 1fr) / repeat(3, 1fr); padding: 9% 8%; border-radius: 7px; }
+[data-kind="sudoku"] .gcells i { font-size: calc(var(--c) * .25); font-weight: 650; }
+[data-kind="sudoku"] .gcells i:nth-of-type(1) { color: #F9BCC2; } [data-kind="sudoku"] .gcells i:nth-of-type(2) { color: #BFCCF6; } [data-kind="sudoku"] .gcells i:nth-of-type(3) { color: #DCCBF3; }
+[data-kind="sudoku"] .gcells i:nth-of-type(4) { color: #FBD0A8; } [data-kind="sudoku"] .gcells i:nth-of-type(5) { color: #AEE6DE; } [data-kind="sudoku"] .gcells i:nth-of-type(6) { color: #D2E5B3; }
+[data-kind="sudoku"] .gcells i:nth-of-type(7) { color: #FAE8A6; } [data-kind="sudoku"] .gcells i:nth-of-type(8) { color: #EEAABB; } [data-kind="sudoku"] .gcells i:nth-of-type(9) { color: #E3CDBB; }
+[data-kind="sudoku"] .gcells button::before { inset: 7%; border-radius: 7px; }
+[data-kind="sudoku"] .gcells .peer::before { opacity: 1; background: rgba(255,236,246,.13); }
+[data-kind="sudoku"] .gcells .why::before { box-shadow: 0 0 0 2.5px #D9C2F6; background: rgba(226,206,250,.4); }
+[data-kind="sudoku"] .gcells .sel:has(i)::before, [data-kind="sudoku"] .gcells .here:has(i)::before { opacity: .97; }
+[data-kind="sudoku"] .gcells .sel i, [data-kind="sudoku"] .gcells .here i, [data-kind="sudoku"] .gcells .same i { filter: brightness(.45) saturate(1.6); }
+.gshine { position: absolute; inset: 0; pointer-events: none; }
+.gshine b { position: absolute; border-radius: 6px; overflow: hidden; }
+.gshine .sweep::before { content: ""; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 30%, rgba(255,252,230,.95) 50%, transparent 70%); animation: gSweep .8s ease-out both; }
+.gshine .frame { box-shadow: 0 0 0 3px #7654BE, 0 0 0 5px rgba(255,255,255,.85); overflow: visible; }
+[data-kind="sudoku"] .gshine .frame { box-shadow: 0 0 0 3px #E9D7FF, 0 0 0 5px rgba(118,84,190,.9); }
+@keyframes gSweep { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+.gshine u { position: absolute; top: 0; width: 11px; height: 9px; border-radius: 80% 10% 80% 10%; background: linear-gradient(140deg, #FFF, #F3A6BC); animation: gPetal 3.4s ease-in both; }
+@keyframes gPetal { from { transform: translate(0,-60px) rotate(0); opacity: 0; } 15% { opacity: 1; } to { transform: translate(var(--x), calc(var(--c) * var(--n) + 40px)) rotate(560deg); opacity: 0; } }
+.done .gcells button { pointer-events: none; }
+.done .gcells .gp { animation: gHop .6s calc(var(--d) * 45ms) ease-out; }
+@keyframes gHop { 40% { transform: translateY(-9px); } }
+
+/* Ocha stands at the left, her words, the pills and the tools beside her */
+.gdesk { flex: 1 1 0; min-height: 0; width: 100%; display: flex; position: relative; padding: 0 12px max(12px, env(safe-area-inset-bottom)) 0; z-index: 1; }
+.gher { flex: 0 0 34%; position: relative; margin-bottom: calc(-1 * max(12px, env(safe-area-inset-bottom))); pointer-events: none; filter: drop-shadow(0 3px 6px rgba(70,40,100,.3)); }
+.gside { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: flex-end; gap: 8px; position: relative; z-index: 2; }
+.gsaybox { flex: 1 1 0; min-height: 44px; position: relative; }
+.gsay { position: absolute; left: 0; bottom: 0; max-width: 100%; margin: 0; padding: 8px 12px 9px; border-radius: 16px 16px 16px 4px; background: var(--gpanel); box-shadow: var(--gup); font: 500 13.5px/1.34 var(--display); letter-spacing: .005em; color: #3F3350; text-wrap: pretty; z-index: 3; }
+.gsay:empty { display: none; }
+.gsay.in { animation: gSay .28s cubic-bezier(.2,.9,.3,1.2); transform-origin: 0 100%; }
+@keyframes gSay { from { opacity: 0; transform: translateY(5px) scale(.96); } }
+.gnums { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; }
+.gnums button { border: 0; padding: 0; height: 60px; border-radius: 14px; background: rgba(255,255,255,.88); box-shadow: 0 1px 0 #fff inset, 0 3px 8px rgba(90,60,130,.18); display: flex; flex-direction: column; align-items: center; justify-content: center; color: #6A4AA8; }
+.gnums .gp { width: 38px; height: 38px; flex: none; }
+.gnums span { margin-top: -2px; font: 600 11px/14px var(--body); color: #54466C; white-space: nowrap; }
+.gnums .on { background: #fff; box-shadow: 0 0 0 2.5px #A24C86, 0 4px 12px rgba(120,60,140,.35); }
+.gnums .none .gp { opacity: .4; }
+.gnums svg { width: 24px; height: 24px; margin: 7px 0; flex: none; }
+[data-kind="sudoku"] .gnums button { height: 48px; border-radius: 12px; }
+[data-kind="sudoku"] .gnums .gp { width: 31px; height: 31px; } [data-kind="sudoku"] .gnums span { font-size: 10px; line-height: 12px; margin-top: -1px; }
+[data-kind="sudoku"] .gnums svg { width: 21px; height: 21px; margin: 5px 0; }
+.gtools { display: flex; gap: 6px; }
+.gtools button { flex: 1; min-width: 0; border: 0; padding: 0; height: 44px; border-radius: 22px; background: rgba(255,255,255,.9); font: 600 13px var(--body); color: #54407A; display: flex; align-items: center; justify-content: center; gap: 4px; box-shadow: 0 2px 6px rgba(90,60,130,.18); white-space: nowrap; }
+.gtools svg { width: 18px; height: 18px; flex: none; }
+.gtools [aria-pressed=true], .gtools .ask { background: var(--gdeep); color: #fff; }
+.gtools .ask svg { display: none; }
+.gtools button:disabled { opacity: .5; }
+.gtold { margin: 0; font: 600 12.5px/1.35 var(--body); color: #4E3F68; }
+.gtold:empty { display: none; }
+.gnext { border: 0; min-height: 48px; border-radius: 999px; padding: 0 22px; background: var(--gdeep); color: #fff; font: 650 15px var(--body); box-shadow: 0 6px 16px rgba(150,96,170,.35), inset 0 1px 0 rgba(255,255,255,.35); }
+.gside .gnext, .gside .gtold, .done .gnums, .done .gtools { display: none; }
+.done .gside .gnext, .done .gside .gtold:not(:empty) { display: block; }
+
+/* the page of rules */
+.gthree { list-style: none; padding: 0; margin: 4px 0 0; display: grid; gap: 14px; }
+.gthree li { display: grid; grid-template-columns: 148px 1fr; gap: 14px; align-items: center; font: 500 14.5px/1.35 var(--body); color: #3F3350; }
+.gpic { position: relative; justify-self: center; border-radius: 4px; box-shadow: 0 0 0 1px rgba(72,52,104,.5), 0 3px 8px rgba(70,40,110,.25); }
+.gpic canvas { display: block; border-radius: 4px; }
+.gpic .gp { position: absolute; width: var(--c); height: var(--c); }
+.godd { position: absolute; border: 2.5px dashed #C8702A; border-radius: 12px; }
+.gtip { font-size: 13.5px; line-height: 1.45; color: #62567A; }
+.glv { margin: 0; display: grid; gap: 5px; font-size: 13.5px; line-height: 1.4; color: #5C4A70; }
+.glv div { display: grid; grid-template-columns: 64px 1fr; gap: 8px; } .glv dt { font-weight: 700; color: #A2456A; } .glv dd { margin: 0; }
+.gends { display: flex; flex-wrap: wrap; gap: 0 6px; margin-top: -4px; }
+.gends button { flex: 1 1 30%; border: 0; background: none; min-height: 44px; padding: 0 4px; color: #62429E; font: 600 13px var(--body); }
+.gends button:disabled { opacity: .4; }
+
+/* her menu on the town page: two more choices behind Games */
+.wheremenu.pie.pair button:nth-child(1) { --dx: -14; --dy: -24.500; } .wheremenu.pie.pair button:nth-child(2) { --dx: 14; --dy: -24.500; }
+
+@media (prefers-reduced-motion: reduce) { .gstage *, .gstage *::before, .gstage *::after { animation: none !important; transition: none !important; } }
+.glv small { font-size: 12.5px; font-weight: 650; color: #8A5A24; white-space: nowrap; }

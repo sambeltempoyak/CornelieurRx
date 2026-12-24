@@ -1,9 +1,9 @@
 // Plays the whole game on paper, one shift after another, with the numbers of
 // src/sim/economy.js: what the Foundation receives, what she receives, who has
 // heard of her, when the buildings, the titles and the clothes come.
-//   node tools/journey.mjs [careful|money|name|even]
+//   node tools/journey.mjs [careful|money|name|even] [medium puzzle boards cleared for every shift, 0 if left out]
 // Used by tests/economy.test.mjs, so a changed price that breaks the pace is noticed.
-import { LADDER, LADDER_LEVELS, YIELD, SEEN, START_MONEY, START_PURSE, PAY, REST_OF_DAY, salary, levelsOwned, clientOrder, herPart, herDay, takings, usualDay, heardAll, heardFrom, heardJudged, moreKnown, gbp, folk } from '../src/sim/economy.js';
+import { LADDER, LADDER_LEVELS, YIELD, SEEN, START_MONEY, START_PURSE, PAY, REST_OF_DAY, salary, levelsOwned, clientOrder, herPart, herDay, takings, usualDay, boardGift, heardAll, heardFrom, heardJudged, moreKnown, gbp, folk } from '../src/sim/economy.js';
 import { shiftPlan, DAYS, dayFor } from '../src/sim/balance.js';
 import { titlesEarned, rankOf } from '../src/sim/campus.js';
 import { OUTFITS, HAIR } from '../src/content/outfits.js';
@@ -18,18 +18,21 @@ export const PLAYERS = {
   even: by((id, n) => n * 1e12 + LADDER[id][n]),      // all eight parts level by level
 };
 // What the extras of a well-played shift add, measured with the bot in tools/balance.mjs.
-const EXTRA = { foundation: 0.2, thanks: 0.11, spare: 6, flair: 0.08, right: 0.7 };
+const EXTRA = { foundation: 0.2, thanks: 0.11, spare: 8, flair: 0.08, right: 0.7 };
 
-export function journey({ player = 'careful', shop = true, max = 900 } = {}) {
+// `boards`: medium puzzle boards cleared for every shift (2 / 3 is a sudoku and a tatami after every three shifts).
+// The journey goes on after the last building until the last dress is bought; `shifts` is when the last building stood.
+export function journey({ player = 'careful', shop = true, max = 900, boards = 0 } = {}) {
   const lv = Object.fromEntries(IDS.map(id => [id, 0])), next = PLAYERS[player];
   const clothes = [...OUTFITS, ...HAIR].filter(o => o.price).sort((a, b) => a.price - b.price);
-  let coins = START_MONEY, purse = START_PURSE, heard = 0, earned = 0, n = 0, seed = 0.5;
+  let coins = START_MONEY, purse = START_PURSE, heard = 0, earned = 0, n = 0, seed = 0.5, built = 0;
+  const all = IDS.length * LADDER_LEVELS;
   const log = [], levelAt = [], titleAt = [], clothesAt = [];
   const r = () => (seed = (seed + 0.6180339887) % 1);
   const build = () => { for (let id = next(lv); id && coins >= LADDER[id][lv[id]]; id = next(lv)) { coins -= LADDER[id][lv[id]]; lv[id]++; levelAt.push(n); } };
   const dress = () => { while (shop && clothes.length && purse >= clothes[0].price) { const c = clothes.shift(); purse -= c.price; clothesAt.push([c.id, n]); } };
   build();
-  while (levelAt.length < IDS.length * LADDER_LEVELS && n < max) {
+  while ((levelAt.length < all || (shop && clothes.length)) && n < max) {
     const L = levelsOwned(lv), plan = shiftPlan(n), day = DAYS[dayFor(n)], bulk = dayFor(n) === 'bulk', clients = day.clientsTo || plan.clients + (day.clients || 0), size = (day.worth || 1) * plan.clients / clients;
     let orders = 0, hers = 0, people = heardAll(lv);
     for (let i = 0; i < clients; i++) { const o = clientOrder(L, { tier: Math.min(plan.tierCap, i % 6) }, size, r(), bulk), h = herPart(o.pay); orders += o.pay; hers += h; people += heardFrom(o.packs); }
@@ -39,23 +42,24 @@ export function journey({ player = 'careful', shop = true, max = 900 } = {}) {
     if (dilemma) people += heardJudged(lv, ['good', 'fair', 'other'][log.length % 3]);
     const mine = hers + asked + quick + salary(L, titles) + dilemma, take = takings(lv);
     const foundation = orders - hers + REST_OF_DAY + take + EXTRA.foundation * usualDay(lv) + EXTRA.thanks * orders;
-    coins += foundation; purse += mine; earned += mine; heard = moreKnown(heard, people); n++;
-    build(); dress();
+    coins += foundation + boards * boardGift(lv, 'medium'); purse += mine; earned += mine; heard = moreKnown(heard, people); n++;
+    build(); dress(); if (!built && levelAt.length >= all) built = n;
     const got = titlesEarned(lv, heard).length; while (titleAt.length < got) titleAt.push(n);
-    log.push({ n, L, orders, hers, take, foundation, mine, heard, titles: got, dilemma });
+    log.push({ n, L, lv: { ...lv }, orders, hers, take, foundation, mine, heard, titles: got, dilemma });
   }
-  return { shifts: n, levels: levelAt.length, levelAt, titleAt, clothesAt, clothesLeft: clothes.length, earned, heard, log };
+  return { shifts: built || n, levels: levelAt.length, levelAt, titleAt, clothesAt, clothesLeft: clothes.length, earned, heard, log };
 }
 
 if (process.argv[1] && import.meta.url.endsWith(process.argv[1].split('/').pop())) {
-  for (const player of process.argv[2] ? [process.argv[2]] : Object.keys(PLAYERS)) {
-    const j = journey({ player });
-    console.log(`\n${player}: ${j.levels} buildings in ${j.shifts} shifts (about ${Math.round(j.shifts * 3 / 60)} hours); her purse in all ${gbp(j.earned)}, known by ${folk(j.heard)}`);
-    console.log('owned | after shift | an order  | orders    | buildings | Foundation | hers   | of it orders | known by | titles');
+  const boards = +process.argv[3] || 0;
+  for (const player of PLAYERS[process.argv[2]] ? [process.argv[2]] : Object.keys(PLAYERS)) {
+    const j = journey({ player, boards });
+    console.log(`\n${player}: ${j.levels} buildings in ${j.shifts} shifts${boards ? ` and ${Math.round(j.shifts * boards)} medium puzzle boards` : ` (about ${Math.round(j.shifts * 3 / 60)} hours)`}; her purse in all ${gbp(j.earned)}, popularity ${folk(j.heard)}`);
+    console.log('owned | after shift | an order  | orders    | buildings | Foundation | hers   | of it orders | popularity | titles');
     for (const L of [2, 5, 8, 12, 20, 30, 45, 60, 75, 95, 110, 119]) {
       const x = j.log.find(y => y.L >= L); if (!x) continue;
       const near = j.log.filter(y => Math.abs(y.n - x.n) < 4), avg = k => near.reduce((s, y) => s + y[k], 0) / near.length;
-      console.log([String(x.L).padStart(5), String(x.n).padStart(11), gbp(avg('orders') / 4.5).padStart(9), gbp(avg('orders')).padStart(9), gbp(avg('take')).padStart(9), gbp(avg('foundation')).padStart(10), gbp(avg('mine')).padStart(6), gbp(avg('hers')).padStart(12), folk(x.heard, true).padStart(8), String(x.titles).padStart(6)].join(' | '));
+      console.log([String(x.L).padStart(5), String(x.n).padStart(11), gbp(avg('orders') / 4.5).padStart(9), gbp(avg('orders')).padStart(9), gbp(avg('take')).padStart(9), gbp(avg('foundation')).padStart(10), gbp(avg('mine')).padStart(6), gbp(avg('hers')).padStart(12), folk(x.heard, true).padStart(10), String(x.titles).padStart(6)].join(' | '));
     }
     console.log('titles at shift:', j.titleAt.join(' ')); console.log('clothes at shift:', j.clothesAt.map(([id, at]) => `${id} ${at}`).join(', '), j.clothesLeft ? `, ${j.clothesLeft} left` : '');
   }

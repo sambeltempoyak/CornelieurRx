@@ -126,13 +126,14 @@ test('crates cannot be swapped and break beside a match', () => {
   swap(g, { r: 0, c: 0 }, { r: 0, c: 1 });
 });
 
-import { focusBand, jogFocus, clampFocus } from '../src/sim/focus.js';
+import { focusBand, bandText, jogFocus, clampFocus } from '../src/sim/focus.js';
 test('focus: jogging helps more the longer she runs, and bands change the counter', () => {
   assert.ok(jogFocus(5) > 0 && jogFocus(30) > jogFocus(5) && jogFocus(120) > jogFocus(30));
   assert.ok(jogFocus(60) >= 20 && jogFocus(60) <= 40, `60 s gives ${jogFocus(60)}`);
   assert.equal(clampFocus(140), 100); assert.equal(clampFocus(-3), 0);
   const hi = focusBand(90), lo = focusBand(5);
   assert.ok(hi.starters > lo.starters && hi.hintDelay < lo.hintDelay);
+  for (let f = 0; f <= 100; f += 5) assert.ok(focusBand(f).starters >= 1 && bandText(focusBand(f)).length > 10, `a special piece waits at focus ${f}`);
   assert.ok(lo.hintDelay > 0 && !('crates' in lo) && !('moves' in lo)); // being tired never makes it harder
 });
 
@@ -206,6 +207,13 @@ test('shifts start plain and grow: more clients, then questions, then only the i
   assert.ok(b.clients > a.clients && b.kinds > a.kinds && b.tierCap === 5);
   assert.ok(b.ask[1] > 0 && b.ask[2] > 0 && Math.abs(b.ask[0] + b.ask[1] + b.ask[2] - 1) < 1e-9);
   assert.equal(shiftPlan(DIAL.illnessFrom - 1).ask[2], 0);
+});
+test('the light of quick hands grows with the orders, and never gets shorter', () => {
+  let was = 0;
+  for (let n = 0; n < 80; n++) { const p = shiftPlan(n); assert.ok(p.moves >= was && p.moves >= DIAL.moves[0] && p.moves <= DIAL.movesSix, `shift ${n}: ${p.moves}`); was = p.moves; }
+  assert.equal(shiftPlan(0).moves, DIAL.moves[0]); assert.equal(shiftPlan(DIAL.sixKindsFrom - 1).moves, DIAL.moves[1]); assert.equal(shiftPlan(DIAL.sixKindsFrom).moves, DIAL.movesSix);
+  // about two moves of light for every seven pills asked for, on every ordinary shift
+  for (let n = 0; n < 80; n++) { const p = shiftPlan(n), asked = p.doses * p.clients; assert.ok(p.moves / asked > .28, `shift ${n}: ${p.moves} moves for ${asked} pills`); }
 });
 
 import { STORIES, CONDITIONS, CLIENTS, useText } from '../src/content/text.js';
@@ -288,6 +296,19 @@ test('two different days are offered, never the one just worked', () => {
     const [a, b] = loop.dayChoices(n, last, Math.random());
     assert.ok(a && b && a !== b && a !== last && b !== last);
   }
+});
+test('the shelf is never left without a special piece, so there is always a move', () => {
+  for (const kinds of [5, 6]) for (let n = 0; n < 8; n++) for (const sh of ALL_SHELVES) {
+    const g = createBoard(sh.rows.length, sh.rows[0].length, kinds, Math.random, 4, sh.rows), pills = () => g.flat().map(t => t.k).join();
+    assert.equal(loop.hasSpecial(g), false);
+    const was = pills(), put = loop.keepSpecial(g);
+    assert.ok(put && g[put.r][put.c].s === put.s && g[put.r][put.c].k >= 0, sh.id); assert.equal(pills(), was, 'no pill changes its class');
+    assert.equal(g.flat().filter(t => t.s).length, 1); assert.ok(findMove(g), 'a special piece can always be swapped');
+    assert.equal(loop.keepSpecial(g), null, 'one is enough'); assert.equal(g.flat().filter(t => t.s).length, 1);
+  }
+  // a shelf with nothing loose on it is left alone
+  const full = createBoard(3, 3, 5, Math.random); full.flat().forEach(t => { t.k = GAP; t.s = null; });
+  assert.equal(loop.keepSpecial(full), null);
 });
 test('a shake keeps every pill, every special and every gap, and can be played', () => {
   for (const kinds of [5, 6]) for (let n = 0; n < 15; n++) for (const sh of ALL_SHELVES) {

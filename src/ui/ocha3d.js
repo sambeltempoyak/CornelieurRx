@@ -41,6 +41,8 @@ const SCENES = {
   cards: { cam: [0.5, 1.38, 3.3, 1.24], loop: 'E080', rest: BOARD, faces: ['hmm', 'cool', 'curious', 'pout'] },
   // at the match-3 she is a big half body, like a passport photo; `wide` is where the camera steps back to while she dances
   counter: { room: [0.6, 0.12], cam: [0.25, 1.44, 2.05, 1.265], wide: [0.5, 1.42, 4.2, 0.93], aside: 42, loop: 'E080', rest: BOARD, faces: ['cool', 'hmm', 'soft', 'curious'], gap: [3, 3.5] },
+  // in the puzzle room she is the same half body beside the board, thinking along; the camera steps back when a board is finished and she dances
+  games: { room: [0.6, 0.12], cam: [0.22, 1.44, 2.05, 1.265], wide: [0.5, 1.42, 4.2, 0.93], aside: 30, loop: 'E080', rest: BOARD, faces: ['hmm', 'soft', 'curious', 'cool'], gap: [3, 3.5] },
   jog: { air: { gust: 0.012 }, cam: [-5.4, 1.0, 0, 1.0], loop: 'E040', rest: [], faces: [], mirror: true },
 };
 // She stands in poses Ejak set himself in Pawon's pose editor: '' her idle (left leg crossed), 'u' left hand up, 'o' legs open,
@@ -79,7 +81,7 @@ const CALM = { E059: 'soft', E054: 'smile', E052: 'cool', E053: 'cool', E038: 's
 // The older gestures were keyed brisk; played a little slower they read as smooth instead of busy.
 // her moves for leaving the town page, by where she goes (the kit's clips-go.glb): hop to the river, walk off to the left, pull the next page in, turn on her toes
 const GO = { jog: ['E121'], counter: ['E122'], wardrobe: ['E123', 'E125'], shops: ['E125', 'E123'], boutique: ['E125', 'E123'],
-  plushies: ['E127'], study: ['E126'] };   // take a toy from below and throw it up; leap to the upper edge and pull the page down. Their times and heights come with the kit (game.go)
+  plushies: ['E127'], study: ['E126'], games: ['E127'] };   // take a toy from below and throw it up; leap to the upper edge and pull the page down; the same reach brings the puzzle board up from the floor. Their times and heights come with the kit (game.go)
 // These two end standing in his first pose, so they are played to the end while she glides; the page need not wait longer than this for them.
 const WHOLE = ['E123', 'E125', 'E126', 'E127'], GO_MS = 1000;
 // how a jog ends, by what she ran into (clips-go.glb): pets the cat, rears back from the pigeon, holds her shin, trips forward onto her hands
@@ -138,7 +140,7 @@ export async function openKit(base, from = null, first = {}) {
   const fitting = sheet.game.fit ? file(sheet.game.fit).then(r => (/\.bin$/.test(sheet.game.fit) ? r.arrayBuffer().then(openFit) : r.json())).catch(() => null) : null;
   for (const l of await Promise.all((sheet.game.more || []).map(x => movesIn(x.clips).catch(() => { console.warn('clips missing:', x.clips); return []; })))) game.clips.push(...l);
   game.fit = await fitting;
-  if (sheet.game.moves) { const m = sheet.game.moves; for (const [scene, l] of [['home', m.city], ['street', m.city], ['cards', m.board], ['counter', m.board], ['wardrobe', m.room], ['boutique', m.room]]) if (l && SCENES[scene]) SCENES[scene].rest = l; if (m.dance) DANCE.splice(0, DANCE.length, ...m.dance); }
+  if (sheet.game.moves) { const m = sheet.game.moves; for (const [scene, l] of [['home', m.city], ['street', m.city], ['cards', m.board], ['counter', m.board], ['games', m.board], ['wardrobe', m.room], ['boutique', m.room]]) if (l && SCENES[scene]) SCENES[scene].rest = l; if (m.dance) DANCE.splice(0, DANCE.length, ...m.dance); }
   let codes = new Map(); const index = () => { codes = new Map(game.clips.map(a => [a.name.split(' ')[0], a]).reverse()); }; index();
   const clipBy = code => codes.get(code) || game.clips.find(a => a.name.startsWith(code));
   /* what can wait (game.later): more poses, shows and dances. They come a few seconds after she does, and she only does what is there. */
@@ -567,7 +569,7 @@ export async function openKit(base, from = null, first = {}) {
     // leaving this page: a short move toward where she is going, one of several at random. Returns its length in milliseconds
     // (0 when there is none), so the page can let it show before its own wipe covers her.
     // toy: what she throws (ui/plush-toy.js toyInHand; whoever made it frees it). follow(hands, ms): told after each picture where her palms are.
-    // Answers { ms, code, wait, marks, x }: wait = the moment she takes to stand ready first (part of ms); marks in milliseconds (catch, end: her hands on the edge; low, off, gone: the toy), x where the toy left, 0 to 1.
+    // Answers { ms, code, wait, marks, x, hand }: wait = the moment she takes to stand ready first (part of ms); marks in milliseconds (catch, end: her hands on the edge; low, off, gone: the toy), x where the toy left, 0 to 1; hand: which palm does it, 0 left, 1 right.
     go(dest, { toy = null, follow = null } = {}) {
       const l = GO[dest], own = sheet.game.go || {}; if (!l || !body || !on || on.mirror) return null;
       const code = pick(l.filter(c => clipBy(c) && (c < 'E126' || own[c]))); if (!code) return null;
@@ -576,7 +578,7 @@ export async function openKit(base, from = null, first = {}) {
       moving = false; setLook(dest === 'jog' ? 'beam' : 'smile', 2); const pace = settling ? settling.pace : a.timeScale, len = a.getClip().duration / pace * 1000, c = own[code];
       const wait = Math.max(0, Math.round((settling ? settling.wait + 0.08 : 0) * 1000 - a.time / pace * 1000));      // 0.08: she sets off softly
       if (!c) return { code, wait, ms: Math.round(wait + (WHOLE.includes(code) ? Math.min(GO_MS, len) : len)) };
-      const out = { code, wait, ms: wait + c.ms, marks: {} }, k = body.hips.y / game.rest[1]; for (const m in c.marks) out.marks[m] = Math.round(wait + c.marks[m] * 1000);
+      const out = { code, wait, ms: wait + c.ms, marks: {}, hand: c.hand === 'Right' ? 1 : 0 }, k = body.hips.y / game.rest[1]; for (const m in c.marks) out.marks[m] = Math.round(wait + c.marks[m] * 1000);
       setLook('curious', 1.6); blinkAt = 1.9; nextGlance = Math.max(nextGlance, 3);
       trip = { act: a, c, follow, wait, toy: null, from: new T.Vector3(), up: 0, top: 0, dx: 0.08 };
       if (c.rise) trip.up = Math.max(0.12, Math.min(4, topAt(c.reach[2] * k, 8) - c.reach[1] * k));

@@ -15,6 +15,7 @@
   "plushies": "list",
   "jogBag": "list",
   "jogLast": "empty",
+  "cleared": "object",
   "levels": "object",
   "lots": "list",
   "told": "list",

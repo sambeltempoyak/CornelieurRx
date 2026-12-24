@@ -5,13 +5,13 @@
 // parcel: soon after something is added, within a minute for small things,
 // never two parcels closer together than GAP, and nothing at all while
 // nothing changes.
-export const BIG_WAIT = 5000;      // a building, a find, a purchase, a finished shift or jog: a burst of them travels together
+export const BIG_WAIT = 5000;      // a building, a find, a purchase, a finished shift, jog or puzzle: a burst of them travels together
 export const SMALL_WAIT = 60000;   // a plot moved, a dress changed, a setting
 export const GAP = 20000;          // the least time between two uploads
 export const RETRY = [30000, 60000, 120000, 300000, 600000]; // after a failure: slower each time, for as long as it takes
 export const AWAY = 120000;        // back after this long: ask whether another phone went on
 
-const BIG = new Set(['gain', 'upgrade', 'rank', 'title', 'wardrobe', 'case', 'post', 'reset']);
+const BIG = new Set(['gain', 'upgrade', 'rank', 'title', 'wardrobe', 'case', 'post', 'game', 'reset']);
 export const waitFor = what => (BIG.has(what) ? BIG_WAIT : SMALL_WAIT);
 // Up to a fifth later at random, so that phones which lost the server together do not all come back together.
 export const retryWait = (tries, r = Math.random()) => Math.round(RETRY[Math.min(tries, RETRY.length) - 1] * (1 + r / 5));
@@ -54,5 +54,6 @@ export function covers(a, b) {
     && Object.entries(b.levels || {}).every(([id, lv]) => n((a.levels || {})[id]) >= n(lv))
     && ['owned', 'hairs', 'statues', 'plushies'].every(k => has(a[k], b[k]))
     && coloursIn(a, b)
+    && Object.entries(b.cleared || {}).every(([k, v]) => n((a.cleared || {})[k]) >= n(v))
     && Object.keys(b.decided || {}).every(id => id in (a.decided || {}));
 }

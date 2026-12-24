@@ -2,8 +2,8 @@
 // Screens read `S`, call the actions below, and listen with `on()`.
 import { PILLARS, MAX_LEVEL } from '../content/pillars.js';
 import { OUTFITS, HAIR } from '../content/outfits.js';
-import { FOCUS_START, FOCUS_PER_SHIFT, FOCUS_DECAY_PER_DAY, OFFLINE_DECAY_CAP, clampFocus, jogFocus } from '../sim/focus.js';
-import { START_MONEY, START_PURSE, backPay, moreKnown, usuallyKnown } from '../sim/economy.js';
+import { FOCUS_START, FOCUS_PER_SHIFT, FOCUS_DECAY_PER_DAY, OFFLINE_DECAY_CAP, clampFocus, jogFocus, gameFocus } from '../sim/focus.js';
+import { START_MONEY, START_PURSE, backPay, moreKnown, usuallyKnown, boardGift } from '../sim/economy.js';
 import { levelCost, useBoon, advance, rankOf, stagesBuilt, titlesEarned, knownForTitles, DAY_SECONDS, OFFLINE_CAP_DAYS } from '../sim/campus.js';
 
 const KEY = 'crx-save-05';
@@ -25,6 +25,7 @@ function fresh() {
     statues: [],            // ids of the London statues she has come upon while jogging
     plushies: [],           // ids of the soft toys she has found there (content/plushies.js); nobody is told how many exist
     jogBag: [], jogLast: null, // landmarks still to come on the Thames jog, and the last one seen
+    cleared: {},            // puzzle boards she has finished, by game and level: 'tatami:easy' -> how many (screens/games.js)
     levels: Object.fromEntries(PILLARS.map(p => [p.id, 0])),
     lots: Array(LOTS).fill(null), // what stands on each plot of the Quarter: 'pillar:level' or nothing
     told: [], titles: 0,    // the titles she has been told about (their `at`, content/titles.js), and how many that is
@@ -78,6 +79,8 @@ export function settle(lots, levels) {
 // in s.kept, travel with every save, and come back by themselves when a later game knows them again.
 const list = v => (Array.isArray(v) ? v : []);
 const num = (v, d) => (typeof v === 'number' && Number.isFinite(v) ? v : d);
+// How many of each: whole numbers above nothing, under whatever names the save has (a later game may count more kinds).
+const counts = v => Object.fromEntries(Object.entries(v || {}).filter(([, n]) => typeof n === 'number' && Number.isFinite(n) && n >= 1).map(([k, n]) => [k, Math.floor(n)]));
 function sortIds(raw, key, known, first) {
   const all = [...new Set([first, ...list(raw[key]), ...list((raw.kept || {})[key])])].filter(id => typeof id === 'string');
   return [all.filter(id => known.some(o => o.id === id)), all.filter(id => !known.some(o => o.id === id))];
@@ -131,6 +134,7 @@ export function migrate(raw) {
   herColours(s, raw);
   if (!HAIR.some(h => h.id === s.hair)) s.hair = HAIR[0].id;
   twoPurses(s, raw);
+  s.cleared = counts(s.cleared);
   const got = titlesEarned(s.levels, s.known).map(t => t.at);
   s.told = Array.isArray(raw.told) ? got.filter(at => raw.told.includes(at)) : got.slice(0, Math.max(0, s.titles)); s.titles = s.told.length;
   s.v = VERSION;
@@ -216,6 +220,18 @@ export function jogged({ purse, seconds, metres, bag, last, found, toys }) {
   save(); emit('gain');
   return S.focus - before;
 }
+
+// A puzzle board finished: it is counted for her journal, a quiet game clears her head a little, and the
+// friends of the Foundation give for it (boardGift in sim/economy.js). Answers what it brought.
+export function clearedBoard(game, level) {
+  const key = `${game}:${level}`, before = S.focus, coins = boardGift(S.levels, level);
+  S.cleared = { ...S.cleared, [key]: (S.cleared[key] || 0) + 1 };
+  S.focus = clampFocus(S.focus + gameFocus(level));
+  S.coins += coins;
+  save(); emit('game'); emit('gain');
+  return { focus: S.focus - before, coins };
+}
+export const boardsCleared = (game, level) => (level ? S.cleared[`${game}:${level}`] || 0 : Object.entries(S.cleared).reduce((a, [k, n]) => a + (k.startsWith(game + ':') ? n : 0), 0));
 
 // The Foundation builds the next level of a pillar and stands it on a plot (the
 // one asked for, or the free one nearest her house). Tells listeners 'title' when

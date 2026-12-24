@@ -20,12 +20,13 @@ import { greeting } from './screens/greeting.js';
 import { wireSound, screenSound } from './ui/sound-wire.js';
 import { initLedger } from './screens/ledger-book.js';
 import { initShops } from './screens/shops.js';
+import { initGames } from './screens/games.js';
 import { onBack } from './ui/back.js';
 import { flow, flowEnd } from './ui/flow.js';
 import { initFull } from './ui/fullscreen.js';
 import { installTip } from './ui/install.js';
 
-const VERSION = 'v1.0.0';
+const VERSION = 'v1.0.1';
 document.documentElement.dataset.ver = VERSION;
 let current = 'home', shiftsSeen = 0, offAway = null;
 const screens = {};
@@ -82,9 +83,9 @@ function intro(then) {
     <h2>A plot by the river, and a pharmacist with plans</h2>
     <div class="steps">
       <div><i>1</i><span><b>Play.</b> Fill prescriptions on the match-3 shelf. Of every order she keeps a part for her work, and the rest goes to her foundation.</span></div>
-      <div><i>2</i><span><b>Build.</b> The Cornelieur Foundation has 120 plots around her house. Tap an empty one and choose. Every building pays something back when a shift closes, and spreads her name.</span></div>
+      <div><i>2</i><span><b>Build.</b> The Cornelieur Foundation has 120 plots around her house. Tap an empty one and choose. Every building pays something back when a shift closes, and adds to her popularity.</span></div>
       <div><i>3</i><span><b>Live.</b> Her own purse buys her clothes on Oxford Street. A jog along the Thames finds her a little pocket money and clears her head.</span></div>
-      <div><i>4</i><span><b>Her journal.</b> Her titles, which come when enough people know her name, her study, and her letters: real questions with no easy answer.</span></div>
+      <div><i>4</i><span><b>Her journal.</b> Her titles, which come as her popularity grows, her study, her record, and her letters: real questions with no easy answer.</span></div>
     </div>
     <p class="muted">There is no timer and nothing to lose.</p>
     <button class="btn" id="start">See the town</button>`, { closable: true, closed: () => { patch({ intro: true }); if (then) then(); } });
@@ -110,6 +111,7 @@ function start(hot) {
   screens.jog = initJog(nav);
   screens.shops = initShops(nav);
   screens.ledger = initLedger(nav);
+  screens.games = initGames(nav);
 
   shiftsSeen = S.shifts;
   on(what => {
