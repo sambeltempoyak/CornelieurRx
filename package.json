@@ -1,10 +1,14 @@
 {
   "name": "cornelieur-rx",
-  "version": "0.22.3",
+  "version": "0.23.0",
   "private": true,
   "type": "module",
   "scripts": {
     "test": "node --test tests/*.test.mjs",
-    "start": "python3 -m http.server 8080"
+    "start": "python3 -m http.server 8080",
+    "build": "node tools/build.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.12"
   }
 }

@@ -1,117 +1,125 @@
-// Offline shell. Bump CACHE whenever a file in SHELL changes.
-// Only caches named crx-v* are the shell's: her private files have their own (core/kit.js) and outlive an update.
-const CACHE = 'crx-v0.22.3';
-const SHELL = [
-  './', 'index.html', 'manifest.webmanifest', 'styles/app.css', 'styles/counter.css', 'styles/home.css', 'styles/wardrobe.css', 'styles/polish.css', 'styles/flow.css', 'styles/shops.css', 'styles/titles.css', 'styles/door.css',
-  'assets/icon.svg', 'assets/crx-192.png',
-  'assets/titles/B001.woff2', 'assets/titles/B003.woff2', 'assets/titles/B004.woff2', 'assets/titles/B005.woff2', 'assets/titles/C001.woff2', 'assets/titles/C002.woff2', 'assets/titles/C003.woff2', 'assets/titles/C004.woff2', 'assets/titles/C005.woff2', 'assets/titles/C006.woff2', 'assets/titles/C007.woff2', 'assets/titles/C008.woff2', 'assets/titles/C009.woff2', 'assets/titles/C010.woff2', 'assets/titles/C011.woff2', 'assets/titles/C013.woff2', 'assets/titles/C014.woff2', 'assets/titles/C015.woff2', 'assets/titles/C019.woff2', 'assets/titles/C020.woff2', 'assets/titles/C025.woff2', 'assets/titles/C027.woff2', 'assets/titles/barber.woff2', 'assets/titles/bell.woff2', 'assets/titles/dorothy.woff2', 'assets/titles/mauveine.woff2',
-  'src/content/cases-more.js',
-  'src/content/cases.js',
-  'src/content/events.js',
-  'src/content/formulary.js',
-  'src/content/cases-sixty.js',
-  'src/content/honours.js',
-  'src/content/statues.js',
-  'src/content/paper-links.js',
-  'src/content/story-facts.js',
-  'src/content/lines.js',
-  'src/content/outfits.js',
-  'src/content/pillars.js',
-  'src/content/earns.js',
-  'src/content/sheet-data.js',
-  'src/content/sources.js',
-  'src/content/text.js',
-  'src/content/thames.js',
-  'src/content/titles.js',
-  'src/core/account.js',
-  'src/core/autosave.js',
-  'src/core/config.js',
-  'src/core/google.js',
-  'src/core/kit.js',
-  'src/core/ledger.js',
-  'src/core/remote.js',
-  'src/core/store.js',
-  'src/main.js',
-  'src/screens/account.js',
-  'src/screens/door.js',
-  'src/screens/committee.js',
-  'src/screens/counter.js',
-  'src/screens/home.js',
-  'src/screens/jog.js',
-  'src/screens/mansion.js',
-  'src/screens/server.js',
-  'src/screens/wardrobe.js',
-  'src/sim/balance.js',
-  'src/sim/campus.js',
-  'src/sim/economy.js',
-  'src/sim/focus.js',
-  'src/sim/match3.js',
-  'src/ui/buildings/art.js',
-  'src/ui/buildings/city.js',
-  'src/ui/buildings/index.js',
-  'src/ui/buildings/kit.js',
-  'src/ui/buildings/london.js',
-  'src/ui/buildings/pillars-a.js',
-  'src/ui/buildings/pillars-b.js',
-  'src/ui/buildings/placeholder.js',
-  'src/ui/buildings/town.js',
-  'src/ui/dom.js',
-  'src/ui/garment.js',
-  'src/ui/hall-art.js',
-  'src/ui/icons.js',
-  'src/ui/ocha.js',
-  'src/ui/ocha3d.js',
-  'src/ui/ocha-hair.js',
-  'src/ui/ocha-knee.js',
-  'src/ui/ocha-legs.js',
-  'src/ui/moves-pack.js',
-  'src/ui/turntable.js',
-  'src/ui/hues.js',
-  'src/ui/ocha-light.js',
-  'src/ui/spot.js',
-  'src/ui/building-words.js',
-  'src/ui/ledger-art.js',
-  'src/screens/ledger-book.js', 'src/ui/books.js', 'styles/spot.css', 'styles/ledger.css', 'src/screens/study.js', 'styles/rooms.css',
-  'src/ui/papers.js',
-  'src/ui/pill-bake.js', 'src/ui/tray.js', 'src/ui/jar.js', 'src/ui/fx.js', 'src/sim/loop.js', 'src/screens/keepsakes.js', 'src/content/thanks.js',
-  'src/ui/ocha-dye.js',
-  'src/ui/tailor.js',
-  'src/ui/street3d.js',
-  'src/ui/promenade.js', 'src/ui/critters.js', 'src/ui/critter-sheets.js',
-  'src/content/plushies.js', 'src/screens/plushies.js', 'src/screens/rooms.js', 'src/ui/moves-compare.js', 'assets/room/dressing.webp', 'src/ui/plush-files.js', 'src/ui/plush-toy.js', 'src/ui/plush-scene.js', 'src/ui/plush-bodies.js', 'src/ui/plush-soft.js', 'styles/plush.css',
-  'assets/street.webp',
-  'assets/walk/corgi.webp', 'assets/walk/spaniel.webp', 'assets/walk/cat.webp', 'assets/walk/ginger.webp', 'assets/walk/pigeon.webp', 'assets/walk/husky.webp',
-  'assets/jog/books.webp', 'assets/jog/bench.webp', 'assets/jog/pub.webp', 'assets/jog/foxglove.webp',
-  'src/ui/street-letters.js',
-  'src/ui/street-life.js', 'src/ui/town-bake.js', 'src/ui/back.js', 'src/ui/flow.js', 'src/ui/fullscreen.js', 'src/ui/install.js', 'src/ui/shop-art.js', 'src/screens/shops.js',
-  'src/ui/light-switch.js',
-  'src/ui/shelf-art.js', 'src/ui/shelf-things.js',
-  'src/ui/statue-art.js',
-  'src/ui/room-art.js',
-  'src/ui/sound-wire.js',
-  'src/ui/sound.js',
-  'src/ui/sugar.js',
-  'src/ui/thames-art.js',
-  'vendor/three/three.module.min.js',
-  'vendor/three/GLTFLoader.js',
-  'vendor/three/BufferGeometryUtils.js',
-  'vendor/three/meshopt_decoder.module.js',
-];
-self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
-self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k.startsWith('crx-v') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+// The offline worker. THIS FILE IS MADE BY `npm run build` FROM tools/sw.src.js: change that one.
+//
+// The phone answers first. Every file of the game is kept on the phone under its own fingerprint, so
+// the game opens at once, with or without a signal. When a newer version is on the site, the browser
+// notices that this file has changed, fetches only the files whose fingerprint is new, and the newer
+// game opens the next time it is started. An open game is never changed under the player.
+//
+// What this worker may delete: its own two stores, and the stores of the worker before it (crx-v…).
+// Never her private files (her-kit-…, core/kit.js), the painted town (crx-town) or anything else:
+// a player's game is not in any of these, it is in the phone's storage and on the server.
+const FILES = {
+ "index.html": "c0ac75d29f",
+ "dist/app-778B2BCA.css": "778b2bca10",
+ "dist/c/chunk-K6G6NL7J.js": "077b5a9c75",
+ "dist/c/chunk-W6AILLEN.js": "791eaaeb59",
+ "dist/c/chunk-WCTV35LM.js": "172116611a",
+ "dist/c/chunk-WM7347GW.js": "b1585b1767",
+ "dist/c/main-ZVMUCUEJ.js": "4aee2630ba",
+ "dist/c/moves-compare-LRJ7B6ZH.js": "d145747669",
+ "dist/c/ocha3d-ZEZSALRE.js": "9ab7f45e3b",
+ "dist/c/plush-scene-A6AWROW2.js": "232ad30899",
+ "dist/c/plush-toy-X744VVWI.js": "ce0047e716",
+ "manifest.webmanifest": "38d9464902",
+ "assets/icon.svg": "0751a79f56",
+ "assets/crx-192.png": "127756000f",
+ "assets/fonts/fraunces.woff2": "a13be4a478",
+ "assets/fonts/inter.woff2": "b7d69bafd0",
+ "assets/street.webp": "7be94e9fe2",
+ "assets/room/dressing.webp": "76cd73cd73",
+ "assets/walk/corgi.webp": "10c3833d0a",
+ "assets/walk/spaniel.webp": "ba0b98a6ff",
+ "assets/walk/cat.webp": "33e4012e06",
+ "assets/walk/ginger.webp": "10ba4d68fd",
+ "assets/walk/pigeon.webp": "274448ea5c",
+ "assets/walk/husky.webp": "e1548a5bea",
+ "assets/jog/books.webp": "8dd789cbbd",
+ "assets/jog/bench.webp": "a7b8eeac32",
+ "assets/jog/pub.webp": "ba9331bc61",
+ "assets/jog/foxglove.webp": "8217bf4969",
+ "assets/titles/B001.woff2": "aed943b98b",
+ "assets/titles/B003.woff2": "194c674f5d",
+ "assets/titles/B004.woff2": "d8a8677869",
+ "assets/titles/B005.woff2": "1ca6e7b108",
+ "assets/titles/C001.woff2": "bec449cba6",
+ "assets/titles/C002.woff2": "7a11e5fdfe",
+ "assets/titles/C003.woff2": "02cdf12e60",
+ "assets/titles/C004.woff2": "32a8694a09",
+ "assets/titles/C005.woff2": "e15013946b",
+ "assets/titles/C006.woff2": "a7272e0cb6",
+ "assets/titles/C007.woff2": "d069193cc5",
+ "assets/titles/C008.woff2": "ce78d54544",
+ "assets/titles/C009.woff2": "f7d0d19ef5",
+ "assets/titles/C010.woff2": "362c9dbac3",
+ "assets/titles/C011.woff2": "0e85ea6b17",
+ "assets/titles/C012.woff2": "3a26c6a617",
+ "assets/titles/C013.woff2": "5c5039e9e9",
+ "assets/titles/C014.woff2": "4104cdb2d2",
+ "assets/titles/C015.woff2": "e5b7b332b4",
+ "assets/titles/C016.woff2": "e645176f80",
+ "assets/titles/C017.woff2": "965a4d1858",
+ "assets/titles/C018.woff2": "cce8070df8",
+ "assets/titles/C019.woff2": "462918f7a2",
+ "assets/titles/C020.woff2": "15143cbe20",
+ "assets/titles/C021.woff2": "a69a47592d",
+ "assets/titles/C022.woff2": "232ce56b74",
+ "assets/titles/C023.woff2": "b70c47c194",
+ "assets/titles/C024.woff2": "14bf3529a0",
+ "assets/titles/C025.woff2": "dc0cdaaf2f",
+ "assets/titles/C026.woff2": "6ec5360fbe",
+ "assets/titles/C027.woff2": "949dcc66e8",
+ "assets/titles/barber.woff2": "ec8761929e",
+ "assets/titles/bell.woff2": "6e337ca9c5",
+ "assets/titles/dorothy.woff2": "3fff5e2d86",
+ "assets/titles/mauveine.woff2": "91b09224b5"
+};      // path -> fingerprint
+const SHELL = 'crx-shell';      // the files above
+const LATER = 'crx-later';      // music, soft toys and other files kept the first time they are used
+const ROOT = new URL('./', self.location).pathname;
+const keyOf = p => new URL(p + '?h=' + FILES[p], self.location).href;
+const fresh = p => fetch(new URL(p, self.location), { cache: 'no-cache' });   // asks the site, past the browser's own ten-minute copy
+
+self.addEventListener('install', e => {
+  // All or nothing: a version with a file missing is never started.
+  e.waitUntil(caches.open(SHELL).then(c => Promise.all(Object.keys(FILES).map(async p => {
+    if (await c.match(keyOf(p))) return;
+    const r = await fresh(p);
+    if (!r.ok || r.status !== 200) throw new Error(p + ' ' + r.status);
+    await c.put(keyOf(p), r);
+  }))));
 });
-// Network first, so a new version shows at once; the cache answers when offline.
-// Our own files are asked for with no-cache: the browser checks with the
-// server every time (a quick "not modified" when nothing changed) instead of
-// using its own copy, which GitHub Pages lets it keep for ten minutes.
+
+self.addEventListener('activate', e => {
+  e.waitUntil((async () => {
+    for (const k of await caches.keys()) if (k.startsWith('crx-v')) await caches.delete(k);
+    const c = await caches.open(SHELL), mine = new Set(Object.keys(FILES).map(keyOf));
+    for (const r of await c.keys()) if (!mine.has(r.url)) await c.delete(r);
+    await self.clients.claim();   // the very first visit: offline play from now on, without a second opening
+  })());
+});
+
+const kept = async p => (await (await caches.open(SHELL)).match(keyOf(p))) || fresh(p);
+async function keptLater(req) {
+  const c = await caches.open(LATER), hit = await c.match(req.url);
+  const net = fetch(req).then(r => { if (r.ok && r.status === 200) c.put(req.url, r.clone()); return r; });
+  if (hit) { net.catch(() => {}); return hit; }
+  return net;
+}
+// The server's address may change: the site is asked first, for a moment, and the phone's copy answers if it is slow or away.
+async function siteFirst(req) {
+  const c = await caches.open(LATER), ask = fetch(req, { cache: 'no-cache' }).then(r => { if (r.ok && r.status === 200) c.put(req.url, r.clone()); return r; });
+  const hit = await c.match(req.url);
+  if (!hit) return ask;
+  ask.catch(() => {});
+  return Promise.race([ask.catch(() => hit), new Promise(ok => setTimeout(() => ok(hit), 2500))]);
+}
+
 self.addEventListener('fetch', e => {
-  if (e.request.method !== 'GET') return;
-  const own = new URL(e.request.url).origin === location.origin;
-  e.respondWith(
-    fetch(own ? new Request(e.request, { cache: 'no-cache' }) : e.request).then(res => {
-      if (res.ok && new URL(e.request.url).origin === location.origin) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); }
-      return res;
-    }).catch(() => caches.match(e.request).then(hit => hit || caches.match('index.html')))
-  );
+  const req = e.request; if (req.method !== 'GET') return;
+  const u = new URL(req.url); if (u.origin !== self.location.origin || !u.pathname.startsWith(ROOT)) return;
+  const p = u.pathname.slice(ROOT.length) || 'index.html';
+  if (p in FILES) e.respondWith(kept(p));
+  else if (p === 'config.json') e.respondWith(siteFirst(req));
+  else if (/^(assets|data)\//.test(p)) e.respondWith(keptLater(req));
+  // anything else (the owner's page, this file): the browser asks the site as it always would
 });

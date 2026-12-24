@@ -16,11 +16,10 @@ test('every module can be parsed', () => {
   }
 });
 
-test('every import leads to a file, and the offline list has every module', () => {
-  const shell = readFileSync(join(root, 'sw.js'), 'utf8');
+// The offline list is made by `npm run build` from what main.js reaches (tests/build.test.mjs checks it).
+test('every import leads to a file', () => {
   for (const f of files) {
     const text = readFileSync(f, 'utf8');
     for (const [, to] of text.matchAll(/^import\s[^'"]*['"](\.[^'"]+)['"]/gm)) assert.ok(existsSync(resolve(dirname(f), to)), `${f} asks for ${to}`);
-    assert.ok(shell.includes(f.slice(root.length)), `${f.slice(root.length)} is not in sw.js`);
   }
 });

@@ -1,10 +1,11 @@
 # Cornelieur Rx
 
-A calm pharmacy game, built as a small PWA with no build step.
+A calm pharmacy game, built as a small PWA. The source is plain modules; one script packs it for players.
 
 Fill prescriptions on a match-3 shelf whose tiles are coloured by drug formulary class, while patients ask for real medicines. Every order feeds two purses: a foundation that builds the town, eight parts with fifteen levels each at researched prices, and her own, which buys her clothes. Buildings pay their way and spread her name, and her name brings titles.
 
-- Play locally: `npm start`, then open http://localhost:8080
+- Play locally: `npm start`, then open http://localhost:8080/dev.html (the source). http://localhost:8080 is the packed game players get.
+- After changing the source: `npm install` once, then `npm run build`, and commit `dist/`, `index.html` and `sw.js` with the change. How it is put together: `docs/build.md`.
 - Test the rules: `npm test`
 - Money, prices and where the numbers come from: [docs/economy.md](docs/economy.md)
 - How games are saved: [docs/autosave.md](docs/autosave.md)

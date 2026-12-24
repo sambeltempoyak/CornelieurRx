@@ -1,0 +1,4 @@
+/* The game's two typefaces, kept on its own site so no other server is asked. Both are variable fonts
+   under the SIL Open Font License (assets/fonts/OFL.txt), Latin letters only. */
+@font-face { font-family: 'Fraunces'; font-style: normal; font-weight: 500 650; font-display: swap; src: url(../assets/fonts/fraunces.woff2) format('woff2'); }
+@font-face { font-family: 'Inter'; font-style: normal; font-weight: 400 700; font-display: swap; src: url(../assets/fonts/inter.woff2) format('woff2'); }
