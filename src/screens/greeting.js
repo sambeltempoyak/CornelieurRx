@@ -1,10 +1,10 @@
-// A card for one account, once: the street in its lights, snow, a present to open, and she is in it.
+// A card for one account: the street in its lights, snow, a present to open, and she is in it.
 //
 // Nothing here says whom it is for or what it says. Both are in greeting.json among her private files,
 // which only an account that was let in receives (core/kit.js). No such file: nothing happens.
-//   { "for": ["part of a name"], "to", "title", "lines": [], "from", "button" }
-// It is shown to a game that has not begun (S.intro is only read here: the save is never touched),
-// so a second phone, or the installed game after the browser, does not show it again.
+//   { "for": ["part of a name"], "to", "title", "lines": [], "from", "button", "versions": ["1.0.0"] }
+// In the versions it names it opens the game every time. A card that names none is shown once, to a game
+// that has not begun. S.intro is only read here: the save is never touched.
 // ?greeting=preview shows it to any approved account and marks nothing.
 import { S } from '../core/store.js';
 import { ACC } from '../core/account.js';
@@ -23,6 +23,8 @@ export function isFor(card, user) {
 }
 
 const seen = () => { try { return localStorage.getItem(SEEN) === '1'; } catch (e) { return false; } };
+// Is this version of the game one the card opens every time?
+export const everyTime = (card, ver) => (Array.isArray(card.versions) ? card.versions : []).some(v => String(v).replace(/^v/, '') === String(ver).replace(/^v/, ''));
 const previewing = () => new URLSearchParams(location.search).get('greeting') === 'preview';
 
 // then() always runs, at once when there is no card for this account.
@@ -30,9 +32,7 @@ export async function greeting(then) {
   let card = null;
   const preview = previewing();
   try {
-    if (preview || (!S.intro && !seen())) {
-      card = await Promise.race([read(preview), new Promise(ok => setTimeout(ok, 6000))]);   // a card is never worth a wait
-    }
+    card = await Promise.race([read(preview), new Promise(ok => setTimeout(ok, S.intro ? 2500 : 6000))]);   // a card is never worth a wait
   } catch (e) { /* the game opens as it always does */ }
   if (!card) return then();
   try { show(card, () => { if (!preview) { try { localStorage.setItem(SEEN, '1'); } catch (e) { /* fine */ } } then(); }); }
@@ -44,7 +44,8 @@ async function read(preview) {
   const card = JSON.parse(await blob.text());
   if (!card.title) return null;
   if (preview) return card;
-  return isFor(card, ACC.user) ? card : null;
+  if (!isFor(card, ACC.user)) return null;
+  return everyTime(card, document.documentElement.dataset.ver) || (!S.intro && !seen()) ? card : null;
 }
 
 const GIFT = `<svg viewBox="0 0 240 250" aria-hidden="true"><defs>

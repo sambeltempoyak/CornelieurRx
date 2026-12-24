@@ -9,13 +9,13 @@
 // Never her private files (her-kit-…, core/kit.js), the painted town (crx-town) or anything else:
 // a player's game is not in any of these, it is in the phone's storage and on the server.
 const FILES = {
- "index.html": "f75eaf7b74",
+ "index.html": "64383a118b",
  "dist/app-2B9F7B00.css": "2b9f7b009a",
  "dist/c/chunk-5CRMWXBX.js": "55377cafbf",
  "dist/c/chunk-K6G6NL7J.js": "077b5a9c75",
  "dist/c/chunk-W6AILLEN.js": "791eaaeb59",
  "dist/c/chunk-WM7347GW.js": "b1585b1767",
- "dist/c/main-DRRE2OPL.js": "681cb379cb",
+ "dist/c/main-DTGLVWBW.js": "9eb3752a86",
  "dist/c/moves-compare-P3KD4ZVX.js": "c4e64ef3fb",
  "dist/c/ocha3d-ZEZSALRE.js": "9ab7f45e3b",
  "dist/c/plush-scene-A6AWROW2.js": "232ad30899",
