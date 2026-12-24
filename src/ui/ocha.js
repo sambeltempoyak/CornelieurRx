@@ -10,7 +10,7 @@ import { CFG } from '../core/config.js';
 import { kitAllowed, openPrivateKit } from '../core/kit.js';
 import { toast } from './dom.js';
 
-let three = null, trying = null, host = null, hostOpts = null, world = null;
+let three = null, trying = null, host = null, hostOpts = null, world = null, files = null;
 
 export const kitUrl = () => (globalThis.CRX_KIT || CFG.kit || '').replace(/\/?$/, m => (m ? m : '/')).replace(/^\/$/, '');
 
@@ -40,6 +40,7 @@ export function bringOcha(onProgress = () => {}) {
       if (!kitAllowed()) throw new Error('This account does not receive her files.');
       kit = await openPrivateKit();
       if (!kit) throw new Error('Her files could not be reached. Check the connection and try again.');
+      files = kit;
       const { wear, hair } = S, now = n => !/late/.test(n) && (!/^[BC]\d{3}/.test(n) || n.startsWith(wear) || n.startsWith(hair));      // '…-late': moves she can do without at first
       await kit.load(now, onProgress);
       setTimeout(() => follow(kit, n => !now(n)), 6000);
@@ -49,6 +50,12 @@ export function bringOcha(onProgress = () => {}) {
     if (host) put(host);
     return true;
   })().finally(() => { trying = null; });
+}
+
+// One of her files that is not part of her figure, as a blob; null where the kit has none of that name.
+export async function herFile(name) {
+  if (kitUrl()) { const r = await fetch(kitUrl() + name); return r.ok ? r.blob() : null; }
+  return files && files.has(name) ? (await fetch(await files.url(name))).blob() : null;
 }
 
 // Put her in `el`. If she is still arriving, she appears there when she is ready.

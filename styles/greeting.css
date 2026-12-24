@@ -1,0 +1,40 @@
+/* A card for one account (screens/greeting.js): the street in its lights, snow, a present, and she is in it. */
+.gift { position: fixed; inset: 0; z-index: 420; overflow: hidden; background: #241B3C; color: #FFF6F0; animation: gift-in .7s ease both; }
+.gift.leaving { opacity: 0; transition: opacity .45s ease; pointer-events: none; }
+.gift > div, .gift > canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.gift-street { background: #241B3C url(../assets/street.webp) center 38% / cover; transition: transform 1.6s cubic-bezier(.2,.7,.2,1); }
+.gift.open .gift-street { transform: scale(1.07); }
+.gift-dusk { background: linear-gradient(180deg, rgba(30,14,62,.1) 45%, rgba(30,14,62,.72) 100%); }
+.gift-glow { left: 50%; top: 62%; width: 150vmax !important; height: 150vmax !important; inset: auto; margin: -75vmax 0 0 -75vmax; opacity: 0; transform: scale(.1);
+  background: radial-gradient(circle, rgba(255,244,222,1) 0%, rgba(255,200,150,.75) 16%, rgba(255,150,160,.28) 34%, rgba(255,150,160,0) 58%); }
+.gift > .gift-glow { left: 50%; top: 62%; right: auto; bottom: auto; }
+.gift.open .gift-glow { animation: gift-burst 1.5s .2s ease-out both; }
+.gift > .gift-her { left: -15%; width: 130%; top: 8%; height: 72%; bottom: auto; -webkit-mask-image: linear-gradient(#000 84%, transparent 99%); mask-image: linear-gradient(#000 84%, transparent 99%); opacity: 0; transform: translateY(16px); transition: opacity .7s ease, transform .9s cubic-bezier(.2,.8,.2,1); }
+.gift.met > .gift-her { opacity: 1; transform: none; }
+.gift-open { position: absolute; left: 50%; bottom: max(11vh, 74px); width: min(58vw, 250px); margin-left: calc(min(58vw, 250px) / -2); border: 0; padding: 0; background: none; color: inherit; font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.gift-hop { display: block; transform-origin: 50% 96%; animation: gift-hop 3.4s 1.4s ease-in-out infinite; }
+.gift-open svg { display: block; width: 100%; overflow: visible; filter: drop-shadow(0 0 26px rgba(255,190,150,.35)); }
+.gift-tag { position: absolute; right: -4%; top: 57%; transform: rotate(-7deg); padding: 7px 14px 8px; border-radius: 8px; background: linear-gradient(160deg, #FFFDF9, #FBE6E4); color: #7A2A6A; font: 600 18px/1.1 var(--display, 'Fraunces', serif); box-shadow: 0 6px 14px rgba(40,15,70,.35); }
+.gift-open em { display: block; margin-top: 12px; text-align: center; font-style: normal; font-weight: 600; font-size: 15px; letter-spacing: .02em; text-shadow: 0 1px 8px rgba(30,10,60,.8); }
+.gift.open .gift-hop { animation: none; }
+.gift.open .gift-open { pointer-events: none; }
+.gift.open .gift-lid { animation: gift-lid .8s cubic-bezier(.3,.1,.6,1) both; }
+.gift.open .gift-open em, .gift.open .gift-tag { opacity: 0; transition: opacity .2s; }
+.gift.open .gift-open { animation: gift-gone .5s .75s ease both; }
+.gift-card { position: absolute; left: 50%; bottom: max(18px, env(safe-area-inset-bottom)); width: min(calc(100% - 32px), 420px); box-sizing: border-box; transform: translate(-50%, 28px); opacity: 0; transition: opacity .55s ease, transform .75s cubic-bezier(.2,.8,.2,1);
+  padding: 22px 22px 20px; border-radius: 24px; background: linear-gradient(165deg, #FFFDFA, #FBE9EE); color: #4E3F5C; box-shadow: 0 18px 44px rgba(30,10,60,.45), inset 0 1px 0 #fff; max-height: 62%; overflow-y: auto; }
+.gift-card.on { opacity: 1; transform: translate(-50%, 0); }
+.gift-card h2 { margin: 0 0 10px; font-family: var(--display, 'Fraunces', serif); font-size: clamp(25px, 7.4vw, 31px); line-height: 1.12; background: linear-gradient(120deg, #C24D2C, #B8437A 50%, #6A3FB0); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.gift-card p { margin: 0 0 9px; font-size: 16px; line-height: 1.5; opacity: 0; transition: opacity .8s ease; }
+.gift-card.on p { opacity: 1; }
+.gift-card.on p:nth-of-type(1) { transition-delay: .5s; } .gift-card.on p:nth-of-type(2) { transition-delay: 1.3s; } .gift-card.on p:nth-of-type(n+3) { transition-delay: 2.1s; }
+.gift-card .gift-from { font: 600 19px/1.2 var(--display, 'Fraunces', serif); color: #8A2F6E; text-align: right; margin: 2px 4px 14px; }
+.gift-card .btn { width: 100%; }
+.gift [hidden] { display: none; }
+@keyframes gift-in { from { opacity: 0; } }
+@keyframes gift-hop { 0%, 72%, 100% { transform: none; } 78% { transform: scale(1.04, .95); } 84% { transform: translateY(-9px) rotate(-2.5deg); } 89% { transform: translateY(0) rotate(1.8deg); } 94% { transform: scale(1.02, .98); } }
+@keyframes gift-lid { 0% { transform: none; } 30% { transform: translateY(-14px) rotate(-3deg); } 100% { transform: translate(70px, -190px) rotate(38deg); opacity: 0; } }
+@keyframes gift-burst { 0% { opacity: 0; transform: scale(.1); } 35% { opacity: 1; transform: scale(.75); } 100% { opacity: 0; transform: scale(1.1); } }
+@keyframes gift-gone { to { opacity: 0; transform: scale(.94); } }
+@media (prefers-reduced-motion: reduce) { .gift, .gift *, .gift.open .gift-lid, .gift.open .gift-open { animation: none !important; transition: none !important; } }
+@media (max-height: 720px) { .gift > .gift-her { top: 0; height: 62%; } .gift-card { padding: 16px 18px; max-height: 56%; } .gift-card h2 { font-size: 23px; margin-bottom: 7px; } .gift-card p { font-size: 14.5px; line-height: 1.42; margin-bottom: 6px; } .gift-card .gift-from { font-size: 17px; margin-bottom: 9px; } }

@@ -16,6 +16,7 @@ import { initAccount, onAccount } from './core/account.js';
 import { watchKit } from './core/kit.js';
 import { chooseSave } from './screens/account.js';
 import { door } from './screens/door.js';
+import { greeting } from './screens/greeting.js';
 import { wireSound, screenSound } from './ui/sound-wire.js';
 import { initLedger } from './screens/ledger-book.js';
 import { initShops } from './screens/shops.js';
@@ -24,7 +25,7 @@ import { flow, flowEnd } from './ui/flow.js';
 import { initFull } from './ui/fullscreen.js';
 import { installTip } from './ui/install.js';
 
-const VERSION = 'v0.23.2';
+const VERSION = 'v1.0.0';
 document.documentElement.dataset.ver = VERSION;
 let current = 'home', shiftsSeen = 0, offAway = null;
 const screens = {};
@@ -147,10 +148,12 @@ function start(hot) {
   watchKit();
   // First the door (sign in, be let in, her files onto the phone), then the welcome for a new game.
   door(r => {
-    if (r && r.choice) chooseSave(r.choice);
-    else if (!S.intro) intro(tip);
-    else if (navigator.onLine === false) offerJog();
-    else tip();
+    if (r && r.choice) return chooseSave(r.choice);
+    greeting(() => {
+      if (!S.intro) intro(tip);
+      else if (navigator.onLine === false) offerJog();
+      else tip();
+    });
   });
 
   // Then, quietly: find the server, check the account, ask for newer content for next time.

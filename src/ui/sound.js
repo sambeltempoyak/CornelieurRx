@@ -451,6 +451,16 @@ export function sfx(name, opt) {
   lastAt[name] = t;
   try { FX[name](ac, sfxBus, t + 0.004, opt || {}); } catch (e) { /* a sound is never worth an error */ }
 }
+// The old English carol on small bells, once through (about eleven seconds). Answers how to stop it early.
+const CAROL = [[67,1],[72,1],[72,.5],[74,.5],[72,.5],[71,.5],[69,1],[69,1],[69,1],[74,1],[74,.5],[76,.5],[74,.5],[72,.5],[71,1],[67,1],[67,1],[76,1],[76,.5],[77,.5],[76,.5],[74,.5],[72,1],[69,1],[67,.5],[67,.5],[69,1],[74,1],[71,1],[72,3]];
+const CAROL_UNDER = [[48,55,64],[53,60,69],[50,57,66],[55,62,71],[52,59,68],[57,64,72],[53,62,69],[48,55,64]];
+export function carol() {
+  if (!prefs.sfx || !ac || ac.state !== 'running') return () => {};
+  const g = ac.createGain(), beat = .4; let t = ac.currentTime + .25; g.connect(sfxBus);
+  CAROL_UNDER.forEach((ch, i) => ch.forEach((m, k) => tone(ac, g, { t: t + beat * (1 + i * 3) + k * .04, f: hz(m), a: .02, d: 1.15, peak: .06, type: 'triangle' })));
+  for (const [m, d] of CAROL) { bell(ac, g, t, m + 12, .15, d > 2 ? 2.4 : .75); t += d * beat; }
+  return () => { g.gain.setTargetAtTime(0, ac.currentTime, .15); setTimeout(() => g.disconnect(), 1200); };
+}
 export function music(name) { mood = name && MOODS[name] ? name : null; syncMusic(); }
 export const soundPrefs = () => ({ ...prefs });
 export function setSound(p) {
