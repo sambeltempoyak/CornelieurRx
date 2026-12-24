@@ -17,6 +17,12 @@ test('it goes to an account that was let in and carries the name, and to nobody 
   assert.ok(!isFor({ for: [''] }, { approved: true, name: 'Annabel', email: '' }), 'an empty name is not everybody');
 });
 
+test('it opens every start only in the versions it names', () => {
+  const everyTime = new Function('return ' + src.match(/export const everyTime = (.*);\n/)[1])();
+  assert.ok(everyTime({ versions: ['1.0.0'] }, 'v1.0.0'));
+  assert.ok(!everyTime({ versions: ['1.0.0'] }, 'v1.0.1') && !everyTime({}, 'v1.0.0') && !everyTime({ versions: ['1.0.0'] }, undefined));
+});
+
 test('the card lives with her private files, and showing it writes nothing to the save', () => {
   assert.ok(!existsSync(new URL('../greeting.json', import.meta.url)) && !existsSync(new URL('../kit/greeting.json', import.meta.url)));
   assert.ok(!/patch\(|save\(|\bS\.\w+\s*=[^=]/.test(src), 'the save is only read');
