@@ -1,9 +1,19 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="112" fill="#33393B"/>
-  <path d="M0 380Q140 300 270 350T512 320V512H0z" fill="#49546D"/>
-  <g transform="rotate(-35 256 236)">
-    <rect x="96" y="166" width="320" height="140" rx="70" fill="#F6F4EF"/>
-    <path d="M256 166h90a70 70 0 0 1 0 140h-90z" fill="#CCD6E6"/>
-  </g>
-  <text x="256" y="452" font-family="Trebuchet MS, Segoe UI, sans-serif" font-weight="700" font-size="92" text-anchor="middle" fill="#F6F4EF">Rx</text>
+<defs>
+<linearGradient id="bg" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFB072"/><stop offset=".45" stop-color="#F2709C"/><stop offset="1" stop-color="#A050BE"/></linearGradient>
+<linearGradient id="cap" gradientUnits="userSpaceOnUse" x1="426" y1="88" x2="90" y2="256"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#FFDCD6"/></linearGradient>
+<linearGradient id="body" gradientUnits="userSpaceOnUse" x1="426" y1="256" x2="90" y2="424"><stop offset="0" stop-color="#6D3A9C"/><stop offset="1" stop-color="#3E1C69"/></linearGradient>
+<mask id="cut" maskUnits="userSpaceOnUse" width="512" height="512"><rect width="512" height="512" fill="#fff"/><g fill="none" stroke="#000" stroke-width="56" stroke-linecap="round" stroke-linejoin="round"><path d="M226 300V160h43.4a37.8 37.8 0 0 1 0 75.6H226M261 235.6l103.6 103.6M364.6 258L283.4 339.2"/></g></mask>
+</defs>
+<rect width="512" height="512" rx="112" fill="url(#bg)"/>
+<g fill="none" stroke-linecap="round" stroke-linejoin="round">
+<g mask="url(#cut)">
+<path d="M90.4 244.3A168 168 0 0 0 342 401.5" stroke="url(#body)" stroke-width="70.2"/>
+<path d="M77.2 287.9A183.6 183.6 0 0 0 283.6 437.8" stroke="#fff" stroke-opacity=".28" stroke-width="8.6"/>
+<path d="M374.7 135.2A168 168 0 0 0 90.2 247.2" stroke="url(#cap)" stroke-width="78" stroke-linecap="butt"/>
+<path d="M374.7 135.2h.01" stroke="url(#cap)" stroke-width="78"/>
+<path d="M128.6 235.5L55.5 223.9" stroke="#F0A3B4" stroke-width="5" stroke-linecap="butt"/>
+</g>
+<g stroke="#fff" stroke-width="46"><path d="M226 300V160h43.4a37.8 37.8 0 0 1 0 75.6H226M261 235.6l103.6 103.6M364.6 258L283.4 339.2"/></g>
+</g>
 </svg>
