@@ -61,7 +61,7 @@ these rules:
 
 1. **Every earlier save opens, with nothing missing.** `tests/saves/` holds games written by earlier versions;
    `tests/saves.test.mjs` opens each one. Never edit or delete them, never weaken that test to get a change through.
-2. **Add, do not rename or remove.** Ids (pillars, outfits, hair, statues, plushies), fields of the save, the order of the
+2. **Add, do not rename or remove.** Ids (pillars, outfits, hair, statues, plushies, the puzzle games and their levels in `cleared`), fields of the save, the order of the
    plots and the storage key `crx-save-05` are promises. If one must change, translate the old one in `migrate()`
    (`src/core/store.js`), raise `VERSION`, and first add a save made by the version before to `tests/saves/`.
 3. **New fields and ids** go into the list with `node tools/save_shape.mjs`. The tests fail until they are in it, and the

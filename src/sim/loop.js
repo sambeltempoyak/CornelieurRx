@@ -75,7 +75,7 @@ export function dayChoices(n, last = null, r = Math.random()) {
   return [first, rest[Math.floor(r * rest.length) % rest.length]];
 }
 
-/* ---------- after a jog ---------- */
+/* ---------- special pieces she did not have to make ---------- */
 // Special pieces already on the shelf when a shift opens, by how fresh she is (sim/focus.js).
 const KINDS = ['h', 'fly', 'v', 'bomb'];
 export function placeStarters(g, n, rng = Math.random) {
@@ -83,3 +83,7 @@ export function placeStarters(g, n, rng = Math.random) {
   for (let i = 0; i < n && free.length; i++) { const x = free.splice(Math.floor(rng() * free.length), 1)[0]; x.t.s = KINDS[Math.floor(rng() * KINDS.length)]; out.push({ r: x.r, c: x.c, s: x.t.s }); }
   return out;
 }
+// The shelf is never left without a special piece: when the last one has gone off she finds another in the
+// drawer. So there is always something that helps, and always a move. Answers the piece it put down, if any.
+export const hasSpecial = g => g.some(row => row.some(t => t.k >= 0 && t.s));
+export const keepSpecial = (g, rng = Math.random) => (hasSpecial(g) ? null : placeStarters(g, 1, rng)[0] || null);

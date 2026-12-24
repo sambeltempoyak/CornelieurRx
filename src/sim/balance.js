@@ -2,7 +2,10 @@
 // Investments do not change the shelf: the game gets fuller as she plays.
 // Everything that can be tuned sits in DIAL; tools/balance.mjs shows the effect.
 export const DIAL = {
-  moves: [14, 22],      // moves in a shift with five classes on the shelf, and with six
+  moves: [14, 20],      // moves of light (the quick-hands bonus) with five classes on the shelf, first and at most
+  movesFrom: 6,         // shift from which the light grows with the orders
+  moveEvery: 3,         // one more move of light every this many shifts
+  movesSix: 24,         // moves of light with six classes
   doses: [9, 12],       // tiles a client needs, first and at most
   doseEvery: 8,         // one more tile every this many shifts
   clients: [3, 5],      // clients on day one, and at most
@@ -22,7 +25,7 @@ export const DIAL = {
 export function shiftPlan(n, D = DIAL) {
   const lerp = (from, every, [a, b]) => Math.min(b, a + Math.max(0, Math.floor((n - from) / every)));
   return {
-    moves: n >= D.sixKindsFrom ? D.moves[1] : D.moves[0], slots: D.slots,
+    moves: n >= D.sixKindsFrom ? D.movesSix : lerp(D.movesFrom, D.moveEvery, D.moves), slots: D.slots,
     doses: lerp(0, D.doseEvery, D.doses),
     clients: lerp(0, D.clientEvery, D.clients),
     kinds: n >= D.sixKindsFrom ? D.kinds[1] : D.kinds[0],

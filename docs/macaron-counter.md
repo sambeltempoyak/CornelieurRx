@@ -42,7 +42,8 @@
   card over the box (`tell()` in `screens/counter.js`; remembered on the device under `crx-m3-seen`). The "?" sheet shows all of them
   with pictures, and what changes from shift to shift.
 - A shift no longer ends when the moves run out. The line of light is a quick-hands bonus for her own purse (`PAY.spareMove` per move of light left);
-  the shift lasts until everyone is served. `DIAL.moves` now sets how long the light lasts.
+  the shift lasts until everyone is served. `DIAL.moves` sets how long the light lasts: 14 moves at first, one more every three
+  shifts from the sixth up to 20, and 24 with six classes (since v1.0.1; a flat 14 and 22 before, which a relaxed player rarely kept).
 
 ## Every shift different (23 Dec)
 
@@ -85,12 +86,13 @@ Each can be taken out alone:
 | Two kinds of day to choose from at closing time | return one day from `dayChoices` |
 | Regulars: a thank-you after 2, 5, 10 and 20 orders; the client book | empty `REGULARS` |
 | The morning post: a true story, half a shift's money and a tool, on the first visit of a day | `postDue` returns false |
-| A jog leaves one or two special pieces on the next shelf; being tired no longer makes anything harder | `starters` in `sim/focus.js` |
+| One special piece waits on every shelf, two or three when she is fresh (a jog or a puzzle); being tired never makes anything harder | `starters` in `sim/focus.js` |
+| The shelf is never left without a special piece: when the last has gone off she finds another (since v1.0.1) | `keepSpecial` in `sim/loop.js` |
 | A shift waits as she left it, also after the game is closed (`crx-m3-shift` on the phone) | `keepShift` in `screens/counter.js` |
-| No swaps left: the pills are shaken and special pieces kept, where the shelf used to be dealt again | `shake` in `sim/match3.js` |
+| No swaps left: the pills are shaken and special pieces kept (with a special piece always there this no longer happens; the shaker still uses it) | `shake` in `sim/match3.js` |
 
 New saved keys: `tools`, `clients`, `post`. Older saves have none of them and are read as empty. `node tools/balance.mjs` now also plays the whole loop:
-about 20 moves a shift, 18 after a jog; mixtures, days and flair add about a fifth to the slips, thank-yous about an eighth more.
+about 14 moves a shift (20 before v1.0.1); mixtures, days and flair add about a fifth to the slips, thank-yous about an eighth more.
 
 ## The papers (23 Dec, midday)
 The striped counter is gone. Each order is a paper with its jar standing in front of it on the floor of the hall, and the paper carries everything: sender, name, packs, medicine, class and pay.

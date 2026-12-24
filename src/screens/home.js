@@ -27,6 +27,8 @@ import { fullButton } from '../ui/fullscreen.js';
 import { onBack } from '../ui/back.js';
 import { toast } from '../ui/dom.js';
 import { CASE, WHO, caseDue, drawCase, answerCase } from './committee.js';
+import { GAME_MARK } from '../ui/games-art.js';
+import { warmGames } from './games.js';
 
 // The two ways to play. Three looks are kept so one can be chosen by eye:
 // capsule (one medicine capsule, two halves), signs (enamel street plates),
@@ -150,7 +152,7 @@ function centreOn(ix) {
   glide = requestAnimationFrame(step);
 }
 
-/* ---------- the top: her title, the two purses and her name, eight measures ---------- */
+/* ---------- the top: her title, the two purses and her popularity, eight measures ---------- */
 function top() {
   const built = stagesBuilt(S.levels), t = titleOf(S.levels, S.known);
   const C = 2 * Math.PI * 17;
@@ -385,14 +387,19 @@ const WMARK = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" s
 const WHERE = [
   ['counter', 'Pharmacy', WMARK('<rect x="2.5" y="8.5" width="19" height="7" rx="3.5" transform="rotate(-38 12 12)"/><path d="M9.300 8.400l5.400 7.200"/>')],
   ['jog', 'Jogging', ICON.jog],
+  ['games', 'Games', GAME_MARK.games],
   ['shops', 'Shopping', WMARK('<path d="M5 8.500h14l-1 11.500H6z"/><path d="M9 8.500V7a3 3 0 0 1 6 0v1.500"/>')],
   ['wardrobe', 'Wardrobe', WMARK('<path d="M12 8.500V7a2 2 0 1 0-2-2"/><path d="M12 8.500L3.500 15a1 1 0 0 0 .600 1.800h15.800a1 1 0 0 0 .600-1.800z"/>')],
   ['mansion', 'Journal', WMARK('<path d="M6.500 3.500h11a1 1 0 0 1 1 1v15a1 1 0 0 1-1 1h-11a1.500 1.500 0 0 1-1.500-1.500V5a1.500 1.500 0 0 1 1.500-1.500z"/><path d="M8.500 3.500v17"/><path d="M13.500 8l1 2.100 2.200.300-1.600 1.600.400 2.200-2-1.100-2 1.100.400-2.200-1.600-1.600 2.200-.300z"/>')],
 ];
+// Games opens into its two: the ring makes room for them, and the phone's back button brings the ring again.
+const PLAY = [['games', 'Tatami', GAME_MARK.tatami, 'tatami'], ['games', 'Sudoku', GAME_MARK.sudoku, 'sudoku']];
 // her window seat: offered only once there is a soft toy on it
 const SEAT = ['plushies', 'Plushies', WMARK('<circle cx="6.800" cy="6.800" r="2.700"/><circle cx="17.200" cy="6.800" r="2.700"/><path d="M12 5.200a7.300 7.300 0 1 0 0 14.600 7.300 7.300 0 0 0 0-14.600z"/><path d="M9.500 11.300v.1M14.500 11.300v.1M10.300 14.800q1.700 1.500 3.400 0"/>')];
 const places = () => (plushHers().length ? [...WHERE, SEAT] : WHERE);
-let offWhere = null, opens = 0, whereAt = 0; // whereAt: when the menu opened; the touch that opened it must not also press what appears under it
+const COUNT = ['six', 'seven'];   // how the ring is spread, by how many stand in it (styles/polish.css, styles/games.css)
+const ring = (list, egg) => list.map(([go, name, art, arg], i) => { const fun = egg && go === 'counter'; return `<button role="menuitem" data-go="${go}" ${arg ? `data-arg="${arg}"` : ''} ${fun ? 'data-egg="1"' : ''} style="--i:${i}"><span class="bob"><i>${art}</i><b>${fun ? 'Drugs' : name}</b></span></button>`; }).join('');
+let offWhere = null, offPair = null, opens = 0, whereAt = 0; // whereAt: when the menu opened; the touch that opened it must not also press what appears under it
 const justOpened = () => performance.now() - whereAt < 400;
 // Her box on the page changes at once, and she glides from the one to the other.
 let herLayer = null;
@@ -409,21 +416,30 @@ function where(show = !$('scr-home').classList.contains('where'), lotIx = -1, as
   const scr = $('scr-home'), el = $('homeWhere');
   if (show === scr.classList.contains('where')) return;
   const pie = show && lotIx < 0 && !ask; step(show, still, pie); el.hidden = !show;
-  if (!show) { if (offWhere) { offWhere(); offWhere = null; } el.innerHTML = ''; el.classList.remove('invest', 'ask', 'pie', 'six'); return; }
-  const invest = lotIx >= 0; el.classList.toggle('invest', invest); el.classList.toggle('ask', !!ask); if (pie) { el.classList.add('pie'); el.classList.toggle('six', places().length > 5); warmRoom(); if (plushHers().length) fetchPlushies(); } whereAt = performance.now();
+  if (!show) { for (const off of [offPair, offWhere]) if (off) off(); offPair = offWhere = null; el.innerHTML = ''; el.classList.remove('invest', 'ask', 'pie', ...COUNT, 'pair'); return; }
+  const invest = lotIx >= 0; el.classList.toggle('invest', invest); el.classList.toggle('ask', !!ask); if (pie) { el.classList.add('pie', COUNT[places().length - 6]); warmRoom(); if (plushHers().length) fetchPlushies(); } whereAt = performance.now();
   // once in a while the pharmacy sounds worse than it is
   const egg = !invest && !ask && ++opens > 1 && Math.random() < 0.16;
-  el.innerHTML = ask ? caseMenu(ask) : invest ? investMenu(lotIx) : places().map(([go, name, art], i) => { const fun = egg && go === 'counter'; return `<button role="menuitem" data-go="${go}" ${fun ? 'data-egg="1"' : ''} style="--i:${i}"><span class="bob"><i>${art}</i><b>${fun ? 'Drugs' : name}</b></span></button>`; }).join('');
+  el.innerHTML = ask ? caseMenu(ask) : invest ? investMenu(lotIx) : ring(places(), egg);
   hush(false); clearTimeout(lineTimer);
   if (!ochaTap()) ochaSay(invest || ask ? 'think' : egg ? 'wink' : 'smile');
   sfx('tap');
   offWhere = onBack(() => { offWhere = null; where(false); });
 }
-function choose(go, egg) {
+// The two games take the ring's place, or give it back.
+function pair(show) {
+  const el = $('homeWhere'); if (show === el.classList.contains('pair')) return;
+  if (offPair) { offPair(); offPair = null; }
+  el.classList.remove(...COUNT); el.classList.toggle('pair', show); if (!show) el.classList.add(COUNT[places().length - 6]);
+  el.innerHTML = ring(show ? PLAY : places()); whereAt = performance.now(); sfx('tap');
+  if (show) { offPair = onBack(() => { offPair = null; pair(false); }); warmGames(); }
+}
+function choose(go, egg, arg) {
+  if (go === 'games' && !arg) return pair(true);
   if (egg) toast('Dispensing them, she means. Strictly on prescription.', 2600);
-  if (offWhere) { offWhere(); offWhere = null; }
+  for (const off of [offPair, offWhere]) if (off) off(); offPair = offWhere = null;
   $('homeWhere').hidden = true; // she stays forward while the page changes; hide() puts her back
-  nav(go);
+  nav(go, arg);
 }
 
 function render() { top(); scene(); }
@@ -460,7 +476,7 @@ export function initHome(navigate) {
   $('homeVeil').onclick = () => { if (!justOpened()) where(false); };
   $('homeWhere').addEventListener('click', e => {
     if (justOpened()) return;
-    const b = e.target.closest('[data-go]'); if (b) return choose(b.dataset.go, b.dataset.egg);
+    const b = e.target.closest('[data-go]'); if (b) return choose(b.dataset.go, b.dataset.egg, b.dataset.arg);
     const an = e.target.closest('[data-answer]'); if (an) { const c = CASE[S.caseNow], at = (S.lots[S.caseAt] || '').split(':')[0]; where(false); if (c) { answerCase(c, +an.dataset.answer, at); askers(); top(); } return; }
     const inv = e.target.closest('[data-build]'); if (!inv) return;
     const id = inv.dataset.build, lv = S.levels[id] || 0, cost = levelCost(id, lv);
@@ -502,7 +518,7 @@ function announce() {
   toldTitles(all.length > 3 ? all : [t]);
   const nx = nextTitle(S.levels, S.known);
   const el = sheet(`<div class="titlecard">${ICON.star}<span class="eyebrow">A new title</span><h2>${esc(t.name)}</h2><p>${esc(t.meaning)}</p></div>
-    <p class="muted center">Known by ${folk(S.known)} people, and ${gbp(PAY.honour)} more in her salary for every shift.${nx ? `<br>Next: ${esc(nx.name)}, when ${folk(nx.known)} know her name.` : ''}</p>
+    <p class="muted center">Popularity ${folk(S.known)}, and ${gbp(PAY.honour)} more in her salary for every shift.${nx ? `<br>Next: ${esc(nx.name)}, ${S.known < nx.known ? `at a popularity of ${folk(nx.known)}` : 'once its buildings stand'}.` : ''}</p>
     <div class="row"><button class="btn ghost" id="tSee" style="flex:1">See her titles</button><button class="btn" id="tOk" style="flex:1">Lovely</button></div>`, { closed: () => setTimeout(() => { if ($('scr-home').classList.contains('on') && !$('scrim').classList.contains('on')) announce(); }, 450) });
   el.querySelector('#tOk').onclick = closeSheet;
   el.querySelector('#tSee').onclick = () => { closeSheet(); nav('mansion', 'titles'); };

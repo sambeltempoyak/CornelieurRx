@@ -3,7 +3,8 @@
 // glides into the place it has for her. Coming back plays the same way in reverse.
 //
 // Two pages have no place for her, and she sends them in: she leaps to the upper edge and pulls her shelf down like a blind ('mansion'),
-// or throws one of her soft toys up and it falls back into the window seat, which has risen meanwhile ('plushies').
+// or throws one of her soft toys up and it falls back into the window seat, which has risen meanwhile ('plushies'). The puzzle room she
+// brings up herself: she bends for its upper edge, lifts it as high as her arm goes, and it rises the rest of the way while she steps onto it ('games').
 //
 // To stay smooth: the next page is painted, unseen, before it moves; after that only transforms change; the town holds its breath
 // (body[data-flow], ui/street-life.js); nothing is blurred on the way.
@@ -12,9 +13,9 @@ import { ochaLift, ochaLand, ochaDrop, ochaGo, ochaAway } from './ocha.js';
 
 // How the next page arrives, by the move she makes for it: the clip's code, the way, and at which part of the clip the page starts to follow.
 const MOVES = { E121: ['up', 0.42], E122: ['left', 0.12], E123: ['right', 0.38], E125: ['round', 0.3] };
-const PLAIN = { jog: 'up', counter: 'left', wardrobe: 'round', shops: 'right', mansion: 'down', plushies: 'up', ledger: 'right' };   // without her
+const PLAIN = { jog: 'up', counter: 'left', wardrobe: 'round', shops: 'right', mansion: 'down', plushies: 'up', ledger: 'right', games: 'up' };   // without her
 const ALONE = ['mansion', 'plushies', 'ledger'], GO = { mansion: 'study' };   // pages she does not stand on; what her drawing calls a page
-const MS = 720, EASE = 'cubic-bezier(.62,.04,.2,1)', TOSS = 560;
+const MS = 720, EASE = 'cubic-bezier(.62,.04,.2,1)', TOSS = 560, LIFT = 600;
 const WIDE = 1.25, ASIDE = .19;   // she throws with an arm held out: a wider picture of her, and she steps this far aside, in widths of the page
 const came = {};          // the way each page came in, for the way back
 let now = null;           // the change under way
@@ -105,6 +106,7 @@ export function flow(from, to, { open, shut, page, ready = () => null, arrive = 
     await frames(); if (over) return;
     if (alone && marks && marks.catch) return void await pulled();
     if (alone && marks && marks.gone) return void await tossed();
+    if (to === 'games' && marks && marks.off) return void await lifted();
     await Promise.all([till(move ? move.wait + (move.ms - move.wait) * part : 0), drawn]); if (over) return;
     await frames(); if (over) return;
     const o = { duration: MS, easing: EASE, fill: 'both' }, turned = k => back ? k.slice().reverse() : k;   // on the way back the same two pages play in reverse
@@ -134,6 +136,26 @@ export function flow(from, to, { open, shut, page, ready = () => null, arrive = 
       pull = null; const rest = low, t1 = performance.now(), T = 340;   // the last of the way, at the speed it had
       play(layer, [{ transform: still }, { transform: y(100) }], { duration: T, easing: 'cubic-bezier(.45,0,.9,.6)', fill: 'both' });
       await new Promise(done => { const f = t => { if (over) return done(); const k = Math.min(1, Math.max(0, (t - t1) / T)); if (!gone) set(rest + (h - rest) * (1 - (1 - k) ** 2)); if (k < 1) requestAnimationFrame(f); else { gone = true; done(); } }; requestAnimationFrame(f); });
+      me.end();
+    }
+    // The board comes up from the floor in her hand: its upper edge stays at her palm until she lets go, then it rises the rest of the way
+    // at the speed she gave it, and she glides into her place on it.
+    async function lifted() {
+      let top = h, was = h, at = 0, speed = 0; b.style.transform = y(100); await Promise.all([till(marks.low - 30), drawn]); if (over) return;
+      b.classList.add('above'); b.classList.remove('waiting'); lit('up');
+      const set = v => { top = Math.min(top, Math.max(0, v)); const t = `translate3d(0,${top.toFixed(1)}px,0)`; b.style.transform = edge.style.transform = t; a.style.transform = `translate3d(0,${((top - h) * .32).toFixed(1)}px,0)`; };
+      set(h);
+      await new Promise(done => {
+        pull = (hands, ms) => {
+          if (ms >= marks.low) { const k = Math.min(1, (ms - marks.low) / 180), now = performance.now(); set(h + (hands[move.hand].y - h) * k * k * (3 - 2 * k)); if (at && now > at) speed = speed * .5 + (was - top) / (now - at) * .5; was = top; at = now; }   // the first moment eases in, so the edge does not jump to her hand
+          if (ms >= marks.off) { pull = null; done(); }
+        };
+        setTimeout(done, marks.off - marks.low + 900);
+      }); if (over) return;
+      pull = null; const rest = top, t1 = performance.now(), v0 = rest > 1 ? Math.max(.4, Math.min(2.6, speed * LIFT / rest)) : 0;
+      const keep = b.style.transform; b.style.transform = ''; const landing = ochaLand(LIFT + 120, -1.2); b.style.transform = keep;   // her place is measured where the page will stand
+      await new Promise(done => { const f = t => { if (over) return done(); const k = Math.min(1, Math.max(0, (t - t1) / LIFT)); set(rest * (1 - (v0 * (k * k * k - 2 * k * k + k) + 3 * k * k - 2 * k * k * k))); if (k < 1) requestAnimationFrame(f); else done(); }; requestAnimationFrame(f); });
+      await Promise.race([landing, wait(700)]).catch(() => {});
       me.end();
     }
     // The toy leaves over the upper edge; the room rises over her and the page she stands on.

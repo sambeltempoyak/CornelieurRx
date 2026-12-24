@@ -1,12 +1,12 @@
-# The economy (since v0.18.0)
+# The economy (since v0.18.0; the pace since v1.0.1)
 
 Three things are counted, and each has one job.
 
 | Reading | In the save | Comes from | Is for |
 | --- | --- | --- | --- |
-| **Foundation** | `coins` | the orders, the day's other prescriptions, her buildings, gifts | buildings |
+| **Foundation** | `coins` | the orders, the day's other prescriptions, her buildings, gifts, puzzle boards | buildings |
 | **Her purse** | `purse` | her part of each order, fees, a salary, coins on a jog | clothes, hair, the tailor |
-| **Known by** | `known` | buildings, orders, answers to dilemmas; it never goes down | titles |
+| **Popularity** | `known` | buildings, orders, answers to dilemmas; it never goes down | titles |
 
 The round is closed: an order pays both purses, the Foundation builds, a building pays the Foundation and adds to her
 salary and her name, her name and the right buildings bring a title, a title adds to her salary. No money moves by hand
@@ -50,20 +50,32 @@ nobody comes for one box. `REST_OF_DAY` (£600) is the rest of the day's prescri
 
 ## What a building brings
 
-A shift is one day at the counter. For a building it stands for a season, because the town's clock is quick. At closing
+A shift is one day at the counter. For a building it stands for half a year, because the town's clock is quick. At closing
 time each building gives the Foundation a share of its price (`YIELD`), after wages, power and upkeep, gives her £5 more
-salary, and gives her name some people (`HEARD` by level, `SEEN` by part of her work).
+salary, and adds to her popularity (`HEARD` by level, `SEEN` by part of her work).
 
 | Part | A shift | A year | How it earns |
 | --- | --- | --- | --- |
-| Commercial | 3.8% | 15% | buys a little below the price it is paid |
-| CMC (making) | 3.6% | 14% | paid for every batch, its own and other people's |
-| Supply | 3.3% | 13% | a small share for storing and carrying |
-| R&D | 2.9% | 12% | a share of every sale of what was discovered here |
-| Regulatory | 2.6% | 10% | a fee for every application and inspection |
-| Clinical | 2.3% | 9% | companies pay for the trials of their medicines |
-| Medical Affairs | 2.0% | 8% | paid by the consultation |
-| L&D | 1.8% | 7% | students and employers pay for courses |
+| Commercial | 6% | 12% | buys a little below the price it is paid |
+| CMC (making) | 5.75% | 11.5% | paid for every batch, its own and other people's |
+| Supply | 5.25% | 10.5% | a small share for storing and carrying |
+| R&D | 4.5% | 9% | a share of every sale of what was discovered here |
+| Regulatory | 4.25% | 8.5% | a fee for every application and inspection |
+| Clinical | 3.75% | 7.5% | companies pay for the trials of their medicines |
+| Medical Affairs | 3.25% | 6.5% | paid by the consultation |
+| L&D | 3% | 6% | students and employers pay for courses |
+
+Until v1.0.0 a shift stood for a season (1.8% to 3.8% a shift). The game then asked for too many shifts between two
+buildings, so since v1.0.1 a shift brings the Foundation about a third more: 1.25 to 1.4 times from eight buildings on,
+about 1.1 in the very first shifts, which live on prescriptions. Orders and `REST_OF_DAY` were left as they are, because
+they have real sizes behind them. `tests/economy.test.mjs` keeps the old shares (`V100`) and holds the rise to that range:
+more, and never twice as much.
+
+## What a puzzle board brings
+
+A board cleared in the puzzle room is a sponsored one, as a sponsored walk is: friends of the Foundation give for it. The
+gift is a share of an ordinary day (`BOARD`, `boardGift`): 0.6 for an easy board, 1 for a medium one, 1.5 for a hard one. A
+well-played shift brings about 1.3 such days. See `docs/minigames.md`.
 
 What earns least is seen most: patients and students talk about her, a factory does not. So there is no single best way to
 build, and the four players in `tools/journey.mjs` end within a tenth of each other.
@@ -84,15 +96,21 @@ The building sheet shows how the part earns, with one real case and its source (
 
 Gifts from regular clients go to the Foundation: NHS staff may not take cash themselves, a charity may.
 
-## Her name
+## Her popularity
 
-`known` starts at nothing. A neighbour tells the family (5 people), one pack in ten makes a friend, and at closing time every
+The game calls it popularity; in the save it is `known`, everyone who has heard of her. `known` starts at nothing. A neighbour tells the family (5 people), one pack in ten makes a friend, and at closing time every
 building adds the people who hear of her through it. A dilemma answered well is talked about as much as a whole shift, a fair
 answer three quarters as much, another one a third: people argue about it, and nobody is punished. It stops at 8.25 billion,
 which is everybody.
 
-A title asks for people who know her and for the parts of her work that would earn it in the real world. `at` is only its
+A title asks for popularity and for the parts of her work that would earn it in the real world. `at` is only its
 place on the shelf.
+
+Her journal (Record, `src/screens/record.js`) and the books say what the number looks like: followers on Instagram, worked
+out from it (`followers` in `src/sim/popularity.js`: about one in six of a village, one in twenty of the world), and what her
+own ladders already count level by level: patients, students sponsored and trained, medicines of her own, patients in
+trials, countries that approve her medicines, doses a year (`REACHED`, checked against the ladders' texts by
+`tests/games.test.mjs`).
 
 ## What things cost
 
@@ -105,22 +123,29 @@ place on the shelf.
 
 ## The way through
 
-A careful player with well-played shifts owns all 120 buildings after about 270 shifts (14 hours at three minutes each), and all
-the clothes on the way. Before the change the same player needed about 260 with the clothes, which were then paid from the same
-money, and about 210 without them. So somebody who only builds is slower now: quick hands, right answers, dilemmas and jogs pay
-her own purse and no longer the town. To make the town quicker or slower, turn `YIELD`.
+A careful player with well-played shifts owns all 120 buildings after about 210 shifts (ten and a half hours at three
+minutes each), holds all 24 titles by then, and buys the last dress a few shifts before the last building. With a sudoku
+and a tatami after every three shifts it is about 140 shifts and 90 boards. Until v1.0.0 it was about 270 shifts. To make
+the town quicker or slower, turn `YIELD`; `HEARD` follows it, so that titles keep step with buildings.
 
-| Buildings | After shift | One order | The Foundation a shift | Her a shift | Known by |
+| Buildings | After shift | One order | The Foundation a shift | Her a shift | Popularity |
 | --- | --- | --- | --- | --- | --- |
-| 5 | 8 | £41 | £1,300 | £79 | 1,300 |
-| 12 | 25 | £180 | £3,200 | £215 | 11,000 |
-| 20 | 43 | £700 | £9,300 | £395 | 54,000 |
-| 30 | 66 | £2,200 | £30,000 | £780 | 490,000 |
-| 60 | 136 | £113,000 | £1.5 million | £1,020 | 72 million |
-| 95 | 215 | £11 million | £143 million | £1,380 | 1.5 billion |
-| 119 | 269 | £355 million | £3.7 billion | £1,500 | 8.25 billion |
+| 5 | 8 | £44 | £1,500 | £82 | 1,700 |
+| 12 | 21 | £220 | £4,200 | £230 | 10,000 |
+| 20 | 36 | £690 | £12,300 | £410 | 59,000 |
+| 30 | 53 | £2,200 | £41,000 | £810 | 530,000 |
+| 60 | 105 | £111,000 | £2 million | £1,090 | 73 million |
+| 95 | 166 | £12 million | £203 million | £1,360 | 1.6 billion |
+| 119 | 207 | £320 million | £4.5 billion | £1,520 | 8.25 billion |
 
-First gym set after 4 shifts, first smart dress after 32, first designer coat after 44, the last evening piece, the fur coat, after about 230.
+First gym set after 4 shifts, first smart outfit after 25, first designer piece after 40, first evening dress after 95, the last one, the fur coat, after about 200.
+
+The next building is never far: the cheapest one is at most three good shifts away for a careful builder (usually two), and
+no building keeps any kind of builder waiting longer than six.
+
+At the counter a special piece always waits on the shelf (`keepSpecial` in `src/sim/loop.js`), so there is always a move,
+and the light of quick hands grows with the orders (`DIAL.moves`). `node tools/balance.mjs` plays it: a good player needs
+about 14 moves a shift where it was 20, and the light goes out in about one shift in a hundred.
 
 ## Older games
 

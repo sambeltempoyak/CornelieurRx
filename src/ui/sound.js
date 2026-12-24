@@ -26,7 +26,7 @@ let ac = null, master = null, sfxBus = null, musicBus = null, bandBus = null, tu
 // over. Until the first arrives, when none can be had, and on the jog, the band plays.
 // The 'code:' pieces are not files: they are written as they play (see CODE below).
 let TRACKS = [...['florist', 'cat-caffe', 'a-cup-of-tea', 'chill-lofi-inspired', 'cue', 'bartender', 'rainy-forest', 'oceanside'].map(n => `assets/music/${n}.mp3`), 'code:ballad', 'code:latenight'];
-const CALM = { home: 1, mansion: 1, counter: 1, shops: 1 }, PLAYS = 1;
+const CALM = { home: 1, mansion: 1, counter: 1, shops: 1, games: 1 }, PLAYS = 1;
 // The pieces take turns in a shuffled order, each once through, and a visit never opens with the piece the last one heard.
 const TUNE_KEY = 'crx-tune';
 let order = [], at = -1;
@@ -128,6 +128,13 @@ export const FX = {
   plush: (c, o, t, { v = .5 } = {}) => { tone(c, o, { t, f: 118 + Math.random() * 26, f2: 62, d: 0.11, peak: 0.10 + 0.16 * v }); hiss(c, o, { t, d: 0.09, a: 0.012, peak: 0.05 + 0.09 * v, type: 'lowpass', f: 760 }); },
   hug: (c, o, t) => { hiss(c, o, { t, d: 0.12, a: 0.04, peak: 0.13, f: 1500, f2: 900, q: 0.7 }); tone(c, o, { t, f: 240, f2: 330, d: 0.08, peak: 0.08 }); },
   squeak: (c, o, t) => { const f = 760 + Math.random() * 220; tone(c, o, { t, f, f2: f * 1.55, d: 0.07, peak: 0.13, type: 'triangle' }); tone(c, o, { t: t + 0.09, f: f * 1.45, f2: f * 0.95, d: 0.1, peak: 0.10, type: 'triangle' }); },
+  // the puzzle room: a pill set down (a higher note for a higher number) or lifted, a pencilled note, a hint, a mat or a box complete, a board finished
+  pill: (c, o, t, { n = 1 } = {}) => { tone(c, o, { t, f: 190, f2: 85, d: 0.12, peak: 0.26 }); bell(c, o, t + 0.03, PENTA[Math.max(0, Math.min(PENTA.length - 1, n - 1))], 0.12, 0.4); },
+  lift: (c, o, t) => { tone(c, o, { t, f: 560, f2: 380, d: 0.09, peak: 0.14 }); },
+  note: (c, o, t) => { tone(c, o, { t, f: 1300, f2: 1100, d: 0.04, peak: 0.08 }); },
+  hint: (c, o, t) => { bell(c, o, t, 79, 0.11, 0.5); bell(c, o, t + 0.09, 84, 0.11, 0.5); },
+  laid: (c, o, t) => { [72, 76, 79, 84].forEach((m, i) => bell(c, o, t + 0.1 + i * 0.07, m, 0.12, 0.6)); },
+  solved: (c, o, t) => { [60, 67, 72, 76, 79, 84, 88].forEach((m, i) => bell(c, o, t + 0.15 + i * 0.13, m, 0.15, 1.2)); },
   // the jog
   jump: (c, o, t) => { tone(c, o, { t, f: 290, f2: 620, d: 0.14, peak: 0.22, type: 'triangle' }); },
   land: (c, o, t) => { tone(c, o, { t, f: 140, f2: 70, d: 0.07, peak: 0.14 }); },
@@ -150,6 +157,7 @@ const MOODS = {
   mansion: { bpm: 72, lead: 0.3, drums: 1, hats: 0.5, level: 1 },
   shops: { bpm: 72, lead: 0.3, drums: 1, hats: 0.5, level: 1 },
   counter: { bpm: 72, lead: 0, drums: 0.8, hats: 0.35, level: 0.6 },   // the shelf plays the tune here
+  games: { bpm: 72, lead: 0.2, drums: 0.7, hats: 0.3, level: 0.7 },    // the same piece, turned down for thinking
   jog: { bpm: 88, lead: 0.36, drums: 1, hats: 1, level: 0.85 },
 };
 const rnd = (a, b) => a + Math.random() * (b - a);

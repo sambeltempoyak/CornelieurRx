@@ -11,7 +11,7 @@ export const ASSETS = [
   'manifest.webmanifest',
   'assets/icon.svg', 'assets/pill3-192.png',
   'assets/fonts/fraunces.woff2', 'assets/fonts/inter.woff2',
-  'assets/street.webp', 'assets/room/dressing.webp',
+  'assets/street.webp', 'assets/room/dressing.webp', 'assets/games/pills.webp',
   ...['corgi', 'spaniel', 'cat', 'ginger', 'pigeon', 'husky'].map(n => `assets/walk/${n}.webp`),
   ...['books', 'bench', 'pub', 'foxglove'].map(n => `assets/jog/${n}.webp`),
 ];

@@ -1,4 +1,4 @@
-// The two purses and her name: the line of three readings under her title (home.js), the page behind each one that
+// The two purses and her popularity: the line of three readings under her title (home.js), the page behind each one that
 // says where it comes from and what it is for, and the note that tells an older game about them once.
 // The rules and the sums are in sim/economy.js, their real examples in docs/economy.md.
 import { S, patch } from '../core/store.js';
@@ -6,12 +6,13 @@ import { PILLARS, PILLAR } from '../content/pillars.js';
 import { gbp, change, folk, likeOf, herPart, usualDay, takings, takingOf, heardAll, heardUsually, REST_OF_DAY, PAY, salary } from '../sim/economy.js';
 import { titlesEarned, nextTitle, titleGaps, rankOf, stagesBuilt } from '../sim/campus.js';
 import { esc, sheet, closeSheet } from './dom.js';
+import { popularityRows } from './popularity-words.js';
 import { ICON } from './icons.js';
 
 const PAGES = [
   ['theirs', ICON.foundation, 'Foundation', () => gbp(S.coins)],
   ['hers', ICON.purse, 'Her purse', () => change(S.purse)],
-  ['known', ICON.people, 'Known by', () => folk(S.known, true)],
+  ['known', ICON.people, 'Popularity', () => folk(S.known, true)],
 ];
 // The three readings, each a button to its page.
 export const reading = () => PAGES.map(([id, mark, name, now]) => `<button data-books="${id}" aria-label="${name}: ${now()}">${mark}<span>${name}<b class="num">${now()}</b></span></button>`).join('');
@@ -40,10 +41,11 @@ const WRITE = {
       ${src(`The fees are real ones. The NHS pays a pharmacist ${a('£14 for a talk about a new medicine', 'https://cpe.org.uk/our-work/negotiations/cpcf-settlement-2024-25-and-2025-26/')} and ${a('£17 for treating a common illness', 'https://www.gov.uk/government/publications/community-pharmacy-contractual-framework-financial-year-2026-to-2027/community-pharmacy-contractual-framework-financial-year-2026-to-2027')}. A day on a research panel pays ${a('£165', 'https://arc-eoe.nihr.ac.uk/sites/default/files/documents/ARC%20EoE%20Public%20Contributor%20Reimbursement%20Guide%20June%202026.%20Version%206.pdf')}, a meeting of the medicines commission ${a('£325', 'https://apply-for-public-appointment.service.gov.uk/roles/8984')}.`)}`;
   },
   known() {
-    const nx = nextTitle(S.levels, S.known), g = nx && titleGaps(S.levels, nx, S.known), more = heardAll(S.levels), like = likeOf(S.known);
-    return `<p class="bk-lead"><b>${folk(S.known)} ${S.known === 1 ? 'person has' : 'people have'} heard of her</b>${like ? `, more than ${like}` : ''}. Her buildings, her orders and her answers spread her name. Nobody forgets it.</p>
-      ${lines([['Through her buildings, every shift', more ? folk(more) : 'none yet'], ['Through an ordinary order', folk(heardUsually(stagesBuilt(S.levels)))]])}
-      ${nx ? `<p class="bk-next">Her next title asks for</p>${lines([[`${folk(nx.known)} people who know her`, S.known >= nx.known ? '✓' : `${Math.floor(100 * S.known / nx.known)}%`],
+    const nx = nextTitle(S.levels, S.known), g = nx && titleGaps(S.levels, nx, S.known), more = heardAll(S.levels), like = likeOf(S.known), made = popularityRows(S.known, S.levels);
+    return `<p class="bk-lead"><b>Her popularity is ${folk(S.known)}</b>: so many people have heard of her${like ? `, more than ${like}` : ''}. Her buildings, her orders and her answers spread her name. Nobody forgets it.</p>
+      ${lines([['It grows through her buildings, every shift', more ? folk(more) : 'not yet'], ['And through an ordinary order', folk(heardUsually(stagesBuilt(S.levels)))]])}
+      ${made.length ? `<p class="bk-next">What it looks like</p>${lines(made)}` : ''}
+      ${nx ? `<p class="bk-next">Her next title asks for</p>${lines([[`A popularity of ${folk(nx.known)}`, S.known >= nx.known ? '✓' : `${Math.floor(100 * S.known / nx.known)}%`],
         ...(g.pillars.length === 8 && g.pillars.every(x => x.need === g.pillars[0].need) ? [[`every part of her work at level ${g.pillars[0].need}`, g.pillars.every(x => x.have >= x.need) ? '✓' : `${g.pillars.filter(x => x.have >= x.need).length} of 8`]]
           : g.pillars.map(x => [`${esc(PILLAR[x.id].full)} at level ${x.need}`, x.have >= x.need ? '✓' : `now ${x.have}`]))])}` : '<p class="bk-next">Every title is hers.</p>'}`;
   },
@@ -66,7 +68,7 @@ export function tellPurses() {
     <div class="steps bk-steps">
       <div><i>${ICON.foundation}</i><span><b>The Cornelieur Foundation</b> keeps everything you had saved: ${gbp(S.coins)}. It builds the Quarter, and from now on every building pays something back when a shift closes.</span></div>
       <div><i>${ICON.purse}</i><span><b>Her own purse</b> starts with ${change(S.purse)} of back pay. Her part of the orders, her fees, her salary and what she finds on a jog go in, and her clothes come out of it. They cost what clothes cost now.</span></div>
-      <div><i>${ICON.people}</i><span><b>Known by ${folk(S.known)} people.</b> Titles ask for a name as well as for buildings. ${n ? `${n === 1 ? 'The title' : `The ${n} titles`} she had ${n === 1 ? 'is' : 'are'} still hers.` : ''}</span></div>
+      <div><i>${ICON.people}</i><span><b>Popularity ${folk(S.known)}.</b> That is how many people have heard of her. Titles ask for it as well as for buildings. ${n ? `${n === 1 ? 'The title' : `The ${n} titles`} she had ${n === 1 ? 'is' : 'are'} still hers.` : ''}</span></div>
     </div>
     <button class="btn" id="bkOk">Lovely</button>`, { closed: () => patch({ note: '' }) });
   el.querySelector('#bkOk').onclick = closeSheet;

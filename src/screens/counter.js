@@ -10,7 +10,7 @@ import { CLASS, MED, MEDS, NAMES } from '../content/formulary.js';
 import { createBoard, step, swap, canSwap, findMove, hasMatch, findRuns, findSquares, igniteFor, luckFor, shake, CRATE, HOLE } from '../sim/match3.js';
 import { STORY_FACTS } from '../content/story-facts.js';
 import { shiftPlan, slipKind, pickShelf, shelfCells, FLAIR, DAYS, dayFor, MIX, mixBatch } from '../sim/balance.js';
-import { TOOLS, toolAfter, toolsOf, addTool, cluster, REGULARS, regularLevel, servedOf, serveClient, drawClient, dayChoices, placeStarters } from '../sim/loop.js';
+import { TOOLS, toolAfter, toolsOf, addTool, cluster, REGULARS, regularLevel, servedOf, serveClient, drawClient, dayChoices, placeStarters, keepSpecial } from '../sim/loop.js';
 import { THANKS } from '../content/thanks.js';
 import { TOOL_ART, badge, openBook } from './keepsakes.js';
 import { REACH, packs, gbp, folk, PAY, REST_OF_DAY, salary, levelsOwned, clientOrder, priceOrder, orderHealth, herPart, herDay, usualDay, takings, heardAll, heardFrom } from '../sim/economy.js';
@@ -150,6 +150,7 @@ function wakeShift() {
     if (!shift.slots.some(p => p && !p.done)) return false;
     ROWS = rows.length; COLS = rows[0].length; let id = -1;
     grid = k.grid.map(row => row.map(([t, s]) => ({ id: id--, k: t, s, fall: 0 })));
+    keepSpecial(grid, rng);   // a shift kept by an older version may have none
     busy = false; sel = null; ghosts = []; mood = 'idle'; $('scr-counter').classList.remove('closed');
     fillSlots(); renderAll(); size(); bakeGround(); draw(); armHint();
     return true;
@@ -370,7 +371,7 @@ function guide() {
       <div><i>6</i><span><b>The mixture</b> is the numbers on the pills at the top. Clear that many of each class: it pays the Foundation, and leaves a tool to use whenever you like.</span></div>
       <div><i>7</i><span><b>Flair</b> pays her: two special pieces swapped into each other, or a long chain of falls, add a little to her purse.</span></div>
       <div><i>8</i><span><b>Regulars</b> come back. Serve one often and a gift for the Foundation comes with the order. Tap a client’s name for the book.</span></div>
-      <div><i>9</i><span><b>A jog</b> leaves special pieces on the next shelf.</span></div>
+      <div><i>9</i><span><b>A special piece</b> always waits on the shelf. When the last one has gone off, she finds another. A jog or a puzzle leaves more of them on the next shelf.</span></div>
       <div><i>10</i><span><b>The line of light</b> on the box is quick hands, a little for her purse. It dims with each move and never ends the shift. Leave whenever you like: the counter waits as it is.</span></div>
     </div>
     <span class="eyebrow">On today’s shelf</span><div class="legend shelf">${shift.kinds.map(k => `<span>${chip(CLASS[k])}${k} · ${esc(CLASS[k].name)}</span>`).join('')}</div>
@@ -418,7 +419,7 @@ function endShift() {
   const el = sheet(`
     <span class="eyebrow">Shift ${S.shifts} closed</span>
     <div class="m3till">${column('hers', ICON.purse, 'Her purse', hers)}${column('theirs', ICON.foundation, 'The Foundation', theirs)}</div>
-    <p class="m3name">${ICON.people}<span><b class="num">${folk(people)}</b> more people know her name, and <b class="num">${shift.health.toFixed(1)}</b> healthy years were given.${promoted ? ' <b>A new title waits for her at home.</b>' : ''}</span></p>
+    <p class="m3name">${ICON.people}<span>Her popularity grew by <b class="num">${folk(people)}</b>, and <b class="num">${shift.health.toFixed(1)}</b> healthy years were given.${promoted ? ' <b>A new title waits for her at home.</b>' : ''}</span></p>
     <div class="served ${shift.sent.length < 6 ? 'few' : ''}">${shift.sent.map((p, i) => `<figure style="--i:${i}"><canvas class="jar"></canvas><figcaption>${esc(slipName(p.name))}</figcaption></figure>`).join('')}</div>
     ${waiting > 0 ? `<p class="extras">${waiting} ${waiting === 1 ? 'client was' : 'clients were'} still waiting at closing time. They will be back.</p>` : ''}
     ${next.length > 1 ? '<p class="nextq">What kind of day next?</p>' : ''}
@@ -825,8 +826,20 @@ async function play(moved, ignite, heart, combo = false, pair = []) {
   }
   if (!active().length) { busy = false; draw(); endShift(); return; } // no move limit: a shift lasts until everyone is served
   tellMade(madeNow);
+  const gift = keepSpecial(grid, rng); if (gift) await found(gift);
   if (!findMove(grid)) { toast('No swaps left. She gives the shelf a shake.'); sfx('shuffle'); await reorder(() => shake(grid, shift.kinds.length, rng, wantKinds())); }
   busy = false; draw(); armHint(); keepShift();
+}
+
+// The last special piece has gone off, and she finds another in the drawer: the shelf is never without one (sim/loop.js).
+async function found(p) {
+  tell('found', `${pieceTile(p.s)}<span><b>Never without one</b>When the last special piece has gone off, she finds another in the drawer. One always waits on the shelf.</span>`);
+  sfx('pick');
+  if (reducedMotion()) { draw(); return; }
+  const [x, y] = spot(p.r, p.c), t = grid[p.r][p.c];
+  flash(x, y, CELL * 1.2, '#FFD98A', .4); sparkle(x, y, '#FFE3A0', 10, 1, .05); ringOut(x, y, CELL * .9, '#FFF3DA', .45, .04);
+  await tween(280, k => { t.sx = t.sy = 1 + .24 * Math.sin(k * Math.PI); });
+  t.sx = t.sy = 1;
 }
 
 /* ---------- input ---------- */

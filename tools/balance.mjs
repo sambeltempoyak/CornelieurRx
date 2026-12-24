@@ -6,7 +6,7 @@
 import { createBoard, step, swap, canSwap, hasMatch, igniteFor, luckFor, reshuffle, findMove, TUNE } from '../src/sim/match3.js';
 import { shiftPlan, DIAL, SHELVES, DAYS, dayFor, pickShelf, shelfCells, MIX, mixBatch, FLAIR } from '../src/sim/balance.js';
 import { shake } from '../src/sim/match3.js';
-import { cluster, placeStarters, toolAfter, TOOL_CAP, REGULARS, serveClient, drawClient, servedOf, dayChoices } from '../src/sim/loop.js';
+import { cluster, placeStarters, keepSpecial, toolAfter, TOOL_CAP, REGULARS, serveClient, drawClient, servedOf, dayChoices } from '../src/sim/loop.js';
 import { PAY, gbp } from '../src/sim/economy.js';
 import { journey, PLAYERS } from './journey.mjs';
 
@@ -70,12 +70,12 @@ console.log('(node tools/journey.mjs prints the way there, step by step)');
 
 // ---------------------------------------------------------------------------
 // The game as it is really played: shaped shelves, kinds of day, the mixture,
-// flair, tools, a jog's special pieces and regulars. A shift lasts until
+// flair, tools, the special pieces that wait on the shelf and regulars. A shift lasts until
 // everyone is served, so what matters is how many moves it takes and how much
 // the extras add to the slips.
 const rnd = Math.random, pick = a => a[Math.floor(rnd() * a.length)];
 const people = Array.from({ length: 78 }, (_, i) => ({ id: 'c' + i, scale: 1 + Math.floor(i / 15.6) }));
-function real(n, save, { starters = 0, tools = false, dayId = dayFor(n) } = {}) {
+function real(n, save, { starters = 1, tools = false, dayId = dayFor(n) } = {}) {
   const day = DAYS[dayId], plan = shiftPlan(n), sh = pickShelf(n, rnd()), cells = shelfCells(sh), R = sh.rows.length, C = sh.rows[0].length;
   const doses = Math.max(4, Math.round(plan.doses * (day.doses || 1) * cells / 49)), clients = day.clientsTo || plan.clients + (day.clients || 0), wide = day.slots || plan.slots;
   const g = createBoard(R, C, plan.kinds, rnd, plan.parcels + (day.parcels || 0), sh.rows); placeStarters(g, starters, rnd);
@@ -95,7 +95,7 @@ function real(n, save, { starters = 0, tools = false, dayId = dayFor(n) } = {}) 
   const run = (moved, ignite) => { const counts = {}; let res, crates = 0, made = 0, chain = 0, first = true; const want = [...new Set(slots.map(p => p.k))];
     while ((res = step(g, plan.kinds, rnd, moved, { want, luck: luckFor(dry), ignite: first ? ignite : [] }))) { for (const [k, v] of Object.entries(res.counts)) counts[k] = (counts[k] || 0) + v; crates += res.crates; made += res.made.length; moved = []; first = false; chain++; }
     if (chain >= FLAIR.chainFrom) extra += Math.min(.06, (chain - FLAIR.chainFrom + 1) * FLAIR.chain);
-    take(counts, crates, made); };
+    take(counts, crates, made); keepSpecial(g, rnd); };
   fill();
   while (slots.length && moves < 400) {
     const want = [...new Set(slots.map(p => p.k))];
@@ -110,13 +110,13 @@ function real(n, save, { starters = 0, tools = false, dayId = dayFor(n) } = {}) 
     if (!best) { shake(g, plan.kinds, rnd, want); continue; }
     moves++; swap(g, best[0], best[1]); run([best[0], best[1]], igniteFor(g, best[0], best[1]));
   }
-  return { moves, extra, thanks, used, batch };
+  return { moves, extra, thanks, used, batch, light: plan.moves, spare: Math.max(0, plan.moves - moves) };
 }
-console.log('\nThe real loop (shaped shelves, days, mixture, tools, starters, regulars); extras as a share of an ordinary day for the Foundation, thanks as a share of the shift\'s orders');
-console.log('how it is played            | moves a shift | slowest tenth | extras | thanks | mixtures | tools used');
-for (const [name, o] of [['as before', {}], ['with tools', { tools: true }], ['tools, after a jog', { tools: true, starters: 2 }]]) {
+console.log('\nThe real loop (shaped shelves, days, mixture, tools, special pieces kept on the shelf, regulars); extras as a share of an ordinary day for the Foundation, thanks as a share of the shift\'s orders');
+console.log('how it is played            | moves a shift | slowest tenth | light left | light out | extras | thanks | mixtures | tools used');
+for (const [name, o] of [['tired, one special piece', {}], ['steady, with tools', { tools: true, starters: 2 }], ['sharp, with tools', { tools: true, starters: 3 }]]) {
   const save = { tools: { tweezers: 0, shaker: 0 }, clients: {} }, out = []; let last = null;
   for (let n = 2; n < 2 + Math.max(60, Math.round(N * 1.2)); n++) { const dayId = dayChoices(n, last)[0]; last = dayId; out.push(real(n, save, { ...o, dayId })); }
   const avg = f => out.reduce((x, y) => x + f(y), 0) / out.length, slow = out.map(x => x.moves).sort((a, b) => b - a)[Math.floor(out.length / 10)];
-  console.log(`${name.padEnd(27)} | ${avg(x => x.moves).toFixed(1).padStart(13)} | ${String(slow).padStart(13)} | ${(100 * avg(x => x.extra)).toFixed(0).padStart(5)}% | ${(100 * avg(x => x.thanks)).toFixed(0).padStart(5)}% | ${avg(x => x.batch).toFixed(2).padStart(8)} | ${avg(x => x.used).toFixed(2).padStart(10)}`);
+  console.log(`${name.padEnd(27)} | ${avg(x => x.moves).toFixed(1).padStart(13)} | ${String(slow).padStart(13)} | ${avg(x => x.spare).toFixed(1).padStart(10)} | ${(100 * avg(x => +(x.moves > x.light))).toFixed(0).padStart(8)}% | ${(100 * avg(x => x.extra)).toFixed(0).padStart(5)}% | ${(100 * avg(x => x.thanks)).toFixed(0).padStart(5)}% | ${avg(x => x.batch).toFixed(2).padStart(8)} | ${avg(x => x.used).toFixed(2).padStart(10)}`);
 }
