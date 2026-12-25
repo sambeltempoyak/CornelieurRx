@@ -29,6 +29,7 @@ names.update(re.findall(r"id: '(B\d+)', name: '([^']+)'", open(HERE + '/src/cont
 names.update(re.findall(r"id: '(\w+)', name: [\"']([^\"]+?)[\"'], kind", open(HERE + '/src/ui/shop-art.js').read()))
 css = ['/* Written by tools/titles.py: the lettering of each outfit, haircut and shop. Do not edit by hand. */']; lic = []; total = 0
 CREDIT = {'im-fell-english-sc': 'The Fell Types, digitally reproduced by Igino Marini (www.iginomarini.com), Copyright (c) 2010 Igino Marini', 'im-fell-double-pica': 'The Fell Types, digitally reproduced by Igino Marini (www.iginomarini.com), Copyright (c) 2010 Igino Marini'}
+licence = lambda pk: ' (Apache Licence 2.0)' if pk in ('special-elite', 'chewy', 'yellowtail', 'satisfy') else ' (SIL Open Font Licence 1.1)'
 first = lambda pk: CREDIT.get(pk) or open(next(f'{SRC}/{pk}/{x}' for x in ('LICENSE', 'LICENSE.txt', 'README.md') if os.path.exists(f'{SRC}/{pk}/{x}'))).read().strip().split('\n')[0]
 for i, (pk, ws, size, sp, more) in FACE.items():
     n = names.get(i)
@@ -37,7 +38,7 @@ for i, (pk, ws, size, sp, more) in FACE.items():
     s = Subsetter(o); s.populate(text=n + n.upper() + "0123456789£,.kM '"); s.subset(f); f.flavor = 'woff2'; p = f'{HERE}/assets/titles/{i}.woff2'; f.save(p); total += os.path.getsize(p)
     w, st = ws.split('-')
     css.append(f"@font-face {{ font-family: \"T{i}\"; src: url(../assets/titles/{i}.woff2) format('woff2'); font-display: swap; }}\n.t-{i} {{ font-family: \"T{i}\", var(--display); --ts: {size}; letter-spacing: {sp};{' ' + more + ';' if more else ''} }}")
-    lic.append(f'{i}  {n}  ->  {pk} {ws}: ' + first(pk) + (' (Apache Licence 2.0)' if pk in ('special-elite', 'chewy', 'yellowtail', 'satisfy') else ' (SIL Open Font Licence 1.1)'))
+    lic.append(f'{i}  {n}  ->  {pk} {ws}: ' + first(pk) + licence(pk))
 open(HERE + '/styles/titles.css', 'w').write('\n'.join(css) + '\n'); open(HERE + '/assets/titles/LICENCES.txt', 'w').write('Each file is a cut-down copy of an open typeface, taken from the @fontsource packages on npm.\nSIL Open Font Licence 1.1 (https://openfontlicense.org) or Apache Licence 2.0, as each line says.\n\n' + '\n'.join(lic) + '\n')
 print(len(css) - 1, 'faces', total // 1024, 'KB')
 
@@ -63,11 +64,13 @@ def thin(pts, eps):   # Ramer, Douglas and Peucker
         return run(a, at)[:-1] + run(at, b) if far > eps else [pts[a], pts[b]]
     m = max(range(len(pts)), key=lambda i: (pts[i][0] - pts[0][0]) ** 2 + (pts[i][1] - pts[0][1]) ** 2)
     return run(0, m)[:-1] + run(m, len(pts) - 1)
-# (package, weight-style, words). A word's key in LETTERS is the word itself.
+# (package, weight-style, words, before). A word's key in LETTERS is the word itself, with `before` in front of it when another face has the same word.
 SIGNS = [('grand-hotel', '400-normal', ("Dorothy's",)), ('libre-caslon-text', '700-normal', ('JACOB', 'BELL')), ('bodoni-moda', '700-normal', ('MAUVEINE', 'M')),
-         ('im-fell-double-pica', '400-normal', ('BARBER', 'SURGEON')), ('im-fell-double-pica', '400-italic', ('&',)), ('courgette', '400-normal', ('Opening', 'one day'))]
+         ('im-fell-double-pica', '400-normal', ('BARBER', 'SURGEON')), ('im-fell-double-pica', '400-italic', ('&',)), ('courgette', '400-normal', ('Opening', 'one day')),
+         ('paytone-one', '400-normal', ('DOROTHYS',), 'atoms:'), ('yellowtail', '400-normal', ("Dorothy's",), 'script:'), ('limelight', '400-normal', ('MAUVEINE',), 'blade:')]
 out = ['// Written by tools/titles.py: the outlines of the lettering on the shop signs. Do not edit by hand.', 'export const LETTERS = {']
-for pk, ws, words in SIGNS:
+for pk, ws, words, *before in SIGNS:
+    before = before[0] if before else ''
     f = TTFont(f'{SRC}/{pk}/files/{pk}-latin-{ws}.woff2'); gs = f.getGlyphSet(); cm = f.getBestCmap(); b = BoundsPen(gs); gs[cm[ord(next((c for c in words[0] if c.isupper()), 'H'))]].draw(b); k = 100 / b.bounds[3]
     def glyph(c):   # curves become short straight runs, as few as keep the shape to half a hundredth of a capital's height
         pen = Flat(gs); gs[cm[ord(c)]].draw(pen); d = ''
@@ -75,6 +78,6 @@ for pk, ws, words in SIGNS:
             q = thin([(x * k, y * k) for x, y in ring], .5)
             if len(q) > 2: d += 'M' + 'L'.join(f'{round(x)} {round(y)}' for x, y in q) + 'Z'
         return [round(gs[cm[ord(c)]].width * k), d]
-    out += [f"  '{w}': [{', '.join(str(glyph(c)) for c in w)}]," if "'" not in w else f'  "{w}": [{", ".join(str(glyph(c)) for c in w)}],' for w in words]
-    if pk not in [v[0] for v in FACE.values()]: open(HERE + '/assets/titles/LICENCES.txt', 'a').write(f'street signs  ->  {pk} {ws}: ' + first(pk) + ' (SIL Open Font Licence 1.1)\n')
+    out += [f"  '{before}{w}': [{', '.join(str(glyph(c)) for c in w)}]," if "'" not in w else f'  "{before}{w}": [{", ".join(str(glyph(c)) for c in w)}],' for w in words]
+    if pk not in [v[0] for v in FACE.values()]: open(HERE + '/assets/titles/LICENCES.txt', 'a').write(f'street signs  ->  {pk} {ws}: ' + first(pk) + licence(pk) + '\n')
 open(HERE + '/src/ui/street-letters.js', 'w').write('\n'.join(out) + '\n};\n')

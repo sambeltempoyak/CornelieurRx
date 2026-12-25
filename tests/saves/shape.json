@@ -23,6 +23,7 @@
   "lineIx": "number",
   "mode": "number",
   "skin": "string",
+  "signs": "object",
   "order": "empty",
   "fresh": "empty",
   "bought": "object",

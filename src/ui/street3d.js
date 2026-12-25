@@ -7,16 +7,14 @@
 // Four shops can be tapped (SHOPS in ui/shop-art.js, in the order of UNITS below); setLit(i) brings one up.
 import * as T from '../../vendor/three/three.module.min.js';
 import { LETTERS } from './street-letters.js';
+import { HALF, TAU, GOLD, V, col, mixc, letter, glyphShape, plate, LAMP, signOf } from './street-signs.js';
 
-export const HALF = 8.4;                                   // from the middle of the road to the fronts
 const KERB = 5.1, EYE = 1.6, DIST = 2.65, HORIZON = 462 / 860, LENS = 520 / 860;   // the camera: her eye height, so every head meets the horizon
-const col = h => new T.Color(h), V = (x, y, z) => new T.Vector3(x, y, z);
-const mixc = (a, b, t) => col(a).lerp(col(b), t);
 const dice = seed => { let a = seed * 7919 + 13; return () => { a = (a * 16807) % 2147483647; return a / 2147483647; }; };
 
 /* ---------- one big mesh, built corner by corner ---------- */
 // kind: 0 painted or stone (stone > 0 draws joints), 1 a room behind glass, 2 gives its own light. shop: 0 none, 1..4 whose lights it belongs to.
-class Build {
+export class Build {
   constructor() { this.p = []; this.c = []; this.nn = []; this.k = []; this.u = []; this.i = []; this.n = 0; this.s = 1; this.z = 0; this.shop = 0; }
   // a corner's own colour. What gives its own light, or is lit by hand, has no normal; the shader lights the rest.
   bake(p, n, c, own) { if (own) { this.nn.push(0, 0, 0); return [c.r * own, c.g * own, c.b * own]; } this.nn.push(n.x, n.y, n.z); return [c.r, c.g, c.b]; }
@@ -101,7 +99,7 @@ function lightMat(U) {
       else g = smoothstep(.34, .16, r) + .42 * exp(-r * r * 5.) * (1. - smoothstep(.7, 1., r));
       if (g < .01) discard; gl_FragColor = vec4(vC * g, 1.); ${OUT} }` });
 }
-class Lights {
+export class Lights {
   constructor() { this.p = []; this.c = []; this.a = []; this.r = dice(5); }
   add(x, y, z, size, color, star = 0, shop = 0) { const c = col(color); this.p.push(x, y, z); this.c.push(c.r, c.g, c.b); this.a.push(size, this.r(), star, shop); }
   // a string between two points, hanging sag metres
@@ -110,7 +108,7 @@ class Lights {
 }
 
 /* ---------- the fronts ---------- */
-const STONE = '#E9DCCB', STONE_D = '#C9B7AB', SLATE = '#4C4668', BRONZE = '#6E5134', GOLD = '#E3B65C', FIR = '#24543F';
+const STONE = '#E9DCCB', STONE_D = '#C9B7AB', SLATE = '#4C4668', BRONZE = '#6E5134', FIR = '#24543F';
 const WARM = ['#FFD58A', '#FFE3AE', '#FFC36B'];
 // a window in stone: architrave, sill, glazing bars, a room behind. head: 'flat', 'arch', 'pediment'
 function windowIn(B, u0, u1, v0, v1, w, id, stone, head = 'flat', bars = 1) {
@@ -139,7 +137,6 @@ function column(B, u, v0, v1, w, r, stone, seg) {
   B.box(u - r * 1.1, u + r * 1.1, v1 - .55, v1 - .3, w, w + r * 1.02, stone); B.box(u - r * 1.5, u + r * 1.5, v1 - .16, v1, w - .1, w + r * 1.35, stone);
   if (seg > 6) for (const q of [-1, 1]) { const cu = u + q * r * 1.12, cv = v1 - .4, R = r * .42; for (let i = 0; i < 10; i++) { const a = TAU * i / 10, b = TAU * (i + 1) / 10, C = (t, k, ww) => B.at(cu + Math.cos(t) * k, cv + Math.sin(t) * k, ww); B.quad(B.at(cu, cv, w + r * 1.24), C(a, R, w + r * 1.18), C(b, R, w + r * 1.18), C(b, R, w + r * 1.18), i % 3 ? stone : '#C9B7A8', { n: B.nrm(0, 0, 1) }); B.quad(C(a, R, w), C(b, R, w), C(b, R, w + r * 1.18), C(a, R, w + r * 1.18), stone, { n: B.nrm(Math.cos(a), Math.sin(a), 0) }); } }
 }
-const TAU = Math.PI * 2;
 function cornice(B, L, v, out, stone, fine) {
   B.box(0, L, v, v + .5, 0, out * .3, stone); B.box(-.05, L + .05, v + .5, v + .78, 0, out * .8, stone); B.box(-.1, L + .1, v + .78, v + 1.02, 0, out, stone);
   if (fine) for (let u = .15; u < L; u += .42) B.box(u, u + .2, v + .3, v + .5, out * .3, out * .62, stone);   // the row of little blocks under it
@@ -212,129 +209,6 @@ function tower(B, G, s, z, v, R = 1.7) { B.s = s; B.z = z; B.shop = 0; const w =
   B.turn(0, w, [[R, v], [R + .75, v + .6], [R + .8, v + .95], [R + .05, v + 1.05], [R - .1, v + 3.1], [R + .3, v + 3.3], [R + .3, v + 3.55], [R - .05, v + 3.6]], STONE, { seg: 14, half: false }); B.turn(0, w, [[R, v + 3.6], [R * .95, v + 4.5], [R * .72, v + 5.4], [R * .34, v + 6.1], [.28, v + 6.4]], '#7FA79A', { seg: 14, half: false }); B.turn(0, w, [[.3, v + 6.4], [.3, v + 7.1], [.42, v + 7.15], [.1, v + 7.7], [.03, v + 8.9]], STONE, { seg: 8, half: false }); const p = B.at(0, v + 9, w); G.add(p.x, p.y, p.z, 2.2, '#FFE3A0', 1);
   for (let i = 0; i < 16; i++) { const a = Math.PI * i / 15, q = B.at(-Math.cos(a) * (R + .85), v + 1.02, w + Math.sin(a) * (R + .85)); G.add(q.x, q.y, q.z, .16, WARM[i % 3]); } }
 
-/* ---------- the four signs: each house has its own kind (docs/shops.md) ---------- */
-// glyphs cut by tools/titles.py as straight runs, turned here into flat shapes
-function glyphShape(path, k) {
-  const sp = new T.ShapePath();
-  for (const [, s] of path.matchAll(/M([^MZ]*)Z?/g)) { const n = (s.match(/-?\d+/g) || []).map(v => v * k); sp.moveTo(n[0], n[1]); for (let i = 2; i + 1 < n.length; i += 2) sp.lineTo(n[i], n[i + 1]); }
-  return sp.toShapes(false);
-}
-const area = p => p.reduce((s, a, i) => { const b = p[(i + 1) % p.length]; return s + a.x * b.y - b.x * a.y; }, 0);
-// one glyph: to(x, y) says where a point of it stands in the world. o.uv(x, y): what the shader is told about that point
-function letter(B, g, to, cap, color, own, o = {}) {
-  for (const sh of glyphShape(g[1], cap / 100)) { const geo = new T.ShapeGeometry(sh, 1), p = geo.attributes.position, pts = [], uv = []; for (let i = 0; i < p.count; i++) { const v = to(p.getX(i), p.getY(i)); pts.push(v); if (o.uv) uv.push(o.uv(v.x, v.y)); } const ix = geo.index.array, tris = []; for (let i = 0; i < ix.length; i += 3) tris.push([ix[i], ix[i + 1], ix[i + 2]]); B.tri(pts, tris, color, V(0, 0, 1), { own, kind: o.kind || 2, uv: o.uv ? uv : null }); geo.dispose(); }
-}
-const wide = (w, cap) => LETTERS[w].reduce((a, g) => a + g[0], 0) / 100 * cap;
-// a word along a line: to(along, up)
-function word(B, w, to, cap, color, own, o) { let u = 0; for (const g of LETTERS[w]) { const at = u; letter(B, g, (x, y) => to(at + x, y), cap, color, own, o); u += g[0] / 100 * cap; } }
-// a word painted by a sign-writer: the letter and its shade
-function painted(B, w, to, cap, color, shade, o) { word(B, w, (x, y) => to(x + cap * .045, y - cap * .045, .035), cap, shade, .5, o); word(B, w, (x, y) => to(x, y, .06), cap, color, 1.05, o); }
-const plate = (B, pts, z, color, o = {}) => { const tr = T.ShapeUtils.triangulateShape(pts.map(p => new T.Vector2(p[0], p[1])), []); B.tri(pts.map(p => V(p[0], p[1], z)), tr, color, V(0, 0, 1), o); };
-const grow = (pts, d) => { const c = pts.map(p => new T.Vector2(p[0], p[1])), s = area(c) > 0 ? 1 : -1; return c.map((p, i) => { const a = c[(i + c.length - 1) % c.length], b = c[(i + 1) % c.length], n1 = p.clone().sub(a).normalize(), n2 = b.clone().sub(p).normalize(), m = new T.Vector2(n1.y + n2.y, -n1.x - n2.x), k = m.lengthSq() < 1e-6 ? 0 : d * s * 2 / m.lengthSq(); return [p.x + m.x * k, p.y + m.y * k]; }); };
-const LAMP = { own: 1, kind: 2 }, IRON = '#211A33', round = (cx, cy, r, n = 16, a0 = 0, a1 = TAU) => Array.from({ length: n }, (_, i) => { const a = a0 + (a1 - a0) * i / (a1 - a0 > 6.2 ? n : n - 1); return [cx + Math.cos(a) * r, cy + Math.sin(a) * r]; });
-// a case of this outline, t deep: a rim d wider than its face, its sides, the face
-function slab(B, shape, z, t, d, rim, side, face, own = .6) {
-  const out = grow(shape, d); plate(B, out, z, rim, { own: .62, kind: 2 }); for (let i = 0; i < out.length; i++) { const a = out[i], b = out[(i + 1) % out.length]; B.quad(V(a[0], a[1], z), V(b[0], b[1], z), V(b[0], b[1], z - t), V(a[0], a[1], z - t), side, { n: V(b[1] - a[1], a[0] - b[0], 0).normalize(), own: .42, kind: 2 }); }
-  plate(B, shape, z + .015, face, { own, kind: 2 });
-}
-// a line drawn round inside an outline, between d0 and d1 from its edge
-function band(B, shape, d0, d1, z, color, own = .9) { const a = grow(shape, -d0), b = grow(shape, -d1); for (let i = 0; i < a.length; i++) { const j = (i + 1) % a.length; B.quad(V(...a[i], z), V(...a[j], z), V(...b[j], z), V(...b[i], z), color, { n: V(0, 0, 1), own, kind: 2 }); } }
-// a rod or a tube seen from the front: through these points, w thick
-function stroke(B, pts, w, z, color, own = .9) { for (let i = 0; i + 1 < pts.length; i++) { const a = pts[i], b = pts[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / L * w / 2, ny = (b[0] - a[0]) / L * w / 2; B.quad(V(a[0] - nx, a[1] - ny, z), V(b[0] - nx, b[1] - ny, z), V(b[0] + nx, b[1] + ny, z), V(a[0] + nx, a[1] + ny, z), color, { n: V(0, 0, 1), own, kind: 2 }); } }
-const ball = (B, x, y, z, r, color, own = .9) => { plate(B, round(x, y, r, 12), z, color, { own, kind: 2 }); plate(B, round(x - r * .28, y + r * .3, r * .36, 8), z + .01, '#FFF6DC', { own: own * 1.05, kind: 2 }); };
-// from the wall out into the street: where a sign w wide begins and ends, gap from the stone
-const reach = (s, gap, w) => (s < 0 ? [-HALF + gap, -HALF + gap + w] : [HALF - gap - w, HALF - gap]);
-
-// Dorothy's: a milk-bar sign of 1951. A long enamel pan with round ends, the name written in one glass tube, and her crystal on a disc of its own.
-function neon(B, G, s, shop, { z: d, w, y0, y1 }) {
-  B.shop = shop; const z = -d, [x0, x1] = reach(s, .5, w), r = (y1 - y0) / 2, m = (y0 + y1) / 2, t = .34, free = s < 0 ? x1 : x0, NAVY = '#14306E', ICE = '#F2FAFF', BLUE = '#2F8CFF', CORAL = '#FF7C68', SUN = '#FFD66B';
-  for (const q of [.3, .7]) stroke(B, [[s * HALF, y1 + 2.1], [x0 + w * q, y1 - .1]], .05, z - t / 2, IRON, .8);                    // rods to the wall
-  for (const y of [y0 + .35, y1 - .35]) stroke(B, [[s * HALF, y], [(x0 + x1) / 2, y]], .14, z - t / 2, IRON, .8);
-  const pan = [...round(x1 - r, m, r, 9, -Math.PI / 2, Math.PI / 2), ...round(x0 + r, m, r, 9, Math.PI / 2, Math.PI * 1.5)]; slab(B, pan, z, t, .09, '#E8EEF8', '#7F90B4', NAVY, .55); band(B, pan, .13, .19, z + .03, CORAL, 1.12);
-  // the name, rising as a sports shirt has it, and the stroke under it
-  const cap = (w - 2 * r * .55) / wide("Dorothy's", 1), W = wide("Dorothy's", cap), th = .075, c = Math.cos(th), sn = Math.sin(th), bx = (x0 + x1) / 2 - W / 2 * c + .02, by = m - cap * .30 - W / 2 * sn, to = dz => (x, y) => V(bx + x * c - y * sn, by + x * sn + y * c, z + dz);
-  for (const [ox, oy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) word(B, "Dorothy's", (x, y) => to(.035)(x + ox * cap * .042, y + oy * cap * .042), cap, BLUE, .8);
-  word(B, "Dorothy's", to(.06), cap, ICE, 1.25);
-  { const n = 9, a = W * .2, b = W * .97, up = [], dn = []; for (let i = 0; i <= n; i++) { const q = i / n, x = a + (b - a) * q, y = -cap * (.27 + .05 * Math.sin(q * Math.PI)), h = cap * (.012 + .05 * Math.sin(Math.min(1, q * 1.5) * Math.PI) ** .8); up.push(to(.05)(x, y + h)); dn.push(to(.05)(x, y - h)); } for (let i = 0; i < n; i++) B.quad(dn[i], dn[i + 1], up[i + 1], up[i], CORAL, { n: V(0, 0, 1), own: 1.12, kind: 2 }); }
-  for (let i = 0; i < 4; i++) G.add(x0 + r + (w - 2 * r) * i / 3, m, z + .12, 2.3, '#16357E', 0, shop);
-  // the crystal: six round a ring, as her insulin pattern was printed in 1951
-  { const cx = s < 0 ? x0 + r * .95 : x1 - r * .95, cy = y1 + r * .42, R = r * .98, zz = z + .07, disc = round(cx, cy, R, 20); slab(B, disc, zz, t + .07, .08, '#E8EEF8', '#7F90B4', NAVY, .55); band(B, disc, .1, .15, zz + .03, SUN, 1.1);
-    const ring = round(cx, cy, R * .27, 14); band(B, ring, 0, .05, zz + .04, ICE, 1.2); plate(B, round(cx, cy, R * .09, 8), zz + .04, CORAL, { own: 1.15, kind: 2 });
-    for (let i = 0; i < 6; i++) { const a = TAU * i / 6 + Math.PI / 6, px = cx + Math.cos(a) * R * .56, py = cy + Math.sin(a) * R * .56; stroke(B, [[cx + Math.cos(a) * R * .3, cy + Math.sin(a) * R * .3], [px, py]], .035, zz + .035, BLUE, .9); plate(B, round(px, py, R * .115, 8), zz + .04, i % 2 ? SUN : ICE, { own: 1.2, kind: 2 }); }
-    G.add(cx, cy, zz + .1, 1.7, '#5A4A2A', 0, shop); }
-  // three rods with a ball each at the open end, the way that summer ended everything
-  for (const [a, len, cc] of [[.62, .8, SUN], [.08, 1.05, CORAL], [-.46, .75, '#8FD0FF']]) { const ox = free + s * r, dx = -s * Math.cos(a), dy = Math.sin(a); stroke(B, [[ox + dx * r, m + dy * r], [ox + dx * (r + len), m + dy * (r + len)]], .04, z - .02, '#C9D2E4', .7); ball(B, ox + dx * (r + len), m + dy * (r + len), z, .13, cc, 1.1); }
-  B.shop = 0;
-}
-
-// Barber & Surgeon: the pole is the arm. A plaque of oxblood enamel hangs under it, lettered the way a sign-writer does a window: one word on an arch, one on a line, the & between.
-function pole(B, G, s, shop, { z: d, w, y0, y1 }) {
-  B.shop = shop; const z = -d, [x0, x1] = reach(s, .38, w), cx = (x0 + x1) / 2, sag = .7, hw = w / 2, R = (hw * hw + sag * sag) / (2 * sag), yc = y1 - R, ys = y1 - sag, A = Math.asin(hw / R), OX = '#8C1F36', CREAM = '#FFF3D2', free = s < 0 ? x1 + .3 : x0 - .3, py = y1 + .66, pr = .25;
-  const top = Array.from({ length: 13 }, (_, i) => { const a = A - 2 * A * i / 12; return [cx + R * Math.sin(a), yc + R * Math.cos(a)]; }), shape = [[x0, y0 + .2], [x0 + .2, y0], [x1 - .2, y0], [x1, y0 + .2], ...top];
-  slab(B, shape, z, .3, .12, '#FFF1DE', '#C9B49C', OX); band(B, shape, .13, .165, z + .03, GOLD, .85);
-  // the lettering
-  const cap = .6, k = Math.min(1, (w - .62) / wide('SURGEON', cap)), W = wide('SURGEON', cap) * k; painted(B, 'SURGEON', (x, y, dz) => V(cx - W / 2 + x * k, y0 + .4 + y, z + dz), cap, CREAM, '#4E1020');
-  const Rb = R - .36 - cap, Wb = wide('BARBER', cap); painted(B, 'BARBER', (x, y, dz) => { const a = (x - Wb / 2) / (Rb + cap * .5); return V(cx + (Rb + y) * Math.sin(a), yc + (Rb + y) * Math.cos(a), z + dz); }, cap, CREAM, '#4E1020');
-  const ac = .9, aw = wide('&', ac), ay = y0 + 1.22; painted(B, '&', (x, y, dz) => V(cx - aw / 2 + x, ay + y, z + dz), ac, '#FFD778', '#4E1020');
-  for (const q of [-1, 1]) { const a = cx + q * .78, b = cx + q * Math.min(hw - .42, 1.75), y = ay + ac * .42; B.quad(V(a, y, z + .04), V(b, y - .012, z + .04), V(b, y + .012, z + .04), V(a, y + .001, z + .04), GOLD, { n: V(0, 0, 1), own: .9, kind: 2 }); plate(B, [[a, y - .07], [a + q * .1, y], [a, y + .07], [a - q * .1, y]], z + .045, '#FFD778', LAMP); }
-  // bulbs all round, running when the shop is lit
-  { const ring = grow(shape, .0); let left = 0; for (let i = 0; i < ring.length; i++) { const a = ring[i], b = ring[(i + 1) % ring.length], len = Math.hypot(b[0] - a[0], b[1] - a[1]); for (let p = left; p < len; p += .4) { const q = p / len; G.add(a[0] + (b[0] - a[0]) * q, a[1] + (b[1] - a[1]) * q, z + .09, .2, '#FFDFA0', 0, shop); } left = (.4 - (len - left) % .4) % .4; } }
-  // the pole: red for surgery, white for barbering, turning (the shader paints it), a brass cap at each end and the bleeding bowl's ball
-  { const n = 6, xa = s * HALF, len = Math.abs(free - xa); for (let i = 0; i < n; i++) { const a = -Math.PI / 2 + Math.PI * i / n, b = -Math.PI / 2 + Math.PI * (i + 1) / n, P = (x, q) => V(x, py + Math.sin(q) * pr, z - .1 + Math.cos(q) * pr); B.quad(P(xa, a), P(free, a), P(free, b), P(xa, b), '#fff', { n: V(0, 0, 1), own: 1, kind: 4, uv: [[0, a / (Math.PI / 2)], [len, a / (Math.PI / 2)], [len, b / (Math.PI / 2)], [0, b / (Math.PI / 2)]] }); }
-    for (const x of [xa - s * .14, free]) plate(B, [[x - .16, py - pr - .07], [x + .16, py - pr - .07], [x + .16, py + pr + .07], [x - .16, py + pr + .07]], z + .16, GOLD, { own: .85, kind: 2 });
-    ball(B, free - s * .2, py, z + .17, .33, '#F0C668', .95); G.add(free - s * .2, py, z + .3, .9, '#8A6A30', 0, shop);
-    for (const q of [-1, 1]) { const x = cx + q * hw * .62; stroke(B, [[x, py - pr], [x, yc + Math.sqrt(R * R - (x - cx) ** 2) + .1]], .075, z - .08, '#E9C36A', .9); plate(B, [[x - .11, py - pr - .05], [x + .11, py - pr - .05], [x + .11, py + pr + .05], [x - .11, py + pr + .05]], z + .16, GOLD, { own: .85, kind: 2 }); } }
-  B.shop = 0;
-}
-
-// Mauveine: no board at all. One length of silk in Perkin's colour from a gilded pole, the name worked down it in gold, the drop of dye as a pendant.
-function silk(B, G, s, shop, { z: d, w, y0, y1 }) {
-  B.shop = shop; const z = -d, [x0, x1] = reach(s, .1, w), m = (x0 + x1) / 2, free = s < 0 ? x1 : x0, top = y1 - .14, tail = .62, n = 10, uv = (x, y) => [(x - x0) / w, (top - y) / (top - y0)], C = { kind: 3 };
-  // the cloth, in strips so that it can stir; darker where the folds are, light coming up from the ledge
-  const shade = q => mixc('#4E2380', '#9A5BCB', q * q), F = 5;
-  for (let i = 0; i < n; i++) { const ya = top - (top - y0 - tail) * i / n, yb = top - (top - y0 - tail) * (i + 1) / n; for (let j = 0; j < F; j++) { const xa = x0 + w * j / F, xb = x0 + w * (j + 1) / F; B.quad(V(xa, yb, z), V(xb, yb, z), V(xb, ya, z), V(xa, ya, z), shade((i + 1) / n), { n: V(0, 0, 1), own: .66 * [.9, 1.06, .94, 1.08, .9][j], kind: 3, color2: shade(i / n), uv: [uv(xa, yb), uv(xb, yb), uv(xb, ya), uv(xa, ya)] }); } }
-  for (const q of [-1, 1]) { const P = [[m, y0 + tail], [m + q * w / 2, y0 + tail], [m + q * w / 2, y0], [m, y0 + tail * .62]]; B.quad(...P.map(p => V(p[0], p[1], z)), shade(1), { n: V(0, 0, 1), own: .68, kind: 3, uv: P.map(p => uv(p[0], p[1])) }); }
-  const gold = (pts, wd) => { for (let i = 0; i + 1 < pts.length; i++) { const a = pts[i], b = pts[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]), nx = -(b[1] - a[1]) / L * wd / 2, ny = (b[0] - a[0]) / L * wd / 2, P = [[a[0] - nx, a[1] - ny], [b[0] - nx, b[1] - ny], [b[0] + nx, b[1] + ny], [a[0] + nx, a[1] + ny]]; B.quad(...P.map(p => V(p[0], p[1], z + .02)), '#F3CF7A', { n: V(0, 0, 1), own: .95, kind: 3, uv: P.map(p => uv(p[0], p[1])) }); } };
-  for (const q of [-1, 1]) { const x = m + q * (w / 2 - .13), pts = []; for (let i = 0; i <= n; i++) pts.push([x, top - .12 - (top - .12 - y0 - tail) * i / n]); pts.push([x, y0 + .22], [m + q * .03, y0 + tail * .62 + .15]); gold(pts, .035); }
-  gold([[x0 + .13, top - .12], [x1 - .13, top - .12]], .035);
-  // the name, a letter to a line
-  { const L = LETTERS.MAUVEINE, a = top - .42, b = y0 + tail + .12, st = (a - b) / L.length, cap = Math.min(st * .8, (w - .5) / 1.2); L.forEach((g, i) => { const gx = m - g[0] / 200 * cap, gy = a - st * i - (st + cap) / 2; letter(B, g, (x, y) => V(gx + x + cap * .04, gy + y - cap * .04, z + .03), cap, '#2E0F4E', .55, { ...C, uv }); letter(B, g, (x, y) => V(gx + x, gy + y, z + .05), cap, '#FFE9B4', 1.1, { ...C, uv }); }); }
-  // the pole, its ends, the rings
-  stroke(B, [[s * HALF, y1], [free - s * .36, y1]], .13, z - .06, '#D9AE55', .85); stroke(B, [[s * HALF, y1 + .035], [free - s * .36, y1 + .035]], .035, z - .05, '#FFF0C4', .95); ball(B, free - s * .46, y1, z - .04, .19, '#F0C668', 1); plate(B, [[s * HALF - s * .16, y1 - .3], [s * HALF, y1 - .3], [s * HALF, y1 + .3], [s * HALF - s * .16, y1 + .3]], z - .05, GOLD, { own: .8, kind: 2 });
-  stroke(B, [[s * HALF, y1 + 1.5], [m, y1 + .06]], .03, z - .07, '#B98A3C', .7);
-  for (let i = 0; i <= 4; i++) stroke(B, [[x0 + .12 + (w - .24) * i / 4, y1 - .11], [x0 + .12 + (w - .24) * i / 4, top + .0]], .05, z + .01, '#FFE3A0', .95);
-  G.add(free - s * .46, y1 + .02, z + .1, .9, '#FFE9B8', 1, shop);
-  for (const q of [-1, 1]) { const P = [[m + q * w / 2, y0], [m, y0 + tail * .62]], Q = P.map(([x, y]) => [x, y - .16]), Z = [P[0], P[1], Q[1], Q[0]]; B.quad(...Z.map(p => V(p[0], p[1], z + .01)), '#F3CF7A', { n: V(0, 0, 1), own: .9, kind: 3, uv: Z.map(p => uv(p[0], p[1])) }); }   // a gold fringe
-  // the drop: what Perkin found at the bottom of his flask, hung as a jewel from the end of the pole
-  { const cx = free - s * .46, cy = y1 - .92, k = .46, P = [[0, 1.55], [.36, .78], [.72, .2], [.82, -.2], [.7, -.62], [.4, -.9], [0, -1], [-.4, -.9], [-.7, -.62], [-.82, -.2], [-.72, .2], [-.36, .78]].map(([a, b]) => [cx + a * k, cy + b * k]);
-    stroke(B, [[cx, y1 - .17], [cx, cy + 1.5 * k]], .035, z - .03, '#D9AE55', .9); plate(B, grow(P, .035), z - .02, '#F3CF7A', { own: 1, kind: 2 }); plate(B, P, z - .005, '#A45FD6', { own: .95, kind: 2 }); plate(B, P.slice(7, 11).concat([[cx - .1 * k, cy - .3 * k]]), z, '#D7A8F2', { own: 1, kind: 2 });
-    const g = LETTERS.M[0], c2 = k * .62; letter(B, g, (x, y) => V(cx - g[0] / 200 * c2 + x, cy - .62 * k + y, z + .01), c2, '#FFF1CC', 1.1); G.add(cx, cy - .1, z + .1, 1.1, '#5A2C7A', 0, shop); }
-  B.shop = 0;
-}
-
-// Jacob Bell: a chemist's label made large. Painted board with its corners cut in, gilded Caslon, hung on wrought iron under two swan-neck lamps, and a bell.
-function board(B, G, s, shop, { z: d, w, y0, y1 }) {
-  B.shop = shop; const z = -d, [x0, x1] = reach(s, .5, w), cx = (x0 + x1) / 2, r = .3, bar = y1 + .52, free = s < 0 ? x1 : x0, GREEN = '#0A5A46', GILT = '#FFE2A0';
-  const Rc = w * .19, cut = (x, y, a0) => round(x, y, r, 5, a0, a0 - Math.PI / 2), shape = [...cut(x0, y0, Math.PI / 2), ...cut(x1, y0, Math.PI), ...cut(x1, y1, Math.PI * 1.5), ...round(cx, y1, Rc, 11, 0, Math.PI), ...cut(x0, y1, TAU)];
-  slab(B, shape, z, .22, .1, GOLD, '#8E6A24', GREEN, .6);
-  for (const q of [-1, 1]) plate(B, Array.from({ length: 9 }, (_, i) => { const a = Math.PI + Math.PI * i / 8; return [cx + q * w * .32 + Math.cos(a) * .62, y1 - .1 + Math.sin(a) * .8]; }), z + .02, '#178468', { own: .8, kind: 2 });   // where the lamps fall
-  band(B, shape, .12, .155, z + .03, GILT, .9);
-  // his name is a bell: gilded, in the crest
-  { const k = Rc * 1.12, by = y1 - Rc * .38, P = [[.1, 1], [.19, .9], [.23, .62], [.33, .32], [.5, .1], [.56, 0], [-.56, 0], [-.5, .1], [-.33, .32], [-.23, .62], [-.19, .9], [-.1, 1]].map(([a, b]) => [cx + a * k, by + b * k]);
-    plate(B, grow(P, .04), z + .035, '#04201A', { own: .5, kind: 2 }); plate(B, P, z + .05, '#F0C668', { own: 1, kind: 2 }); plate(B, [[-.36, .06], [-.25, .3], [-.16, .62], [-.12, .88], [-.03, .88], [-.08, .6], [-.16, .28], [-.24, .06]].map(([a, b]) => [cx + a * k, by + b * k]), z + .06, '#FFF6D8', { own: 1.1, kind: 2 }); plate(B, round(cx, by - .07 * k, .1 * k, 8), z + .045, '#E3B65C', { own: .95, kind: 2 }); plate(B, round(cx, by + 1.05 * k, .08 * k, 6), z + .05, '#F0C668', LAMP); G.add(cx, by + .5 * k, z + .1, 1.3, '#57401A', 0, shop); }
-  const cap = Math.min(.74, (w - .56) / wide('JACOB', 1)), H = y1 - Rc * .42 - y0, gap = (H - 2 * cap) / 3, yb = y0 + gap * 1.05, ya = yb + cap + gap * .95;
-  for (const [wd, y] of [['JACOB', ya], ['BELL', yb]]) { const W = wide(wd, cap); painted(B, wd, (x, yy, dz) => V(cx - W / 2 + x, y + yy, z + dz), cap, GILT, '#04201A'); }
-  { const y = yb + cap + gap * .475; for (const q of [-1, 1]) B.quad(V(cx + q * .16, y, z + .04), V(cx + q * w * .3, y - .011, z + .04), V(cx + q * w * .3, y + .011, z + .04), V(cx + q * .16, y + .002, z + .04), GILT, { n: V(0, 0, 1), own: .9, kind: 2 }); plate(B, [[cx, y - .075], [cx + .085, y], [cx, y + .075], [cx - .085, y]], z + .045, GILT, LAMP); }
-  // wrought iron: the bar, a scroll under it by the wall and one at its end, two links to the board
-  stroke(B, [[s * HALF, bar], [free - s * .25, bar]], .11, z - .1, IRON, .9); const curl = (ox, oy, R, dir, turns = 2.2, a0 = 0) => Array.from({ length: 20 }, (_, i) => { const q = i / 19, a = a0 + dir * q * turns * Math.PI, k = R * (1 - .8 * q); return [ox + Math.cos(a) * k, oy + Math.sin(a) * k]; });
-  stroke(B, curl(free - s * .25, bar + .3, .3, s, 2.2, -Math.PI / 2), .08, z - .1, IRON, .9); stroke(B, [[s * HALF, bar + 1.3], ...curl(s * (HALF - .62), bar + .5, .44, s, 1.8, s > 0 ? .3 : Math.PI - .3)], .08, z - .1, IRON, .9);
-  for (const q of [-1, 1]) stroke(B, [[cx + q * w * .36, bar], [cx + q * w * .36, y1 + .08]], .045, z - .1, '#B98A3C', .8);
-  // swan necks: up from the bar, over, and down to a brass shade in front of the board
-  for (const q of [-1, 1]) { const x = cx + q * w * .32, top = bar + .34; stroke(B, [[x + q * .3, bar], [x + q * .3, top - .12], ...round(x + q * .15, top - .12, .15, 7, q > 0 ? 0 : Math.PI, q > 0 ? Math.PI : 0), [x, y1 + .12]], .04, z + .3, '#C79A4C', .9);
-    plate(B, [[x - .2, y1 - .1], [x + .2, y1 - .1], [x + .09, y1 + .13], [x - .09, y1 + .13]], z + .32, '#E3B65C', { own: .9, kind: 2 }); G.add(x, y1 - .14, z + .36, .42, '#FFE9B8', 0, shop); G.add(x, y1 - .5, z + .2, 1.4, '#33290F', 0, shop); }
-  B.shop = 0;
-}
-const SIGNS = { neon, pole, silk, board };
 // The name once more, small, on the band over its own windows: for the walk to the door and for a look along the fronts.
 const FASCIA = { dorothy: [["Dorothy's"], .5, '#DDF1FF', 0], barber: [['BARBER', '&', 'SURGEON'], .38, '#FFF3D2', .04], mauveine: [['MAUVEINE'], .34, '#FFE9B4', .3], bell: [['JACOB', 'BELL'], .4, '#FFE2A0', .05] };
 function fascia(B, q, shop) {
@@ -397,42 +271,46 @@ function people(U, n, seed) {
 }
 
 /* ---------- the look from the crossing: the lens, where her box sits in it, and which door a finger is on ---------- */
-const lookout = () => ({ W: 1, H: 1, F: 520,
+const lookout = () => ({ W: 1, H: 1, F: 520, hung: UNITS.map(q => signOf(q.id)),   // hung: the sign each shop shows now
     // the lens for a page of this size: 520 px of a picture 860 tall, and where on the page the horizon sits
     lens(width, height) { const k = Math.min(height / 860 * 1.3, Math.max(width / 400, height / 860)), F = 520 * k; return { F, fov: 2 * Math.atan(height / 2 / F) * 180 / Math.PI, hy: Math.min(height / 2 + (HORIZON - .5) * 860 * k, height - 356 * k) }; },   // on a short page the horizon rises, so her shoes stay in the picture
     // the same said about her box on a page, for ui/ocha3d.js when she arrives here or leaves
     view(b) { const l = this.lens(b.w, b.h); return { fov: l.fov, y: b.y + l.hy - b.h / 2 }; },
     cam: null, fit(cam, width, height) { const l = this.lens(width, height); this.cam = cam; this.W = width; this.H = height; this.F = l.F; cam.near = .1; cam.far = 260; cam.aspect = width / height; cam.fov = l.fov; cam.clearViewOffset(); cam.projectionMatrix.elements[9] = 2 * l.hy / height - 1; cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert(); },
     // which shop is at this point of the picture (0..1 across and down)? -1 none, 4 a shop still to come
-    pick(x, y, cam = this.cam) { const r = new T.Raycaster(); r.setFromCamera(new T.Vector2(x * 2 - 1, 1 - y * 2), cam); const o = r.ray.origin, d = r.ray.direction; let best = -1, near = 1e9; UNITS.forEach((q, i) => { const g = LOOK[q.id].sign, t = (-g.z - o.z) / d.z; if (t > 0 && t < near) { const px = o.x + d.x * t, py = o.y + d.y * t; if (px * q.s > HALF - g.w - 1.1 && px * q.s < HALF && py > g.y0 - .4 && py < g.y1 + g.up) { best = i; near = t; } } });
+    pick(x, y, cam = this.cam) { const r = new T.Raycaster(); r.setFromCamera(new T.Vector2(x * 2 - 1, 1 - y * 2), cam); const o = r.ray.origin, d = r.ray.direction; let best = -1, near = 1e9; UNITS.forEach((q, i) => { const g = this.hung[i], t = (-g.z - o.z) / d.z; if (t > 0 && t < near) { const px = o.x + d.x * t, py = o.y + d.y * t; if (px * q.s > HALF - g.w - 1.1 && px * q.s < HALF && py > g.y0 - .4 && py < g.y1 + g.up) { best = i; near = t; } } });
       for (const s of [-1, 1]) { const t = (s * HALF - o.x) / d.x; if (t <= 0 || t > near) continue; const z = -(o.z + d.z * t), y1 = o.y + d.y * t; if (y1 < -.5 || y1 > 13) continue; const i = UNITS.findIndex(q => q.s === s && z >= q.z && z < q.z + q.L); if (i >= 0) { best = i; near = t; } else if (z > 1 && z < 12.2) { best = 4; near = t; } } return best; },
 });
 
 /* ---------- the whole street ---------- */
+// a sign with its lights, turning about the line where it meets the wall
+function hinged(g, s, shop, city, glow) {
+  const B = new Build(), G = new Lights(), hinge = new T.Group(), inner = new T.Group(), d = { ...g, ...g.drawn }, k = g.w / d.w; g.make(B, G, s, shop, d); for (let i = 0; i < G.a.length; i += 4) G.a[i] *= k; inner.add(B.mesh(city), G.points(glow));
+  inner.scale.setScalar(k); inner.position.set(-s * HALF * k, g.y0 - d.y0 * k, g.z * k); hinge.position.set(s * HALF, 0, -g.z); hinge.add(inner); return hinge;
+}
 // who stands where: side, distance to the near end, length, and the block's style
 export const UNITS = [{ s: -1, z: 12.2, L: 13, style: 0, seed: 4, id: 'dorothy' }, { s: -1, z: 25.2, L: 12.4, style: 2, seed: 8, id: 'barber' }, { s: 1, z: 12.2, L: 13, style: 1, seed: 6, id: 'mauveine' }, { s: 1, z: 25.2, L: 12.4, style: 0, seed: 11, id: 'bell' }];
-// sign: its kind, how far down the street it hangs (on its own front), how far it reaches from the wall, its foot and its head; up: what stands above that
-// They are placed for the picture at rest: near signs high or at the edge, far ones under them, none over another, the bus, a lamp or the page's title.
+// the colours of their fronts; their signs are in ui/street-signs.js
 const LOOK = {
-  dorothy: { wall: '#2F4F8E', dark: '#1F3568', back: '#F6C9A0', sign: { kind: 'neon', z: 23.4, w: 5.1, y0: 11.5, y1: 13.7, up: 2.2 } },
-  barber: { wall: '#8E2F42', dark: '#5E1F30', back: '#FFD9B8', hair: true, sign: { kind: 'pole', z: 27, w: 4.7, y0: 7.2, y1: 10.75, up: 1.2 } },
-  mauveine: { wall: '#5A3482', dark: '#3A2058', back: '#F3C6D8', sign: { kind: 'silk', z: 21, w: 1.95, y0: 6.3, y1: 14.15, up: .3 } },
-  bell: { wall: '#1F5A4C', dark: '#123A32', back: '#F8DDB0', sign: { kind: 'board', z: 28.5, w: 4.2, y0: 7.4, y1: 10.45, up: 1.6 } },
+  dorothy: { wall: '#2F4F8E', dark: '#1F3568', back: '#F6C9A0' },
+  barber: { wall: '#8E2F42', dark: '#5E1F30', back: '#FFD9B8', hair: true },
+  mauveine: { wall: '#5A3482', dark: '#3A2058', back: '#F3C6D8' },
+  bell: { wall: '#1F5A4C', dark: '#123A32', back: '#F8DDB0' },
 };
 // Built once and kept. street() finishes it at once; warmStreet() builds it a front at a time while the page has nothing else to do.
 let kept = null, making = null;
-export function street(shops, colsOf) { if (kept) return kept; making ||= makeSteps(shops, colsOf); let q; do q = making.next(); while (!q.done); making = null; return (kept = q.value); }
-export function warmStreet(shops, colsOf) {
-  if (kept || making) return; making = makeSteps(shops, colsOf); const idle = window.requestIdleCallback || (f => setTimeout(f, 60));
+export function street(shops, colsOf, signs) { if (kept) return kept; making ||= makeSteps(shops, colsOf, signs); let q; do q = making.next(); while (!q.done); making = null; return (kept = q.value); }
+export function warmStreet(shops, colsOf, signs) {
+  if (kept || making) return; making = makeSteps(shops, colsOf, signs); const idle = window.requestIdleCallback || (f => setTimeout(f, 60));
   const step = () => { if (kept || !making) return; let q; try { q = making.next(); } catch (e) { making = null; return; } if (q.done) { kept = q.value; making = null; } else idle(step); }; idle(step);
 }
-export const makeStreet = (shops, colsOf) => { const g = makeSteps(shops, colsOf); let q; do q = g.next(); while (!q.done); return q.value; };
-function* makeSteps(shops, colsOf) {
+export const makeStreet = (shops, colsOf, signs) => { const g = makeSteps(shops, colsOf, signs); let q; do q = g.next(); while (!q.done); return q.value; };
+function* makeSteps(shops, colsOf, signs) {
   const group = new T.Group(), U = { time: { value: 0 }, lit: { value: new T.Vector4() }, eye: { value: V(0, EYE, DIST) }, px: { value: 800 } }, B = new Build(), G = new Lights(), city = cityMat(U);
   // the four, and the blocks around them
   for (const [i, sh] of shops.entries()) { const q = UNITS[i], K = LOOK[sh.id]; front(B, G, q.s, q.z, q.L, q.style, q.seed, { shop: K, cols: colsOf(sh), index: i + 1 }); yield; }
   for (const s of [-1, 1]) { front(B, G, s, 1.2, 10.8, s < 0 ? 1 : 2, s < 0 ? 21 : 15, { soon: true, cols: [] }); let z = 38.2, k = 0; while (z < 150) { const L = 11 + (k * 37 % 5); front(B, G, s, z, L, (k + (s > 0 ? 1 : 2)) % 3, 30 + k * 3 + s, { lod: k < 1 ? 1 : 0 }); if (k % 3 === 1) tower(B, G, s, z, 17.4); z += L + (k % 3 === 0 ? 1.2 : 0); k++; yield; } }
-  shops.forEach((sh, i) => { const g = LOOK[sh.id].sign; SIGNS[g.kind](B, G, UNITS[i].s, i + 1, g); fascia(B, UNITS[i], i + 1); });
+  shops.forEach((sh, i) => fascia(B, UNITS[i], i + 1));
   // where the street ends: Marble Arch, floodlit
   { const Z = -128, k = 1.35, S = '#FFDCA8', o = q => ({ own: q * .75, kind: 0, n: V(0, 0, 1) }), F = (x0, x1, y0, y1, c, q, z = Z) => B.quad(V(x0 * k, y0 * k, z), V(x1 * k, y0 * k, z), V(x1 * k, y1 * k, z), V(x0 * k, y1 * k, z), c, o(q)); B.shop = 0;
     const holes = [[0, 1.55, 4.9], [-4.3, .85, 3.2], [4.3, .85, 3.2]]; F(-6.6, 6.6, 7.2, 8.1, S, 1.5); F(-7, 7, 8.1, 8.6, S, 1.9); F(-6.4, 6.4, 8.6, 9.9, S, 1.25); F(-6.6, 6.6, 9.9, 10.3, S, 1.7);
@@ -444,10 +322,13 @@ function* makeSteps(shops, colsOf) {
   B.shop = 0; for (const s of [-1, 1]) for (const z of [9.5, 20, 31, 43, 57, 73]) { B.s = s; B.z = z; const w = HALF - KERB - .55; B.turn(0, w, [[.2, 0], [.16, .5], [.07, .8], [.055, 4.6]], '#2B2342', { seg: 7, half: false }); B.box(-.05, .05, 4.55, 4.65, w - .7, w + .7, '#2B2342'); for (const q of [-.66, .66]) { B.turn(0, w + q, [[.1, 4.62], [.2, 4.75], [.22, 5.1], [.05, 5.35]], '#FFE8BE', { seg: 7, half: false, own: 1 }); const p = B.at(0, 4.95, w + q); G.add(p.x, p.y, p.z, 2.6, '#8A5A34'); G.add(p.x, p.y, p.z, .9, '#FFD79A'); } wreath(B, G, 0, 3.4, w + .08, .42); }
   // Christmas lights: curtains of light hung across the road, longest at the sides and in the middle, a star at each foot
   let near = 0; for (let k = 0; k < 9; k++) { if (k === 4) near = G.p.length / 3; const z = -(15.5 + k * 11.2 + k * k * .3), y = 13.2, a = V(-HALF + .6, y, z), b = V(HALF - .6, y, z), n = 26; G.string(a, b, 60, .9, .13, WARM); for (let i = 1; i < n; i++) { const t = i / n, x = a.x + (b.x - a.x) * t, top = y - .9 * 4 * t * (1 - t), len = 1.1 + 1.7 * Math.pow(Math.abs(Math.cos(t * TAU)), 1.5) + (i % 2) * .5, m = Math.round(len / .3); for (let j = 1; j < m; j++) G.add(x, top - j * .3, z, .095, j % 4 ? '#FFCF80' : '#FFEBC0'); G.add(x, top - len, z, i % 2 ? .95 : .62, i % 4 === 1 ? '#FFE9C8' : '#FFC765', 1); } }
-  yield; const lights = G.points(lightMat(U)); group.add(B.mesh(city), lights); yield;
+  yield; const glow = lightMat(U), lights = G.points(glow); group.add(B.mesh(city), lights); yield;
+  // the signs: each its own piece, hinged at the wall, so another can swing out in its place. made keeps the ones built so far.
+  const made = {}, sign = (i, g) => made[g.id + i] ||= hinged(g, UNITS[i].s, i + 1, city, glow), hung = UNITS.map(q => signOf(q.id, signs)), swing = [null, null, null, null];
+  for (const [i, g] of hung.entries()) { group.add(sign(i, g)); yield; }
   // traffic
   const busM = busGeo(), bus = [busM.mesh(city), null], bus2 = new T.Mesh(bus[0].geometry, city), cab = cabGeo().mesh(city), cab2 = new T.Mesh(cab.geometry, city), cab3 = new T.Mesh(cab.geometry, city); bus2.frustumCulled = cab2.frustumCulled = cab3.frustumCulled = false; group.add(bus[0], bus2, cab, cab2, cab3);
-  const HL = new Lights(); for (const [x, y, c, s] of [[-.95, .72, '#FFE9C4', 1.5], [.95, .72, '#FFE9C4', 1.5]]) HL.add(x, y, .06, s, c); const HC = new Lights(); for (const x of [-.56, .56]) HC.add(x, .74, .06, 1, '#FFE9C4'); const TL = new Lights(); for (const x of [-.7, .7]) TL.add(x * .8, .73, -4.6, .7, '#FF4A40'); const lm = lightMat(U);
+  const lm = glow, HL = new Lights(); for (const [x, y, c, s] of [[-.95, .72, '#FFE9C4', 1.5], [.95, .72, '#FFE9C4', 1.5]]) HL.add(x, y, .06, s, c); const HC = new Lights(); for (const x of [-.56, .56]) HC.add(x, .74, .06, 1, '#FFE9C4'); const TL = new Lights(); for (const x of [-.7, .7]) TL.add(x * .8, .73, -4.6, .7, '#FF4A40');
   bus[0].add(HL.points(lm)); bus2.add(HL.points(lm)); cab.add(HC.points(lm)); cab2.add(TL.points(lm)); cab3.add(TL.points(lm));
   const walkers = people(U, 44, 9); group.add(walkers);
   // snow, a little, falling through the lights
@@ -477,7 +358,9 @@ function* makeSteps(shops, colsOf) {
   let slow = 0, level = 0, skip = 0; const KEY = 'crx-street';
   function step(n) { level = n; slow = 0; if (n > 1) { walkers.geometry.instanceCount = 16; lights.geometry.setDrawRange(0, near); } snow.userData.off = n > 1; snow.visible = n < 2; if (n > 2) w.ratio = 1.2; try { localStorage.setItem(KEY, Math.min(n, 3)); } catch (e) { /* private window */ } if (n > 3) w.fail('too slow'); }
   const w = {
-    ...lookout(), ratio: 2, group, unit: UNITS, limit: LIM,
+    ...lookout(), ratio: 2, group, unit: UNITS, limit: LIM, hung,
+    // another sign on shop i. ready() builds it beforehand; hang() closes the old one against the wall and opens the new one, or just changes them
+    ready(i, g) { sign(i, g); }, hang(i, g, quick = still) { if (hung[i] === g) return; const old = sign(i, hung[i]); hung[i] = g; if (swing[i]) group.remove(swing[i].old); if (quick) { group.remove(old); sign(i, g).rotation.y = 0; group.add(sign(i, g)); swing[i] = null; } else swing[i] = { old, t: 0 }; },
     get yaw() { return yaw; },
     // drag: radians to add; let go with the speed it had
     drag(d) { if (!held) { yaw = goal = Math.atan2(P0.x, P0.z); since = 9; } held = true; ease = 7; goal = Math.max(-LIM * 1.08, Math.min(LIM * 1.08, goal + d)); }, drop(v) { held = false; if (!still) vel = Math.max(-2.4, Math.min(2.4, v)); }, turnTo(y) { ease = 7; held = false; vel = 0; goal = Math.max(-LIM, Math.min(LIM, y)); },
@@ -491,6 +374,8 @@ function* makeSteps(shops, colsOf) {
       slow = slow * .96 + (dt > .048 ? .04 : 0); if (slow > .6 && since > 2.5 && level < 4) { since = 9; step(level + 1); }
       clock += dt; U.time.value = still ? 4 : clock; if (!held) { if (Math.abs(vel) > .01) { goal += vel * dt; vel *= Math.exp(-dt * 3.4); } goal = Math.max(-LIM, Math.min(LIM, goal)); } yaw += (goal - yaw) * (1 - Math.exp(-dt * (held ? 22 : ease)));
       for (let i = 0; i < 4; i++) { const f = want[i] > lit[i] ? 7 : 4; lit[i] += (want[i] - lit[i]) * (1 - Math.exp(-dt * f)); const fl = want[i] && lit[i] < .8 && lit[i] > .25 ? .7 + .3 * Math.sin(clock * 60) : 1; U.lit.value.setComponent(i, .32 + .68 * lit[i] * fl); }
+      swing.forEach((q, i) => { if (!q) return; q.t += dt; const now = sign(i, hung[i]), shut = -UNITS[i].s * Math.PI / 2, a = Math.min(1, q.t / .2), b = Math.max(0, q.t - .2) / .75; if (a < 1) { q.old.rotation.y = shut * a * a; return; }
+        if (!now.parent) { group.remove(q.old); group.add(now); } now.rotation.y = b < 1 ? shut * Math.exp(-5.2 * b) * Math.cos(b * 7.5) * (1 - b) : 0; if (b >= 1) swing[i] = null; });
       since += dt; const b = still ? 0 : Math.sin(clock * .5) * .006 * Math.min(1, since / 3) + (since > .9 && since < 7.9 ? .13 * Math.sin((since - .9) / 7 * TAU) * Math.sin((since - .9) / 7 * Math.PI) : 0) * (held ? 0 : 1); let cy = yaw + b; P0.set(Math.sin(cy) * DIST, EYE + (still ? 0 : Math.sin(clock * .8) * .004), Math.cos(cy) * DIST);
       if (walk) { walk.t += dt; const u = Math.min(1, walk.t / walk.ms), e = u * u * (3 - 2 * u); P0.x += (walk.x - P0.x) * (1 - Math.pow(1 - e, 2.6)); P0.z += (walk.z - P0.z) * e; cy += (walk.yaw - cy) * Math.min(1, e * 1.15); if (figure) figure.visible = u < .16; }
       cam.position.copy(P0); cam.rotation.set(0, cy, 0); cam.updateMatrixWorld(); U.eye.value.copy(P0); U.px.value = w.F * R.getPixelRatio(); if (figure && !walk) { figure.visible = true; figure.rotation.y = yaw * .88; }

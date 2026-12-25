@@ -1,13 +1,14 @@
 // The shops in town: Oxford Street at night with four of them open, and inside
 // each one a room of its own where she tries things on. Her own clothes are in
 // her wardrobe at home (screens/wardrobe.js); here she only buys.
-//   the street (ui/street3d.js): drag to look along it, tap a shop and it lights up, then she goes in
+//   the street (ui/street3d.js): drag to look along it, tap a shop and it lights up, then she goes in; hold a finger on a shop or its sign and another
+//   sign swings out (ui/street-signs.js)
 //   inside: a finger drawn across her turns her; the arrows, or a swipe on the price below, bring the next piece in a blink of light.
 //   The house's mark and name are at the top, in its own hand (docs/shops.md). The piece's name stands above her in lettering of its own;
 //   its price is the house's ticket, in the house's face, over her own bank card.
 //   the tailor (ui/tailor.js), in every shop with clothes: makes what is tried on, or anything she already has, in a new colour.
 // She pays from her own purse (S.purse), never from the Foundation.
-import { S, on, buyOutfit, buyHair, orderColour, wearColour, dropColour, coloursOf } from '../core/store.js';
+import { S, on, patch, buyOutfit, buyHair, orderColour, wearColour, dropColour, coloursOf } from '../core/store.js';
 import { OUTFITS, HAIR, outfitCost, hairCost, tailorFee } from '../content/outfits.js';
 import { stagesBuilt, titlesEarned } from '../sim/campus.js';
 import { gbp, change, herShift } from '../sim/economy.js';
@@ -20,6 +21,7 @@ import { NEEDLE } from '../ui/hues.js';
 import { turntable, tableKey, turnHint } from '../ui/turntable.js';
 import { SHOPS, shopById, shopRoom, shopMark } from '../ui/shop-art.js';
 import { street as makeStreet, flatStreet, warmStreet, alone } from '../ui/street3d.js';
+import { signOf, signAfter } from '../ui/street-signs.js';
 
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const mark = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
@@ -45,31 +47,46 @@ function street() {
   inside = null; going = false;
   scr.innerHTML = `<div class="shtown" id="shTown"><div class="shher" id="shOcha"></div>
       ${SHOPS.map(s => { const left = forSale(s), from = left.length ? Math.min(...left.map(x => priceOf(s, x.id))) : 0;
-    return `<button class="shdoor" data-shop="${s.id}" aria-label="${esc(s.name)}, ${esc(s.label)}. ${left.length ? `${left.length} new, from ${gbp(from)}` : 'Everything here is hers'}">${esc(s.name)}</button>`; }).join('')}
+    return `<button class="shdoor" data-shop="${s.id}" aria-label="${esc(s.name)}, ${esc(s.label)}. ${left.length ? `${left.length} new, from ${gbp(from)}` : 'Everything here is hers'}">${esc(s.name)}</button><button class="shdoor" data-sign="${s.id}">Change the sign of ${esc(s.name)}</button>`; }).join('')}
       </div>
     <header class="shhead"><button class="back" id="shBack" aria-label="Back to the town">${ICON.back}</button><h1>Oxford Street</h1><div class="rm-purse" aria-label="Her purse">${ICON.purse}<b class="num" id="shPurse">${change(S.purse)}</b></div></header>`;
   const flat = why => { console.warn('The street is shown as a picture:', why); if (!scr.querySelector('#shTown')) return; town = flatStreet(); $('shTown').classList.add('flat'); ochaWorld(town); };
-  if (broken) flat(broken); else try { town = makeStreet(SHOPS, colsOf); town.onfail = why => { broken = why; setTimeout(() => flat(why)); }; town.open(); ochaWorld(town); } catch (e) { flat(broken = e.message); }
+  if (broken) flat(broken); else try { town = makeStreet(SHOPS, colsOf, S.signs); SHOPS.forEach((s, i) => town.hang(i, signOf(s.id, S.signs), true)); town.onfail = why => { broken = why; setTimeout(() => flat(why)); }; town.open(); ochaWorld(town); } catch (e) { flat(broken = e.message); }
   const el = scr.querySelector('#shOcha'); showOcha(el, { scene: 'street' });
   if (!ochaIs3d() && !town.flat) alone(town, el);
-  look(scr.querySelector('#shTown'));
+  look(scr.querySelector('#shTown')); tellSigns();
 }
-// drag to look, tap to choose
+// The next sign of a shop: the old one swings shut against the wall and the new one out of it. It is kept in her game.
+function newSign(i) {
+  const s = SHOPS[i]; if (town.flat) { toast('On this phone the street is a picture, so its signs stay.'); return; }
+  const g = signAfter(s.id, S.signs); town.setLit(i, .8); town.hang(i, g); patch({ signs: { ...S.signs, [s.id]: g.id } }); if (navigator.vibrate) navigator.vibrate(12); told();
+  toast(`${s.name}: ${g.say}`); const t = town; clearTimeout(newSign.off); newSign.off = setTimeout(() => { if (t === town && !going) t.setLit(-1); }, 2200);
+}
+// She is told about it on her first visits, until she has done it.
+const TOLD = 'crx-signs-told', told = () => { try { localStorage.setItem(TOLD, '9'); } catch (e) { /* private window */ } };
+function tellSigns() {
+  try { const n = +localStorage.getItem(TOLD) || 0; if (n > 2 || town.flat || Object.keys(S.signs).length) return; const t = town; setTimeout(() => { if (t !== town || going || inside || !scr.querySelector('#shTown')) return; localStorage.setItem(TOLD, n + 1); toast('Hold a finger on a shop sign to change it.', 3600); }, 2600); } catch (e) { /* private window */ }
+}
+// drag to look, tap to choose, hold to change the sign
+const HOLD = 520;
 function look(el) {
-  let p = null;
+  let p = null, hold = 0;
+  const at = e => { const r = el.getBoundingClientRect(); return town.pick((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height); };
+  el.addEventListener('contextmenu', e => e.preventDefault());
   const turn = dx => dx / Math.max(260, el.clientWidth) * 1.05;
-  el.addEventListener('pointerdown', e => { if (going || p) return; p = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, t: e.timeStamp, v: 0, far: 0 }; el.setPointerCapture(e.pointerId); });
+  el.addEventListener('pointerdown', e => { if (going || p) return; p = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, t: e.timeStamp, v: 0, far: 0 }; el.setPointerCapture(e.pointerId); const q = p, i = at(e); if (i < 0 || i > 3) return;
+    hold = setTimeout(() => { if (p !== q || q.far > 7 || going) return; if (!town.flat) { town.setLit(i, .6); town.ready(i, signAfter(SHOPS[i].id, S.signs)); } hold = setTimeout(() => { if (p !== q || q.far > 7 || going) return; q.held = true; newSign(i); }, HOLD - 240); }, 240); });
   el.addEventListener('pointermove', e => {
     if (!p || e.pointerId !== p.id) return; const dx = e.clientX - p.x, dt = Math.max(1, e.timeStamp - p.t); p.far = Math.max(p.far, Math.hypot(e.clientX - p.x0, e.clientY - p.y0));
-    if (p.far > 7) { town.drag(turn(dx)); p.v = p.v * .6 + turn(dx) / dt * 1000 * .4; } p.x = e.clientX; p.t = e.timeStamp;
+    if (p.far > 7 && !p.held) { if (hold) { clearTimeout(hold); hold = 0; town.setLit(-1); } town.drag(turn(dx)); p.v = p.v * .6 + turn(dx) / dt * 1000 * .4; } p.x = e.clientX; p.t = e.timeStamp;
   });
   const up = e => {
-    if (!p || e.pointerId !== p.id) return; const q = p; p = null; if (q.far > 7) { town.drop(e.timeStamp - q.t > 90 ? 0 : q.v); return; }
-    if (e.type !== 'pointerup') return; const r = el.getBoundingClientRect(), i = town.pick((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height);
+    if (!p || e.pointerId !== p.id) return; const q = p; p = null; clearTimeout(hold); hold = 0; if (q.held) return; if (q.far > 7) { town.drop(e.timeStamp - q.t > 90 ? 0 : q.v); return; }
+    if (e.type !== 'pointerup') { town.setLit(-1); return; } const i = at(e);
     if (i === 4) toast('Still dark inside. A new shop opens here one day.'); else if (i >= 0) go(i);
   };
   el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
-  el.addEventListener('focusin', e => { const i = SHOPS.findIndex(s => s.id === e.target.dataset.shop); if (i >= 0 && e.target.matches(':focus-visible')) { town.turnTo(town.unit[i].s * -.42); town.setLit(i, .8); } });
+  el.addEventListener('focusin', e => { const i = SHOPS.findIndex(s => s.id === (e.target.dataset.shop || e.target.dataset.sign)); if (i >= 0 && e.target.matches(':focus-visible')) { town.turnTo(town.unit[i].s * -.42); town.setLit(i, .8); } });
 }
 // The shop that is tapped lights up, windows and sign; then we walk to its door and the room opens in the colour of its walls.
 function go(i) {
@@ -236,6 +253,7 @@ function onClick(e) {
   const b = e.target.closest('button'); if (!b || !scr.contains(b)) return;
   const d = b.dataset;
   if (b.id === 'shBack') nav('home');
+  else if (d.sign) newSign(SHOPS.findIndex(s => s.id === d.sign));
   else if (d.shop) go(SHOPS.findIndex(s => s.id === d.shop));
   else if (d.tailor) callTailor();
   else if (d.story) story();
@@ -250,7 +268,7 @@ export function initShops(navigate) {
   turntable(scr, '.rm-foot', next);
   window.addEventListener('keydown', e => { if (inside && scr.classList.contains('on')) tableKey(e, next); });
   on(what => { if (what === 'tick' || !scr.classList.contains('on')) return; const p = scr.querySelector('#shPurse'); if (p) p.textContent = change(S.purse); });
-  setTimeout(() => { try { warmStreet(SHOPS, colsOf); } catch (e) { broken = e.message; } }, 6000);   // built little by little while she is at home, so the street opens at once
+  setTimeout(() => { try { warmStreet(SHOPS, colsOf, S.signs); } catch (e) { broken = e.message; } }, 6000);   // built little by little while she is at home, so the street opens at once
   return {
     // id: a shop to go straight into, or { tailor: outfit }: to the tailor of the shop it came from
     show(id) {
