@@ -38,3 +38,5 @@ mauveine  Mauveine  ->  bodoni-moda 500-normal: Copyright 2020 The Bodoni Moda P
 barber  Barber & Surgeon  ->  im-fell-english-sc 400-normal: The Fell Types, digitally reproduced by Igino Marini (www.iginomarini.com), Copyright (c) 2010 Igino Marini (SIL Open Font Licence 1.1)
 street signs  ->  im-fell-double-pica 400-normal: The Fell Types, digitally reproduced by Igino Marini (www.iginomarini.com), Copyright (c) 2010 Igino Marini (SIL Open Font Licence 1.1)
 street signs  ->  im-fell-double-pica 400-italic: The Fell Types, digitally reproduced by Igino Marini (www.iginomarini.com), Copyright (c) 2010 Igino Marini (SIL Open Font Licence 1.1)
+street signs  ->  paytone-one 400-normal: Copyright 2011 The Paytone Project Authors (https://github.com/googlefonts/paytoneFont), (SIL Open Font Licence 1.1)
+street signs  ->  yellowtail 400-normal: Apache License (Apache Licence 2.0)

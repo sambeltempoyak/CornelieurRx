@@ -32,6 +32,7 @@ function fresh() {
     lineIx: 0,              // where she is in her lines
     mode: 0,                // how prescriptions read at the counter
     skin: 'macaron',        // the board's skin at the counter
+    signs: {},              // the shop signs she has changed on Oxford Street: shop -> sign (ui/street-signs.js; none = the first in its list)
     order: null,            // the current big-batch order: { cls, need, got, pay, buyer }
     fresh: null,            // the building just upgraded, for the campus animation
     bought: {},             // when each building was bought: 'pillar:level' -> time in ms (those from before version 5 have none)
@@ -135,6 +136,7 @@ export function migrate(raw) {
   if (!HAIR.some(h => h.id === s.hair)) s.hair = HAIR[0].id;
   twoPurses(s, raw);
   s.cleared = counts(s.cleared);
+  s.signs = Object.fromEntries(Object.entries(s.signs).filter(([, g]) => typeof g === 'string' && g.length < 30));   // a sign this game does not know stays written down
   const got = titlesEarned(s.levels, s.known).map(t => t.at);
   s.told = Array.isArray(raw.told) ? got.filter(at => raw.told.includes(at)) : got.slice(0, Math.max(0, s.titles)); s.titles = s.told.length;
   s.v = VERSION;
