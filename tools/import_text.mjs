@@ -3,7 +3,9 @@
 // storylines.json, conditions.json, clients.json>
 // The files hold the rows of the "CRX content" sheet, keys = column names.
 // Writes src/content/sheet-data.js. Only the columns the game reads are kept.
-import { readFileSync, writeFileSync } from 'node:fs';
+// With stories.json in the folder it also writes src/content/medicine-stories.js: the longer text of each
+// medicine and the papers it stands on. That file is fetched only when a drawer of the study is opened.
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const dir = process.argv[2];
@@ -18,7 +20,30 @@ const data = {
 };
 const out = `// Written by tools/import_text.mjs from the "CRX content" sheet rows. Do not edit by hand:
 // change the sheet (or its JSON copy) and run the tool again.
+// The day these words were taken over. The server's own copy counts only when it was published later (core/remote.js).
+export const AS_OF = '${new Date().toISOString()}';
 export const SHEET = ${JSON.stringify(data, null, 0).replace(/\},\{/g, '},\n{')};
 `;
 writeFileSync(new URL('../src/content/sheet-data.js', import.meta.url), out);
 console.log(Object.entries(data).map(([k, v]) => `${k} ${v.length}`).join(', '));
+
+if (existsSync(join(dir, 'stories.json'))) {
+  const list = rows('stories'), have = new Set(data.medicines.map(m => m.id)), papers = {}, stories = {};
+  for (const m of list) {
+    if (!have.has(m.id) || !m.info.length || !m.src.length) throw new Error('a story without a medicine, a text or a source: ' + m.id);
+    for (const s of m.src) papers[s.id] = [s.cite.replace(/\s*doi:\S+$/, ''), ...(/^(PMC)?\d+$/.test(s.id) ? [] : [s.url])];
+    stories[m.id] = [m.src.map(s => s.id), ...m.info];
+  }
+  for (const id of have) if (!stories[id]) console.warn('no story yet:', id);
+  const js = o => JSON.stringify(o, null, 0).replace(/\],"/g, '],\n"');
+  writeFileSync(new URL('../src/content/medicine-stories.js', import.meta.url), `// Written by tools/import_text.mjs from stories.json. Do not edit by hand.
+// One or two paragraphs on each medicine, and the papers they were written from. Every paper was opened and read in its
+// open text or abstract on 25 Dec 2026; the passages kept from each are in the project's own record, not here.
+// paper: its number at PubMed Central (PMC…) or PubMed -> [reference, address when it is neither]
+export const PAPERS = ${js(papers)};
+// medicine -> [its papers, paragraph, paragraph]
+export const STORIES = ${js(stories)};
+export const paperUrl = id => PAPERS[id][1] || (id.startsWith('PMC') ? 'https://pmc.ncbi.nlm.nih.gov/articles/' + id + '/' : 'https://pubmed.ncbi.nlm.nih.gov/' + id + '/');
+`);
+  console.log(`stories ${Object.keys(stories).length}, papers ${Object.keys(papers).length}`);
+}

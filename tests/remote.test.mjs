@@ -1,10 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { normaliseContent } from '../src/core/remote.js';
+import { normaliseContent, newer, overlay } from '../src/core/remote.js';
 import { validApi } from '../src/core/config.js';
-import { MEDS, NAMES } from '../src/content/formulary.js';
+import { CLASSES, MEDS, NAMES } from '../src/content/formulary.js';
 import { CASES } from '../src/content/cases.js';
+import { AS_OF } from '../src/content/sheet-data.js';
+import { PAPERS, STORIES, paperUrl } from '../src/content/medicine-stories.js';
 
 const seed = JSON.parse(readFileSync(new URL('../data/seed.json', import.meta.url)));
 const rows = name => { const [h, ...r] = seed.tabs[name]; return r.map(v => Object.fromEntries(h.map((k, i) => [k, v[i]]))); };
@@ -20,9 +22,8 @@ test('a bundle built the way the script builds it reads back as the bundled cont
   assert.equal(c.medicines.length, MEDS.length);
   assert.deepEqual(c.medicines.map(m => m.id), MEDS.map(m => m.id));
   assert.deepEqual(c.patients, NAMES);
-  // the sheet holds the first twenty-six dilemmas; the later ones live in the code only
-  assert.equal(c.cases.length, 26);
-  assert.deepEqual(c.cases.map(x => x.best), CASES.slice(0, 26).map(x => x.best));
+  assert.deepEqual(c.cases.map(x => x.id), CASES.map(x => x.id));
+  assert.deepEqual(c.cases.map(x => x.best), CASES.map(x => x.best));
 });
 
 test('broken parts are dropped and the bundled ones kept', () => {
@@ -48,4 +49,32 @@ test('her lines and the text tabs come through, drafts and unreadable rows do no
   assert.deepEqual(Object.keys(c.text), ['storylines']);
   assert.equal(c.cases, null);
   assert.equal(normaliseContent({ version: 'x', lines: [{ id: 'a', text: 'only one' }] }).lines, null);
+});
+
+test('an older copy on the server never hides the words in the game', () => {
+  assert.equal(newer({ built: '2026-12-20T23:34:00.000Z' }), false);
+  assert.equal(newer({ built: null }), false);
+  assert.equal(newer({ built: new Date(Date.parse(AS_OF) + 60000).toISOString() }), true);
+});
+
+test('the sheet rewords and adds, it never takes away', () => {
+  const list = [{ id: 'a', name: 'A', atc: 'A01' }, { id: 'b', name: 'B', atc: 'B01' }];
+  assert.deepEqual(overlay(list, [{ id: 'b', name: 'B two', atc: '' }, { id: 'c', name: 'C' }]),
+    [{ id: 'a', name: 'A', atc: 'A01' }, { id: 'b', name: 'B two', atc: 'B01' }, { id: 'c', name: 'C' }]);
+  assert.equal(list.length, 2);
+});
+
+test('every drawer holds at least ten medicines, each with its story and a paper that has an address', () => {
+  for (const c of CLASSES) {
+    const mine = MEDS.filter(m => m.cls === c.id);
+    assert.ok(mine.length >= 10, c.id + ' has ' + mine.length);
+    assert.ok(mine.every(m => m.atc.startsWith(c.id)), c.id + ' holds a medicine of another class');
+  }
+  assert.equal(new Set(MEDS.map(m => m.id)).size, MEDS.length);
+  for (const m of MEDS) {
+    const [papers, ...text] = STORIES[m.id] || [[]];
+    assert.ok(text.length >= 1 && text.length <= 2 && text.join(' ').length > 300, m.id + ' has no story');
+    assert.ok(papers.length && papers.every(p => PAPERS[p] && /^https:\/\//.test(paperUrl(p))), m.id + ' has no source');
+  }
+  assert.equal(Object.keys(STORIES).length, MEDS.length);
 });

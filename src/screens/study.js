@@ -3,8 +3,8 @@
 // stand her papers (the account), her books (the reading list) and the wireless (sound and settings).
 import { S, reset } from '../core/store.js';
 import { MEDS, CLASSES } from '../content/formulary.js';
-import { SOURCES } from '../content/sources.js';
 import { esc, sheet, closeSheet } from '../ui/dom.js';
+import { onBack } from '../ui/back.js';
 import { classIcon } from '../ui/icons.js';
 import { serverCard, openServer } from './server.js';
 import { signedIn, ACC } from '../core/account.js';
@@ -46,21 +46,65 @@ const THINGS = [
   '<rect x="11" y="14" width="42" height="36" rx="5" fill="#DAD3E6"/><g fill="var(--c)"><circle cx="21" cy="25" r="5"/><circle cx="32" cy="25" r="5"/><circle cx="43" cy="25" r="5"/><circle cx="21" cy="39" r="5"/><circle cx="32" cy="39" r="5"/><circle cx="43" cy="39" r="5"/></g>'];
 const thing = m => `<svg viewBox="0 0 64 60" aria-hidden="true">${THINGS[[...m.id].reduce((a, c) => a + c.charCodeAt(0), 0) % 4]}<path d="M46 20v26" stroke="#fff" stroke-opacity=".5" stroke-width="3" stroke-linecap="round"/></svg>`;
 
+// The longer words on each medicine and their papers are a file of their own, fetched when a drawer first opens.
+let told = null;
+const stories = () => told || (told = import('../content/medicine-stories.js').catch(() => { told = null; return null; }));
+
+// A drawer seen from above. A tap takes a medicine out: its paper lies over the compartments, with its story and, under
+// it, what the story was read in. The arrows go through the ones she has; back (hers or the phone's) puts it away again.
 function openDrawer(id) {
   const c = CLASSES.find(x => x.id === id), m = inClass(id), got = m.filter(met);
-  const note = x => (x ? `<h3>${esc(x.name)}</h3><p>${esc(x.why)}</p><small>For ${esc(x.use)}${x.atc ? ` · ATC ${esc(x.atc)}` : ''}</small>`
-    : `<h3>An empty drawer</h3><p>A medicine lies here once she has dispensed it at the counter.</p><small>ATC group ${esc(c.id)}</small>`);
+  let off = null, at = -1;
   const el = sheet(`<div class="dr" style="--c:${c.col}"><div class="dr-head"><i>${classIcon(c)}</i><h2>${esc(c.full || c.name)}</h2><em>${got.length}/${m.length}</em></div>
     <div class="dr-in">${m.map(x => (met(x) ? `<button data-med="${x.id}">${thing(x)}<span>${esc(x.name)}</span></button>` : '<i></i>')).join('')}</div>
-    <div class="dr-note" aria-live="polite">${note(got[0])}</div></div>`);
+    <p class="dr-tip">${got.length ? 'Each has a story. Tap one to read it.' : 'A medicine lies here once she has dispensed it at the counter.'}</p>
+    <div class="dr-leaf" hidden></div></div>`, { closed: () => { if (off) off(); off = null; } });
   el.classList.add('drawersheet');
-  const pick = b => { el.querySelectorAll('[data-med]').forEach(x => x.classList.toggle('on', x === b)); };
-  pick(el.querySelector('[data-med]'));
-  el.addEventListener('click', e => { const b = e.target.closest('[data-med]'); if (b) { pick(b); el.querySelector('.dr-note').innerHTML = note(m.find(x => x.id === b.dataset.med)); } });
+  if (got.length) stories();
+  const box = el.querySelector('.dr'), leaf = el.querySelector('.dr-leaf');
+  const away = () => { if (off) off(); off = null; box.classList.remove('read'); leaf.hidden = true; el.scrollTop = 0; const b = el.querySelector(`[data-med="${got[at] && got[at].id}"]`); if (b) { b.focus({ preventScroll: true }); b.scrollIntoView({ block: 'nearest' }); } };
+  const take = async i => {
+    at = (i + got.length) % got.length; const x = got[at];
+    leaf.innerHTML = `<div class="lf-top">${thing(x)}<div><h3 tabindex="-1">${esc(x.name)}</h3><small>For ${esc(x.use)} · <span class="nw">ATC ${esc(x.atc || c.id)}</span></small></div></div>
+      <p class="lf-why">${esc(x.why)}</p><div class="lf-text" aria-live="polite"></div>
+      <div class="lf-foot">${got.length > 1 ? '<button data-turn="-1" aria-label="The medicine before"></button>' : ''}<button data-turn="0">Back to the drawer</button>${got.length > 1 ? '<button data-turn="1" aria-label="The next medicine"></button>' : ''}</div>`;
+    leaf.hidden = false; box.classList.add('read'); el.scrollTop = 0; leaf.querySelector('h3').focus({ preventScroll: true });
+    if (!off) off = onBack(() => { off = null; away(); });
+    const b = await stories(), t = b && b.STORIES[x.id];
+    if (got[at] !== x || leaf.hidden) return;
+    leaf.querySelector('.lf-text').innerHTML = t ? `${t.slice(1).map(p => `<p>${esc(p)}</p>`).join('')}<div class="lf-src"><span>${t[0].length > 1 ? 'Sources' : 'Source'}</span>${t[0].map(p => `<a href="${esc(b.paperUrl(p))}" target="_blank" rel="noopener">${esc(b.PAPERS[p][0])}</a>`).join('')}</div>`
+      : '<p>Its story could not be fetched just now. It will be here when there is a signal.</p>';
+  };
+  el.addEventListener('click', e => {
+    const b = e.target.closest('[data-med]'); if (b) { take(got.findIndex(x => x.id === b.dataset.med)); return; }
+    const t = e.target.closest('[data-turn]'); if (t) { if (+t.dataset.turn) take(at + +t.dataset.turn); else away(); }
+  });
 }
 
-function openBooks() {
-  sheet(`<h2>Reading list</h2><div class="st-list">${Object.values(SOURCES).map(s => `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.cite)}${s.checked ? '' : ' <small>not checked yet</small>'}</a>`).join('')}</div>`);
+// Her books, lying in a pile: one for each part of the game, and in each every page and paper that part leans on.
+// The list is fetched when the pile is first looked at. Back, hers or the phone's, shuts the book.
+const CLOTH = ['#7A3B69', '#A8505F', '#4C4A86', '#B4703F', '#3F6B66', '#8A4A7E', '#5B5796', '#96563A', '#4A6277'];
+const PILE = [[0, 4], [5, 0], [2, 7], [0, 1], [7, 3], [1, 5], [4, 0], [0, 6], [3, 2]];
+async function openBooks() {
+  let off = null, on = null;
+  const el = sheet('<div class="bk"><div class="bk-head"><h2>Reading list</h2><p>One moment</p></div><div class="bk-pile"></div><div class="bk-open" hidden></div></div>', { closed: () => { if (off) off(); off = null; } });
+  el.classList.add('booksheet');
+  const lib = await import('../content/reading.js').catch(() => null); if (!el.isConnected) return;
+  const line = el.querySelector('.bk-head p'), pile = el.querySelector('.bk-pile'), open = el.querySelector('.bk-open'), box = el.querySelector('.bk');
+  if (!lib) { line.textContent = 'The books could not be fetched just now. They will be here when there is a signal.'; return; }
+  const list = lib.shelves(), many = s => s.groups.reduce((n, g) => n + g.items.length, 0);
+  line.textContent = `${lib.readings(list)} pages and papers stand behind the game. Take a book from the pile.`;
+  pile.innerHTML = list.map((s, i) => `<button data-book="${s.id}" style="--c:${CLOTH[i % 9]};margin:0 ${PILE[i % 9][1]}% 0 ${PILE[i % 9][0]}%"><b>${esc(s.name)}</b><em>${many(s)}</em></button>`).join('') + '<i></i>';
+  const shut = () => { if (off) off(); off = null; box.classList.remove('read'); open.hidden = true; el.scrollTop = 0; const b = pile.querySelector(`[data-book="${on}"]`); if (b) b.focus({ preventScroll: true }); };
+  const item = x => `<li>${x.label ? `<b>${esc(x.label)}</b>` : ''}<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.cite)}</a>${x.rec ? '<small>Known here from its library record, not its text</small>' : ''}</li>`;
+  el.addEventListener('click', e => {
+    const b = e.target.closest('[data-book]'); if (e.target.closest('[data-shut]')) { shut(); return; } if (!b) return;
+    const k = list.findIndex(s => s.id === b.dataset.book), s = list[k]; on = s.id;
+    open.style.setProperty('--c', CLOTH[k % 9]);
+    open.innerHTML = `<h3 tabindex="-1">${esc(s.name)}</h3><p>${esc(s.line)}</p>${s.groups.map(g => `<details name="bk"><summary><span>${esc(g.name)}</span><em>${g.items.length}</em></summary><ul>${g.items.map(item).join('')}</ul></details>`).join('')}<button data-shut>Back to the pile</button>`;
+    open.hidden = false; box.classList.add('read'); el.scrollTop = 0; open.querySelector('h3').focus({ preventScroll: true });
+    if (!off) off = onBack(() => { off = null; shut(); });
+  });
 }
 
 let toggles = null;

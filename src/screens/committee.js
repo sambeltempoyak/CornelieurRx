@@ -4,7 +4,7 @@
 // in her mansion (mansion.js gives them a place to draw, #cardsRoom).
 import { S, on, gain, patch } from '../core/store.js';
 import { CASES } from '../content/cases.js';
-import { SOURCES } from '../content/sources.js';
+import { sourceOf } from '../content/sources.js';
 import { PILLAR } from '../content/pillars.js';
 import { rankOf, stagesBuilt } from '../sim/campus.js';
 import { gbp, folk, PAY, heardJudged } from '../sim/economy.js';
@@ -31,7 +31,7 @@ export function reward(c, ix) {
 }
 
 function page(c, picked, foot) {
-  const src = SOURCES[c.src] || null, url = src ? src.url : c.url;
+  const src = sourceOf(c);
   const sums = c.options.some(o => o.hy > 0 && o.cost > 0);
   const per = c.options.map(o => (o.hy > 0 ? o.cost / o.hy : Infinity));
   const worst = Math.max(...per.filter(v => v !== Infinity), 1);
@@ -43,7 +43,7 @@ function page(c, picked, foot) {
       <div class="bar"><i style="width:${per[i] === Infinity ? 0 : Math.max(3, 100 * per[i] / worst)}%"></i></div></div>`).join('')}
       <span class="muted">A shorter bar is a cheaper healthy year.</span></div>`}
     <p class="learn">${esc(c.learn)}</p>
-    <div class="real"><span class="eyebrow">In the real world</span><span>${esc(c.real)}</span>${url ? `<a href="${url}" target="_blank" rel="noopener">Source</a>` : ''}</div>
+    <div class="real"><span class="eyebrow">In the real world</span><span>${esc(c.real)}</span>${src ? `<a href="${esc(src.url)}" target="_blank" rel="noopener">Source: ${esc(src.cite)}</a>` : ''}</div>
     ${foot}`;
 }
 
