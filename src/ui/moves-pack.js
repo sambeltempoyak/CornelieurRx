@@ -57,6 +57,22 @@ export async function openFit(bytes) {
   return { fps: head.fps, outfits };
 }
 
+// One upper arm of a clip with its small turns laid on: d = x, y, z of a quaternion in thousandths, fps times a second. The clip's own keys stand far
+// apart where the arm is calm, so keys are added in between, and the turns run in a curve through what is given: straight pieces made a hand jerk.
+const curve = (a, b, c, d, u) => b + u / 2 * (c - a + u * (2 * a - 5 * b + 4 * c - d + u * (3 * (b - c) + d - a)));
+export function turnArm(track, d, fps, beat = 1 / 15) {
+  const n = d.length / 3, own = track.times.length > 1 || n < 2 ? track.times : [0, (n - 1) / fps], times = [], at = track.createInterpolant(),
+    key = (i, m) => d[3 * Math.max(0, Math.min(n - 1, i)) + m];
+  for (let i = 0; i < own.length; i++) { const from = i ? own[i - 1] : own[0], cut = Math.max(1, Math.round((own[i] - from) / beat)); for (let k = i ? 1 : cut; k <= cut; k++) times.push(k === cut ? own[i] : from + (own[i] - from) * k / cut); }
+  const v = new Float32Array(times.length * 4);
+  times.forEach((t, i) => {
+    const [bx, by, bz, bw] = at.evaluate(t), x = Math.min(n - 1, t * fps), j = Math.floor(x), g = m => curve(key(j - 1, m), key(j, m), key(j + 1, m), key(j + 2, m), x - j) / 1000;
+    const ax = g(0), ay = g(1), az = g(2), aw = Math.sqrt(Math.max(0, 1 - ax * ax - ay * ay - az * az));
+    v[4 * i] = aw * bx + ax * bw + ay * bz - az * by; v[4 * i + 1] = aw * by - ax * bz + ay * bw + az * bx; v[4 * i + 2] = aw * bz + ax * by - ay * bx + az * bw; v[4 * i + 3] = aw * bw - ax * bx - ay * by - az * bz;
+  });
+  return new QuaternionKeyframeTrack(track.name, times, v);
+}
+
 // The phone unpacks by itself; the few old browsers that cannot use the small one below.
 export async function inflate(b, own = typeof DecompressionStream === 'undefined') {
   if (own) return inflateHere(b.subarray(2));
