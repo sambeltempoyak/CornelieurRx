@@ -81,9 +81,11 @@ const CALM = { E059: 'soft', E054: 'smile', E052: 'cool', E053: 'cool', E038: 's
 // The older gestures were keyed brisk; played a little slower they read as smooth instead of busy.
 // her moves for leaving the town page, by where she goes (the kit's clips-go.glb): hop to the river, walk off to the left, pull the next page in, turn on her toes
 const GO = { jog: ['E121'], counter: ['E122'], wardrobe: ['E123', 'E125'], shops: ['E125', 'E123'], boutique: ['E125', 'E123'],
-  plushies: ['E127'], study: ['E126'], games: ['E127'] };   // take a toy from below and throw it up; leap to the upper edge and pull the page down; the same reach brings the puzzle board up from the floor. Their times and heights come with the kit (game.go)
+  plushies: ['E128'], study: ['E126'], games: ['E127'] };   // both hands pull a toy up from below, she hugs it and throws it up; leap to the upper edge and pull the page down; one hand brings the puzzle board up from the floor. Their times and heights come with the kit (game.go)
+// A kit from before a move was made does not have it: then the older one plays.
+const GO_ELSE = { E128: 'E127' };
 // These two end standing in his first pose, so they are played to the end while she glides; the page need not wait longer than this for them.
-const WHOLE = ['E123', 'E125', 'E126', 'E127'], GO_MS = 1000;
+const WHOLE = ['E123', 'E125', 'E126', 'E127', 'E128'], GO_MS = 1000;
 // how a jog ends, by what she ran into (clips-go.glb): pets the cat, rears back from the pigeon, holds her shin, trips forward onto her hands
 const FAIL = { cat: 'E131', pigeon: 'E132', bench: 'E133', cone: 'E134', board: 'E134', bike: 'E134' };
 const PACE = { E040: 1, E041: 1, E042: 1, E043: 1, E045: 0.8, E046: 1.25, E047: 1, E380: 1, E381: 1, E010: 0.8, E001: 0.8, E050: 0.8 }, paceOf = code => PACE[code] || (code >= 'E074' ? 1 : 0.8);
@@ -395,10 +397,10 @@ export async function openKit(base, from = null, first = {}) {
     if (!start(c.name.split(' ')[0], { loop: false, fade })) return false; moving = false; setLook('soft', 2.5); return true;
   }
   const hip = new T.Vector3();
-  /* leaving with something in her hands (E126 the page's edge, E127 a toy): `trip` is the change under way. The clip has what her body
+  /* leaving with something in her hands (E126 the page's edge, E127 a toy or the board in one hand, E128 a toy in both): `trip` is the change under way. The clip has what her body
      does; how high she has to leap, and how the toy flies, depends on where the top of this screen is. */
   let trip = null; const FLY = 0.5, SINK = 0.01;   // seconds from her hand to above the picture; how deep a toy sits in her palm, in metres
-  const palmQ = new T.Quaternion(), palmV = new T.Vector3();
+  const palmQ = new T.Quaternion(), palmV = new T.Vector3(), palmB = new T.Vector3();
   // where a palm is, in the world. Good after her bones have moved, before the picture is drawn
   function palm(side, out) {
     const b = body.palms ||= {}, h = b[side] ||= (() => { let o; body.r.traverse(x => { if (x.isBone && new RegExp(side + 'Hand$').test(x.name)) o = x; }); return o; })();
@@ -415,10 +417,20 @@ export async function openKit(base, from = null, first = {}) {
   function tripTick() {
     if (!trip) return; if (!act || act !== trip.act || !act.isRunning()) return endTrip(); const t = act.time, c = trip.c;
     if (c.rise) { const x = Math.min(c.rise.length - 1.001, t * 30), i = Math.floor(x); figure.position.y = trip.up * (c.rise[i] + (c.rise[i + 1] - c.rise[i]) * (x - i)); }
-    if (c.rise ? t < c.marks.catch + 0.1 : t > c.marks.off - 0.15 && t < c.marks.off + 0.7) { glanceGoal = c.rise ? [0, 12] : [16, 10]; glanceFor = 0.1; }   // she looks where it happens
+    const both = c.hand === 'Both', held = both && t > c.marks.hug - 0.2 && t < c.marks.let + 0.1;
+    if (held) { glanceGoal = [0, -16]; glanceFor = 0.1; }   // her eyes are on the toy she holds; then, as on every such move, where it happens
+    else if (c.rise ? t < c.marks.catch + 0.1 : t > c.marks.off - 0.15 && t < c.marks.off + 0.7) { glanceGoal = c.rise ? [0, 12] : both ? [5, 14] : [16, 10]; glanceFor = 0.1; }
+    if (both && trip.face < 2 && t > (trip.face ? c.marks.let : c.marks.hug - 0.1)) setLook(trip.face++ ? 'beam' : 'shy', trip.face > 1 ? 1.6 : 1);   // lips closed all the way: a soft smile into the toy, a wide one after it
     if (trip.toy) {
       const { mesh, h } = trip.toy, { low, off } = c.marks;
-      if (t < off) { palm(c.hand, mesh.position); mesh.position.y += h / 2 - SINK; mesh.visible = t > low - 0.05; mesh.scale.setScalar(Math.max(0.01, Math.min(1, (t - low + 0.05) / 0.08))); trip.from.copy(mesh.position); }
+      if (t < off && both) {
+        // between her two palms, its belly where they press; it leans with her hands and gives a little when she squeezes
+        const at = trip.toy.at || [0, 0], k = body.hips.y / game.rest[1], q = Math.max(0, Math.min(1, (t - c.marks.hug) / 0.25, (c.marks.let - t) / 0.2)), sq = q * q * (3 - 2 * q), grow = Math.max(0.01, Math.min(1, (t - low + 0.05) / 0.08));
+        palm('Left', mesh.position); palm('Right', palmB); const lean = Math.atan2(mesh.position.y - palmB.y, Math.max(0.02, mesh.position.x - palmB.x));
+        mesh.position.add(palmB).multiplyScalar(0.5); mesh.rotation.set(-0.1 * sq, 0, Math.max(-0.5, Math.min(0.5, lean)) * 0.8);
+        mesh.position.x += (c.hold[0] - at[0]) * k; mesh.position.y += (c.hold[1] - at[1]) * k - Math.max(0, h / 2 - at[1] - (c.tall || 0.17) * k);   // a tall toy is held higher up its body, so its ears stay under her chin mesh.position.z += c.hold[2] * k;
+        mesh.visible = t > low - 0.05; mesh.scale.set(grow * (1 - 0.07 * sq), grow * (1 + 0.04 * sq), grow * (1 - 0.1 * sq)); trip.from.copy(mesh.position);
+      } else if (t < off) { palm(c.hand, mesh.position); mesh.position.y += h / 2 - SINK; mesh.visible = t > low - 0.05; mesh.scale.setScalar(Math.max(0.01, Math.min(1, (t - low + 0.05) / 0.08))); trip.from.copy(mesh.position); }
       else { const f = t - off, g = 6, v = (trip.top - trip.from.y) / FLY + g * FLY / 2; mesh.scale.setScalar(1); mesh.position.set(trip.from.x + trip.dx * f / FLY, trip.from.y + v * f - g * f * f / 2, trip.from.z); mesh.rotation.set(-1.6 * f, 1.2 * f, -2.2 * f); mesh.visible = f < FLY + 0.1; }
     }
   }
@@ -569,18 +581,19 @@ export async function openKit(base, from = null, first = {}) {
     // leaving this page: a short move toward where she is going, one of several at random. Returns its length in milliseconds
     // (0 when there is none), so the page can let it show before its own wipe covers her.
     // toy: what she throws (ui/plush-toy.js toyInHand; whoever made it frees it). follow(hands, ms): told after each picture where her palms are.
-    // Answers { ms, code, wait, marks, x, hand }: wait = the moment she takes to stand ready first (part of ms); marks in milliseconds (catch, end: her hands on the edge; low, off, gone: the toy), x where the toy left, 0 to 1; hand: which palm does it, 0 left, 1 right.
+    // Answers { ms, code, wait, marks, x, hand }: wait = the moment she takes to stand ready first (part of ms); marks in milliseconds (catch, end: her hands on the edge; low, off, gone: the toy; hug, let: she holds it to her), x where the toy left, 0 to 1; hand: which palm does it, 0 left, 1 right (0 when both do).
     go(dest, { toy = null, follow = null } = {}) {
       const l = GO[dest], own = sheet.game.go || {}; if (!l || !body || !on || on.mirror) return null;
-      const code = pick(l.filter(c => clipBy(c) && (c < 'E126' || own[c]))); if (!code) return null;
+      const has = c => clipBy(c) && (c < 'E126' || own[c]), code = pick(l.filter(has)) || pick(l.map(c => GO_ELSE[c]).filter(c => c && has(c))); if (!code) return null;
       const lead = st || once;      // from another pose, or out of a move: a moment to bring her feet under her, or she would leap off one leg
       endTrip(); st = ''; saying = false; talkLeft = 0; chain = 9; nextRest = 30; const a = start(code, { loop: false, fade: lead ? 0.4 : 0.15, settle: lead ? 0.3 : 0, haste: true }); if (!a) return null;
       moving = false; setLook(dest === 'jog' ? 'beam' : 'smile', 2); const pace = settling ? settling.pace : a.timeScale, len = a.getClip().duration / pace * 1000, c = own[code];
+      if (c && c.marks.low && a.time > c.marks.low - 0.08) a.time = c.marks.low - 0.08;   // joined late from another pose, but never past the moment the toy comes up: the hug is the stillest part of it and would be taken for the way in
       const wait = Math.max(0, Math.round((settling ? settling.wait + 0.08 : 0) * 1000 - a.time / pace * 1000));      // 0.08: she sets off softly
       if (!c) return { code, wait, ms: Math.round(wait + (WHOLE.includes(code) ? Math.min(GO_MS, len) : len)) };
       const out = { code, wait, ms: wait + c.ms, marks: {}, hand: c.hand === 'Right' ? 1 : 0 }, k = body.hips.y / game.rest[1]; for (const m in c.marks) out.marks[m] = Math.round(wait + c.marks[m] * 1000);
-      setLook('curious', 1.6); blinkAt = 1.9; nextGlance = Math.max(nextGlance, 3);
-      trip = { act: a, c, follow, wait, toy: null, from: new T.Vector3(), up: 0, top: 0, dx: 0.08 };
+      setLook('curious', 1.6); blinkAt = c.hand === 'Both' ? 3.4 : 1.9; nextGlance = Math.max(nextGlance, 3);
+      trip = { act: a, c, follow, wait, toy: null, from: new T.Vector3(), up: 0, top: 0, dx: 0.08, face: 0 };
       if (c.rise) trip.up = Math.max(0.12, Math.min(4, topAt(c.reach[2] * k, 8) - c.reach[1] * k));
       else {
         const z = c.palm[2] * k; trip.top = topAt(z) + (toy ? toy.h : 0.3) * 0.75; out.marks.gone = Math.round(wait + (c.marks.off + FLY) * 1000);
