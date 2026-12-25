@@ -3,8 +3,8 @@
 // her wardrobe at home (screens/wardrobe.js); here she only buys.
 //   the street (ui/street3d.js): drag to look along it, tap a shop and it lights up, then she goes in
 //   inside: a finger drawn across her turns her; the arrows, or a swipe on the price below, bring the next piece in a blink of light.
-//   Its name stands above her in lettering of its own, its price and her own
-//   bank card below.
+//   The house's mark and name are at the top, in its own hand (docs/shops.md). The piece's name stands above her in lettering of its own;
+//   its price is the house's ticket, in the house's face, over her own bank card.
 //   the tailor (ui/tailor.js), in every shop with clothes: makes what is tried on, or anything she already has, in a new colour.
 // She pays from her own purse (S.purse), never from the Foundation.
 import { S, on, buyOutfit, buyHair, orderColour, wearColour, dropColour, coloursOf } from '../core/store.js';
@@ -18,7 +18,7 @@ import { showOcha, hideOcha, ochaPlay, ochaTry, ochaHas, ochaIs3d, ochaTurn, och
 import { tailor } from '../ui/tailor.js';
 import { NEEDLE } from '../ui/hues.js';
 import { turntable, tableKey, turnHint } from '../ui/turntable.js';
-import { SHOPS, shopById, shopRoom } from '../ui/shop-art.js';
+import { SHOPS, shopById, shopRoom, shopMark } from '../ui/shop-art.js';
 import { street as makeStreet, flatStreet, warmStreet, alone } from '../ui/street3d.js';
 
 const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -109,7 +109,7 @@ function foot() {
   if (list.length && !inside.id) return '';   // the first piece is on its way
   if (!list.length) return `<p class="pay-say">${s.kind === 'hair' ? 'Every cut here is already hers.' : 'Everything here is already hers.'}</p><div class="pay-end"><button class="tl-link" data-out="1">Back to the street</button></div>`;
   const p = priceOf(s, inside.id), short = Math.ceil(p - S.purse), shifts = Math.max(1, Math.ceil(short / herShift(stagesBuilt(S.levels), titlesEarned(S.levels, S.known).length)));
-  return `<b class="pay-price num t-${inside.id}">${gbp(p)}</b>
+  return `<b class="pay-price num t-${s.id}">${gbp(p)}</b>
     <button class="paycard ${short > 0 ? 'short' : ''}" data-take="1" ${inside.busy ? 'disabled' : ''} aria-label="Pay ${gbp(p)} by card">${CARD}</button>
     <small class="pay-note">${short > 0 ? (shifts > 40 ? 'One for a later chapter of her life' : `Her purse is ${gbp(short)} short, about ${shifts} ${shifts === 1 ? 'shift' : 'shifts'}`) : 'Tap to pay'}</small>`;
 }
@@ -176,7 +176,7 @@ function enter(id, from) {
   const s = shopById(id);
   going = false; through(() => {
   inside = { shop: s, id: null, busy: false, want: null, bought: false, table: null };   // table: the tailor is at work, { list, was, off }
-  scr.innerHTML = `<div class="shin" style="--w:${s.wall[0]};--a:${s.accent};--f0:${s.floor[0]}"><header class="shhead in"><button class="back" data-out="1" aria-label="Back to the street">${ICON.back}</button><button class="shname" data-story="1" aria-label="${esc(s.name)}: why it is called that"><b class="t-${s.id}">${esc(s.name)}</b><small>${esc(s.line)}</small></button><div class="rm-purse" aria-label="Her purse">${ICON.purse}<b class="num" id="shPurse">${change(S.purse)}</b></div></header>
+  scr.innerHTML = `<div class="shin" data-house="${s.id}" style="--w:${s.wall[0]};--a:${s.accent};--f0:${s.floor[0]}"><header class="shhead in"><button class="back" data-out="1" aria-label="Back to the street">${ICON.back}</button><button class="shname" data-story="1" aria-label="${esc(s.name)}: why it is called that"><i class="shmark">${shopMark(s.id)}</i><b class="t-${s.id}">${esc(s.name)}</b><small>${esc(s.line)}</small></button><div class="rm-purse" aria-label="Her purse">${ICON.purse}<b class="num" id="shPurse">${change(S.purse)}</b></div></header>
     <div class="rm-stage" data-swipe="1"><div class="rm-set"><div class="rm-art">${shopRoom(s, colsOf(s))}</div><div class="rm-ocha" id="shOcha"></div><i class="shflash" id="shFlash"></i></div>
       <div class="shtitle" id="shTitle" aria-live="polite"></div><div class="shstory" id="shStory" hidden></div>
       <span id="shArrows"></span>

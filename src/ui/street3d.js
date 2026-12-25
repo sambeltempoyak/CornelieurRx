@@ -27,7 +27,7 @@ class Build {
     [a, b, c, d].forEach((p, j) => { this.p.push(p.x, p.y, p.z); this.c.push(...this.bake(p, n, j > 1 ? C2 : C, own)); this.k.push(kind + (kind === 0 ? stone * .5 : 0), this.shop); const q = uv ? uv[j] : [0, 0]; this.u.push(q[0], q[1]); });
     this.i.push(at, at + 1, at + 2, at, at + 2, at + 3); this.n += 4;
   }
-  tri(pts, tris, color, n, { own = 0, kind = 0 } = {}) { const C = col(color), at = this.n; for (const p of pts) { this.p.push(p.x, p.y, p.z); this.c.push(...this.bake(p, n, C, own)); this.k.push(kind, this.shop); this.u.push(0, 0); } for (const t of tris) this.i.push(at + t[0], at + t[1], at + t[2]); this.n += pts.length; }
+  tri(pts, tris, color, n, { own = 0, kind = 0, uv = null } = {}) { const C = col(color), at = this.n; pts.forEach((p, j) => { this.p.push(p.x, p.y, p.z); this.c.push(...this.bake(p, n, C, own)); this.k.push(kind, this.shop); if (uv) this.u.push(uv[j][0], uv[j][1]); else this.u.push(0, 0); }); for (const t of tris) this.i.push(at + t[0], at + t[1], at + t[2]); this.n += pts.length; }
   // a front's own directions: u along the street from its near end, v up, w out toward the road
   at(u, v, w) { return V(this.s * (HALF - w), v, -(this.z + u)); }
   nrm(u, v, w) { return V(-this.s * w, v, -u); }
@@ -59,7 +59,7 @@ const HAZE = 'vec3 haze(vec3 c, float d, float y){ float f = 1. - exp(-pow(d / 1
 const OUT = '\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n';
 function cityMat(U) {
   return new T.ShaderMaterial({ side: T.DoubleSide, uniforms: U, vertexColors: true,
-    vertexShader: 'attribute vec2 kind; varying vec3 vC, vW, vN; varying vec2 vK, vU; void main(){ vC = color; vN = normal; vK = kind; vU = uv; vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
+    vertexShader: 'attribute vec2 kind; uniform float time; varying vec3 vC, vW, vN; varying vec2 vK, vU; void main(){ vC = color; vN = normal; vK = kind; vU = uv; vec3 p = position; if (kind.x > 2.5 && kind.x < 3.5) { p.x += sin(time * 1.1 + p.y * .7) * .07 * uv.y; p.z += sin(time * .8 + uv.x * 2.6 + p.y * .5) * .16 * uv.y; } vec4 w = modelMatrix * vec4(p, 1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
     fragmentShader: `precision highp float; uniform vec4 lit; uniform float time; uniform vec3 eye; varying vec3 vC, vW, vN; varying vec2 vK, vU; ${HAZE}
     vec3 light(vec3 n, vec3 p){ float side = sign(p.x), to = max(0., -n.x * side), up = .5 + .5 * n.y, down = max(0., -n.y), y = p.y; vec3 L = vec3(.105, .085, .30) * (.35 + .8 * up);
       L += vec3(1.5, .86, .38) * exp(-max(0., y - 1.2) / 3.) * (.16 + .8 * to + .5 * down); float f = max(0., y - 5.6), bay = .62 + .38 * cos(p.z * 2.02);
@@ -85,6 +85,8 @@ function cityMat(U) {
         vec3 dark = mix(vec3(.10,.075,.20), vec3(.42,.27,.47), pow(clamp(q.y * .7 + r.x * .3, 0., 1.), 1.6)); c = mix(dark, room * 1.02, lamp);
         c += vec3(.34,.22,.40) * pow(1. - r.z, 4.) * .35;
       }
+      if (vK.x > 2.5 && vK.x < 3.5) c *= .9 + .2 * sin(vU.x * 6.3 + vU.y * 5. + time * .9) * (.35 + .65 * vU.y);                                  // silk: a sheen that wanders over its folds
+      if (vK.x > 3.5) { float st = sin(6.2832 * (vU.x * 1.15 + vU.y * .28 - time * (.1 + .22 * on))); c = mix(vec3(.96,.92,.86), vec3(.78,.10,.17), smoothstep(-.12, .12, st)) * (.5 + .62 * cos(vU.y * 1.4)); }   // the barber's pole, turning
       if (vK.x > 1.5) c *= s == 0 ? 1. : mix(.56, 1.42, on); else if (s > 0) c *= mix(.84, 1.28, on);
       gl_FragColor = vec4(haze(c, d, vW.y), 1.); ${OUT} }` });
 }
@@ -210,42 +212,134 @@ function tower(B, G, s, z, v, R = 1.7) { B.s = s; B.z = z; B.shop = 0; const w =
   B.turn(0, w, [[R, v], [R + .75, v + .6], [R + .8, v + .95], [R + .05, v + 1.05], [R - .1, v + 3.1], [R + .3, v + 3.3], [R + .3, v + 3.55], [R - .05, v + 3.6]], STONE, { seg: 14, half: false }); B.turn(0, w, [[R, v + 3.6], [R * .95, v + 4.5], [R * .72, v + 5.4], [R * .34, v + 6.1], [.28, v + 6.4]], '#7FA79A', { seg: 14, half: false }); B.turn(0, w, [[.3, v + 6.4], [.3, v + 7.1], [.42, v + 7.15], [.1, v + 7.7], [.03, v + 8.9]], STONE, { seg: 8, half: false }); const p = B.at(0, v + 9, w); G.add(p.x, p.y, p.z, 2.2, '#FFE3A0', 1);
   for (let i = 0; i < 16; i++) { const a = Math.PI * i / 15, q = B.at(-Math.cos(a) * (R + .85), v + 1.02, w + Math.sin(a) * (R + .85)); G.add(q.x, q.y, q.z, .16, WARM[i % 3]); } }
 
-/* ---------- the four signs: one family of tall blades, each with its own crown ---------- */
-// glyphs cut by tools/titles.py: straight runs and curves, turned here into flat shapes
+/* ---------- the four signs: each house has its own kind (docs/shops.md) ---------- */
+// glyphs cut by tools/titles.py as straight runs, turned here into flat shapes
 function glyphShape(path, k) {
-  const sp = new T.ShapePath(), N = s => (s.match(/-?\d+/g) || []).map(Number); let x = 0, y = 0;
-  for (const [, c, s] of path.matchAll(/([MLHVQCZ])([^MLHVQCZ]*)/g)) { const n = N(s).map(v => v * k); if (c === 'Z') continue; if (c === 'H' || c === 'V') { for (const v of n) { if (c === 'H') x = v; else y = v; sp.lineTo(x, y); } continue; } const st = c === 'Q' ? 4 : c === 'C' ? 6 : 2; for (let i = 0; i + st <= n.length; i += st) { const a = n.slice(i, i + st); x = a[st - 2]; y = a[st - 1]; if (c === 'M' && !i) sp.moveTo(x, y); else if (c === 'Q') sp.quadraticCurveTo(...a); else if (c === 'C') sp.bezierCurveTo(...a); else sp.lineTo(x, y); } }
+  const sp = new T.ShapePath();
+  for (const [, s] of path.matchAll(/M([^MZ]*)Z?/g)) { const n = (s.match(/-?\d+/g) || []).map(v => v * k); sp.moveTo(n[0], n[1]); for (let i = 2; i + 1 < n.length; i += 2) sp.lineTo(n[i], n[i + 1]); }
   return sp.toShapes(false);
 }
 const area = p => p.reduce((s, a, i) => { const b = p[(i + 1) % p.length]; return s + a.x * b.y - b.x * a.y; }, 0);
-function letter(B, g, x, y, z, cap, color, own) {
-  const shapes = glyphShape(g[1], cap / 100); for (const sh of shapes) { const geo = new T.ShapeGeometry(sh, 5), p = geo.attributes.position, pts = []; for (let i = 0; i < p.count; i++) pts.push(V(x + p.getX(i), y + p.getY(i), z)); const ix = geo.index.array, tris = []; for (let i = 0; i < ix.length; i += 3) tris.push([ix[i], ix[i + 1], ix[i + 2]]); B.tri(pts, tris, color, V(0, 0, 1), { own, kind: 2 }); geo.dispose(); }
+// one glyph: to(x, y) says where a point of it stands in the world. o.uv(x, y): what the shader is told about that point
+function letter(B, g, to, cap, color, own, o = {}) {
+  for (const sh of glyphShape(g[1], cap / 100)) { const geo = new T.ShapeGeometry(sh, 1), p = geo.attributes.position, pts = [], uv = []; for (let i = 0; i < p.count; i++) { const v = to(p.getX(i), p.getY(i)); pts.push(v); if (o.uv) uv.push(o.uv(v.x, v.y)); } const ix = geo.index.array, tris = []; for (let i = 0; i < ix.length; i += 3) tris.push([ix[i], ix[i + 1], ix[i + 2]]); B.tri(pts, tris, color, V(0, 0, 1), { own, kind: o.kind || 2, uv: o.uv ? uv : null }); geo.dispose(); }
 }
+const wide = (w, cap) => LETTERS[w].reduce((a, g) => a + g[0], 0) / 100 * cap;
+// a word along a line: to(along, up)
+function word(B, w, to, cap, color, own, o) { let u = 0; for (const g of LETTERS[w]) { const at = u; letter(B, g, (x, y) => to(at + x, y), cap, color, own, o); u += g[0] / 100 * cap; } }
+// a word painted by a sign-writer: the letter and its shade
+function painted(B, w, to, cap, color, shade, o) { word(B, w, (x, y) => to(x + cap * .045, y - cap * .045, .035), cap, shade, .5, o); word(B, w, (x, y) => to(x, y, .06), cap, color, 1.05, o); }
 const plate = (B, pts, z, color, o = {}) => { const tr = T.ShapeUtils.triangulateShape(pts.map(p => new T.Vector2(p[0], p[1])), []); B.tri(pts.map(p => V(p[0], p[1], z)), tr, color, V(0, 0, 1), o); };
 const grow = (pts, d) => { const c = pts.map(p => new T.Vector2(p[0], p[1])), s = area(c) > 0 ? 1 : -1; return c.map((p, i) => { const a = c[(i + c.length - 1) % c.length], b = c[(i + 1) % c.length], n1 = p.clone().sub(a).normalize(), n2 = b.clone().sub(p).normalize(), m = new T.Vector2(n1.y + n2.y, -n1.x - n2.x), k = m.lengthSq() < 1e-6 ? 0 : d * s * 2 / m.lengthSq(); return [p.x + m.x * k, p.y + m.y * k]; }); };
-// words: columns of capitals, one above the other. crown: how the top ends. The blade stands out from the wall and faces us.
-function blade(B, G, s, d, shop, { words, y0, y1, w, crown, body, dark, edge }) {
-  B.shop = shop; const z = -d, inner = s * (HALF - .55), x0 = s < 0 ? inner : inner - w, x1 = x0 + w, m = (x0 + x1) / 2, t = .42; B.s = s;
-  const steps = { deco: [[x0, y1], [x0 + .28, y1], [x0 + .28, y1 + .34], [x0 + .56, y1 + .34], [x0 + .56, y1 + .74], [x1 - .56, y1 + .74], [x1 - .56, y1 + .34], [x1 - .28, y1 + .34], [x1 - .28, y1], [x1, y1]],
-    crystal: [[x0, y1 - .1], [x0 + .3, y1 + .3], [m - .38, y1 + .3], [m, y1 + .95], [m + .38, y1 + .3], [x1 - .3, y1 + .3], [x1, y1 - .1]],
-    arch: Array.from({ length: 13 }, (_, i) => { const a = Math.PI * i / 12; return [m - Math.cos(a) * w / 2, y1 + Math.sin(a) * w * .42]; }), barber: Array.from({ length: 9 }, (_, i) => { const a = Math.PI * i / 8; return [m - Math.cos(a) * w * .5, y1 + .1 + Math.sin(a) * w * .4]; }) }[crown];
-  const foot = { deco: [[x1, y0], [m, y0 - .6], [x0, y0]], crystal: [[x1, y0], [m + .3, y0 - .3], [m, y0 - .85], [m - .3, y0 - .3], [x0, y0]], arch: [[x1, y0], [x1 - .35, y0 - .35], [x0 + .35, y0 - .35], [x0, y0]], barber: [[x1, y0], [x1 - .3, y0 - .4], [x0 + .3, y0 - .4], [x0, y0]] }[crown], shape = [...steps, ...foot];
-  // the case: gold rim, enamel, an inner line
-  const rim = grow(shape, .1); plate(B, rim, z, GOLD, { own: .55, kind: 2 }); for (let i = 0; i < rim.length; i++) { const a = rim[i], b = rim[(i + 1) % rim.length]; B.quad(V(a[0], a[1], z), V(b[0], b[1], z), V(b[0], b[1], z - t), V(a[0], a[1], z - t), '#B98A3C', { n: V(b[1] - a[1], a[0] - b[0], 0).normalize(), own: .42, kind: 2 }); }
-  plate(B, shape, z + .015, body, { own: .6, kind: 2 }); const l1 = grow(shape, -.17), l2 = grow(shape, -.21); for (let i = 0; i < l1.length; i++) { const j = (i + 1) % l1.length; B.quad(V(...l1[i], z + .03), V(...l1[j], z + .03), V(...l2[j], z + .03), V(...l2[i], z + .03), edge, { n: V(0, 0, 1), own: .8, kind: 2 }); }
-  // arms that hold it to the wall
-  for (const y of [y0 + .7, y1 - .7]) B.quad(V(s * HALF, y, z - t / 2), V(inner, y, z - t / 2), V(inner, y + .16, z - t / 2), V(s * HALF, y + .16, z - t / 2), '#2B2340', { n: V(0, 0, 1) });
-  const cw = w / words.length;
-  words.forEach((wd, q) => { const gl = wd.flatMap(x => [...LETTERS[x].map(g => g), null]).slice(0, -1), gaps = gl.filter(g => !g).length, st = (y1 - y0 - .1 - gaps * .22) / (gl.length - gaps), cap = Math.min(st * .74, cw * .66); let y = y1 - .04; for (const g of gl) { if (!g) { y -= .22; continue; } if (g[1].length < 90 && /M/.test(g[1]) && g[0] < 45 && gl.length > 7 && st < 0) continue; y -= st; const k = Math.min(1, cw * .74 / (g[0] / 100 * cap)), cx = x0 + cw * (q + .5) - g[0] / 200 * cap; letter(B, g, cx + .035, y + (st - cap) / 2 - .035, z + .035, cap, dark, .5); letter(B, g, cx, y + (st - cap) / 2, z + .06, cap, '#FFF3D2', 1); } });
-  // bulbs all round, running when the shop is lit
-  const ring = grow(shape, -.04); let left = 0; for (let i = 0; i < ring.length; i++) { const a = ring[i], b = ring[(i + 1) % ring.length], len = Math.hypot(b[0] - a[0], b[1] - a[1]); for (let p = left; p < len; p += .36) { const q = p / len; G.add(a[0] + (b[0] - a[0]) * q, a[1] + (b[1] - a[1]) * q, z + .09, .2, '#FFDFA0', 0, shop); } left = (.36 - (len - left) % .36) % .36; }
-  // the crown
-  if (crown === 'deco') G.add(m, y1 + .4, z + .1, 1.5, '#FFE9B8', 1, shop);
-  if (crown === 'crystal') { for (let i = 0; i < 6; i++) { const a = TAU * i / 6; G.add(m + Math.cos(a) * .27, y1 + .2 + Math.sin(a) * .27, z + .1, .22, '#BFE0FF', 0, shop); } G.add(m, y1 + .2, z + .1, .5, '#FFFFFF', 0, shop); }
-  if (crown === 'arch') { const cy = y1 + .1, P = [[-.3, 0], [-.2, .12], [-.17, .38], [-.08, .52], [.08, .52], [.17, .38], [.2, .12], [.3, 0]].map(([a, b]) => [m + a, cy + b]); plate(B, P, z + .05, '#FFD778', { own: 1, kind: 2 }); G.add(m, cy - .03, z + .1, .24, '#FFF1C0', 0, shop); }
-  if (crown === 'barber') letter(B, LETTERS['&'][0], m - LETTERS['&'][0][0] / 200 * .95, y1 + .08, z + .06, .95, '#FFD778', 1);
-  if (crown === 'barber') for (const x of [x0 - .34, x1 + .34]) { const n = 26, h = (y1 - y0) / n; for (let i = 0; i < n; i++) B.quad(V(x - .16, y0 + h * i, z), V(x + .16, y0 + h * (i + .8), z), V(x + .16, y0 + h * (i + 1.8), z), V(x - .16, y0 + h * (i + 1), z), ['#FFF6EA', '#D6394F', '#FFF6EA', '#3F63B0'][i % 4], { n: V(0, 0, 1), own: .85, kind: 2 }); for (const y of [y0 - .1, y1 + .3]) { plate(B, [[x - .22, y - .1], [x + .22, y - .1], [x + .22, y + .1], [x - .22, y + .1]], z + .02, GOLD, { own: .8, kind: 2 }); G.add(x, y + (y > y1 ? .24 : -.24), z + .05, .5, '#FFE9C0', 0, shop); } }
+const LAMP = { own: 1, kind: 2 }, IRON = '#211A33', round = (cx, cy, r, n = 16, a0 = 0, a1 = TAU) => Array.from({ length: n }, (_, i) => { const a = a0 + (a1 - a0) * i / (a1 - a0 > 6.2 ? n : n - 1); return [cx + Math.cos(a) * r, cy + Math.sin(a) * r]; });
+// a case of this outline, t deep: a rim d wider than its face, its sides, the face
+function slab(B, shape, z, t, d, rim, side, face, own = .6) {
+  const out = grow(shape, d); plate(B, out, z, rim, { own: .62, kind: 2 }); for (let i = 0; i < out.length; i++) { const a = out[i], b = out[(i + 1) % out.length]; B.quad(V(a[0], a[1], z), V(b[0], b[1], z), V(b[0], b[1], z - t), V(a[0], a[1], z - t), side, { n: V(b[1] - a[1], a[0] - b[0], 0).normalize(), own: .42, kind: 2 }); }
+  plate(B, shape, z + .015, face, { own, kind: 2 });
+}
+// a line drawn round inside an outline, between d0 and d1 from its edge
+function band(B, shape, d0, d1, z, color, own = .9) { const a = grow(shape, -d0), b = grow(shape, -d1); for (let i = 0; i < a.length; i++) { const j = (i + 1) % a.length; B.quad(V(...a[i], z), V(...a[j], z), V(...b[j], z), V(...b[i], z), color, { n: V(0, 0, 1), own, kind: 2 }); } }
+// a rod or a tube seen from the front: through these points, w thick
+function stroke(B, pts, w, z, color, own = .9) { for (let i = 0; i + 1 < pts.length; i++) { const a = pts[i], b = pts[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / L * w / 2, ny = (b[0] - a[0]) / L * w / 2; B.quad(V(a[0] - nx, a[1] - ny, z), V(b[0] - nx, b[1] - ny, z), V(b[0] + nx, b[1] + ny, z), V(a[0] + nx, a[1] + ny, z), color, { n: V(0, 0, 1), own, kind: 2 }); } }
+const ball = (B, x, y, z, r, color, own = .9) => { plate(B, round(x, y, r, 12), z, color, { own, kind: 2 }); plate(B, round(x - r * .28, y + r * .3, r * .36, 8), z + .01, '#FFF6DC', { own: own * 1.05, kind: 2 }); };
+// from the wall out into the street: where a sign w wide begins and ends, gap from the stone
+const reach = (s, gap, w) => (s < 0 ? [-HALF + gap, -HALF + gap + w] : [HALF - gap - w, HALF - gap]);
+
+// Dorothy's: a milk-bar sign of 1951. A long enamel pan with round ends, the name written in one glass tube, and her crystal on a disc of its own.
+function neon(B, G, s, shop, { z: d, w, y0, y1 }) {
+  B.shop = shop; const z = -d, [x0, x1] = reach(s, .5, w), r = (y1 - y0) / 2, m = (y0 + y1) / 2, t = .34, free = s < 0 ? x1 : x0, NAVY = '#14306E', ICE = '#F2FAFF', BLUE = '#2F8CFF', CORAL = '#FF7C68', SUN = '#FFD66B';
+  for (const q of [.3, .7]) stroke(B, [[s * HALF, y1 + 2.1], [x0 + w * q, y1 - .1]], .05, z - t / 2, IRON, .8);                    // rods to the wall
+  for (const y of [y0 + .35, y1 - .35]) stroke(B, [[s * HALF, y], [(x0 + x1) / 2, y]], .14, z - t / 2, IRON, .8);
+  const pan = [...round(x1 - r, m, r, 9, -Math.PI / 2, Math.PI / 2), ...round(x0 + r, m, r, 9, Math.PI / 2, Math.PI * 1.5)]; slab(B, pan, z, t, .09, '#E8EEF8', '#7F90B4', NAVY, .55); band(B, pan, .13, .19, z + .03, CORAL, 1.12);
+  // the name, rising as a sports shirt has it, and the stroke under it
+  const cap = (w - 2 * r * .55) / wide("Dorothy's", 1), W = wide("Dorothy's", cap), th = .075, c = Math.cos(th), sn = Math.sin(th), bx = (x0 + x1) / 2 - W / 2 * c + .02, by = m - cap * .30 - W / 2 * sn, to = dz => (x, y) => V(bx + x * c - y * sn, by + x * sn + y * c, z + dz);
+  for (const [ox, oy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) word(B, "Dorothy's", (x, y) => to(.035)(x + ox * cap * .042, y + oy * cap * .042), cap, BLUE, .8);
+  word(B, "Dorothy's", to(.06), cap, ICE, 1.25);
+  { const n = 9, a = W * .2, b = W * .97, up = [], dn = []; for (let i = 0; i <= n; i++) { const q = i / n, x = a + (b - a) * q, y = -cap * (.27 + .05 * Math.sin(q * Math.PI)), h = cap * (.012 + .05 * Math.sin(Math.min(1, q * 1.5) * Math.PI) ** .8); up.push(to(.05)(x, y + h)); dn.push(to(.05)(x, y - h)); } for (let i = 0; i < n; i++) B.quad(dn[i], dn[i + 1], up[i + 1], up[i], CORAL, { n: V(0, 0, 1), own: 1.12, kind: 2 }); }
+  for (let i = 0; i < 4; i++) G.add(x0 + r + (w - 2 * r) * i / 3, m, z + .12, 2.3, '#16357E', 0, shop);
+  // the crystal: six round a ring, as her insulin pattern was printed in 1951
+  { const cx = s < 0 ? x0 + r * .95 : x1 - r * .95, cy = y1 + r * .42, R = r * .98, zz = z + .07, disc = round(cx, cy, R, 20); slab(B, disc, zz, t + .07, .08, '#E8EEF8', '#7F90B4', NAVY, .55); band(B, disc, .1, .15, zz + .03, SUN, 1.1);
+    const ring = round(cx, cy, R * .27, 14); band(B, ring, 0, .05, zz + .04, ICE, 1.2); plate(B, round(cx, cy, R * .09, 8), zz + .04, CORAL, { own: 1.15, kind: 2 });
+    for (let i = 0; i < 6; i++) { const a = TAU * i / 6 + Math.PI / 6, px = cx + Math.cos(a) * R * .56, py = cy + Math.sin(a) * R * .56; stroke(B, [[cx + Math.cos(a) * R * .3, cy + Math.sin(a) * R * .3], [px, py]], .035, zz + .035, BLUE, .9); plate(B, round(px, py, R * .115, 8), zz + .04, i % 2 ? SUN : ICE, { own: 1.2, kind: 2 }); }
+    G.add(cx, cy, zz + .1, 1.7, '#5A4A2A', 0, shop); }
+  // three rods with a ball each at the open end, the way that summer ended everything
+  for (const [a, len, cc] of [[.62, .8, SUN], [.08, 1.05, CORAL], [-.46, .75, '#8FD0FF']]) { const ox = free + s * r, dx = -s * Math.cos(a), dy = Math.sin(a); stroke(B, [[ox + dx * r, m + dy * r], [ox + dx * (r + len), m + dy * (r + len)]], .04, z - .02, '#C9D2E4', .7); ball(B, ox + dx * (r + len), m + dy * (r + len), z, .13, cc, 1.1); }
   B.shop = 0;
+}
+
+// Barber & Surgeon: the pole is the arm. A plaque of oxblood enamel hangs under it, lettered the way a sign-writer does a window: one word on an arch, one on a line, the & between.
+function pole(B, G, s, shop, { z: d, w, y0, y1 }) {
+  B.shop = shop; const z = -d, [x0, x1] = reach(s, .38, w), cx = (x0 + x1) / 2, sag = .7, hw = w / 2, R = (hw * hw + sag * sag) / (2 * sag), yc = y1 - R, ys = y1 - sag, A = Math.asin(hw / R), OX = '#8C1F36', CREAM = '#FFF3D2', free = s < 0 ? x1 + .3 : x0 - .3, py = y1 + .66, pr = .25;
+  const top = Array.from({ length: 13 }, (_, i) => { const a = A - 2 * A * i / 12; return [cx + R * Math.sin(a), yc + R * Math.cos(a)]; }), shape = [[x0, y0 + .2], [x0 + .2, y0], [x1 - .2, y0], [x1, y0 + .2], ...top];
+  slab(B, shape, z, .3, .12, '#FFF1DE', '#C9B49C', OX); band(B, shape, .13, .165, z + .03, GOLD, .85);
+  // the lettering
+  const cap = .6, k = Math.min(1, (w - .62) / wide('SURGEON', cap)), W = wide('SURGEON', cap) * k; painted(B, 'SURGEON', (x, y, dz) => V(cx - W / 2 + x * k, y0 + .4 + y, z + dz), cap, CREAM, '#4E1020');
+  const Rb = R - .36 - cap, Wb = wide('BARBER', cap); painted(B, 'BARBER', (x, y, dz) => { const a = (x - Wb / 2) / (Rb + cap * .5); return V(cx + (Rb + y) * Math.sin(a), yc + (Rb + y) * Math.cos(a), z + dz); }, cap, CREAM, '#4E1020');
+  const ac = .9, aw = wide('&', ac), ay = y0 + 1.22; painted(B, '&', (x, y, dz) => V(cx - aw / 2 + x, ay + y, z + dz), ac, '#FFD778', '#4E1020');
+  for (const q of [-1, 1]) { const a = cx + q * .78, b = cx + q * Math.min(hw - .42, 1.75), y = ay + ac * .42; B.quad(V(a, y, z + .04), V(b, y - .012, z + .04), V(b, y + .012, z + .04), V(a, y + .001, z + .04), GOLD, { n: V(0, 0, 1), own: .9, kind: 2 }); plate(B, [[a, y - .07], [a + q * .1, y], [a, y + .07], [a - q * .1, y]], z + .045, '#FFD778', LAMP); }
+  // bulbs all round, running when the shop is lit
+  { const ring = grow(shape, .0); let left = 0; for (let i = 0; i < ring.length; i++) { const a = ring[i], b = ring[(i + 1) % ring.length], len = Math.hypot(b[0] - a[0], b[1] - a[1]); for (let p = left; p < len; p += .4) { const q = p / len; G.add(a[0] + (b[0] - a[0]) * q, a[1] + (b[1] - a[1]) * q, z + .09, .2, '#FFDFA0', 0, shop); } left = (.4 - (len - left) % .4) % .4; } }
+  // the pole: red for surgery, white for barbering, turning (the shader paints it), a brass cap at each end and the bleeding bowl's ball
+  { const n = 6, xa = s * HALF, len = Math.abs(free - xa); for (let i = 0; i < n; i++) { const a = -Math.PI / 2 + Math.PI * i / n, b = -Math.PI / 2 + Math.PI * (i + 1) / n, P = (x, q) => V(x, py + Math.sin(q) * pr, z - .1 + Math.cos(q) * pr); B.quad(P(xa, a), P(free, a), P(free, b), P(xa, b), '#fff', { n: V(0, 0, 1), own: 1, kind: 4, uv: [[0, a / (Math.PI / 2)], [len, a / (Math.PI / 2)], [len, b / (Math.PI / 2)], [0, b / (Math.PI / 2)]] }); }
+    for (const x of [xa - s * .14, free]) plate(B, [[x - .16, py - pr - .07], [x + .16, py - pr - .07], [x + .16, py + pr + .07], [x - .16, py + pr + .07]], z + .16, GOLD, { own: .85, kind: 2 });
+    ball(B, free - s * .2, py, z + .17, .33, '#F0C668', .95); G.add(free - s * .2, py, z + .3, .9, '#8A6A30', 0, shop);
+    for (const q of [-1, 1]) { const x = cx + q * hw * .62; stroke(B, [[x, py - pr], [x, yc + Math.sqrt(R * R - (x - cx) ** 2) + .1]], .075, z - .08, '#E9C36A', .9); plate(B, [[x - .11, py - pr - .05], [x + .11, py - pr - .05], [x + .11, py + pr + .05], [x - .11, py + pr + .05]], z + .16, GOLD, { own: .85, kind: 2 }); } }
+  B.shop = 0;
+}
+
+// Mauveine: no board at all. One length of silk in Perkin's colour from a gilded pole, the name worked down it in gold, the drop of dye as a pendant.
+function silk(B, G, s, shop, { z: d, w, y0, y1 }) {
+  B.shop = shop; const z = -d, [x0, x1] = reach(s, .1, w), m = (x0 + x1) / 2, free = s < 0 ? x1 : x0, top = y1 - .14, tail = .62, n = 10, uv = (x, y) => [(x - x0) / w, (top - y) / (top - y0)], C = { kind: 3 };
+  // the cloth, in strips so that it can stir; darker where the folds are, light coming up from the ledge
+  const shade = q => mixc('#4E2380', '#9A5BCB', q * q), F = 5;
+  for (let i = 0; i < n; i++) { const ya = top - (top - y0 - tail) * i / n, yb = top - (top - y0 - tail) * (i + 1) / n; for (let j = 0; j < F; j++) { const xa = x0 + w * j / F, xb = x0 + w * (j + 1) / F; B.quad(V(xa, yb, z), V(xb, yb, z), V(xb, ya, z), V(xa, ya, z), shade((i + 1) / n), { n: V(0, 0, 1), own: .66 * [.9, 1.06, .94, 1.08, .9][j], kind: 3, color2: shade(i / n), uv: [uv(xa, yb), uv(xb, yb), uv(xb, ya), uv(xa, ya)] }); } }
+  for (const q of [-1, 1]) { const P = [[m, y0 + tail], [m + q * w / 2, y0 + tail], [m + q * w / 2, y0], [m, y0 + tail * .62]]; B.quad(...P.map(p => V(p[0], p[1], z)), shade(1), { n: V(0, 0, 1), own: .68, kind: 3, uv: P.map(p => uv(p[0], p[1])) }); }
+  const gold = (pts, wd) => { for (let i = 0; i + 1 < pts.length; i++) { const a = pts[i], b = pts[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]), nx = -(b[1] - a[1]) / L * wd / 2, ny = (b[0] - a[0]) / L * wd / 2, P = [[a[0] - nx, a[1] - ny], [b[0] - nx, b[1] - ny], [b[0] + nx, b[1] + ny], [a[0] + nx, a[1] + ny]]; B.quad(...P.map(p => V(p[0], p[1], z + .02)), '#F3CF7A', { n: V(0, 0, 1), own: .95, kind: 3, uv: P.map(p => uv(p[0], p[1])) }); } };
+  for (const q of [-1, 1]) { const x = m + q * (w / 2 - .13), pts = []; for (let i = 0; i <= n; i++) pts.push([x, top - .12 - (top - .12 - y0 - tail) * i / n]); pts.push([x, y0 + .22], [m + q * .03, y0 + tail * .62 + .15]); gold(pts, .035); }
+  gold([[x0 + .13, top - .12], [x1 - .13, top - .12]], .035);
+  // the name, a letter to a line
+  { const L = LETTERS.MAUVEINE, a = top - .42, b = y0 + tail + .12, st = (a - b) / L.length, cap = Math.min(st * .8, (w - .5) / 1.2); L.forEach((g, i) => { const gx = m - g[0] / 200 * cap, gy = a - st * i - (st + cap) / 2; letter(B, g, (x, y) => V(gx + x + cap * .04, gy + y - cap * .04, z + .03), cap, '#2E0F4E', .55, { ...C, uv }); letter(B, g, (x, y) => V(gx + x, gy + y, z + .05), cap, '#FFE9B4', 1.1, { ...C, uv }); }); }
+  // the pole, its ends, the rings
+  stroke(B, [[s * HALF, y1], [free - s * .36, y1]], .13, z - .06, '#D9AE55', .85); stroke(B, [[s * HALF, y1 + .035], [free - s * .36, y1 + .035]], .035, z - .05, '#FFF0C4', .95); ball(B, free - s * .46, y1, z - .04, .19, '#F0C668', 1); plate(B, [[s * HALF - s * .16, y1 - .3], [s * HALF, y1 - .3], [s * HALF, y1 + .3], [s * HALF - s * .16, y1 + .3]], z - .05, GOLD, { own: .8, kind: 2 });
+  stroke(B, [[s * HALF, y1 + 1.5], [m, y1 + .06]], .03, z - .07, '#B98A3C', .7);
+  for (let i = 0; i <= 4; i++) stroke(B, [[x0 + .12 + (w - .24) * i / 4, y1 - .11], [x0 + .12 + (w - .24) * i / 4, top + .0]], .05, z + .01, '#FFE3A0', .95);
+  G.add(free - s * .46, y1 + .02, z + .1, .9, '#FFE9B8', 1, shop);
+  for (const q of [-1, 1]) { const P = [[m + q * w / 2, y0], [m, y0 + tail * .62]], Q = P.map(([x, y]) => [x, y - .16]), Z = [P[0], P[1], Q[1], Q[0]]; B.quad(...Z.map(p => V(p[0], p[1], z + .01)), '#F3CF7A', { n: V(0, 0, 1), own: .9, kind: 3, uv: Z.map(p => uv(p[0], p[1])) }); }   // a gold fringe
+  // the drop: what Perkin found at the bottom of his flask, hung as a jewel from the end of the pole
+  { const cx = free - s * .46, cy = y1 - .92, k = .46, P = [[0, 1.55], [.36, .78], [.72, .2], [.82, -.2], [.7, -.62], [.4, -.9], [0, -1], [-.4, -.9], [-.7, -.62], [-.82, -.2], [-.72, .2], [-.36, .78]].map(([a, b]) => [cx + a * k, cy + b * k]);
+    stroke(B, [[cx, y1 - .17], [cx, cy + 1.5 * k]], .035, z - .03, '#D9AE55', .9); plate(B, grow(P, .035), z - .02, '#F3CF7A', { own: 1, kind: 2 }); plate(B, P, z - .005, '#A45FD6', { own: .95, kind: 2 }); plate(B, P.slice(7, 11).concat([[cx - .1 * k, cy - .3 * k]]), z, '#D7A8F2', { own: 1, kind: 2 });
+    const g = LETTERS.M[0], c2 = k * .62; letter(B, g, (x, y) => V(cx - g[0] / 200 * c2 + x, cy - .62 * k + y, z + .01), c2, '#FFF1CC', 1.1); G.add(cx, cy - .1, z + .1, 1.1, '#5A2C7A', 0, shop); }
+  B.shop = 0;
+}
+
+// Jacob Bell: a chemist's label made large. Painted board with its corners cut in, gilded Caslon, hung on wrought iron under two swan-neck lamps, and a bell.
+function board(B, G, s, shop, { z: d, w, y0, y1 }) {
+  B.shop = shop; const z = -d, [x0, x1] = reach(s, .5, w), cx = (x0 + x1) / 2, r = .3, bar = y1 + .52, free = s < 0 ? x1 : x0, GREEN = '#0A5A46', GILT = '#FFE2A0';
+  const Rc = w * .19, cut = (x, y, a0) => round(x, y, r, 5, a0, a0 - Math.PI / 2), shape = [...cut(x0, y0, Math.PI / 2), ...cut(x1, y0, Math.PI), ...cut(x1, y1, Math.PI * 1.5), ...round(cx, y1, Rc, 11, 0, Math.PI), ...cut(x0, y1, TAU)];
+  slab(B, shape, z, .22, .1, GOLD, '#8E6A24', GREEN, .6);
+  for (const q of [-1, 1]) plate(B, Array.from({ length: 9 }, (_, i) => { const a = Math.PI + Math.PI * i / 8; return [cx + q * w * .32 + Math.cos(a) * .62, y1 - .1 + Math.sin(a) * .8]; }), z + .02, '#178468', { own: .8, kind: 2 });   // where the lamps fall
+  band(B, shape, .12, .155, z + .03, GILT, .9);
+  // his name is a bell: gilded, in the crest
+  { const k = Rc * 1.12, by = y1 - Rc * .38, P = [[.1, 1], [.19, .9], [.23, .62], [.33, .32], [.5, .1], [.56, 0], [-.56, 0], [-.5, .1], [-.33, .32], [-.23, .62], [-.19, .9], [-.1, 1]].map(([a, b]) => [cx + a * k, by + b * k]);
+    plate(B, grow(P, .04), z + .035, '#04201A', { own: .5, kind: 2 }); plate(B, P, z + .05, '#F0C668', { own: 1, kind: 2 }); plate(B, [[-.36, .06], [-.25, .3], [-.16, .62], [-.12, .88], [-.03, .88], [-.08, .6], [-.16, .28], [-.24, .06]].map(([a, b]) => [cx + a * k, by + b * k]), z + .06, '#FFF6D8', { own: 1.1, kind: 2 }); plate(B, round(cx, by - .07 * k, .1 * k, 8), z + .045, '#E3B65C', { own: .95, kind: 2 }); plate(B, round(cx, by + 1.05 * k, .08 * k, 6), z + .05, '#F0C668', LAMP); G.add(cx, by + .5 * k, z + .1, 1.3, '#57401A', 0, shop); }
+  const cap = Math.min(.74, (w - .56) / wide('JACOB', 1)), H = y1 - Rc * .42 - y0, gap = (H - 2 * cap) / 3, yb = y0 + gap * 1.05, ya = yb + cap + gap * .95;
+  for (const [wd, y] of [['JACOB', ya], ['BELL', yb]]) { const W = wide(wd, cap); painted(B, wd, (x, yy, dz) => V(cx - W / 2 + x, y + yy, z + dz), cap, GILT, '#04201A'); }
+  { const y = yb + cap + gap * .475; for (const q of [-1, 1]) B.quad(V(cx + q * .16, y, z + .04), V(cx + q * w * .3, y - .011, z + .04), V(cx + q * w * .3, y + .011, z + .04), V(cx + q * .16, y + .002, z + .04), GILT, { n: V(0, 0, 1), own: .9, kind: 2 }); plate(B, [[cx, y - .075], [cx + .085, y], [cx, y + .075], [cx - .085, y]], z + .045, GILT, LAMP); }
+  // wrought iron: the bar, a scroll under it by the wall and one at its end, two links to the board
+  stroke(B, [[s * HALF, bar], [free - s * .25, bar]], .11, z - .1, IRON, .9); const curl = (ox, oy, R, dir, turns = 2.2, a0 = 0) => Array.from({ length: 20 }, (_, i) => { const q = i / 19, a = a0 + dir * q * turns * Math.PI, k = R * (1 - .8 * q); return [ox + Math.cos(a) * k, oy + Math.sin(a) * k]; });
+  stroke(B, curl(free - s * .25, bar + .3, .3, s, 2.2, -Math.PI / 2), .08, z - .1, IRON, .9); stroke(B, [[s * HALF, bar + 1.3], ...curl(s * (HALF - .62), bar + .5, .44, s, 1.8, s > 0 ? .3 : Math.PI - .3)], .08, z - .1, IRON, .9);
+  for (const q of [-1, 1]) stroke(B, [[cx + q * w * .36, bar], [cx + q * w * .36, y1 + .08]], .045, z - .1, '#B98A3C', .8);
+  // swan necks: up from the bar, over, and down to a brass shade in front of the board
+  for (const q of [-1, 1]) { const x = cx + q * w * .32, top = bar + .34; stroke(B, [[x + q * .3, bar], [x + q * .3, top - .12], ...round(x + q * .15, top - .12, .15, 7, q > 0 ? 0 : Math.PI, q > 0 ? Math.PI : 0), [x, y1 + .12]], .04, z + .3, '#C79A4C', .9);
+    plate(B, [[x - .2, y1 - .1], [x + .2, y1 - .1], [x + .09, y1 + .13], [x - .09, y1 + .13]], z + .32, '#E3B65C', { own: .9, kind: 2 }); G.add(x, y1 - .14, z + .36, .42, '#FFE9B8', 0, shop); G.add(x, y1 - .5, z + .2, 1.4, '#33290F', 0, shop); }
+  B.shop = 0;
+}
+const SIGNS = { neon, pole, silk, board };
+// The name once more, small, on the band over its own windows: for the walk to the door and for a look along the fronts.
+const FASCIA = { dorothy: [["Dorothy's"], .5, '#DDF1FF', 0], barber: [['BARBER', '&', 'SURGEON'], .38, '#FFF3D2', .04], mauveine: [['MAUVEINE'], .34, '#FFE9B4', .3], bell: [['JACOB', 'BELL'], .4, '#FFE2A0', .05] };
+function fascia(B, q, shop) {
+  B.s = q.s; B.z = q.z; B.shop = shop; const [words, cap, color, track] = FASCIA[q.id], gs = words.flatMap((w, i) => [...(i ? [null] : []), ...LETTERS[w]]), adv = g => (g ? g[0] / 100 * cap + track * cap : cap * .4), W = gs.reduce((a, g) => a + adv(g), 0) - track * cap; let u = -W / 2;
+  for (const g of gs) { if (g) { const at = u; letter(B, g, (x, y) => B.at(q.L / 2 + (q.s < 0 ? 1 : -1) * (at + x), 4.7 + (.7 - cap) / 2 + y, .215), cap, color, 1); } u += adv(g); } B.shop = 0;
 }
 
 /* ---------- things in the road ---------- */
@@ -310,18 +404,20 @@ const lookout = () => ({ W: 1, H: 1, F: 520,
     view(b) { const l = this.lens(b.w, b.h); return { fov: l.fov, y: b.y + l.hy - b.h / 2 }; },
     cam: null, fit(cam, width, height) { const l = this.lens(width, height); this.cam = cam; this.W = width; this.H = height; this.F = l.F; cam.near = .1; cam.far = 260; cam.aspect = width / height; cam.fov = l.fov; cam.clearViewOffset(); cam.projectionMatrix.elements[9] = 2 * l.hy / height - 1; cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert(); },
     // which shop is at this point of the picture (0..1 across and down)? -1 none, 4 a shop still to come
-    pick(x, y, cam = this.cam) { const r = new T.Raycaster(); r.setFromCamera(new T.Vector2(x * 2 - 1, 1 - y * 2), cam); const o = r.ray.origin, d = r.ray.direction; let best = -1, near = 1e9; UNITS.forEach((q, i) => { const far = i % 2, bz = -(far ? 36.6 : 23.4), t = (bz - o.z) / d.z; if (t > 0 && t < near) { const px = o.x + d.x * t, py = o.y + d.y * t; if (px * q.s > HALF - 3.6 && px * q.s < HALF && py > 5.6 && py < 16.4) { best = i; near = t; } } });
+    pick(x, y, cam = this.cam) { const r = new T.Raycaster(); r.setFromCamera(new T.Vector2(x * 2 - 1, 1 - y * 2), cam); const o = r.ray.origin, d = r.ray.direction; let best = -1, near = 1e9; UNITS.forEach((q, i) => { const g = LOOK[q.id].sign, t = (-g.z - o.z) / d.z; if (t > 0 && t < near) { const px = o.x + d.x * t, py = o.y + d.y * t; if (px * q.s > HALF - g.w - 1.1 && px * q.s < HALF && py > g.y0 - .4 && py < g.y1 + g.up) { best = i; near = t; } } });
       for (const s of [-1, 1]) { const t = (s * HALF - o.x) / d.x; if (t <= 0 || t > near) continue; const z = -(o.z + d.z * t), y1 = o.y + d.y * t; if (y1 < -.5 || y1 > 13) continue; const i = UNITS.findIndex(q => q.s === s && z >= q.z && z < q.z + q.L); if (i >= 0) { best = i; near = t; } else if (z > 1 && z < 12.2) { best = 4; near = t; } } return best; },
 });
 
 /* ---------- the whole street ---------- */
 // who stands where: side, distance to the near end, length, and the block's style
-export const UNITS = [{ s: -1, z: 12.2, L: 13, style: 0, seed: 4 }, { s: -1, z: 25.2, L: 12.4, style: 2, seed: 8 }, { s: 1, z: 12.2, L: 13, style: 1, seed: 6 }, { s: 1, z: 25.2, L: 12.4, style: 0, seed: 11 }];
+export const UNITS = [{ s: -1, z: 12.2, L: 13, style: 0, seed: 4, id: 'dorothy' }, { s: -1, z: 25.2, L: 12.4, style: 2, seed: 8, id: 'barber' }, { s: 1, z: 12.2, L: 13, style: 1, seed: 6, id: 'mauveine' }, { s: 1, z: 25.2, L: 12.4, style: 0, seed: 11, id: 'bell' }];
+// sign: its kind, how far down the street it hangs (on its own front), how far it reaches from the wall, its foot and its head; up: what stands above that
+// They are placed for the picture at rest: near signs high or at the edge, far ones under them, none over another, the bus, a lamp or the page's title.
 const LOOK = {
-  dorothy: { wall: '#2F4F8E', dark: '#1F3568', back: '#F6C9A0', sign: { words: [['DOROTHY\u2019S']], crown: 'crystal', body: '#2C55A8', dark: '#142A5C', edge: '#CFE4FF' } },
-  barber: { wall: '#8E2F42', dark: '#5E1F30', back: '#FFD9B8', hair: true, sign: { words: [['BARBER'], ['SURGEON']], crown: 'barber', body: '#A02A40', dark: '#4E1020', edge: '#FFE3C8' } },
-  mauveine: { wall: '#5A3482', dark: '#3A2058', back: '#F3C6D8', sign: { words: [['MAUVEINE']], crown: 'deco', body: '#6C35A0', dark: '#33124F', edge: '#FFE3A0' } },
-  bell: { wall: '#1F5A4C', dark: '#123A32', back: '#F8DDB0', sign: { words: [['JACOB', 'BELL']], crown: 'arch', body: '#1D6B58', dark: '#0B3229', edge: '#FFE3A0' } },
+  dorothy: { wall: '#2F4F8E', dark: '#1F3568', back: '#F6C9A0', sign: { kind: 'neon', z: 23.4, w: 5.1, y0: 11.5, y1: 13.7, up: 2.2 } },
+  barber: { wall: '#8E2F42', dark: '#5E1F30', back: '#FFD9B8', hair: true, sign: { kind: 'pole', z: 27, w: 4.7, y0: 7.2, y1: 10.75, up: 1.2 } },
+  mauveine: { wall: '#5A3482', dark: '#3A2058', back: '#F3C6D8', sign: { kind: 'silk', z: 21, w: 1.95, y0: 6.3, y1: 14.15, up: .3 } },
+  bell: { wall: '#1F5A4C', dark: '#123A32', back: '#F8DDB0', sign: { kind: 'board', z: 28.5, w: 4.2, y0: 7.4, y1: 10.45, up: 1.6 } },
 };
 // Built once and kept. street() finishes it at once; warmStreet() builds it a front at a time while the page has nothing else to do.
 let kept = null, making = null;
@@ -336,7 +432,7 @@ function* makeSteps(shops, colsOf) {
   // the four, and the blocks around them
   for (const [i, sh] of shops.entries()) { const q = UNITS[i], K = LOOK[sh.id]; front(B, G, q.s, q.z, q.L, q.style, q.seed, { shop: K, cols: colsOf(sh), index: i + 1 }); yield; }
   for (const s of [-1, 1]) { front(B, G, s, 1.2, 10.8, s < 0 ? 1 : 2, s < 0 ? 21 : 15, { soon: true, cols: [] }); let z = 38.2, k = 0; while (z < 150) { const L = 11 + (k * 37 % 5); front(B, G, s, z, L, (k + (s > 0 ? 1 : 2)) % 3, 30 + k * 3 + s, { lod: k < 1 ? 1 : 0 }); if (k % 3 === 1) tower(B, G, s, z, 17.4); z += L + (k % 3 === 0 ? 1.2 : 0); k++; yield; } }
-  shops.forEach((sh, i) => { const q = UNITS[i], far = i % 2; blade(B, G, q.s, far ? 36.6 : 23.4, i + 1, { y0: far ? 6.6 : 6.4, y1: far ? 15.2 : 14.2, w: sh.id === 'barber' ? 2.7 : far ? 2.1 : 1.85, ...LOOK[sh.id].sign }); });
+  shops.forEach((sh, i) => { const g = LOOK[sh.id].sign; SIGNS[g.kind](B, G, UNITS[i].s, i + 1, g); fascia(B, UNITS[i], i + 1); });
   // where the street ends: Marble Arch, floodlit
   { const Z = -128, k = 1.35, S = '#FFDCA8', o = q => ({ own: q * .75, kind: 0, n: V(0, 0, 1) }), F = (x0, x1, y0, y1, c, q, z = Z) => B.quad(V(x0 * k, y0 * k, z), V(x1 * k, y0 * k, z), V(x1 * k, y1 * k, z), V(x0 * k, y1 * k, z), c, o(q)); B.shop = 0;
     const holes = [[0, 1.55, 4.9], [-4.3, .85, 3.2], [4.3, .85, 3.2]]; F(-6.6, 6.6, 7.2, 8.1, S, 1.5); F(-7, 7, 8.1, 8.6, S, 1.9); F(-6.4, 6.4, 8.6, 9.9, S, 1.25); F(-6.6, 6.6, 9.9, 10.3, S, 1.7);
