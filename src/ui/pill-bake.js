@@ -7,7 +7,7 @@
 import { SHELL, DEEP, formArt, specialArt } from './sugar.js';
 
 const TILT = 0.56, COS = Math.cos(TILT), N = 256, SPAN = 1.3; // the outline textures cover -SPAN..SPAN
-let gl = null, glc = null, dead = false, progs = {};
+let gl = null, glc = null, dead = false, lost = false, progs = {};
 const rgb = hex => { const n = parseInt(hex.slice(1), 16); return [16, 8, 0].map(s => Math.pow(((n >> s) & 255) / 255, 2.2)); };
 
 const VERT = '#version 300 es\nin vec2 a;out vec2 uv;void main(){uv=a;gl_Position=vec4(a,0.,1.);}';
@@ -154,11 +154,11 @@ function start() {
     glc = document.createElement('canvas'); glc.width = glc.height = 64;
     gl = glc.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false, powerPreference: 'low-power' });
     if (!gl) throw new Error('no webgl2');
-    glc.addEventListener('webglcontextlost', e => { e.preventDefault(); dead = true; });
+    glc.addEventListener('webglcontextlost', () => { if (gl) { gl = null; lost = dead = true; } });
     const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
     gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-    program('pill', PILL); program('jar', JAR);
+    program('pill', PILL); program('jar', JAR); lost = false;
   } catch (e) { dead = true; gl = null; console.warn('pills are drawn, not rendered:', e.message); }
   return !dead;
 }
@@ -264,6 +264,8 @@ export function bakePill(cls, shape, special, look, px) {
 }
 // Letters are pressed in the game's own face: once it has arrived, start again.
 export function forgetPills() { done.clear(); for (const k of [...fields.keys()]) if (k[0] === 'l') fields.delete(k); }
+// The phone took the painted pictures back (ui/wake.js): everything kept on a canvas is made again, on a new one if need be.
+export function wakePills() { if (lost) { dead = false; gl = null; progs = {}; } done.clear(); jars.clear(); for (const k of [...fields.keys()]) if (k[0] === 'i') fields.delete(k); }
 // The jar an order is filled into: its far wall, near wall and lid, all the same size.
 const jars = new Map();
 export function bakeJar(w, h) {

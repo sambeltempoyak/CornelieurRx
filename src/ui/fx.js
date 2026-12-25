@@ -15,6 +15,7 @@ export function fxSize() {
   if (!cv || !host.clientWidth) return;
   D = Math.min(2, window.devicePixelRatio || 1); W = host.clientWidth; H = host.clientHeight; cv.width = W * D; cv.height = H * D;
 }
+export function fxWake() { glows.clear(); fxSize(); }
 export function fxClear() { bits = []; if (g) { g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height); } }
 export const fxBusy = () => bits.length > 0;
 const add = b => { if (bits.length < 420) { bits.push({ t: 0, wait: 0, ...b }); if (!raf) { last = performance.now(); raf = requestAnimationFrame(tick); } } };

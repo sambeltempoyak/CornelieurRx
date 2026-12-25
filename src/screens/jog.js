@@ -23,6 +23,7 @@ import { $, fmt, esc } from '../ui/dom.js';
 import { showOcha, hideOcha, ochaIs3d, ochaPlay, ochaRun } from '../ui/ocha.js';
 import { sfx } from '../ui/sound.js';
 import { firstToy } from './greeting.js';
+import { onWake } from '../ui/wake.js';
 
 
 // The world is measured in logical units; the canvas scales it to the screen.
@@ -976,6 +977,7 @@ export function initJog(navigate) {
     if (e.code === 'Escape') close();
   });
   window.addEventListener('resize', () => requestAnimationFrame(size));
+  onWake(() => { critters.forgetShades(); size(); });
   on(what => { if (what === 'focus' || what === 'gain' || what === 'reset' || what === 'upgrade' || what === 'rank') renderPanel(); });
   reset();
   // Opening the tab goes straight into the full-screen run; the close button

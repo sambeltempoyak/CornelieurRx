@@ -14,6 +14,7 @@ import { sfx } from '../ui/sound.js';
 import { showOcha, ochaSay, ochaDance, ochaReact } from '../ui/ocha.js';
 import { flowing } from '../ui/flow.js';
 import { roomSvg, MOON, TOOL, paintFloor, paintTray, paintBed, paintPiece } from '../ui/games-art.js';
+import { onWake } from '../ui/wake.js';
 
 const cap = s => s[0].toUpperCase() + s.slice(1);
 const count = n => ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen'][n] || String(n);
@@ -264,6 +265,7 @@ function askHint() {
 const dropHint = () => { hint = null; };
 
 /* ---------- the page of rules, and the three things kept beside it ---------- */
+const pieces = (el, w) => G.three.forEach((r, k) => { const c = el.querySelectorAll('.gthree canvas')[k]; if (c) paintPiece(c, kind, Math.min(w / r.w, 36), r.w, r.h, r.mats); });
 function openRules() {
   sfx('tap');
   const w = 148, el = sheet(`<h2>${G.title}</h2>
@@ -273,7 +275,7 @@ function openRules() {
     <p class="gtip">There is no clock and no score. Every board is a sponsored one: when it is cleared, friends of the Foundation give towards the next building. It is written in her journal, and it clears her head, so a little of her focus comes back.</p>
     <button class="btn" id="gPlay">Back to the ${kind === 'tatami' ? 'floor' : 'tray'}</button>
     <div class="gends"><button id="gPencil"${won || !board ? ' disabled' : ''}>Fill in notes</button><button id="gAgain"${won || !board ? ' disabled' : ''}>Clear this board</button><button id="gOther"${board ? '' : ' disabled'}>Another board</button></div>`);
-  G.three.forEach((r, k) => paintPiece(el.querySelectorAll('canvas')[k], kind, Math.min(w / r.w, 36), r.w, r.h, r.mats));
+  pieces(el, w);
   el.querySelector('#gPlay').onclick = closeSheet;
   el.querySelector('#gPencil').onclick = () => { closeSheet(); if (won || !board) return; remember(); hint = null; for (let i = 0; i < R.ALL; i++) notes[i] = R.pencil(board, val, i); sfx('note'); draw(); keep(); say('Every number that can still stand on a square is pencilled in. Rub out what you rule out.', 'smile'); };
   el.querySelector('#gAgain').onclick = () => { closeSheet(); if (won || !board) return; remember(); val = board.printed.slice(); notes = new Array(R.ALL).fill(0); hint = null; sel = -1; arm = 0; laid = whole(); draw(); keep(); say(G.clean, 'smile'); };
@@ -340,6 +342,7 @@ export function initGames(navigate) {
     else if (e.key === 'z' || e.key === 'u') $('gUndo').click(); else if (e.key === 'n') $('gNote').click(); else if (e.key === 'h') askHint();
   });
   window.addEventListener('resize', () => { if (scr.classList.contains('on')) measure(); });
+  onWake(() => { if (!scr.classList.contains('on')) return; measure(); const s = document.querySelector('#scrim.on .sheet'); if (s && s.querySelector('.gthree')) pieces(s, 148); });
   // another game took this one's place (a new game, or the newer one from another phone): the board that is due may be another
   on(what => { if (what === 'reset' && scr.classList.contains('on')) enter(); });
   return {

@@ -29,6 +29,7 @@ import { toast } from '../ui/dom.js';
 import { CASE, WHO, caseDue, drawCase, answerCase } from './committee.js';
 import { GAME_MARK } from '../ui/games-art.js';
 import { warmGames } from './games.js';
+import { onWake } from '../ui/wake.js';
 
 // The two ways to play. Three looks are kept so one can be chosen by eye:
 // capsule (one medicine capsule, two halves), signs (enamel street plates),
@@ -493,6 +494,7 @@ export function initHome(navigate) {
   });
   // Back from the background, or from another page: no part of the town may be missing.
   document.addEventListener('visibilitychange', () => { if (!document.hidden && bake && $('scr-home').classList.contains('on')) bake.check(); });
+  onWake(() => { if (bake) { bake.wake(); bake.check(); } });
   let lastSeen = 0;
   return {
     show(why) {

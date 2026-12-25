@@ -69,3 +69,6 @@
 .t-mauveine { font-family: "Tmauveine", var(--display); --ts: 0.86; letter-spacing: .2em; text-transform:uppercase; }
 @font-face { font-family: "Tbarber"; src: url(../assets/titles/barber.woff2) format('woff2'); font-display: swap; }
 .t-barber { font-family: "Tbarber", var(--display); --ts: 0.92; letter-spacing: .02em; }
+/* the Fell letters have small old figures, and £80 read as £8o: the barber's prices take their figures from the neighbour */
+@font-face { font-family: "Tfigures"; src: url(../assets/titles/bell.woff2) format('woff2'); font-display: swap; unicode-range: U+2C, U+2E, U+30-39, U+A3; }
+.pay-price.t-barber { font-family: "Tfigures", "Tbarber", var(--display); }
