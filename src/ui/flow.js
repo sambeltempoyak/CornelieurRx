@@ -88,10 +88,11 @@ export function flow(from, to, { open, shut, page, ready = () => null, arrive = 
   tell('start', { from, to, how: how && how.way });
   (async () => {
     document.body.dataset.flow = to;
-    if (to === 'plushies') { thrown = await Promise.race([prop(), wait(500)]) || null; if (over) { if (thrown) thrown.toy.free(); return; } if (thrown) how.toy = thrown.id; }
+    if (to === 'plushies') { thrown = await Promise.race([prop(), wait(1200)]) || null; if (over) { if (thrown) thrown.toy.free(); return; } if (thrown) how.toy = thrown.id; }
+    // no toy in time (a slow phone, no signal): the room comes plainly, for she must never hug the air
     const t0 = performance.now(), aloft = ochaLift(layer);
     const follow = (hands, ms) => { if (pull) pull(hands, ms); };
-    const move = aloft && from !== 'jog' && to !== 'home' ? ochaGo(GO[to] || to, { toy: thrown && thrown.toy, follow }) : null, marks = move && move.marks;
+    const move = aloft && from !== 'jog' && to !== 'home' && !(to === 'plushies' && !thrown) ? ochaGo(GO[to] || to, { toy: thrown && thrown.toy, follow }) : null, marks = move && move.marks;
     if (thrown && marks) play(layer, [{ transform: still }, { transform: `translate3d(${-ASIDE * w}px,0,0)` }], { duration: marks.low || 460, easing: 'cubic-bezier(.4,0,.3,1)', fill: 'both' });
     const till = ms => wait(Math.max(0, ms - (performance.now() - t0)));
     const [way, part] = to === 'home' ? [came[from] || PLAIN[from] || 'round', 0] : (move && MOVES[move.code]) || [PLAIN[to] || 'round', 0];
