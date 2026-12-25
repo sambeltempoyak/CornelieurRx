@@ -11,7 +11,7 @@ import { dyeable } from './ocha-dye.js';
 import { legGuard } from './ocha-legs.js';
 import { standOf, fitLegs } from './ocha-knee.js';
 import { hairBody, liveHair } from './ocha-hair.js';
-import { openMoves, openFit } from './moves-pack.js';
+import { openMoves, openFit, turnArm } from './moves-pack.js';
 
 // camera [x, y, z, look-at height], field of view 28; +x is her left, the side the light falls on.
 // loop = the stance she holds; rest = small things she does now and then, each with the face that goes with it;
@@ -233,14 +233,7 @@ export async function openKit(base, from = null, first = {}) {
     const lift = -((b.f.floor_mm || {})[a.name]?.[0] || 0) / 1000, k = b.hips.y / game.rest[1], old = game.rest, fit = ((game.fit && game.fit.outfits[b.f.id]) || {})[a.name.split(' ')[0]];
     for (const t of c.tracks) {
       if (/Hips\.position$/.test(t.name)) { const v = t.values; for (let i = 0; i < v.length; i += 3) { v[i] = b.hips.x + (v[i] - old[0]) * k; v[i + 1] = b.hips.y + (v[i + 1] - old[1]) * k + lift; v[i + 2] = b.hips.z + (v[i + 2] - old[2]) * k; } }
-      else if (fit && /(Left|Right)Arm\.quaternion$/.test(t.name) && fit[/LeftArm/.test(t.name) ? 'L' : 'R']) {
-        const d = fit[/LeftArm/.test(t.name) ? 'L' : 'R'], n = d.length / 3, v = t.values;
-        for (let i = 0; i < t.times.length; i++) {
-          const x = Math.min(n - 1, t.times[i] * game.fit.fps), j = Math.min(n - 2, Math.floor(x)), u = n > 1 ? x - j : 0, g = m => (n > 1 ? d[3 * j + m] * (1 - u) + d[3 * j + 3 + m] * u : d[m]) / 1000;
-          const ax = g(0), ay = g(1), az = g(2), aw = Math.sqrt(Math.max(0, 1 - ax * ax - ay * ay - az * az)), bx = v[4 * i], by = v[4 * i + 1], bz = v[4 * i + 2], bw = v[4 * i + 3];
-          v[4 * i] = aw * bx + ax * bw + ay * bz - az * by; v[4 * i + 1] = aw * by - ax * bz + ay * bw + az * bx; v[4 * i + 2] = aw * bz + ax * by - ay * bx + az * bw; v[4 * i + 3] = aw * bw - ax * bx - ay * by - az * bz;
-        }
-      }
+      else if (fit && /(Left|Right)Arm\.quaternion$/.test(t.name) && fit[/LeftArm/.test(t.name) ? 'L' : 'R']) c.tracks[c.tracks.indexOf(t)] = turnArm(t, fit[/LeftArm/.test(t.name) ? 'L' : 'R'], game.fit.fps);
       else if (game.head && /Head\.position$/.test(t.name)) { const v = t.values, h = b.hb.userData.rest; for (let i = 0; i < v.length; i += 3) { v[i] += h.x - game.head[0]; v[i + 1] += h.y - game.head[1]; v[i + 2] += h.z - game.head[2]; } }
     }
     return c;
