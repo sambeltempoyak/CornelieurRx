@@ -22,6 +22,7 @@ import { drawLandmark, makeFiller, drawFiller, drawFillerLights, drawBoat } from
 import { $, fmt, esc } from '../ui/dom.js';
 import { showOcha, hideOcha, ochaIs3d, ochaPlay, ochaRun } from '../ui/ocha.js';
 import { sfx } from '../ui/sound.js';
+import { firstToy } from './greeting.js';
 
 
 // The world is measured in logical units; the canvas scales it to the screen.
@@ -546,9 +547,11 @@ const onBench = (b, side = Math.random() < .5) => ({ kind: 'ginger', seat: 1, z:
 // Soft toys are finds too, and a secret: one more can turn up for every ten buildings in her town (content/plushies.js). It sits on
 // the promenade by itself and is hers when it reaches the middle of the screen.
 let toyPic = null;
-// Which toy comes is drawn by lot, once: it stays the same one until she has found it.
-let lot = null;
-const toyNext = () => { const have = [...S.plushies, ...run.toys], d = plushDue(have, stagesBuilt(S.levels)); return (lot = d && lot && !have.includes(lot.id) ? lot : d); };
+// Which toy comes is drawn by lot, once: it stays the same one until she has found it. For one account the first is chosen
+// (greeting.js, firstToy); until that is known no toy comes, so the lot cannot run ahead of it.
+let lot = null, first = null;
+const askFirst = () => Promise.race([firstToy(), new Promise(ok => setTimeout(ok, 8000, first || ''))]).then(id => { first = id; });
+const toyNext = () => { if (first === null) return null; const have = [...S.plushies, ...run.toys], d = plushDue(have, stagesBuilt(S.levels), Math.random, first); return (lot = d && lot && !have.includes(lot.id) ? lot : d); };
 function fetchToy() { const d = toyNext(); if (!d || (toyPic && toyPic.id === d.id)) return; const im = new Image(); im.src = plushPic(d.id); toyPic = { id: d.id, im }; }
 const TOY = .8;   // metres: a big toy, so it is seen in passing
 function sendToy() {
@@ -912,7 +915,7 @@ function openRun() {
   document.body.classList.add('jogging');
   if (run.state === 'over') { $('jogOver').hidden = true; reset(); }
   showOcha($('jogOcha'), { scene: 'jog' });
-  callAnimals(); fetchToy(); size(); requestAnimationFrame(size);
+  callAnimals(); fetchToy(); askFirst().then(() => { if (open) fetchToy(); }); size(); requestAnimationFrame(size);
 }
 // Leaving mid-run banks the run first and shows what she gained.
 function bank() {

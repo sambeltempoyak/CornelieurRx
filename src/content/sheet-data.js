@@ -1,7 +1,7 @@
 // Written by tools/import_text.mjs from the "CRX content" sheet rows. Do not edit by hand:
 // change the sheet (or its JSON copy) and run the tool again.
 // The day these words were taken over. The server's own copy counts only when it was published later (core/remote.js).
-export const AS_OF = '2026-12-25T11:05:39.478Z';
+export const AS_OF = '2026-12-25T11:28:34.793Z';
 export const SHEET = {"medicines":[{"id":"ors","cls":"A","name":"Oral rehydration salts","tier":0,"use":"diarrhoea","why":"Replaces the water and salts lost in diarrhoea.","atc":"A07CA","reviewed":false},
 {"id":"omep","cls":"A","name":"Omeprazole","tier":0,"use":"heartburn","why":"Lowers stomach acid, so the burning after meals settles.","atc":"A02BC01","reviewed":false},
 {"id":"zinc","cls":"A","name":"Zinc tablets","tier":1,"use":"a child’s diarrhoea, with ORS","why":"Given with rehydration salts, zinc shortens a child’s bout of diarrhoea.","atc":"A12CB01","reviewed":false},

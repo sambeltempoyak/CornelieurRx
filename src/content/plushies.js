@@ -21,6 +21,8 @@ export const PLUSHIES = [
 export const plushPic = id => new URL(`../../assets/plush/${id}.webp`, import.meta.url).href;
 export const PLUSH = Object.fromEntries(PLUSHIES.map(p => [p.id, p]));
 // The next toy that may turn up, or nothing: one for every ten buildings in her town, any of those she does not have.
-export function plushDue(have, built, dice = Math.random) {
-  const left = PLUSHIES.filter(p => !have.includes(p.id)); return PLUSHIES.length - left.length < Math.floor(built / 10) ? left[Math.floor(dice() * left.length)] || null : null;
+// `first`: the one that comes before the others in this game, when somebody chose it for her (screens/greeting.js, firstToy).
+export function plushDue(have, built, dice = Math.random, first = '') {
+  const left = PLUSHIES.filter(p => !have.includes(p.id)); if (PLUSHIES.length - left.length >= Math.floor(built / 10)) return null;
+  return left.find(p => p.id === first) || left[Math.floor(dice() * left.length)] || null;
 }

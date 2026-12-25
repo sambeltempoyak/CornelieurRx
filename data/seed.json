@@ -3832,7 +3832,7 @@
     "",
     "Most candidates fail. A portfolio balances what is likely against what matters.",
     "Roughly nine in ten medicines that enter human trials never reach approval.",
-    ""
+    "drug-odds"
    ],
    [
     "placebo",
@@ -3882,7 +3882,7 @@
     1,
     "An out-of-range result starts an investigation, not a guess. Release and rejection both need a reason.",
     "Good manufacturing practice requires every out-of-specification result to be investigated and recorded before the batch is released or rejected.",
-    ""
+    "fda-oos"
    ],
    [
     "fastlane",
@@ -3972,7 +3972,7 @@
     0,
     "Answering a question is not selling. Give the evidence, and say how thin it is.",
     "Industry codes let a company answer an unprompted medical question with balanced evidence. They do not let it promote an unlicensed use.",
-    ""
+    "abpi-code"
    ],
    [
     "justgive",
@@ -7527,7 +7527,7 @@
     "tanahashi",
     "Tanahashi T (1978). Health service coverage and its evaluation. Bulletin of the World Health Organization 56(2):295-303.",
     "https://pmc.ncbi.nlm.nih.gov/articles/PMC2395571/",
-    "FALSE"
+    "TRUE"
    ],
    [
     "nice-threshold",
@@ -7573,21 +7573,21 @@
    ],
    [
     "who-sf",
-    "WHO (2017). Global surveillance and monitoring system for substandard and falsified medical products: about 1 in 10 medical products in low- and middle-income countries.",
-    "https://www.who.int/publications/i/item/9789241513425",
-    "FALSE"
+    "Ozawa S, Evans DR, Bessias S, et al. (2018). Prevalence and estimated economic burden of substandard and falsified medicines in low- and middle-income countries: a systematic review and meta-analysis. JAMA Network Open 1(4):e181662.",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC6324280/",
+    "TRUE"
    ],
    [
     "nhs-az",
     "NHS medicines A-Z (general over-the-counter guidance).",
     "https://www.nhs.uk/medicines/",
-    "FALSE"
+    "TRUE"
    ],
    [
     "who-ors",
-    "WHO guidance on oral rehydration salts.",
-    "https://www.who.int/publications/i/item/WHO-FCH-CAH-06.1",
-    "FALSE"
+    "Mahfuz M, Tariful Islam Khan AKM, Yunus M (2024). Development of oral rehydration salt solution: a triumph of medical science. Indian Journal of Medical Research 160(1):6-9.",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC11463858/",
+    "TRUE"
    ],
    [
     "hortus-medicus",
@@ -7597,57 +7597,57 @@
    ],
    [
     "nobel-tu",
-    "The Nobel Prize in Physiology or Medicine 2015: Tu Youyou, for her discoveries concerning a novel therapy against malaria (artemisinin).",
-    "https://www.nobelprize.org/prizes/medicine/2015/tu/facts/",
-    "FALSE"
+    "Miller LH, Su X (2011). Artemisinin: discovery from the Chinese herbal garden. Cell 146(6):855-858.",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC3414217/",
+    "TRUE"
    ],
    [
     "aspirin",
-    "Jeffreys D (2004). Aspirin: The Remarkable Story of a Wonder Drug. Bloomsbury. (Bayer, 1897; willow bark and salicylates.)",
-    "https://en.wikipedia.org/wiki/History_of_aspirin",
-    "FALSE"
+    "Rezabakhsh A, Mahmoodpoor A, Soleimanpour H (2021). Historical perspective of aspirin: a journey from discovery to clinical practice. Journal of Cardiovascular and Thoracic Research 13(2):179-180.",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC8302889/",
+    "TRUE"
    ],
    [
     "dndi",
-    "DNDi. Fexinidazole, the first all-oral treatment for sleeping sickness (positive EMA opinion, 2018).",
-    "https://dndi.org/research-development/portfolio/fexinidazole/",
-    "FALSE"
+    "Mesu VKBK, Kalonji WM, Bardonneau C, et al. (2018). Oral fexinidazole for late-stage African Trypanosoma brucei gambiense trypanosomiasis: a pivotal multicentre, randomised, non-inferiority trial. Lancet 391:144-154.",
+    "https://pubmed.ncbi.nlm.nih.gov/29113731/",
+    "TRUE"
    ],
    [
     "kew-jodrell",
-    "Royal Botanic Gardens, Kew. The Jodrell Laboratory, founded 1876.",
-    "https://www.kew.org/science",
-    "FALSE"
+    "Rudall PJ (2022). From ‘New Botany’ to ‘New Systematics’: an historical perspective on the Jodrell Laboratory. Kew Bulletin 77:807-818. The laboratory opened in 1876.",
+    "https://link.springer.com/article/10.1007/s12225-022-10061-0",
+    "TRUE"
    ],
    [
     "lind",
-    "Lind J (1753). A Treatise of the Scurvy. The 1747 comparison of six remedies on HMS Salisbury. James Lind Library.",
-    "https://www.jameslindlibrary.org/lind-j-1753/",
-    "FALSE"
+    "Baron JH (2009). Sailors’ scurvy before and after James Lind: a reassessment. Nutrition Reviews 67(6):315-332.",
+    "https://pubmed.ncbi.nlm.nih.gov/19519673/",
+    "TRUE"
    ],
    [
     "mrc-strep",
-    "Medical Research Council (1948). Streptomycin treatment of pulmonary tuberculosis. BMJ 2:769-782.",
-    "https://www.jameslindlibrary.org/medical-research-council-1948b/",
-    "FALSE"
+    "Crofton J (2006). The MRC randomized trial of streptomycin and its legacy: a view from the clinical front line. James Lind Library; Journal of the Royal Society of Medicine 99:531-534.",
+    "https://www.jameslindlibrary.org/articles/the-mrc-randomized-trial-of-streptomycin-and-its-legacy-a-view-from-the-clinical-front-line/",
+    "TRUE"
    ],
    [
     "cochrane",
-    "Cochrane, founded 1993: systematic reviews of health evidence.",
+    "Cochrane. About us: systematic reviews of health evidence.",
     "https://www.cochrane.org/about-us",
-    "FALSE"
+    "TRUE"
    ],
    [
     "solidarity",
-    "WHO Solidarity Trial Consortium (2021, 2022). Repurposed antiviral drugs for COVID-19. NEJM 384:497-511; Lancet 399:1941-1953.",
-    "https://www.who.int/emergencies/diseases/novel-coronavirus-2019/global-research-on-novel-coronavirus-2019-ncov/solidarity-clinical-trial-for-covid-19-treatments",
-    "FALSE"
+    "WHO Solidarity Trial Consortium (2021). Repurposed antiviral drugs for Covid-19: interim WHO Solidarity Trial results. New England Journal of Medicine 384(6):497-511.",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC7727327/",
+    "TRUE"
    ],
    [
     "usp",
-    "United States Pharmacopeia, first published 1820.",
-    "https://www.usp.org/about/usp-history",
-    "FALSE"
+    "United States Pharmacopeia. What is a pharmacopeia? The first was published in 1820, with formulas for 217 drugs.",
+    "https://qualitymatters.usp.org/what-pharmacopeia",
+    "TRUE"
    ],
    [
     "who-aki-indonesia",
@@ -7657,15 +7657,15 @@
    ],
    [
     "kefauver",
-    "US FDA. Kefauver-Harris Amendments (1962): proof of effectiveness required before marketing, after thalidomide.",
-    "https://www.fda.gov/about-fda/fda-history-exhibits/kefauver-harris-amendments-revolutionized-drug-development",
-    "FALSE"
+    "Greene JA, Podolsky SH (2012). Reform, regulation, and pharmaceuticals: the Kefauver-Harris Amendments at 50. New England Journal of Medicine 367(16):1481-1483.",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC4101807/",
+    "TRUE"
    ],
    [
     "who-pq",
-    "WHO Prequalification of medicines and vaccines, used by UN procurement agencies.",
-    "https://extranet.who.int/prequal/",
-    "FALSE"
+    "’t Hoen EFM, Hogerzeil HV, Quick JD, Sillo HB (2014). A quiet revolution in global public health: the World Health Organization’s Prequalification of Medicines Programme. Journal of Public Health Policy 35(2):137-161.",
+    "https://pubmed.ncbi.nlm.nih.gov/24430804/",
+    "TRUE"
    ],
    [
     "kina-bandung",
@@ -7689,37 +7689,37 @@
     "serum",
     "Bloomberg Law. World’s largest vaccine maker (Serum Institute of India) sees demand doubling in five years.",
     "https://news.bloomberglaw.com/health-law-and-business/worlds-largest-vaccine-maker-sees-demand-doubling-in-five-years",
-    "FALSE"
+    "TRUE"
    ],
    [
     "last-mile",
     "Project Last Mile: Coca-Cola Foundation, Global Fund and partners, supporting public medicine supply chains in Africa.",
     "https://www.projectlastmile.com/",
-    "FALSE"
+    "TRUE"
    ],
    [
     "who-epi",
-    "WHO. Vaccine storage at 2-8 °C and vaccine vial monitors.",
-    "https://www.who.int/teams/immunization-vaccines-and-biologicals/essential-programme-on-immunization/supply-chain",
-    "FALSE"
+    "Lloyd J, Cheyne J (2017). The origins of the vaccine cold chain and a glimpse of the future. Vaccine 35(17):2115-2120.",
+    "https://pubmed.ncbi.nlm.nih.gov/28364918/",
+    "TRUE"
    ],
    [
     "zipline",
-    "Gavi (2016). Rwanda launches world’s first national drone delivery service powered by Zipline.",
-    "https://www.gavi.org/news/media-room/rwanda-launches-worlds-first-national-drone-delivery-service-powered-zipline",
-    "FALSE"
+    "Nisingizwe MP, Ndishimye P, Swaibu K, et al. (2022). Effect of unmanned aerial vehicle (drone) delivery on blood product delivery time and wastage in Rwanda. Lancet Global Health 10(4):e564-e569.",
+    "https://pubmed.ncbi.nlm.nih.gov/35303465/",
+    "TRUE"
    ],
    [
     "unicef-supply",
     "UNICEF Supply Division. The world’s largest humanitarian warehouse, Copenhagen.",
     "https://www.unicef.org/supply/stories/worlds-largest-humanitarian-warehouse-transformation-through-years",
-    "FALSE"
+    "TRUE"
    ],
    [
     "who-eml",
-    "WHO (1977). The selection of essential drugs. First WHO Model List of Essential Medicines.",
-    "https://www.who.int/groups/expert-committee-on-selection-and-use-of-essential-medicines/essential-medicines-lists",
-    "FALSE"
+    "Laing R, Waning B, Gray A, Ford N, ’t Hoen E (2003). 25 years of the WHO essential medicines lists: progress and challenges. Lancet 361:1723-1729.",
+    "https://pubmed.ncbi.nlm.nih.gov/12767751/",
+    "TRUE"
    ],
    [
     "hitap",
@@ -7731,37 +7731,37 @@
     "rps",
     "Royal Pharmaceutical Society. History: founded 1841 as the Pharmaceutical Society of Great Britain.",
     "https://www.rpharms.com/about-us/history-of-the-society",
-    "FALSE"
+    "TRUE"
    ],
    [
     "pcp",
     "Philadelphia College of Pharmacy, founded 1821 (now Saint Joseph’s University).",
     "https://en.wikipedia.org/wiki/Philadelphia_College_of_Pharmacy",
-    "FALSE"
+    "TRUE"
    ],
    [
     "ucsf-9th",
-    "UCSF School of Pharmacy. The Ninth Floor Project (1966) and the birth of clinical pharmacy.",
+    "UCSF School of Pharmacy. History: the hospital pharmacy service of 1966 and the start of clinical pharmacy.",
     "https://pharmacy.ucsf.edu/about/history",
-    "FALSE"
+    "TRUE"
    ],
    [
     "fip",
-    "International Pharmaceutical Federation (FIP), founded 1912; global pharmaceutical workforce reports.",
+    "International Pharmaceutical Federation (FIP). About: founded in 1912.",
     "https://www.fip.org/about",
-    "FALSE"
+    "TRUE"
    ],
    [
     "ucl-pharmacy",
-    "UCL School of Pharmacy: founded 1842 by the Pharmaceutical Society; merged with UCL in 2012.",
-    "https://www.ucl.ac.uk/pharmacy/about-us",
-    "FALSE"
+    "UCL School of Pharmacy. History of the school: founded in 1842 as the College of the Pharmaceutical Society; part of UCL since 2012.",
+    "https://www.ucl.ac.uk/life-sciences/pharmacy/about/history-school",
+    "TRUE"
    ],
    [
     "jamu-gendong",
-    "Jamu gendong: Javanese herbal tonic sellers who carry their bottles door to door.",
-    "https://en.wikipedia.org/wiki/Jamu",
-    "FALSE"
+    "Diniyati D, Widiyanto A, Sanudin S, et al. (2024). Household resilience of women migrant worker sellers of jamu gendong. F1000Research 13:25.",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC11585856/",
+    "TRUE"
    ],
    [
     "kimia-farma",
@@ -7771,15 +7771,141 @@
    ],
    [
     "posyandu",
-    "Posyandu: Indonesia’s integrated village health posts, run by community volunteers (kader) since the 1980s.",
-    "https://en.wikipedia.org/wiki/Posyandu",
-    "FALSE"
+    "Anwar F, Khomsan A, Sukandar D, Riyadi H, Mudjajanto ES (2010). High participation in the Posyandu nutrition program improved children nutritional status. Nutrition Research and Practice 4(3):208-214.",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC2895701/",
+    "TRUE"
    ],
    [
     "who-atc",
     "WHO Collaborating Centre for Drug Statistics Methodology. ATC/DDD Index: the Anatomical Therapeutic Chemical classification.",
     "https://atcddd.fhi.no/atc_ddd_index/",
-    "FALSE"
+    "TRUE"
+   ],
+   [
+    "mmv-box",
+    "Spangenberg T, Burrows JN, Kowalczyk P, et al. (2013). The open access malaria box: a drug discovery catalyst for neglected diseases. PLoS ONE 8(6):e62906.",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC3684613/",
+    "TRUE"
+   ],
+   [
+    "drug-odds",
+    "Drug development. Wikipedia: how few candidates reach approval, and what it costs.",
+    "https://en.wikipedia.org/wiki/Drug_development",
+    "TRUE"
+   ],
+   [
+    "helsinki",
+    "Declaration of Helsinki. Wikipedia: adopted by the World Medical Association in 1964, and the debate on placebo.",
+    "https://en.wikipedia.org/wiki/Declaration_of_Helsinki",
+    "TRUE"
+   ],
+   [
+    "bassler",
+    "Bassler D, Briel M, Montori VM, et al. (2010). Stopping randomized trials early for benefit and estimation of treatment effects: systematic review and meta-regression analysis. JAMA 303(12):1180-1187.",
+    "https://pubmed.ncbi.nlm.nih.gov/20332404/",
+    "TRUE"
+   ],
+   [
+    "fda-women",
+    "Embryo Project Encyclopedia. The FDA guideline of 1993 on gender differences in the clinical evaluation of drugs, which reversed the advice of 1977.",
+    "https://embryo.asu.edu/pages/guideline-study-and-evaluation-gender-differences-clinical-evaluation-drugs-july-1993-united",
+    "TRUE"
+   ],
+   [
+    "elixir",
+    "Wax PM (1995). Elixirs, diluents, and the passage of the 1938 Federal Food, Drug and Cosmetic Act. Annals of Internal Medicine 122(6):456-461.",
+    "https://pubmed.ncbi.nlm.nih.gov/7856995/",
+    "TRUE"
+   ],
+   [
+    "fda-oos",
+    "US FDA. Investigating out-of-specification test results for pharmaceutical production: guidance for industry.",
+    "https://www.fda.gov/media/158416/download",
+    "TRUE"
+   ],
+   [
+    "fda-aa",
+    "Accelerated approval. Wikipedia: the FDA programme begun in 1992, approval on a surrogate and the trials that must follow.",
+    "https://en.wikipedia.org/wiki/Accelerated_approval_(FDA)",
+    "TRUE"
+   ],
+   [
+    "who-reliance",
+    "WHO (2021). Good reliance practices in the regulation of medical products: high level principles and considerations. Technical Report Series 1033, Annex 10.",
+    "https://www.who.int/publications/m/item/annex-10-trs-1033",
+    "TRUE"
+   ],
+   [
+    "vandoros",
+    "Vandoros S, Kanavos P (2013). The generics paradox revisited: empirical evidence from regulated markets. Applied Economics 45(22):3230-3239.",
+    "https://ideas.repec.org/a/taf/applec/v45y2013i22p3230-3239.html",
+    "TRUE"
+   ],
+   [
+    "eu-orphan",
+    "Orphan drug. Wikipedia: the EU limit of 5 in 10,000 people and ten years of market exclusivity.",
+    "https://en.wikipedia.org/wiki/Orphan_drug",
+    "TRUE"
+   ],
+   [
+    "who-donations",
+    "Cañigueral-Vila N, Chen JC, Frenkel-Rorden L, Laing R (2015). Improvements for international medicine donations: a review of the World Health Organization Guidelines for Medicine Donations, 3rd edition. Journal of Pharmaceutical Policy and Practice 8:28.",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC4628229/",
+    "TRUE"
+   ],
+   [
+    "who-code",
+    "WHO (2010). Global Code of Practice on the International Recruitment of Health Personnel, reviewed in 2015 by the World Health Assembly (WHA68.32).",
+    "https://www.who.int/publications/i/item/wha68.32",
+    "TRUE"
+   ],
+   [
+    "abpi-code",
+    "Prescription Medicines Code of Practice Authority. Clauses 11 and 31 guidance: answering a question that was not prompted, and not promoting an unlicensed use.",
+    "https://www.pmcpa.org.uk/media/xcfnihqk/final-clause-31-and-clause-11-guidance-1-september.pdf",
+    "TRUE"
+   ],
+   [
+    "amr-unga",
+    "WHO (26 September 2024). World leaders commit to decisive action on antimicrobial resistance.",
+    "https://www.who.int/news/item/26-09-2024-world-leaders-commit-to-decisive-action-on-antimicrobial-resistance",
+    "TRUE"
+   ],
+   [
+    "inn-stems",
+    "Kopp-Kubel S (1995). International Nonproprietary Names (INN) for pharmaceutical substances. Bulletin of the World Health Organization 73(3):275-279.",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC2486664/",
+    "TRUE"
+   ],
+   [
+    "insulin",
+    "Vecchio I, Tornali C, Bragazzi NL, Martini M (2018). The discovery of insulin: an important milestone in the history of medicine. Frontiers in Endocrinology 9:613.",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC6205949/",
+    "TRUE"
+   ],
+   [
+    "kinabureau",
+    "Van der Hoogte AR, Pieters T (2016). Quinine, malaria, and the Cinchona Bureau: marketing practices and knowledge circulation in a Dutch transoceanic cinchona-quinine enterprise (1920s-30s). Journal of the History of Medicine and Allied Sciences 71(2):197-225.",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC4887601/",
+    "TRUE"
+   ],
+   [
+    "ors-owid",
+    "Our World in Data. Oral rehydration therapy: a low-tech solution that has saved millions of lives.",
+    "https://ourworldindata.org/oral-rehydration-therapy",
+    "TRUE"
+   ],
+   [
+    "apothecaries",
+    "Worshipful Society of Apothecaries. Wikipedia: the royal charter of 1617 and the physic garden of 1673.",
+    "https://en.wikipedia.org/wiki/Worshipful_Society_of_Apothecaries",
+    "TRUE"
+   ],
+   [
+    "warfarin",
+    "Warfarin. Wikipedia: from spoiled sweet clover to rat poison to medicine, and the Wisconsin foundation in its name.",
+    "https://en.wikipedia.org/wiki/Warfarin",
+    "TRUE"
    ]
   ],
   "Strings": [

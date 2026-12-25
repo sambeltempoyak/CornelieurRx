@@ -115,7 +115,7 @@ export const PAPERS = {"1532771":["Meredith PA, Elliott HL (1992). Clinical phar
 "PMC10825492":["Kamfar WW, Khraiwesh HM, Ibrahim MO et al. (2024). Comprehensive review of melatonin as a promising nutritional and nutraceutical supplement. Heliyon 10(2):e24266."],
 "PMC13241146":["Wani PD (2026). Melatonin and sleep: Exploring its role in regulating the circadian rhythm and sleep-wake cycle. Journal of family medicine and primary care 15(3):1057-1062."],
 "PMC4247907":["Raghuvanshi S, Pathak K (2014). Recent advances in delivery systems and therapeutics of cinnarizine: a poorly water soluble drug with absorption window in stomach. Journal of drug delivery 2014:479246."],
-"PMC9525318":["Yao X, Gao S, Yan N (2022). Structural basis for pore blockade of human voltage-gated calcium channel Ca<sub>v</sub>1.3 by motion sickness drug cinnarizine. Cell research 32(10):946-948."],
+"PMC9525318":["Yao X, Gao S, Yan N (2022). Structural basis for pore blockade of human voltage-gated calcium channel Cav1.3 by motion sickness drug cinnarizine. Cell research 32(10):946-948."],
 "PMC12059740":["López-Muñoz F, D'Ocón P, Romero A et al. (2025). Did Serendipity Contribute to the Discovery of New Antidepressant Drugs? Historical Analysis Using Operational Criteria. Alpha psychiatry 26(2):40037."],
 "PMC4047306":["Sanchez C, Reines EH, Montgomery SA (2014). A comparative review of escitalopram, paroxetine, and sertraline: Are they all alike?. International clinical psychopharmacology 29(4):185-196."],
 "PMC9048453":["López-Muñoz F, D'Ocón P, Romero A et al. (2022). Role of serendipity in the discovery of classical antidepressant drugs: Applying operational criteria and patterns of discovery. World journal of psychiatry 12(4):588-602."],
