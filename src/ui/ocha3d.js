@@ -11,6 +11,7 @@ import { dyeable } from './ocha-dye.js';
 import { legGuard } from './ocha-legs.js';
 import { standOf, fitLegs } from './ocha-knee.js';
 import { hairBody, liveHair } from './ocha-hair.js';
+import { roundArms } from './ocha-arm.js';
 import { openMoves, openFit, turnArm } from './moves-pack.js';
 
 // camera [x, y, z, look-at height], field of view 28; +x is her left, the side the light falls on.
@@ -194,11 +195,11 @@ export async function openKit(base, from = null, first = {}) {
   const walk = sheet.game.legs, madeOn = walk && standOf(walk.rest, walk.soles[walk.of]);
   const standOn = (id, rest) => { if (!walk || !walk.soles[id]) return null; const at = n => { const x = rest.find(([o]) => o.name.replace(/^mixamorig:?/, '') === n); return [x[1].toArray(), x[2].toArray()]; }; return standOf([at('Hips'), ...['Left', 'Right'].flatMap(s => ['UpLeg', 'Leg', 'Foot', 'ToeBase'].map(b => at(s + b)))], walk.soles[id]); };
   const loadBody = f => worn[f.id] ||= get(f.glb).then(g => {
-    const r = g.scene, dyes = [], side = T.FrontSide; /* closed skins, seen from outside only: else the lining shows where it pokes through */ r.traverse(o => { if (o.isMesh) { o.material = unlit(o.material, side); dyes.push(dyeable(o.material)); o.frustumCulled = false; } }); r.updateMatrixWorld(true);
+    const r = g.scene, dyes = [], arms = [], side = T.FrontSide; /* closed skins, seen from outside only: else the lining shows where it pokes through */ r.traverse(o => { if (o.isMesh) { o.material = unlit(o.material, side); dyes.push(dyeable(o.material)); if (o.isSkinnedMesh) arms.push(roundArms(o)); o.frustumCulled = false; } }); r.updateMatrixWorld(true);
     let hb, hips; r.traverse(o => { if (o.isBone && /Head$/.test(o.name)) hb = o; if (o.isBone && /Hips$/.test(o.name)) hips = o; });
     hb.userData.rest = hb.position.clone();
     const rest = []; r.traverse(o => { if (o.isBone) rest.push([o, o.position.clone(), o.quaternion.clone()]); });
-    return { f, r, dyes, hb, stand: standOn(f.id, rest), hipBone: hips, inv: hb.matrixWorld.clone().invert(), hips: hips.position.clone(), rest, mix: new T.AnimationMixer(r), clips: {}, legs: legGuard({ r }), round: sheet.hair.some(h => h.live) ? hairBody(r) : null };
+    return { f, r, dyes, arms, hb, stand: standOn(f.id, rest), hipBone: hips, inv: hb.matrixWorld.clone().invert(), hips: hips.position.clone(), rest, mix: new T.AnimationMixer(r), clips: {}, legs: legGuard({ r }), round: sheet.hair.some(h => h.live) ? hairBody(r) : null };
   }).catch(e => { delete worn[f.id]; throw e; });
   /* the tailor: another colour for the main cloth of an outfit (ocha-dye.js). colours = { outfit id: '#rrggbb' } */
   let colours = {}; const cloths = {};
@@ -469,7 +470,7 @@ export async function openKit(base, from = null, first = {}) {
   // a still of it stays behind on the page.
   let world = null, ratio = R.getPixelRatio();
   const here = () => (world && on && on.world ? world : null);
-  function draw(dt = 0) { const w = air ? null : here(); if (world) world.group.visible = !!w; if (w) { w.frame(R, scene, cam, figure, dt); if (w.ratio < ratio) fit(); } R.render(scene, cam); }
+  function draw(dt = 0) { if (body) for (const a of body.arms) a(); const w = air ? null : here(); if (world) world.group.visible = !!w; if (w) { w.frame(R, scene, cam, figure, dt); if (w.ratio < ratio) fit(); } R.render(scene, cam); }
   function still(el, W, H) {
     const c = el.querySelector('.ocha-still') || document.createElement('canvas'), dpr = R.getPixelRatio(); c.className = 'ocha-still'; c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); Object.assign(c.style, { position: 'absolute', inset: 0, width: '100%', height: '100%' });
     R.setSize(W, H, false); figure.visible = shadow.visible = false; world.group.visible = true; world.fit(cam, W, H); world.frame(R, scene, cam, null, 0); R.render(scene, cam); c.getContext('2d').drawImage(cv, 0, 0, c.width, c.height);
