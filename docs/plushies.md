@@ -12,7 +12,9 @@ A second secret collection, next to the statues: twelve London animals (`src/con
 - **In the jog afterwards.** The live animal of an owned toy walks by often, as flat pictures: `ui/critters.js`, `assets/walk/`, made by
   `tools/jog/pets.mjs` (shapes) and `tools/jog/walk.cjs` (photographs).
 - **Speed.** `tools/plush/compare.html` runs the furry toys of v0.15.0, the light ones and flat pictures on the phone that opens it.
-- **The way in.** She throws one of her toys up (`ui/plush-toy.js` puts it in her hand) and it falls back into the room. `screens/plushies.js`:
+- **The way in.** She pulls one of her toys up with both hands, hugs it and throws it up (clip E128, 2.76 s until the page moves; `ui/plush-toy.js`
+  puts the toy between her palms, `tripTick()` in `ui/ocha3d.js` holds it there), and it falls back into the room. A kit without E128 plays the
+  one-hand throw E127, which stays the move to the minigames. `screens/plushies.js`:
   `fetchPlushies()` on the tap; then either `mountPlushies(el, { without: id })`, everything real before the page moves, or
   `mountPlushies(el, { empty: true })`, two pictures only, and `warmPlushies(id)` once the page stands still; then `dropPlushies({ first, x })`.
 - **The window** is a picture too: drawn in `tools/plush/room.js`, photographed by `tools/plush/room.cjs` (after a change to the seat as well).
