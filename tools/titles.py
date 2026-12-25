@@ -1,6 +1,7 @@
 """titles.py <folder with unpacked @fontsource packages>
 Every outfit, haircut and shop has its name set in lettering of its own. This cuts each typeface down to the letters
 its name uses, plus figures and the pound sign for the price, and writes assets/titles/*.woff2 and styles/titles.css.
+It also writes the outlines of the street signs (src/ui/street-letters.js).
 All faces are under the SIL Open Font Licence (Special Elite, Chewy, Yellowtail and Satisfy: Apache 2.0); see assets/titles/LICENCES.txt.
 After renaming a piece or adding one: add its row here and run again (needs fonttools and brotli)."""
 import os, re, sys
@@ -19,12 +20,16 @@ FACE = {
   'C018': ('amatic-sc', '700-normal', 1.45, '.04em', ''), 'C021': ('cinzel-decorative', '700-normal', .92, 0, ''), 'C022': ('metal-mania', '400-normal', 1.12, '.02em', ''),
   'C023': ('parisienne', '400-normal', 1.2, 0, ''), 'C024': ('stardos-stencil', '700-normal', 1, '.02em', ''), 'C026': ('oleo-script', '700-normal', 1.1, 0, ''),
   'B001': ('great-vibes', '400-normal', 1.35, 0, ''), 'B004': ('poiret-one', '400-normal', 1.12, '.04em', '-webkit-text-stroke:.6px currentColor'), 'B005': ('lobster-two', '700-italic', 1.1, 0, ''), 'B003': ('chewy', '400-normal', 1.1, 0, ''),
-  'dorothy': ('leckerli-one', '400-normal', 1, 0, ''), 'bell': ('playfair-display', '700-normal', 1, 0, ''), 'mauveine': ('limelight', '400-normal', .96, '.02em', ''), 'barber': ('rye', '400-normal', .9, 0, ''),
+  # the four shops: a face for what each sells and for its story (docs/shops.md)
+  'dorothy': ('grand-hotel', '400-normal', 1.3, 0, ''), 'bell': ('libre-caslon-text', '700-normal', .92, '.01em', ''),
+  'mauveine': ('bodoni-moda', '500-normal', .86, '.2em', 'text-transform:uppercase'), 'barber': ('im-fell-english-sc', '400-normal', .92, '.02em', ''),
 }
 names = dict(re.findall(r"fit\('(C\d+)', '([^']+)'", open(HERE + '/src/content/outfits.js').read()))
 names.update(re.findall(r"id: '(B\d+)', name: '([^']+)'", open(HERE + '/src/content/outfits.js').read()))
 names.update(re.findall(r"id: '(\w+)', name: [\"']([^\"]+?)[\"'], kind", open(HERE + '/src/ui/shop-art.js').read()))
 css = ['/* Written by tools/titles.py: the lettering of each outfit, haircut and shop. Do not edit by hand. */']; lic = []; total = 0
+CREDIT = {'im-fell-english-sc': 'The Fell Types, digitally reproduced by Igino Marini (www.iginomarini.com), Copyright (c) 2010 Igino Marini', 'im-fell-double-pica': 'The Fell Types, digitally reproduced by Igino Marini (www.iginomarini.com), Copyright (c) 2010 Igino Marini'}
+first = lambda pk: CREDIT.get(pk) or open(next(f'{SRC}/{pk}/{x}' for x in ('LICENSE', 'LICENSE.txt', 'README.md') if os.path.exists(f'{SRC}/{pk}/{x}'))).read().strip().split('\n')[0]
 for i, (pk, ws, size, sp, more) in FACE.items():
     n = names.get(i)
     if not n: print('no name for', i); continue
@@ -32,20 +37,44 @@ for i, (pk, ws, size, sp, more) in FACE.items():
     s = Subsetter(o); s.populate(text=n + n.upper() + "0123456789£,.kM '"); s.subset(f); f.flavor = 'woff2'; p = f'{HERE}/assets/titles/{i}.woff2'; f.save(p); total += os.path.getsize(p)
     w, st = ws.split('-')
     css.append(f"@font-face {{ font-family: \"T{i}\"; src: url(../assets/titles/{i}.woff2) format('woff2'); font-display: swap; }}\n.t-{i} {{ font-family: \"T{i}\", var(--display); --ts: {size}; letter-spacing: {sp};{' ' + more + ';' if more else ''} }}")
-    lic.append(f'{i}  {n}  ->  {pk} {ws}: ' + open(next(f'{SRC}/{pk}/{x}' for x in ('LICENSE', 'LICENSE.txt', 'README.md') if os.path.exists(f'{SRC}/{pk}/{x}'))).read().strip().split('\n')[0] + (' (Apache Licence 2.0)' if pk in ('special-elite', 'chewy', 'yellowtail', 'satisfy') else ' (SIL Open Font Licence 1.1)'))
+    lic.append(f'{i}  {n}  ->  {pk} {ws}: ' + first(pk) + (' (Apache Licence 2.0)' if pk in ('special-elite', 'chewy', 'yellowtail', 'satisfy') else ' (SIL Open Font Licence 1.1)'))
 open(HERE + '/styles/titles.css', 'w').write('\n'.join(css) + '\n'); open(HERE + '/assets/titles/LICENCES.txt', 'w').write('Each file is a cut-down copy of an open typeface, taken from the @fontsource packages on npm.\nSIL Open Font Licence 1.1 (https://openfontlicense.org) or Apache Licence 2.0, as each line says.\n\n' + '\n'.join(lic) + '\n')
 print(len(css) - 1, 'faces', total // 1024, 'KB')
 
 # The signs in the street are built in 3D (src/ui/street3d.js), so they need outlines, not a font:
-# each word as glyphs [advance, path], y up, a capital letter 100 units high.
+# each word as glyphs [advance, path], y up, a capital letter 100 units high. Paths are straight runs only.
 from fontTools.pens.boundsPen import BoundsPen
-from fontTools.pens.svgPathPen import SVGPathPen
-from fontTools.pens.transformPen import TransformPen
-SIGNS = {'mauveine': ('MAUVEINE', 'DOROTHY\u2019S', 'JACOB', 'BELL', 'BARBER', 'SURGEON', '&'), 'C011': ('Opening', 'one day')}
+from fontTools.pens.basePen import BasePen
+class Flat(BasePen):
+    def __init__(self, gs): super().__init__(gs); self.rings = []
+    def _moveTo(self, p): self.rings.append([p])
+    def _lineTo(self, p): self.rings[-1].append(p)
+    def _curveToOne(self, a, b, c):
+        o = self._getCurrentPoint(); self.rings[-1] += [tuple((1 - s) ** 3 * o[i] + 3 * (1 - s) ** 2 * s * a[i] + 3 * (1 - s) * s * s * b[i] + s ** 3 * c[i] for i in (0, 1)) for s in (j / 12 for j in range(1, 13))]
+    def _qCurveToOne(self, a, b):
+        o = self._getCurrentPoint(); self.rings[-1] += [tuple((1 - s) ** 2 * o[i] + 2 * (1 - s) * s * a[i] + s * s * b[i] for i in (0, 1)) for s in (j / 12 for j in range(1, 13))]
+def thin(pts, eps):   # Ramer, Douglas and Peucker
+    if pts[0] == pts[-1]: pts = pts[:-1]
+    def run(a, b):
+        (x0, y0), (x1, y1) = pts[a], pts[b]; L = ((x1 - x0) ** 2 + (y1 - y0) ** 2) ** .5 or 1; far, at = 0, -1
+        for i in range(a + 1, b):
+            d = abs((pts[i][0] - x0) * (y1 - y0) - (pts[i][1] - y0) * (x1 - x0)) / L
+            if d > far: far, at = d, i
+        return run(a, at)[:-1] + run(at, b) if far > eps else [pts[a], pts[b]]
+    m = max(range(len(pts)), key=lambda i: (pts[i][0] - pts[0][0]) ** 2 + (pts[i][1] - pts[0][1]) ** 2)
+    return run(0, m)[:-1] + run(m, len(pts) - 1)
+# (package, weight-style, words). A word's key in LETTERS is the word itself.
+SIGNS = [('grand-hotel', '400-normal', ("Dorothy's",)), ('libre-caslon-text', '700-normal', ('JACOB', 'BELL')), ('bodoni-moda', '700-normal', ('MAUVEINE', 'M')),
+         ('im-fell-double-pica', '400-normal', ('BARBER', 'SURGEON')), ('im-fell-double-pica', '400-italic', ('&',)), ('courgette', '400-normal', ('Opening', 'one day'))]
 out = ['// Written by tools/titles.py: the outlines of the lettering on the shop signs. Do not edit by hand.', 'export const LETTERS = {']
-for i, words in SIGNS.items():
-    pk, ws = FACE[i][:2]; f = TTFont(f'{SRC}/{pk}/files/{pk}-latin-{ws}.woff2'); gs = f.getGlyphSet(); cm = f.getBestCmap(); b = BoundsPen(gs); gs[cm[ord(next(c for c in words[0] if c.isupper()))]].draw(b); k = 100 / b.bounds[3]
-    def glyph(c):
-        pen = SVGPathPen(gs, ntos=lambda v: str(round(v))); gs[cm[ord(c)]].draw(TransformPen(pen, (k, 0, 0, k, 0, 0))); return [round(gs[cm[ord(c)]].width * k), pen.getCommands()]
+for pk, ws, words in SIGNS:
+    f = TTFont(f'{SRC}/{pk}/files/{pk}-latin-{ws}.woff2'); gs = f.getGlyphSet(); cm = f.getBestCmap(); b = BoundsPen(gs); gs[cm[ord(next((c for c in words[0] if c.isupper()), 'H'))]].draw(b); k = 100 / b.bounds[3]
+    def glyph(c):   # curves become short straight runs, as few as keep the shape to half a hundredth of a capital's height
+        pen = Flat(gs); gs[cm[ord(c)]].draw(pen); d = ''
+        for ring in pen.rings:
+            q = thin([(x * k, y * k) for x, y in ring], .5)
+            if len(q) > 2: d += 'M' + 'L'.join(f'{round(x)} {round(y)}' for x, y in q) + 'Z'
+        return [round(gs[cm[ord(c)]].width * k), d]
     out += [f"  '{w}': [{', '.join(str(glyph(c)) for c in w)}]," if "'" not in w else f'  "{w}": [{", ".join(str(glyph(c)) for c in w)}],' for w in words]
+    if pk not in [v[0] for v in FACE.values()]: open(HERE + '/assets/titles/LICENCES.txt', 'a').write(f'street signs  ->  {pk} {ws}: ' + first(pk) + ' (SIL Open Font Licence 1.1)\n')
 open(HERE + '/src/ui/street-letters.js', 'w').write('\n'.join(out) + '\n};\n')

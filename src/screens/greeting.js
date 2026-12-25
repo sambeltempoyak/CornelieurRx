@@ -2,9 +2,10 @@
 //
 // Nothing here says whom it is for or what it says. Both are in greeting.json among her private files,
 // which only an account that was let in receives (core/kit.js). No such file: nothing happens.
-//   { "for": ["part of a name"], "to", "title", "lines": [], "from", "button", "versions": ["1.0.0"] }
+//   { "for": ["part of a name"], "to", "title", "lines": [], "from", "button", "versions": ["1.0.0"], "first" }
 // In the versions it names it opens the game every time. A card that names none is shown once, to a game
 // that has not begun. S.intro is only read here: the save is never touched.
+// `first` names the soft toy this account finds before any other ("viola"); it holds in every version, card or no card.
 // ?greeting=preview shows it to any approved account and marks nothing.
 import { S } from '../core/store.js';
 import { ACC } from '../core/account.js';
@@ -46,6 +47,18 @@ async function read(preview) {
   if (preview) return card;
   if (!isFor(card, ACC.user)) return null;
   return everyTime(card, document.documentElement.dataset.ver) || (!S.intro && !seen()) ? card : null;
+}
+
+// The soft toy chosen to come first for this account, or ''. Kept on the phone once read, so a run without a signal knows it too.
+const FIRST = 'crx-first-toy';
+export async function firstToy() {
+  const known = () => { try { return (ACC.user && localStorage.getItem(FIRST)) || ''; } catch (e) { return ''; } };
+  try {
+    const blob = await herFile('greeting.json'); if (!blob) return known();
+    const card = JSON.parse(await blob.text()), id = isFor(card, ACC.user) && typeof card.first === 'string' ? card.first : '';
+    try { if (id) localStorage.setItem(FIRST, id); else localStorage.removeItem(FIRST); } catch (e) { /* fine */ }
+    return id;
+  } catch (e) { return known(); }
 }
 
 const GIFT = `<svg viewBox="0 0 240 250" aria-hidden="true"><defs>

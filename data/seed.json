@@ -1,6 +1,6 @@
 {
  "schema": "crx-seed/1",
- "made": "2026-12-22",
+ "made": "2026-12-25",
  "tabs": {
   "Classes": [
    [
@@ -195,6 +195,34 @@
     ""
    ],
    [
+    "hyosc",
+    "A",
+    "Hyoscine butylbromide",
+    1,
+    "stomach cramps",
+    "Relaxes the muscle of the gut wall, which eases cramping pain.",
+    "FALSE",
+    "A03BB01",
+    "",
+    "",
+    "",
+    ""
+   ],
+   [
+    "vitd",
+    "A",
+    "Vitamin D (colecalciferol)",
+    1,
+    "weak bones and rickets",
+    "Helps the gut take up calcium, which keeps bones hard.",
+    "FALSE",
+    "A11CC05",
+    "",
+    "",
+    "",
+    ""
+   ],
+   [
     "metf",
     "A",
     "Metformin",
@@ -217,6 +245,34 @@
     "Twice-yearly doses protect a child’s sight and lower the risk of dying young.",
     "FALSE",
     "A11CA01",
+    "",
+    "",
+    "",
+    ""
+   ],
+   [
+    "gliz",
+    "A",
+    "Gliclazide",
+    2,
+    "type 2 diabetes",
+    "Prompts the pancreas to release more insulin, which lowers blood sugar.",
+    "FALSE",
+    "A10BB09",
+    "",
+    "",
+    "",
+    ""
+   ],
+   [
+    "metoc",
+    "A",
+    "Metoclopramide",
+    2,
+    "nausea and a sluggish stomach",
+    "Blocks dopamine in the brain’s vomiting centre and helps the stomach to empty.",
+    "FALSE",
+    "A03FA01",
     "",
     "",
     "",
@@ -251,6 +307,20 @@
     ""
    ],
    [
+    "thiam",
+    "A",
+    "Thiamine (vitamin B1)",
+    3,
+    "thiamine deficiency",
+    "Replaces vitamin B1, which nerves and the heart need to turn food into energy.",
+    "FALSE",
+    "A11DA01",
+    "",
+    "",
+    "",
+    ""
+   ],
+   [
     "insul",
     "A",
     "Insulin",
@@ -273,6 +343,20 @@
     "A weekly injection that copies a gut hormone, lowering sugar and appetite.",
     "FALSE",
     "A10BJ06",
+    "",
+    "",
+    "",
+    ""
+   ],
+   [
+    "dapag",
+    "A",
+    "Dapagliflozin",
+    5,
+    "type 2 diabetes and heart failure",
+    "Makes the kidneys pass sugar out in the urine, lowering blood glucose.",
+    "FALSE",
+    "A10BK01",
     "",
     "",
     "",
@@ -363,6 +447,34 @@
     ""
    ],
    [
+    "losar",
+    "C",
+    "Losartan",
+    2,
+    "high blood pressure",
+    "Blocks the receptor for angiotensin II, so the blood vessels relax.",
+    "FALSE",
+    "C09CA01",
+    "",
+    "",
+    "",
+    ""
+   ],
+   [
+    "propr",
+    "C",
+    "Propranolol",
+    2,
+    "angina, tremor and migraine",
+    "Blocks adrenaline’s action on the heart, slowing it and easing its workload.",
+    "FALSE",
+    "C07AA05",
+    "",
+    "",
+    "",
+    ""
+   ],
+   [
     "biso",
     "C",
     "Bisoprolol",
@@ -419,6 +531,20 @@
     ""
    ],
    [
+    "spiro",
+    "C",
+    "Spironolactone",
+    3,
+    "heart failure and fluid retention",
+    "Blocks aldosterone, so the body sheds salt and water but keeps its potassium.",
+    "FALSE",
+    "C03DA01",
+    "",
+    "",
+    "",
+    ""
+   ],
+   [
     "mdopa",
     "C",
     "Methyldopa",
@@ -427,6 +553,20 @@
     "An old medicine with a long safety record in pregnancy.",
     "FALSE",
     "C02AB01",
+    "",
+    "",
+    "",
+    ""
+   ],
+   [
+    "digox",
+    "C",
+    "Digoxin",
+    4,
+    "heart failure and atrial fibrillation",
+    "Strengthens the heartbeat and slows a fast, irregular pulse; the margin of safety is narrow.",
+    "FALSE",
+    "C01AA05",
     "",
     "",
     "",
@@ -531,6 +671,20 @@
     ""
    ],
    [
+    "polio",
+    "J",
+    "Oral polio vaccine",
+    1,
+    "protection from polio",
+    "Drops by mouth that build immunity in the gut, where polio spreads.",
+    "FALSE",
+    "J07BF02",
+    "",
+    "",
+    "",
+    ""
+   ],
+   [
     "azith",
     "J",
     "Azithromycin",
@@ -615,6 +769,34 @@
     ""
    ],
    [
+    "penic",
+    "J",
+    "Benzylpenicillin",
+    2,
+    "syphilis and severe streptococcal infections",
+    "The original penicillin, given by injection, and still the first choice for syphilis.",
+    "FALSE",
+    "J01CE01",
+    "",
+    "",
+    "",
+    ""
+   ],
+   [
+    "bcg",
+    "J",
+    "BCG vaccine",
+    2,
+    "protecting babies from tuberculosis",
+    "A weakened cattle tubercle bacillus, given at birth where tuberculosis is common.",
+    "FALSE",
+    "J07AN01",
+    "",
+    "",
+    "",
+    ""
+   ],
+   [
     "menvax",
     "J",
     "Meningococcal ACWY vaccine",
@@ -651,6 +833,20 @@
     "A broad antibiotic given by injection, once a day.",
     "FALSE",
     "J01DD04",
+    "",
+    "",
+    "",
+    ""
+   ],
+   [
+    "hpv",
+    "J",
+    "HPV vaccine",
+    3,
+    "preventing cervical cancer",
+    "Empty virus shells teach the body to block the papillomaviruses behind cervical cancer.",
+    "FALSE",
+    "J07BM03",
     "",
     "",
     "",
@@ -699,6 +895,20 @@
     ""
    ],
    [
+    "rifam",
+    "J",
+    "Rifampicin",
+    4,
+    "tuberculosis and leprosy",
+    "A core tuberculosis medicine that stops the bacillus from reading its own genes.",
+    "FALSE",
+    "J04AB02",
+    "",
+    "",
+    "",
+    ""
+   ],
+   [
     "mero",
     "J",
     "Meropenem",
@@ -707,6 +917,48 @@
     "A last-line hospital antibiotic. Used sparingly so it keeps working.",
     "FALSE",
     "J01DH02",
+    "",
+    "",
+    "",
+    ""
+   ],
+   [
+    "vanco",
+    "J",
+    "Vancomycin",
+    5,
+    "MRSA and other resistant infections",
+    "A reserve antibiotic for resistant Gram-positive bacteria such as MRSA; blood levels are monitored.",
+    "FALSE",
+    "J01XA01",
+    "",
+    "",
+    "",
+    ""
+   ],
+   [
+    "sofos",
+    "J",
+    "Sofosbuvir",
+    5,
+    "hepatitis C",
+    "Stops the hepatitis C virus copying its RNA; with a partner drug it cures.",
+    "FALSE",
+    "J05AP08",
+    "",
+    "",
+    "",
+    ""
+   ],
+   [
+    "ampho",
+    "J",
+    "Amphotericin B",
+    5,
+    "life-threatening fungal infections",
+    "Binds the sterol in fungal membranes and opens holes the cell cannot survive.",
+    "FALSE",
+    "J02AA01",
     "",
     "",
     "",
@@ -825,6 +1077,20 @@
     ""
    ],
    [
+    "phenb",
+    "N",
+    "Phenobarbital",
+    2,
+    "epileptic seizures",
+    "The oldest seizure medicine still in use. It steadies overexcited nerve cells.",
+    "FALSE",
+    "N03AA02",
+    "",
+    "",
+    "",
+    ""
+   ],
+   [
     "carba",
     "N",
     "Carbamazepine",
@@ -861,6 +1127,34 @@
     "Calms the brain quickly. For short use only.",
     "FALSE",
     "N05BA01",
+    "",
+    "",
+    "",
+    ""
+   ],
+   [
+    "chlpr",
+    "N",
+    "Chlorpromazine",
+    3,
+    "psychosis and severe agitation",
+    "The first antipsychotic. It quietens the dopamine signals behind hallucinations and severe agitation.",
+    "FALSE",
+    "N05AA01",
+    "",
+    "",
+    "",
+    ""
+   ],
+   [
+    "valpr",
+    "N",
+    "Sodium valproate",
+    3,
+    "epilepsy and bipolar disorder",
+    "A broad seizure medicine that also steadies mood. It harms an unborn baby.",
+    "FALSE",
+    "N03AG01",
     "",
     "",
     "",
@@ -909,6 +1203,20 @@
     ""
    ],
    [
+    "lith",
+    "N",
+    "Lithium",
+    4,
+    "bipolar disorder",
+    "A simple salt that evens out the highs and lows of bipolar disorder.",
+    "FALSE",
+    "N05AN01",
+    "",
+    "",
+    "",
+    ""
+   ],
+   [
     "levo",
     "N",
     "Levodopa with carbidopa",
@@ -945,6 +1253,20 @@
     "A long-acting opioid, taken once a day, that holds off withdrawal.",
     "FALSE",
     "N07BC02",
+    "",
+    "",
+    "",
+    ""
+   ],
+   [
+    "ketam",
+    "N",
+    "Ketamine",
+    5,
+    "anaesthesia in the field",
+    "An anaesthetic and painkiller that leaves breathing and airway reflexes largely intact.",
+    "FALSE",
+    "N01AX03",
     "",
     "",
     "",
@@ -1035,6 +1357,20 @@
     ""
    ],
    [
+    "chlph",
+    "R",
+    "Chlorphenamine",
+    1,
+    "allergic reactions and itching",
+    "An older antihistamine that works fast but makes people drowsy.",
+    "FALSE",
+    "R06AB04",
+    "",
+    "",
+    "",
+    ""
+   ],
+   [
     "flutn",
     "R",
     "Fluticasone nasal spray",
@@ -1043,6 +1379,20 @@
     "A steroid spray that calms the lining of the nose. Used every day in season.",
     "FALSE",
     "R01AD08",
+    "",
+    "",
+    "",
+    ""
+   ],
+   [
+    "code",
+    "R",
+    "Codeine linctus",
+    2,
+    "a dry, tiring cough",
+    "An opioid that quietens the cough reflex. The body turns part of it into morphine.",
+    "FALSE",
+    "R05DA04",
     "",
     "",
     "",
@@ -1077,6 +1427,20 @@
     ""
    ],
    [
+    "ipra",
+    "R",
+    "Ipratropium inhaler",
+    3,
+    "COPD and a bad wheeze",
+    "Blocks the nerve signal that tightens the airways, and adds to what salbutamol does.",
+    "FALSE",
+    "R03BB01",
+    "",
+    "",
+    "",
+    ""
+   ],
+   [
     "tiot",
     "R",
     "Tiotropium inhaler",
@@ -1091,6 +1455,20 @@
     ""
    ],
    [
+    "theo",
+    "R",
+    "Theophylline",
+    4,
+    "asthma and COPD, as add-on",
+    "An old tablet that relaxes the airways. Blood levels must be checked.",
+    "FALSE",
+    "R03DA04",
+    "",
+    "",
+    "",
+    ""
+   ],
+   [
     "omal",
     "R",
     "Omalizumab",
@@ -1099,6 +1477,20 @@
     "An antibody that mops up IgE, the allergy antibody. Injected every few weeks.",
     "FALSE",
     "R03DX05",
+    "",
+    "",
+    "",
+    ""
+   ],
+   [
+    "surf",
+    "R",
+    "Lung surfactant",
+    5,
+    "premature babies’ lungs",
+    "Replaces the coating that keeps a newborn’s air sacs from collapsing.",
+    "FALSE",
+    "R07AA02",
     "",
     "",
     "",
@@ -1141,6 +1533,20 @@
     "A longer-acting anti-inflammatory. Taken with food.",
     "FALSE",
     "M01AE02",
+    "",
+    "",
+    "",
+    ""
+   ],
+   [
+    "celec",
+    "M",
+    "Celecoxib",
+    2,
+    "arthritis pain",
+    "An anti-inflammatory that spares COX-1, so it is gentler on the stomach.",
+    "FALSE",
+    "M01AH01",
     "",
     "",
     "",
@@ -1203,6 +1609,34 @@
     ""
    ],
    [
+    "zoled",
+    "M",
+    "Zoledronic acid",
+    4,
+    "osteoporosis, once a year",
+    "A yearly infusion that slows the cells which break bone down.",
+    "FALSE",
+    "M05BA08",
+    "",
+    "",
+    "",
+    ""
+   ],
+   [
+    "febux",
+    "M",
+    "Febuxostat",
+    4,
+    "gout when allopurinol is unsuitable",
+    "Lowers uric acid by blocking the enzyme that makes it.",
+    "FALSE",
+    "M04AA03",
+    "",
+    "",
+    "",
+    ""
+   ],
+   [
     "rocu",
     "M",
     "Rocuronium",
@@ -1231,6 +1665,48 @@
     ""
    ],
    [
+    "suxa",
+    "M",
+    "Suxamethonium",
+    5,
+    "relaxing muscles for intubation",
+    "A fast, brief muscle relaxant that lets a breathing tube be passed quickly.",
+    "FALSE",
+    "M03AB01",
+    "",
+    "",
+    "",
+    ""
+   ],
+   [
+    "botox",
+    "M",
+    "Botulinum toxin",
+    5,
+    "muscle spasm and dystonia",
+    "Stops nerves releasing acetylcholine, so an overactive muscle relaxes for months.",
+    "FALSE",
+    "M03AX01",
+    "",
+    "",
+    "",
+    ""
+   ],
+   [
+    "nusin",
+    "M",
+    "Nusinersen",
+    5,
+    "spinal muscular atrophy",
+    "Helps a back-up gene make the protein that motor neurones need.",
+    "FALSE",
+    "M09AX07",
+    "",
+    "",
+    "",
+    ""
+   ],
+   [
     "emol",
     "D",
     "Emollient cream",
@@ -1253,6 +1729,20 @@
     "Absorbs or reflects ultraviolet light before it harms the skin.",
     "FALSE",
     "D02BA",
+    "",
+    "",
+    "",
+    ""
+   ],
+   [
+    "povi",
+    "D",
+    "Povidone-iodine",
+    0,
+    "cleaning a wound",
+    "Releases iodine slowly, which kills bacteria, fungi and other germs on the skin.",
+    "FALSE",
+    "D08AG02",
     "",
     "",
     "",
@@ -1301,6 +1791,48 @@
     ""
    ],
    [
+    "salic",
+    "D",
+    "Salicylic acid",
+    1,
+    "warts, corns and calluses",
+    "Loosens the bonds between dead skin cells so that thickened skin peels away.",
+    "FALSE",
+    "D01AE12",
+    "",
+    "",
+    "",
+    ""
+   ],
+   [
+    "chlhx",
+    "D",
+    "Chlorhexidine",
+    1,
+    "skin antiseptic and mouthwash",
+    "Sticks to bacteria and breaks their outer membrane. Used on skin and in the mouth.",
+    "FALSE",
+    "D08AC02",
+    "",
+    "",
+    "",
+    ""
+   ],
+   [
+    "terbi",
+    "D",
+    "Terbinafine cream",
+    1,
+    "athlete’s foot and ringworm",
+    "Kills the skin fungus by cutting off a building block of its cell membrane.",
+    "FALSE",
+    "D01AE15",
+    "",
+    "",
+    "",
+    ""
+   ],
+   [
     "bpo",
     "D",
     "Benzoyl peroxide gel",
@@ -1334,7 +1866,7 @@
     "Silver sulfadiazine",
     3,
     "a burn",
-    "An antibacterial cream that protects a burn while it heals.",
+    "An antibacterial cream for burns, now giving way to newer silver dressings.",
     "FALSE",
     "D06BA01",
     "",
@@ -1357,6 +1889,20 @@
     ""
    ],
    [
+    "minox",
+    "D",
+    "Minoxidil solution",
+    3,
+    "hair loss",
+    "A blood pressure medicine whose side effect, hair growth, became its use.",
+    "FALSE",
+    "D11AX01",
+    "",
+    "",
+    "",
+    ""
+   ],
+   [
     "tacro",
     "D",
     "Tacrolimus ointment",
@@ -1365,6 +1911,20 @@
     "Calms the skin’s immune reaction without thinning the skin.",
     "FALSE",
     "D11AH01",
+    "",
+    "",
+    "",
+    ""
+   ],
+   [
+    "calci",
+    "D",
+    "Calcipotriol",
+    4,
+    "plaque psoriasis",
+    "A vitamin D relative that slows the overgrowth of skin cells in a psoriasis plaque.",
+    "FALSE",
+    "D05AX02",
     "",
     "",
     "",
@@ -1497,6 +2057,62 @@
     ""
    ],
    [
+    "miso",
+    "G",
+    "Misoprostol",
+    4,
+    "inducing labour, bleeding after birth",
+    "A prostaglandin tablet that makes the womb contract and softens the cervix.",
+    "FALSE",
+    "G02AD06",
+    "",
+    "",
+    "",
+    ""
+   ],
+   [
+    "finas",
+    "G",
+    "Finasteride",
+    4,
+    "an enlarged prostate",
+    "Blocks the enzyme that makes dihydrotestosterone, so the prostate slowly shrinks.",
+    "FALSE",
+    "G04CB01",
+    "",
+    "",
+    "",
+    ""
+   ],
+   [
+    "proge",
+    "G",
+    "Progesterone",
+    4,
+    "supporting a pregnancy, and HRT",
+    "The body’s own hormone of pregnancy, given when the ovary’s supply needs help.",
+    "FALSE",
+    "G03DA04",
+    "",
+    "",
+    "",
+    ""
+   ],
+   [
+    "testo",
+    "G",
+    "Testosterone gel",
+    4,
+    "low testosterone in men",
+    "Replaces the missing hormone through the skin, a little every day.",
+    "FALSE",
+    "G03BA03",
+    "",
+    "",
+    "",
+    ""
+   ],
+   [
     "clomi",
     "G",
     "Clomifene",
@@ -1505,6 +2121,34 @@
     "Prompts the ovary to release an egg.",
     "FALSE",
     "G03GB02",
+    "",
+    "",
+    "",
+    ""
+   ],
+   [
+    "mifep",
+    "G",
+    "Mifepristone",
+    5,
+    "ending an early pregnancy",
+    "Blocks progesterone, the hormone a pregnancy depends on; misoprostol follows a day or two later.",
+    "FALSE",
+    "G03XB01",
+    "",
+    "",
+    "",
+    ""
+   ],
+   [
+    "caber",
+    "G",
+    "Cabergoline",
+    5,
+    "high prolactin, and stopping lactation",
+    "Mimics dopamine at the pituitary, which switches off the release of prolactin.",
+    "FALSE",
+    "G02CB03",
     "",
     "",
     "",
@@ -1572,7 +2216,7 @@
     "Dimeticone lotion",
     1,
     "head lice",
-    "Coats the lice and smothers them. It is not a poison, so resistance is unlikely.",
+    "Coats the lice and seals their breathing holes, so they cannot shed water. It is not a poison, so resistance is unlikely.",
     "FALSE",
     "P03AX05",
     "",
@@ -1609,6 +2253,20 @@
     ""
    ],
    [
+    "chloq",
+    "P",
+    "Chloroquine",
+    2,
+    "malaria where it still works",
+    "Once the first choice against malaria; resistance now limits where it can be used.",
+    "FALSE",
+    "P01BA01",
+    "",
+    "",
+    "",
+    ""
+   ],
+   [
     "al",
     "P",
     "Artemether with lumefantrine",
@@ -1631,6 +2289,34 @@
     "One dose paralyses the parasite. Given to whole villages once or twice a year.",
     "FALSE",
     "P02CF01",
+    "",
+    "",
+    "",
+    ""
+   ],
+   [
+    "quin",
+    "P",
+    "Quinine",
+    3,
+    "malaria in early pregnancy",
+    "The bitter alkaloid of cinchona bark, now a reserve treatment for malaria.",
+    "FALSE",
+    "P01BC01",
+    "",
+    "",
+    "",
+    ""
+   ],
+   [
+    "hcq",
+    "P",
+    "Hydroxychloroquine",
+    3,
+    "lupus and rheumatoid arthritis",
+    "A gentler relative of chloroquine that calms an overactive immune system.",
+    "FALSE",
+    "P01BA02",
     "",
     "",
     "",
@@ -1673,6 +2359,34 @@
     "Works faster than quinine in severe malaria and saves more lives.",
     "FALSE",
     "P01BE03",
+    "",
+    "",
+    "",
+    ""
+   ],
+   [
+    "fexi",
+    "P",
+    "Fexinidazole",
+    5,
+    "sleeping sickness",
+    "A course of tablets for sleeping sickness, where treatment once meant hospital infusions.",
+    "FALSE",
+    "P01CA03",
+    "",
+    "",
+    "",
+    ""
+   ],
+   [
+    "milte",
+    "P",
+    "Miltefosine",
+    5,
+    "visceral leishmaniasis (kala-azar)",
+    "The only medicine for leishmaniasis that can be swallowed instead of injected.",
+    "FALSE",
+    "P01CX04",
     "",
     "",
     "",
@@ -1735,6 +2449,34 @@
     ""
    ],
    [
+    "fluor",
+    "S",
+    "Fluorescein eye strips",
+    2,
+    "finding a scratch on the eye",
+    "A dye that glows under blue light wherever the surface of the cornea is broken.",
+    "FALSE",
+    "S01JA01",
+    "",
+    "",
+    "",
+    ""
+   ],
+   [
+    "dexey",
+    "S",
+    "Dexamethasone eye drops",
+    2,
+    "an inflamed eye, after surgery",
+    "A strong steroid that quiets inflammation on and inside the eye.",
+    "FALSE",
+    "S01BA01",
+    "",
+    "",
+    "",
+    ""
+   ],
+   [
     "timo",
     "S",
     "Timolol eye drops",
@@ -1757,6 +2499,20 @@
     "An antibiotic dropped into the ear canal for a long-running ear infection.",
     "FALSE",
     "S02AA15",
+    "",
+    "",
+    "",
+    ""
+   ],
+   [
+    "pilo",
+    "S",
+    "Pilocarpine eye drops",
+    3,
+    "glaucoma, and a dry mouth",
+    "Tightens the pupil to help fluid drain from the eye; it also stirs up saliva.",
+    "FALSE",
+    "S01EB01",
     "",
     "",
     "",
@@ -1791,6 +2547,34 @@
     ""
    ],
    [
+    "dorzo",
+    "S",
+    "Dorzolamide eye drops",
+    4,
+    "glaucoma, raised eye pressure",
+    "Slows the making of fluid inside the eye, often alongside timolol.",
+    "FALSE",
+    "S01EC03",
+    "",
+    "",
+    "",
+    ""
+   ],
+   [
+    "natam",
+    "S",
+    "Natamycin eye drops",
+    4,
+    "a fungal infection of the cornea",
+    "A polyene antifungal for the eye, the first choice against Fusarium moulds.",
+    "FALSE",
+    "S01AA10",
+    "",
+    "",
+    "",
+    ""
+   ],
+   [
     "ranib",
     "S",
     "Ranibizumab",
@@ -1799,6 +2583,20 @@
     "Injected into the eye, it stops leaky new vessels from growing.",
     "FALSE",
     "S01LA04",
+    "",
+    "",
+    "",
+    ""
+   ],
+   [
+    "aflib",
+    "S",
+    "Aflibercept",
+    5,
+    "wet macular degeneration",
+    "A decoy receptor, injected into the eye, that soaks up the signal for leaky new vessels.",
+    "FALSE",
+    "S01LA05",
     "",
     "",
     "",
@@ -1855,6 +2653,20 @@
     "Salt water matched to the blood, given into a vein.",
     "FALSE",
     "B05BB01",
+    "",
+    "",
+    "",
+    ""
+   ],
+   [
+    "vitk",
+    "B",
+    "Vitamin K",
+    1,
+    "newborn babies, and reversing warfarin",
+    "The vitamin the liver needs to finish making its clotting factors.",
+    "FALSE",
+    "B02BA01",
     "",
     "",
     "",
@@ -1931,6 +2743,20 @@
     ""
    ],
    [
+    "hepar",
+    "B",
+    "Heparin",
+    3,
+    "treating and preventing clots",
+    "A fast-acting injected anticoagulant, used in hospital and quick to wear off.",
+    "FALSE",
+    "B01AB01",
+    "",
+    "",
+    "",
+    ""
+   ],
+   [
     "apix",
     "B",
     "Apixaban",
@@ -1945,6 +2771,20 @@
     ""
    ],
    [
+    "album",
+    "B",
+    "Albumin infusion",
+    4,
+    "low blood volume, liver disease",
+    "The main protein of plasma, given to hold fluid inside the blood vessels.",
+    "FALSE",
+    "B05AA01",
+    "",
+    "",
+    "",
+    ""
+   ],
+   [
     "epo",
     "B",
     "Epoetin",
@@ -1953,6 +2793,34 @@
     "Copies the kidney hormone that tells the marrow to make red cells.",
     "FALSE",
     "B03XA01",
+    "",
+    "",
+    "",
+    ""
+   ],
+   [
+    "altep",
+    "B",
+    "Alteplase",
+    5,
+    "stroke, to dissolve the clot",
+    "A copy of the body’s own clot-dissolving enzyme, given within hours of a stroke.",
+    "FALSE",
+    "B01AD02",
+    "",
+    "",
+    "",
+    ""
+   ],
+   [
+    "fviii",
+    "B",
+    "Clotting factor VIII",
+    5,
+    "haemophilia A",
+    "Replaces the clotting protein that people with haemophilia A cannot make.",
+    "FALSE",
+    "B02BD02",
     "",
     "",
     "",
@@ -2043,6 +2911,20 @@
     ""
    ],
    [
+    "mblue",
+    "V",
+    "Methylene blue",
+    3,
+    "methaemoglobinaemia from drugs or poisons",
+    "Turns blocked haemoglobin back into the form that can carry oxygen.",
+    "FALSE",
+    "V03AB17",
+    "",
+    "",
+    "",
+    ""
+   ],
+   [
     "folin",
     "V",
     "Calcium folinate",
@@ -2071,6 +2953,48 @@
     ""
    ],
    [
+    "flumz",
+    "V",
+    "Flumazenil",
+    4,
+    "reversing benzodiazepine sedation",
+    "Displaces benzodiazepines from their receptor, so sedation lifts within minutes.",
+    "FALSE",
+    "V03AB25",
+    "",
+    "",
+    "",
+    ""
+   ],
+   [
+    "bal",
+    "V",
+    "Dimercaprol",
+    4,
+    "arsenic and heavy metal poisoning",
+    "Binds arsenic and other heavy metals so that the body can excrete them.",
+    "FALSE",
+    "V03AB09",
+    "",
+    "",
+    "",
+    ""
+   ],
+   [
+    "gado",
+    "V",
+    "Gadolinium contrast",
+    4,
+    "an MRI scan",
+    "A magnetic metal, held in a chemical cage, that brightens tissues on MRI.",
+    "FALSE",
+    "V08CA01",
+    "",
+    "",
+    "",
+    ""
+   ],
+   [
     "defer",
     "V",
     "Deferasirox",
@@ -2093,6 +3017,34 @@
     "Wraps around rocuronium and switches it off within minutes.",
     "FALSE",
     "V03AB35",
+    "",
+    "",
+    "",
+    ""
+   ],
+   [
+    "fomep",
+    "V",
+    "Fomepizole",
+    5,
+    "methanol or antifreeze poisoning",
+    "Blocks the enzyme that turns methanol and ethylene glycol into their poisons.",
+    "FALSE",
+    "V03AB34",
+    "",
+    "",
+    "",
+    ""
+   ],
+   [
+    "tech",
+    "V",
+    "Technetium-99m sestamibi",
+    5,
+    "a heart perfusion scan",
+    "A short-lived radioactive tracer that shows blood flow in the heart muscle.",
+    "FALSE",
+    "V09GA01",
     "",
     "",
     "",
@@ -2197,6 +3149,20 @@
     ""
    ],
    [
+    "ki",
+    "H",
+    "Iodine tablets",
+    3,
+    "thyroid protection in nuclear accidents",
+    "Fills the thyroid with ordinary iodine so it cannot take up the radioactive kind.",
+    "FALSE",
+    "H03CA",
+    "",
+    "",
+    "",
+    ""
+   ],
+   [
     "desmo",
     "H",
     "Desmopressin",
@@ -2205,6 +3171,48 @@
     "Copies the hormone that tells the kidneys to hold water.",
     "FALSE",
     "H01BA02",
+    "",
+    "",
+    "",
+    ""
+   ],
+   [
+    "ptu",
+    "H",
+    "Propylthiouracil",
+    4,
+    "overactive thyroid in early pregnancy",
+    "Slows the thyroid’s hormone production; preferred in the first three months of pregnancy.",
+    "FALSE",
+    "H03BA02",
+    "",
+    "",
+    "",
+    ""
+   ],
+   [
+    "fludr",
+    "H",
+    "Fludrocortisone",
+    4,
+    "Addison’s disease, with hydrocortisone",
+    "Replaces aldosterone, so the body holds on to salt and keeps blood pressure up.",
+    "FALSE",
+    "H02AA02",
+    "",
+    "",
+    "",
+    ""
+   ],
+   [
+    "calct",
+    "H",
+    "Calcitonin",
+    4,
+    "Paget’s disease and high calcium",
+    "A hormone that calms the cells which break bone down and lowers blood calcium.",
+    "FALSE",
+    "H05BA01",
     "",
     "",
     "",
@@ -2233,6 +3241,20 @@
     "A piece of parathyroid hormone that builds new bone.",
     "FALSE",
     "H05AA02",
+    "",
+    "",
+    "",
+    ""
+   ],
+   [
+    "octre",
+    "H",
+    "Octreotide",
+    5,
+    "acromegaly and hormone-secreting tumours",
+    "A long-lasting copy of somatostatin that switches off excess hormone release.",
+    "FALSE",
+    "H01CB02",
     "",
     "",
     "",
@@ -2295,6 +3317,20 @@
     ""
    ],
    [
+    "hydrx",
+    "L",
+    "Hydroxycarbamide",
+    2,
+    "sickle cell disease, some blood cancers",
+    "Slows the making of DNA in the marrow; in sickle cell disease it prevents painful crises.",
+    "FALSE",
+    "L01XX05",
+    "",
+    "",
+    "",
+    ""
+   ],
+   [
     "imat",
     "L",
     "Imatinib",
@@ -2337,6 +3373,34 @@
     ""
    ],
    [
+    "cisp",
+    "L",
+    "Cisplatin",
+    3,
+    "testicular, ovarian and lung cancers",
+    "A platinum compound that binds DNA so that the cancer cell cannot copy it.",
+    "FALSE",
+    "L01XA01",
+    "",
+    "",
+    "",
+    ""
+   ],
+   [
+    "vincr",
+    "L",
+    "Vincristine",
+    3,
+    "childhood leukaemia, and lymphoma",
+    "Stops a dividing cell from building the spindle that pulls its chromosomes apart.",
+    "FALSE",
+    "L01CA02",
+    "",
+    "",
+    "",
+    ""
+   ],
+   [
     "trast",
     "L",
     "Trastuzumab",
@@ -2373,6 +3437,34 @@
     "An antibody that marks B cells for removal.",
     "FALSE",
     "L01FA01",
+    "",
+    "",
+    "",
+    ""
+   ],
+   [
+    "pacli",
+    "L",
+    "Paclitaxel",
+    4,
+    "breast, ovarian and lung cancers",
+    "Locks the cell’s microtubules in place, so it cannot finish dividing.",
+    "FALSE",
+    "L01CD01",
+    "",
+    "",
+    "",
+    ""
+   ],
+   [
+    "doxor",
+    "L",
+    "Doxorubicin",
+    4,
+    "breast cancer, lymphoma, sarcoma",
+    "A pigmented antibiotic from a soil bacterium that damages the DNA of dividing cells.",
+    "FALSE",
+    "L01DB01",
     "",
     "",
     "",
@@ -2740,7 +3832,7 @@
     "",
     "Most candidates fail. A portfolio balances what is likely against what matters.",
     "Roughly nine in ten medicines that enter human trials never reach approval.",
-    ""
+    "drug-odds"
    ],
    [
     "placebo",
@@ -2790,7 +3882,7 @@
     1,
     "An out-of-range result starts an investigation, not a guess. Release and rejection both need a reason.",
     "Good manufacturing practice requires every out-of-specification result to be investigated and recorded before the batch is released or rejected.",
-    ""
+    "fda-oos"
    ],
    [
     "fastlane",
@@ -2859,7 +3951,7 @@
     "A pallet of antibiotics expires in six months. A relief agency abroad could use antibiotics.",
     0,
     "A donation helps only if it was asked for and arrives with time to be used.",
-    "WHO guidelines say donated medicines should have at least a year of shelf life left on arrival. After the 2004 tsunami, 6.5% of medicines donated to Sri Lanka had already expired.",
+    "WHO guidelines say donated medicines should have at least a year of shelf life left on arrival. After the 2004 tsunami about 4,000 tonnes of unrequested medicines reached Aceh, and about a quarter had expired or would within six months.",
     "who-donations"
    ],
    [
@@ -2880,7 +3972,7 @@
     0,
     "Answering a question is not selling. Give the evidence, and say how thin it is.",
     "Industry codes let a company answer an unprompted medical question with balanced evidence. They do not let it promote an unlicensed use.",
-    ""
+    "abpi-code"
    ],
    [
     "justgive",
@@ -2891,6 +3983,346 @@
     "An antibiotic that is not needed helps nobody and wears out the medicine for everyone.",
     "World leaders agreed in 2024 that at least 70% of antibiotics used should come from the WHO’s Access group by 2030, and to cut deaths linked to resistance by 10%.",
     "amr-unga"
+   ],
+   [
+    "secondlife",
+    "A second life for a bad medicine",
+    "Repurposing",
+    "A medicine that once did terrible harm turns out to calm a painful complication of leprosy.",
+    0,
+    "A medicine is not good or bad in itself. It is right or wrong for a person, a dose and a moment.",
+    "Thalidomide was withdrawn in 1961 after it harmed thousands of babies. In 1998 the US FDA approved it for a complication of leprosy, and later for myeloma, under a strict programme to prevent any use in pregnancy.",
+    ""
+   ],
+   [
+    "nullresult",
+    "The study that found nothing",
+    "Publication bias",
+    "Your trial shows the medicine works no better than a sugar pill. Nobody is obliged to print that.",
+    0,
+    "If only the good results are printed, every medicine looks better than it is.",
+    "A 2008 study in the New England Journal of Medicine looked at 74 antidepressant trials registered with the FDA. Almost all the positive ones were published. Most of the negative ones were not, or were written up as if they were positive.",
+    ""
+   ],
+   [
+    "threers",
+    "How many animals?",
+    "The three Rs",
+    "A safety study needs animals. The old design uses two hundred. A better design could answer with sixty.",
+    0,
+    "Replace animals where you can, reduce their number, refine what they go through.",
+    "Russell and Burch set out the three Rs (replacement, reduction, refinement) in The Principles of Humane Experimental Technique in 1959. EU law on animal research now requires them, and the UK's 1986 Act carries the same ideas.",
+    ""
+   ],
+   [
+    "forestleaf",
+    "The leaf the healers knew",
+    "Benefit sharing",
+    "A plant used by a forest community for generations gives your lab a promising compound.",
+    0,
+    "Knowledge about a plant belongs to someone. Using it fairly means asking first and sharing what follows.",
+    "The Nagoya Protocol, adopted in 2010 and in force since 2014, asks those who use genetic resources and the traditional knowledge tied to them to get consent and share the benefits.",
+    ""
+   ],
+   [
+    "onedollar",
+    "Who owns a discovery?",
+    "Patents",
+    "Your team has found a treatment for a deadly childhood illness. The patent could be worth a fortune.",
+    "",
+    "A patent is a tool. It can pay for research, guard quality, or keep a medicine out of reach.",
+    "In 1923 the discoverers of insulin assigned their patent to the University of Toronto for a token one dollar, so that no company could lock it up. Jonas Salk never patented his polio vaccine.",
+    ""
+   ],
+   [
+    "consent",
+    "What the volunteers are told",
+    "Informed consent",
+    "Telling volunteers every risk will scare some away and slow the trial.",
+    0,
+    "A person in a trial is a volunteer only if they knew what they were agreeing to.",
+    "From 1932 to 1972 the Tuskegee study in the United States watched Black men with syphilis without treating them, even after penicillin became the standard cure. The outcry led to the Belmont Report of 1979 and today’s rules on consent.",
+    ""
+   ],
+   [
+    "afterthetrial",
+    "When the trial ends",
+    "Post-trial access",
+    "The trial ran in a town that could never afford the medicine. It worked.",
+    0,
+    "People who carry the risk of a trial should not lose the medicine the day it ends.",
+    "The Declaration of Helsinki asks sponsors, researchers and governments to arrange, before a trial starts, how participants who still need the treatment will get it afterwards.",
+    ""
+   ],
+   [
+    "heartbeats",
+    "The number, or the patient?",
+    "Surrogate endpoints",
+    "Your heart medicine makes irregular beats vanish on the monitor. A trial that counts deaths takes three more years.",
+    0,
+    "A marker that moves in the right direction is a hope, not a proof.",
+    "Two heart rhythm medicines suppressed extra beats, so doctors expected them to save lives. The CAST trial, reported in 1989, found that patients taking them died more often than those on placebo.",
+    ""
+   ],
+   [
+    "challenge",
+    "Infect the volunteers?",
+    "Human challenge studies",
+    "Healthy young volunteers offer to be given the virus on purpose, so a vaccine can be tested in weeks and not years.",
+    "",
+    "Deliberate infection can be ethical when volunteers understand it, the risk is low and care is at hand. People still disagree about where the line is.",
+    "In 2021 the United Kingdom approved the first study in the world to infect healthy volunteers with the coronavirus on purpose.",
+    ""
+   ],
+   [
+    "cleandata",
+    "Results that look too tidy",
+    "Data integrity",
+    "An analyst shows you that a colleague’s test results are identical across twelve batches. Real results never are.",
+    0,
+    "A quality system is only as good as the truth of its records.",
+    "In 2013 the generic maker Ranbaxy pleaded guilty in the United States to selling adulterated medicines and making false statements about its test data, and paid 500 million dollars.",
+    ""
+   ],
+   [
+    "heparin",
+    "A supplier you have never visited",
+    "Supply chain audit",
+    "The raw material for your blood thinner comes through three traders from workshops abroad. It has always passed the standard test.",
+    0,
+    "A test finds only what it looks for. Knowing your supplier finds the rest.",
+    "In 2008 heparin made from raw material adulterated with over-sulfated chondroitin sulfate, a cheap look-alike that the usual test could not tell apart, was linked by the FDA to at least 81 deaths in the United States.",
+    ""
+   ],
+   [
+    "warmfridge",
+    "The fridge was off all night",
+    "Cold chain",
+    "A power cut left a fridge of vaccines warm for nine hours. They look perfectly normal.",
+    1,
+    "Heat damage cannot be seen. Decide from records and stability data, not from how the vial looks.",
+    "Vaccine vial monitors, small labels that darken with heat over time, have been used on vaccine vials since 1996, so that a health worker can see whether a vial has been kept cold enough.",
+    ""
+   ],
+   [
+    "impurity",
+    "A trace of something",
+    "Recall",
+    "A new test finds a trace of a probable carcinogen in a blood pressure medicine taken by millions.",
+    0,
+    "People can cope with a risk they are told about. Stopping a blood pressure medicine suddenly is also a risk, so the telling matters.",
+    "In July 2018 regulators around the world recalled valsartan products after the impurity NDMA was found in an ingredient made by one manufacturer.",
+    ""
+   ],
+   [
+    "kelsey",
+    "One reviewer says no",
+    "Evidence before approval",
+    "A sleeping pill is already sold in forty countries. Your newest reviewer says the safety data are too thin, and the company is pressing.",
+    0,
+    "A regulator’s job is to ask for evidence, also when everyone else has already said yes.",
+    "In 1960 Frances Kelsey at the FDA refused to approve thalidomide without better safety data. The United States was largely spared, and in 1962 a new law required proof that a medicine works before it is sold.",
+    ""
+   ],
+   [
+    "withdraw",
+    "Warn, or withdraw?",
+    "Benefit and risk",
+    "A popular painkiller is kinder to the stomach than the old ones. A new study shows more heart attacks with long use.",
+    "",
+    "Every medicine has harms. The question is for whom the good is larger, and whether that group can really be picked out.",
+    "Merck withdrew the painkiller rofecoxib (Vioxx) from the world market on 30 September 2004, after a trial showed more heart attacks and strokes with long-term use.",
+    ""
+   ],
+   [
+    "emergency",
+    "An emergency door",
+    "Emergency authorisation",
+    "A pandemic is killing thousands a day. A vaccine has two months of safety data, not the usual years.",
+    "",
+    "In an emergency the risk of waiting is counted too. Authorising early is a different promise from approving, and it has to be kept watching.",
+    "The UK regulator gave the first temporary authorisation to a COVID-19 vaccine on 2 December 2020. The US FDA followed with an emergency use authorisation on 11 December.",
+    ""
+   ],
+   [
+    "opendata",
+    "Whose data is it?",
+    "Transparency",
+    "Researchers ask to see the full trial reports behind a medicine you approved. The company calls them trade secrets.",
+    "",
+    "People took part in those trials so that medicine could learn. That is a strong reason to let others read the results.",
+    "Since 2016 the European Medicines Agency has published the clinical reports that companies submit for new medicines, the first major regulator to do so.",
+    ""
+   ],
+   [
+    "overnight",
+    "Because you can",
+    "Pricing power",
+    "You have bought the only supplier of an old medicine for a rare infection. Nobody could stop you raising its price fifty times over.",
+    0,
+    "A legal price is not always a fair one. Old medicines with one maker are where this goes wrong.",
+    "In 2015 Turing Pharmaceuticals raised the US price of Daraprim, a medicine from the 1950s, from 13.50 dollars to 750 dollars a tablet.",
+    ""
+   ],
+   [
+    "lunch",
+    "A very nice lunch",
+    "Gifts to prescribers",
+    "Your sales team wants to fly forty doctors to a resort for a “scientific weekend”.",
+    0,
+    "Small gifts change prescribing. Openness is the least a company owes the patient on the other end.",
+    "Under the US Physician Payments Sunshine Act of 2010, companies must report what they pay doctors and teaching hospitals, and the figures are published for anyone to search.",
+    ""
+   ],
+   [
+    "advert",
+    "Ask your doctor about…",
+    "Advertising to patients",
+    "An advertising agency proposes television adverts for your prescription medicine, aimed at patients.",
+    "",
+    "Almost every country has decided that prescription medicines should not be sold like soft drinks. Two have decided otherwise.",
+    "Only the United States and New Zealand allow prescription medicines to be advertised directly to the public.",
+    ""
+   ],
+   [
+    "paytowait",
+    "Paying a rival to wait",
+    "Pay for delay",
+    "A generic maker is ready to launch a copy of your best seller. Your lawyers suggest paying them to hold off for three years.",
+    0,
+    "When two rivals agree and only the buyer loses, it is usually not competition.",
+    "In 2013 the US Supreme Court ruled in FTC v. Actavis that payments from a brand company to a generic maker to delay a launch can break competition law.",
+    ""
+   ],
+   [
+    "licence",
+    "The government copies your medicine",
+    "Compulsory licensing",
+    "A middle-income country cannot afford your HIV medicine and announces it will allow local copies, paying you a small royalty.",
+    "",
+    "Patents come with a safety valve. Governments may override them to protect public health.",
+    "The Doha Declaration of 2001 confirmed that countries may issue compulsory licences to protect public health. Thailand used them in 2006 and 2007 for HIV and heart medicines.",
+    ""
+   ],
+   [
+    "fakes",
+    "A box that is slightly wrong",
+    "Falsified medicines",
+    "A pharmacist sends you a photo. The box of your malaria medicine has a different font. Inside, the tablets are chalk.",
+    0,
+    "A fake medicine with your name on it is first of all a danger to patients, and only then to your name.",
+    "In 2017 the World Health Organization estimated that about one in ten medical products in low- and middle-income countries is substandard or falsified.",
+    ""
+   ],
+   [
+    "lastboxes",
+    "The last four hundred boxes",
+    "Allocation in a shortage",
+    "A factory fault leaves you with a quarter of the usual stock of a vital medicine.",
+    "",
+    "When there is not enough, the rule for sharing is a moral choice, and someone has to make it.",
+    "In 2017 Hurricane Maria damaged factories in Puerto Rico that made much of the saline in small bags used by US hospitals, and hospitals across the country had to ration it for months.",
+    ""
+   ],
+   [
+    "stockpile",
+    "A warehouse for a rainy day",
+    "Stockpiling",
+    "A new flu may be coming. A medicine might help, the evidence is thin, and a national stockpile costs a fortune.",
+    "",
+    "Preparing means spending before you know. Good evidence is part of being prepared.",
+    "Many governments stockpiled oseltamivir (Tamiflu) against pandemic flu. A Cochrane review in 2014, with access to the full trial reports for the first time, found that it did not reduce hospital admissions.",
+    ""
+   ],
+   [
+    "drones",
+    "Blood from the sky",
+    "The last mile",
+    "Clinics in the hills wait four hours for blood by road. A drone service could do it in thirty minutes, at a price.",
+    "",
+    "The best medicine is useless a mountain away. The last mile is often the hardest and the least funded.",
+    "Zipline began delivering blood by drone to hospitals in Rwanda in October 2016, from a distribution centre in Muhanga.",
+    ""
+   ],
+   [
+    "prescriber",
+    "Should pharmacists prescribe?",
+    "Scope of practice",
+    "Doctors’ waiting lists are long. Pharmacists know medicines best, but were not trained to diagnose.",
+    "",
+    "Who may do what in health care is not fixed. It moves with training, trust and need.",
+    "Pharmacists in the UK have been able to qualify as independent prescribers since 2006, and from 2026 newly registered pharmacists are prescribers from their first day.",
+    ""
+   ],
+   [
+    "nearmiss",
+    "The wrong strength",
+    "Learning from errors",
+    "A young pharmacist hands out the wrong strength, notices an hour later and reports herself. Nobody was harmed.",
+    0,
+    "Most errors are traps that the system set. If people are punished for honesty, the traps stay hidden.",
+    "Until 2018 a pharmacist in Britain could be prosecuted for an honest dispensing mistake. The law was changed to give a defence, so that errors would be reported and learned from.",
+    ""
+   ],
+   [
+    "checklist",
+    "Nineteen questions",
+    "Checklists",
+    "A senior team says a checklist before each operation insults their experience.",
+    0,
+    "A checklist does not replace skill. It catches the simple things that skill forgets under pressure.",
+    "The WHO Surgical Safety Checklist was launched in 2008. In the eight-hospital study published in 2009, deaths after surgery fell from 1.5 to 0.8 per cent.",
+    ""
+   ],
+   [
+    "ghost",
+    "A paper with a famous name",
+    "Authorship",
+    "Your agency has written a review of your medicine. A well-known professor will put her name on it.",
+    0,
+    "An author is someone who did the work and answers for it.",
+    "The International Committee of Medical Journal Editors says an author must have contributed to the work, drafted or revised it, approved the final text and agreed to answer for it. Everyone else belongs in the acknowledgements.",
+    ""
+   ],
+   [
+    "lessaddictive",
+    "“Less addictive”",
+    "Honest promotion",
+    "Marketing wants to tell doctors your strong painkiller is less likely to cause addiction. The evidence is one letter from 1980.",
+    0,
+    "The person in medical affairs is the one in the room whose job is to say “we cannot prove that”.",
+    "In May 2007 Purdue Pharma pleaded guilty to misleading the public about the risk of addiction to OxyContin and agreed to pay 600 million dollars.",
+    ""
+   ],
+   [
+    "listen",
+    "A worried mother",
+    "Vaccine confidence",
+    "A mother at the counter has read that a vaccine is dangerous. She is frightened, and a little angry.",
+    0,
+    "People rarely change their mind because they were corrected. They change it with someone they trust.",
+    "A 1998 paper in The Lancet claimed a link between the MMR vaccine and autism. It was found to be fraudulent and was retracted in 2010, but by then vaccination had dropped sharply and measles had returned.",
+    ""
+   ],
+   [
+    "untested",
+    "A dying man asks",
+    "Compassionate use",
+    "Your medicine has only been tested in animals. A doctor begs for a dose for a patient who will otherwise die this week.",
+    "",
+    "Mercy and knowledge pull in different directions here. The fairest answers try to serve both.",
+    "During the 2014 Ebola outbreak in West Africa the experimental medicine ZMapp, until then tested only in animals, was given to a handful of patients. The first were foreign aid workers, which caused outrage.",
+    ""
+   ],
+   [
+    "valproate",
+    "The medicine she needs",
+    "Medicines in pregnancy",
+    "A medicine controls a young woman’s epilepsy well. Taken in pregnancy, it harms many babies.",
+    "",
+    "A medicine can be right for a woman and wrong for a pregnancy. The care lies in making sure she knows, every year.",
+    "About one in ten babies exposed to valproate in the womb has a birth defect, and three or four in ten have developmental problems. Since 2018 it may be used in the UK by women who could become pregnant only within a pregnancy prevention programme.",
+    ""
    ]
   ],
   "CaseOptions": [
@@ -3451,6 +4883,699 @@
     "",
     "",
     "Resistance grows a little."
+   ],
+   [
+    "secondlife",
+    0,
+    "Study it again, under strict rules",
+    "Slow, watched, never in pregnancy",
+    "",
+    "",
+    "A new use, and the old harm guarded against."
+   ],
+   [
+    "secondlife",
+    1,
+    "Leave it buried",
+    "Nobody is hurt twice",
+    "",
+    "",
+    "The patients it could help go without."
+   ],
+   [
+    "nullresult",
+    0,
+    "Publish it anyway",
+    "An unflattering paper",
+    "",
+    "",
+    "Doctors see the whole picture."
+   ],
+   [
+    "nullresult",
+    1,
+    "Put it in a drawer",
+    "Quiet, and common",
+    "",
+    "",
+    "The medicine looks better than it is."
+   ],
+   [
+    "threers",
+    0,
+    "Redesign the study",
+    "A month of planning",
+    "",
+    "",
+    "Fewer animals, and a cleaner answer."
+   ],
+   [
+    "threers",
+    1,
+    "Run the old design",
+    "Familiar",
+    "",
+    "",
+    "It works, at a cost nobody counted."
+   ],
+   [
+    "forestleaf",
+    0,
+    "Agree terms with the community first",
+    "Consent, and a share of what comes",
+    "",
+    "",
+    "Slower. The knowledge was theirs."
+   ],
+   [
+    "forestleaf",
+    1,
+    "Patent it and move on",
+    "Fast, and legal in some places",
+    "",
+    "",
+    "They gave the lead and get nothing."
+   ],
+   [
+    "onedollar",
+    0,
+    "Patent and license it widely",
+    "Income for the next discovery",
+    "",
+    "",
+    "Price depends on your licences."
+   ],
+   [
+    "onedollar",
+    1,
+    "Give it away",
+    "Anyone may make it",
+    "",
+    "",
+    "Fast and cheap. No income for research."
+   ],
+   [
+    "onedollar",
+    2,
+    "Patent and keep it",
+    "Highest income",
+    "",
+    "",
+    "Fewest children reached."
+   ],
+   [
+    "consent",
+    0,
+    "Tell them everything",
+    "Slower recruiting",
+    "",
+    "",
+    "Everyone who joins chose to."
+   ],
+   [
+    "consent",
+    1,
+    "Tell them the essentials",
+    "Faster",
+    "",
+    "",
+    "Some would not have joined, had they known."
+   ],
+   [
+    "afterthetrial",
+    0,
+    "Keep supplying the volunteers",
+    "A cost with no end date",
+    "",
+    "",
+    "Those who took the risk keep the benefit."
+   ],
+   [
+    "afterthetrial",
+    1,
+    "Close the site and leave",
+    "The trial is over",
+    "",
+    "",
+    "They are back where they began, or worse."
+   ],
+   [
+    "heartbeats",
+    0,
+    "Count what matters: lives",
+    "Three more years",
+    "",
+    "",
+    "You learn whether people live longer."
+   ],
+   [
+    "heartbeats",
+    1,
+    "Go with the monitor",
+    "Fast approval",
+    "",
+    "",
+    "A good tracing is not a longer life."
+   ],
+   [
+    "challenge",
+    0,
+    "Run the challenge study",
+    "Fast, small, closely watched",
+    "",
+    "",
+    "An answer early. A risk taken on purpose."
+   ],
+   [
+    "challenge",
+    1,
+    "Wait for natural infection",
+    "Slow, and needs thousands",
+    "",
+    "",
+    "Nobody is infected by you."
+   ],
+   [
+    "cleandata",
+    0,
+    "Stop, investigate, tell the regulator",
+    "Painful and public",
+    "",
+    "",
+    "The medicine can be trusted again."
+   ],
+   [
+    "cleandata",
+    1,
+    "Have a quiet word",
+    "No fuss",
+    "",
+    "",
+    "The made-up numbers stay in the file."
+   ],
+   [
+    "heparin",
+    0,
+    "Visit and audit the source",
+    "Travel, time, awkward questions",
+    "",
+    "",
+    "You know who makes it, and how."
+   ],
+   [
+    "heparin",
+    1,
+    "Rely on the standard test",
+    "It has always passed",
+    "",
+    "",
+    "A clever fake passes it too."
+   ],
+   [
+    "warmfridge",
+    0,
+    "Use them, they look fine",
+    "Nothing wasted",
+    "",
+    "",
+    "A spoiled vaccine protects nobody, and nobody knows."
+   ],
+   [
+    "warmfridge",
+    1,
+    "Set them aside and check the stability data",
+    "A day’s delay",
+    "",
+    "",
+    "What survived is used. What did not is not."
+   ],
+   [
+    "warmfridge",
+    2,
+    "Throw them all away",
+    "Safe",
+    "",
+    "",
+    "Good vaccine may be binned."
+   ],
+   [
+    "impurity",
+    0,
+    "Recall it and tell people plainly",
+    "Costly, and frightening",
+    "",
+    "",
+    "Patients switch safely, with their doctor."
+   ],
+   [
+    "impurity",
+    1,
+    "Fix the process quietly",
+    "No alarm",
+    "",
+    "",
+    "People keep taking it without knowing."
+   ],
+   [
+    "kelsey",
+    0,
+    "Back her, and ask for more data",
+    "Months of pressure",
+    "",
+    "",
+    "If she is right, a disaster stops at the border."
+   ],
+   [
+    "kelsey",
+    1,
+    "Approve it, as others have",
+    "Smooth",
+    "",
+    "",
+    "Forty approvals are not forty proofs."
+   ],
+   [
+    "withdraw",
+    0,
+    "Withdraw it",
+    "Clear and final",
+    "",
+    "",
+    "Those it suited lose it."
+   ],
+   [
+    "withdraw",
+    1,
+    "Keep it, with strong warnings",
+    "A choice for doctor and patient",
+    "",
+    "",
+    "Warnings are often not read."
+   ],
+   [
+    "withdraw",
+    2,
+    "Limit it to those who need it",
+    "Hard to police",
+    "",
+    "",
+    "The best fit, if it holds."
+   ],
+   [
+    "emergency",
+    0,
+    "Authorise it for emergency use",
+    "Now, and watched closely",
+    "",
+    "",
+    "Lives saved. Rare harms found only later."
+   ],
+   [
+    "emergency",
+    1,
+    "Wait for the full file",
+    "Months more",
+    "",
+    "",
+    "Certain, and late."
+   ],
+   [
+    "opendata",
+    0,
+    "Publish the reports",
+    "Open to all",
+    "",
+    "",
+    "Others can check the work. Companies may share less."
+   ],
+   [
+    "opendata",
+    1,
+    "Share on request, case by case",
+    "Slow",
+    "",
+    "",
+    "Some checking, much paperwork."
+   ],
+   [
+    "opendata",
+    2,
+    "Keep them closed",
+    "As before",
+    "",
+    "",
+    "Trust rests on your word alone."
+   ],
+   [
+    "overnight",
+    0,
+    "Keep the price",
+    "A modest, steady income",
+    "",
+    "",
+    "Patients keep their medicine."
+   ],
+   [
+    "overnight",
+    1,
+    "Raise it fifty times",
+    "A fortune, quickly",
+    "",
+    "",
+    "Hospitals ration it. Your name becomes a warning."
+   ],
+   [
+    "lunch",
+    0,
+    "Fund real education, and publish every payment",
+    "Duller, and open",
+    "",
+    "",
+    "Doctors prescribe on evidence."
+   ],
+   [
+    "lunch",
+    1,
+    "Book the resort",
+    "Sales rise",
+    "",
+    "",
+    "Prescriptions follow the gift."
+   ],
+   [
+    "advert",
+    0,
+    "Advertise to patients",
+    "More people ask",
+    "",
+    "",
+    "Some who need it find it. Some who do not, demand it."
+   ],
+   [
+    "advert",
+    1,
+    "Inform doctors only",
+    "The usual way",
+    "",
+    "",
+    "Patients hear of it later."
+   ],
+   [
+    "paytowait",
+    0,
+    "Compete",
+    "Income falls",
+    "",
+    "",
+    "Patients and payers get the lower price."
+   ],
+   [
+    "paytowait",
+    1,
+    "Pay them to wait",
+    "Both companies gain",
+    "",
+    "",
+    "The public pays for both."
+   ],
+   [
+    "licence",
+    0,
+    "Offer a far lower price",
+    "You keep the market",
+    "",
+    "",
+    "Others will ask for the same."
+   ],
+   [
+    "licence",
+    1,
+    "License local makers yourself",
+    "A royalty, and goodwill",
+    "",
+    "",
+    "The price falls fastest."
+   ],
+   [
+    "licence",
+    2,
+    "Fight it in court",
+    "Defend the patent",
+    "",
+    "",
+    "Slow, costly, and watched by the world."
+   ],
+   [
+    "fakes",
+    0,
+    "Alert the regulator and the public today",
+    "Bad news with your name on it",
+    "",
+    "",
+    "The fakes are pulled before more harm."
+   ],
+   [
+    "fakes",
+    1,
+    "Investigate quietly first",
+    "Protect the brand",
+    "",
+    "",
+    "Every day, more people take chalk."
+   ],
+   [
+    "lastboxes",
+    0,
+    "Share it by need",
+    "Hospitals tell you who is sickest",
+    "",
+    "",
+    "Fair, slow, and argued over."
+   ],
+   [
+    "lastboxes",
+    1,
+    "Share it evenly",
+    "Everyone gets a quarter",
+    "",
+    "",
+    "Simple. Some who need it most go short."
+   ],
+   [
+    "lastboxes",
+    2,
+    "First come, first served",
+    "No judgement needed",
+    "",
+    "",
+    "The best organised buyers take it all."
+   ],
+   [
+    "stockpile",
+    0,
+    "Buy the stockpile",
+    "Ready, whatever comes",
+    "",
+    "",
+    "It may expire unused, or not work."
+   ],
+   [
+    "stockpile",
+    1,
+    "Fund trials first",
+    "Know before you buy",
+    "",
+    "",
+    "If the flu comes first, the shelf is empty."
+   ],
+   [
+    "drones",
+    0,
+    "Pay for the drones",
+    "Fast, costly, new",
+    "",
+    "",
+    "Fewer mothers die waiting."
+   ],
+   [
+    "drones",
+    1,
+    "Build more fridges in the clinics",
+    "Old and reliable",
+    "",
+    "",
+    "Blood expires on quiet shelves."
+   ],
+   [
+    "drones",
+    2,
+    "Mend the road",
+    "Good for everything",
+    "",
+    "",
+    "Years away."
+   ],
+   [
+    "prescriber",
+    0,
+    "Train pharmacists to prescribe",
+    "Years of new training",
+    "",
+    "",
+    "Care arrives sooner. Roles blur."
+   ],
+   [
+    "prescriber",
+    1,
+    "Keep prescribing with doctors",
+    "Clear lines",
+    "",
+    "",
+    "The queue stays."
+   ],
+   [
+    "nearmiss",
+    0,
+    "Thank her, and fix the shelf",
+    "Look-alike boxes moved apart",
+    "",
+    "",
+    "People keep reporting. The trap is gone."
+   ],
+   [
+    "nearmiss",
+    1,
+    "A formal warning",
+    "A lesson for all",
+    "",
+    "",
+    "The lesson learned is: do not report."
+   ],
+   [
+    "checklist",
+    0,
+    "Use it, every time",
+    "Two minutes",
+    "",
+    "",
+    "The rare slip is caught."
+   ],
+   [
+    "checklist",
+    1,
+    "Leave it to judgement",
+    "Respect for experience",
+    "",
+    "",
+    "Experience forgets, on the wrong day."
+   ],
+   [
+    "ghost",
+    0,
+    "Name who really wrote it",
+    "Less shine",
+    "",
+    "",
+    "Readers know whose words they are."
+   ],
+   [
+    "ghost",
+    1,
+    "Publish under her name",
+    "More weight",
+    "",
+    "",
+    "Readers are misled about who is speaking."
+   ],
+   [
+    "lessaddictive",
+    0,
+    "Refuse the claim",
+    "Slower sales",
+    "",
+    "",
+    "Doctors prescribe with open eyes."
+   ],
+   [
+    "lessaddictive",
+    1,
+    "Let it run",
+    "Sales soar",
+    "",
+    "",
+    "A claim nobody tested, repeated a million times."
+   ],
+   [
+    "listen",
+    0,
+    "Listen first, then explain",
+    "Fifteen minutes",
+    "",
+    "",
+    "She may still say no today. She will come back."
+   ],
+   [
+    "listen",
+    1,
+    "Tell her she is wrong",
+    "Thirty seconds",
+    "",
+    "",
+    "She leaves, and does not return."
+   ],
+   [
+    "untested",
+    0,
+    "Give it",
+    "A chance, with unknown harm",
+    "",
+    "",
+    "Who gets the few doses there are?"
+   ],
+   [
+    "untested",
+    1,
+    "Refuse until it is tested",
+    "Consistent",
+    "",
+    "",
+    "This patient has no later."
+   ],
+   [
+    "untested",
+    2,
+    "Give it inside a quick study",
+    "Hard to set up in days",
+    "",
+    "",
+    "Each dose teaches something."
+   ],
+   [
+    "valproate",
+    0,
+    "Only with a pregnancy prevention plan",
+    "Yearly review, signed form",
+    "",
+    "",
+    "Babies protected. Her choices narrowed."
+   ],
+   [
+    "valproate",
+    1,
+    "Inform her, and let her decide",
+    "Her body, her risk",
+    "",
+    "",
+    "Not everyone hears the warning."
+   ],
+   [
+    "valproate",
+    2,
+    "Switch every woman off it",
+    "Simple",
+    "",
+    "",
+    "For some, nothing else works."
    ]
   ],
   "Pillars": [
@@ -3563,7 +5688,7 @@
     "The Society of Apothecaries planted this garden by the Thames so apprentices could learn to recognise medicinal plants. For centuries, knowing the right plant was the first step in research.",
     "Most early medicines were plants. Research starts with correct identification: the right species, the right part, harvested at the right time.",
     "Raised beds, soil, labelled seedlings and tools for a small teaching plot cost about 2,000 pounds.",
-    "Petrovska BB (2012). Historical review of medicinal plants' usage. Pharmacognosy Reviews 6(11):1-5.",
+    "Hunting P (2004). The Worshipful Society of Apothecaries of London. Postgraduate Medical Journal 80(939):41-44.",
     "",
     "F101"
    ],
@@ -3575,7 +5700,7 @@
     "First distilled extract with a steady strength",
     "Laboratory at Apothecaries' Hall, Blackfriars, London, 1672",
     "Brick still room with furnaces and copper stills: Apothecaries' Hall, Blackfriars, London",
-    "The Society of Apothecaries opened a laboratory at its Hall to distil and prepare medicines in bulk. Stills, furnaces and presses turned herbs into tinctures, waters and extracts.",
+    "The Society of Apothecaries opened a laboratory at its Hall to distil and prepare medicines in bulk. Stills, furnaces and vats turned herbs into tinctures, waters and extracts.",
     "Extraction is a method. Solvent, heat and time decide what comes out of a plant, so the same herb can give a strong or a weak medicine.",
     "A small copper still, glassware, a press and a fitted bench cost about 5,500 pounds.",
     "Hunting P (2004). The Worshipful Society of Apothecaries of London. Postgraduate Medical Journal 80(939):41-44.",
@@ -3588,12 +5713,12 @@
     "Alkaloid bench",
     15000,
     "First pure compound isolated from a plant",
-    "Friedrich Serturner's pharmacy, Paderborn, about 1804",
+    "Friedrich Sertürner's pharmacy, Paderborn, about 1804",
     "Timber-framed German town pharmacy with a back-room bench: Paderborn",
     "A young pharmacist's assistant isolated morphine crystals from opium. It was the first pure active substance taken from a plant. Quinine followed in Paris in 1820.",
     "A plant holds many chemicals, but often one does the work. Isolating the active ingredient makes exact dosing possible.",
     "A bench with fume cupboard, balance, glassware and solvents for isolation work costs about 15,000 pounds.",
-    "Krishnamurti C, Rao SC (2016). The isolation of morphine by Serturner. Indian Journal of Anaesthesia 60(11):861-862.",
+    "Krishnamurti C, Rao SC (2016). The isolation of morphine by Sertürner. Indian Journal of Anaesthesia 60(11):861-862.",
     "",
     "F103"
    ],
@@ -3620,7 +5745,7 @@
     "1 medicine of her own on the market",
     "Bayer research laboratory, Elberfeld, Germany, 1897",
     "Red-brick factory laboratory with tall windows: Bayer works, Wuppertal-Elberfeld",
-    "Bayer, a dye maker, set up a company laboratory with chemists and a pharmacology section. In August 1897 Felix Hoffmann made pure acetylsalicylic acid there. Aspirin was launched in 1899.",
+    "Bayer, a dye maker, set up a company laboratory with chemists and a pharmacology section. In August 1897 Felix Hoffmann made pure acetylsalicylic acid there, probably under the direction of his colleague Arthur Eichengrün. Aspirin was launched in 1899.",
     "The industrial lab was itself an invention: paid teams, a chemist and a pharmacologist working together, and a patent or brand at the end.",
     "Fitting out a small synthesis laboratory for three chemists with fume cupboards and basic instruments costs about 110,000 pounds.",
     "Sneader W (2000). The discovery of aspirin: a reappraisal. BMJ 321(7276):1591-1594.",
@@ -3696,7 +5821,7 @@
     "NIH Chemical Genomics Center, Rockville, Maryland, 2004",
     "Hall of robot arms and plate stackers: NIH screening centre, Rockville, Maryland",
     "From the 1990s robots began testing hundreds of thousands of compounds in tiny wells. Compound libraries grew from thousands to millions, held in automated stores.",
-    "High-throughput screening tests a whole library against one target in days. It gives hits, not medicines. Good assay design matters more than speed.",
+    "High-throughput screening tests a whole library against one target in a few weeks. It gives hits, not medicines. Good assay design matters more than speed.",
     "Screening robots, an automated compound store, a library of about a million compounds and staff cost about 16 million pounds.",
     "Hughes JP, Rees S, Kalindjian SB, Philpott KL (2011). Principles of early drug discovery. British Journal of Pharmacology 162(6):1239-1249.",
     "https://www.bps.ac.uk/publishing/our-journals/british-journal-of-pharmacology/volume-162/issue-6/principles-of-early-drug-discovery",
@@ -3710,7 +5835,7 @@
     "13 medicines, one aimed at a target found in human genes",
     "Open Targets, Wellcome Genome Campus, Hinxton, 2014",
     "Glass laboratory pavilions in parkland: Wellcome Genome Campus, Hinxton",
-    "GSK, the Sanger Institute and EMBL-EBI joined to use human genetics for choosing drug targets. Most drug projects fail because the target was wrong.",
+    "GSK, the Sanger Institute and EMBL-EBI joined to use human genetics for choosing drug targets. About nine in ten drug programmes fail, and a wrong target is one reason.",
     "Choose the target with evidence. Drug mechanisms backed by human genetic evidence are about 2.6 times more likely to succeed in development.",
     "A genomics and data centre with sequencing, computing and about 150 scientists costs about 45 million pounds to set up and run for a year.",
     "Minikel EV, Painter JL, Dong CC, Nelson MR (2024). Refining the impact of genetic evidence on clinical success. Nature 629(8012):624-629.",
@@ -3963,9 +6088,9 @@
     "Platform trial hospital",
     400000000,
     "100,000 patients in one national platform trial",
-    "RECOVERY trial, University of Oxford and 185 NHS hospitals, 2020",
+    "RECOVERY trial, University of Oxford and 176 NHS organisations, 2020",
     "Large teaching hospital on a hill: John Radcliffe Hospital, Oxford",
-    "One master protocol tested many COVID-19 treatments at once and dropped or added arms as results came. Within about 100 days it showed dexamethasone saves lives. It began with a 2.1 million pound grant.",
+    "One master protocol tested many COVID-19 treatments at once and dropped or added arms as results came. Within months it showed dexamethasone saves lives.",
     "A platform trial shares one control group and one set of rules across many treatments. Built into routine hospital care, it answers faster and cheaper.",
     "A research hospital that can host such trials costs far more than the trial. Cambridge Cancer Research Hospital was priced at about 300 million pounds at planning.",
     "RECOVERY Collaborative Group (2021). Dexamethasone in hospitalized patients with Covid-19. New England Journal of Medicine 384(8):693-704.",
@@ -3981,7 +6106,7 @@
     "Science 37, Los Angeles, listed in 2021",
     "A hub with vans, nurses and phone screens instead of wards: Los Angeles",
     "Trials began to come to the patient: video visits, home nurses, medicines by post and electronic consent. The pandemic made this normal. Science 37 was valued at about a billion dollars.",
-    "Decentralised trials reach people far from big hospitals and recruit faster. The hard parts are data quality, medicine supply to homes and keeping participants engaged.",
+    "Decentralised trials aim to reach people far from big hospitals, though the evidence is still catching up. The hard parts are data quality, medicine supply to homes and keeping participants engaged.",
     "Science 37, a decentralised trial company, was valued at about 1.05 billion dollars when it listed in 2021. A network on that scale costs roughly 1 billion pounds today.",
     "McCarthy MW, Lindsell CJ, Rajasingham R, Stewart TG, Boulware DR, Naggie S (2024). Progress toward realizing the promise of decentralized clinical trials. Journal of Clinical and Translational Science 8(1):e19.",
     "https://pmc.ncbi.nlm.nih.gov/articles/PMC10879994/",
@@ -4025,7 +6150,7 @@
     "3,000 doses a year in small batches",
     "Society of Apothecaries' laboratory at Apothecaries' Hall, London, 1672",
     "Courtyard workshop with stills and a chimney: Apothecaries' Hall, London",
-    "The Society opened a laboratory at its Hall in 1672 to make chemical medicines in bulk for its members. It later supplied the Navy and the East India Company.",
+    "The Society opened a laboratory at its Hall in 1672 to process herbs from its Physic Garden and make chemical medicines. The trade grew to supply the army, the navy and the colonies.",
     "Making in one trusted place gives one quality for many shops. This is the first step from craft to batch production.",
     "Estimate: copper stills, a furnace, vessels and a year of raw drugs for a small workshop.",
     "Hunting P, 2004, The Worshipful Society of Apothecaries of London, Postgraduate Medical Journal 80:41-44",
@@ -4040,11 +6165,11 @@
     "10,000 tablets a year from her first press",
     "William Brockedon's patent for pills shaped by pressure in a die, London, 1843",
     "Small Victorian workshop with a hand-worked tablet press: London",
-    "Brockedon, an artist, patented a hand die and punch in 1843. Powder pressed into a tablet gave the same dose each time. Burroughs Wellcome later sold such tablets as Tabloids.",
+    "Brockedon, an artist, patented a pill die in 1843. A measured powder went into a tube and a hammer pressed it solid. In 1884 Burroughs Wellcome registered the name Tabloid for its own compressed medicines.",
     "A tablet is a dose you can count. Weight, hardness and how fast it breaks up are the things to control.",
     "Estimate: a small single-punch or bench rotary tablet press with tooling costs roughly 10,000 to 30,000 pounds.",
-    "Wellcome Collection, Brockedon patent (archive WF/M/H/10), papers of the Wellcome Foundation Ltd",
-    "https://content.www.wellcomecollection.org/works/tbumw3kw",
+    "Science Museum Group Collection, Brockedon metal pill die, Europe, 1843-1900 (object co131280)",
+    "https://collection.sciencemuseumgroup.org.uk/objects/co131280/brockedon-metal-pill-die-europe-1843-1900",
     "F303"
    ],
    [
@@ -4070,7 +6195,7 @@
     "80,000 packs a year under her own brand",
     "Bayer works, Elberfeld, where aspirin was made from 1899",
     "Riverside chemical works with rows of chimneys: Bayer, Elberfeld on the Wupper",
-    "German dye firms such as Bayer and Hoechst used coal-tar chemistry to make drugs. Felix Hoffmann made pure acetylsalicylic acid at Bayer in 1897. Aspirin was trademarked in 1899.",
+    "German dye firms such as Bayer and Hoechst used coal-tar chemistry to make drugs. Felix Hoffmann, probably directed by Arthur Eichengrün, made pure acetylsalicylic acid at Bayer in 1897. Aspirin was trademarked in 1899.",
     "Synthesis makes a drug from chemicals, not plants. This is where patents, brands and the modern drug company began.",
     "Estimate: a kilo-scale synthesis lab with a few glass-lined reactors, filters, dryers and solvent handling.",
     "Sneader W, 2000, The discovery of aspirin: a reappraisal, BMJ 321:1591-1594",
@@ -4100,7 +6225,7 @@
     "750,000 doses a year under good manufacturing practice",
     "A small tablet plant built to good manufacturing practice rules, 1960s onward",
     "Clean white tablet plant with air-handling units on the roof",
-    "The US wrote the first good manufacturing practice rules in 1963 and WHO followed in the late 1960s. Plants were rebuilt around clean rooms, one-way flow and batch records.",
+    "The US wrote the first good manufacturing practice rules in 1963 and WHO followed in 1969. Plants were rebuilt around clean rooms, one-way flow and batch records.",
     "GMP means quality is built into rooms, air, people and paperwork. Scale-up from lab to plant must keep the tablet the same.",
     "Estimate for one small GMP tablet line. A full plant costs tens of millions of pounds.",
     "Jang EH, Park YS, Kim MS, Choi DH, 2020, Model-based scale-up methodologies for pharmaceutical granulation, Pharmaceutics 12(5):453",
@@ -4115,7 +6240,7 @@
     "2 million doses a year, sterile injections included",
     "Upperton Pharma Solutions sterile facility, Nottingham, completed 2025",
     "Windowless clean-room box with gowning rooms: Nottingham",
-    "Injections cannot be filtered by the body, so they are filled in the cleanest rooms in the plant. Isolators and robots now keep people away from the open vial.",
+    "Injections cannot be filtered by the body, so they are filled in the cleanest rooms in the plant. Isolators now keep people away from the open vial.",
     "Sterility cannot be tested into a product. It comes from design: clean air grades, aseptic technique, media fills and monitoring.",
     "Upperton announced about 5 million pounds for a small sterile GMP facility in Nottingham; reports of the finished plant say 8.9 million dollars.",
     "European Commission, 2022, EU GMP Annex 1: Manufacture of Sterile Medicinal Products, EudraLex Volume 4",
@@ -4130,7 +6255,7 @@
     "6 million doses a year, with her own active ingredients",
     "The bulk drug plants of Hyderabad, India, from the 1980s",
     "Pipe racks, reactors and solvent tanks: a bulk drug plant, Hyderabad",
-    "Most of the world's active ingredients are now made in India and China. Many countries import nine tenths of theirs, and some have begun building local plants.",
+    "Most of the world's active ingredients are now made in India and China. Almost nine in ten of the plants that make ingredients for US medicines are outside the US, and some countries have begun building local plants.",
     "The active ingredient is the heart of the cost and of the risk. Know where it comes from and how many makers exist.",
     "Estimate: a small multi-purpose API plant with reactors, solvent recovery and waste treatment costs 10 to 20 million pounds.",
     "Shivdasani Y, Kaygisiz NB, Berndt ER, Conti RM, 2021, The geography of prescription pharmaceuticals supplied to the USA: levels, trends, and implications, Journal of Law and the Biosciences 8(1):lsaa085",
@@ -4161,7 +6286,7 @@
     "BioNTech BioNTainer site, Kigali, Rwanda, inaugurated December 2023",
     "Stacked shipping-container clean rooms: BioNTech, Kigali",
     "Kariko and Weissman's modified mRNA won the 2023 Nobel Prize. BioNTech packed the process into container modules: one makes mRNA, the other formulates it in lipid.",
-    "mRNA is made by enzymes, not cells, so plants are small and fast to switch. Lipids, cold chain and skilled staff are the limits.",
+    "mRNA is made by enzymes, not cells, so plants are small and fast to switch. Lipid formulation, filling and the cold chain are the limits.",
     "BioNTech said it was investing 150 million dollars (about 120 million pounds) to finish its Kigali mRNA facility.",
     "Kis Z, Kontoravdi C, Shattock R, Shah N, 2021, Resources, production scales and time required for producing RNA vaccines for the global pandemic demand, Vaccines 9(1):3",
     "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC7824664/",
@@ -4177,7 +6302,7 @@
     "Dutch colonial main building with later vaccine halls behind: Bio Farma, Jalan Pasteur, Bandung",
     "Bio Farma began as a colonial smallpox vaccine institute and moved to Bandung in 1923. It is now a WHO-prequalified supplier that exports vaccines to well over 100 countries.",
     "Vaccines are biological, so the process is the product. High fixed costs and long lead times mean few makers and fragile supply.",
-    "AstraZeneca planned 450 million pounds for a vaccine plant at Speke, Liverpool, in 2024. It cancelled the plan in 2025.",
+    "Sanofi spent nearly 500 million euros (about 420 million pounds) on Modulus, its vaccine plant at Neuville-sur-Saone near Lyon, opened in 2024.",
     "Plotkin S, Robinson JM, Cunningham G, Iqbal R, Larsen S, 2017, The complexity and cost of vaccine manufacturing: an overview, Vaccine 35(33):4064-4071",
     "",
     "F312"
@@ -4191,7 +6316,7 @@
     "Samsung Biologics Plant 4, Songdo, Incheon, 2022",
     "Huge white blocks of bioreactor halls: Samsung Biologics, Songdo, Incheon",
     "Antibodies are grown in living cells in steel bioreactors of up to 15,000 litres, then purified. Plant 4 alone holds 240,000 litres, the largest single plant of its kind.",
-    "Capacity is counted in litres and titre. A plant takes about four years to build, so betting on demand early is the strategy.",
+    "Capacity is counted in litres and titre. A plant is a huge fixed cost, so building early is a bet: by 2009 the industry had far more capacity than it needed.",
     "Samsung Biologics budgeted about 1.7 trillion won for Plant 4 and about 1.5 billion dollars (1.2 billion pounds) for Plant 5.",
     "Kelley B, 2009, Industrialization of mAb production technology: the bioprocessing industry at a crossroads, mAbs 1(5):443-452",
     "https://pmc.ncbi.nlm.nih.gov/articles/PMC2759494/",
@@ -4205,7 +6330,7 @@
     "1.5 billion doses a year from one giant campus",
     "Novo Nordisk Kalundborg expansion, Denmark, announced 2023",
     "Harbour-side campus of fermenter towers and tank farms: Novo Nordisk, Kalundborg",
-    "Demand for GLP-1 medicines led Novo Nordisk to commit more than 42 billion kroner to one site. New plants are designed with quality by design and digital control from the start.",
+    "Demand for GLP-1 medicines led Novo Nordisk to commit more than 42 billion kroner to one site. The new plant is planned to make several products, on about half the energy of similar ones.",
     "At this scale the plant is the strategy. Design space, process sensors and data let a site release product with less testing and waste.",
     "Novo Nordisk is investing more than 42 billion Danish kroner (about 5.6 billion euros, 4.8 billion pounds) at Kalundborg.",
     "Yu LX, Amidon G, Khan MA, Hoag SW, Polli J, Raju GK, Woodcock J, 2014, Understanding pharmaceutical quality by design, The AAPS Journal 16(4):771-783",
@@ -4218,9 +6343,9 @@
     "Global plant network",
     13000000000,
     "5 billion doses a year from plants on every continent",
-    "Catalent's network of more than 50 sites, bought by Novo Holdings, 2024",
+    "Catalent's network of nearly 50 sites, bought by Novo Holdings, 2024",
     "World map of linked plants; one model site: Catalent, Bloomington, Indiana",
-    "A global firm runs dozens of plants so that no one site, country or supplier can stop supply. Novo Holdings bought a whole contract network to secure filling capacity.",
+    "A global firm runs dozens of plants so that no one site, country or supplier can stop supply. In 2024 Novo Holdings bought a whole contract network, and three of its filling sites went to Novo Nordisk.",
     "Network design balances cost, resilience and politics: make or buy, dual sourcing, onshoring, and where each product is registered.",
     "Novo Holdings paid 16.5 billion dollars (about 13 billion pounds) for Catalent and its global plant network.",
     "Mitchell AD, 2024, The geography of health: onshoring pharmaceutical manufacturing to address supply chain challenges, World Trade Review 23(4):519-531",
@@ -4235,7 +6360,7 @@
     "One shop that passed the guild's inspection",
     "Society of Apothecaries, London, royal charter 1617, Hall bought 1632",
     "Guild hall courtyard: Apothecaries' Hall, Blackfriars, London",
-    "James I split the apothecaries from the Grocers in 1617. The new Society could search shops in and around London and destroy bad drugs. It bought its Hall at Blackfriars in 1632.",
+    "James I split the apothecaries from the Grocers in 1617. The new Society inspected its members' shops and confiscated rotten goods. It bought its Hall at Blackfriars in 1632.",
     "Regulation began as peers inspecting peers. The core idea still holds: someone independent must check what is on the shelf.",
     "Estimate: a bench, scales, reference samples and a searcher's travel costs for a year.",
     "Hunting P, 2004, The Worshipful Society of Apothecaries of London, Postgraduate Medical Journal 80:41-44",
@@ -4326,7 +6451,7 @@
     "National Institute for Biological Standards and Control, Hertfordshire, founded 1972",
     "Low laboratory campus in the country: NIBSC, South Mimms, Hertfordshire",
     "Regulators run their own laboratories to test samples from the market and to hold reference standards. In Europe they form the network of Official Medicines Control Laboratories.",
-    "Independent testing catches substandard and falsified medicines. About one in ten medicines in poorer countries fails. Reference standards make results comparable.",
+    "Independent testing catches substandard and falsified medicines. About one in seven medicines in poorer countries fails. Reference standards make results comparable.",
     "Estimate: fit-out of a small QC laboratory with several HPLC systems, dissolution baths, a spectrometer and a microbiology room.",
     "Ozawa S, Evans DR, Bessias S, et al., 2018, Prevalence and estimated economic burden of substandard and falsified medicines in low- and middle-income countries: a systematic review and meta-analysis, JAMA Network Open 1(4):e181662",
     "https://pmc.ncbi.nlm.nih.gov/articles/PMC6324280",
@@ -4356,7 +6481,7 @@
     "Badan POM (BPOM), Jakarta, an independent agency since 2001",
     "Ministry-style headquarters compound: BPOM, Jalan Percetakan Negara, Jakarta",
     "Indonesia's food and drug agency licenses products, inspects plants, tests samples and runs offices across the islands. WHO scores such agencies from maturity level 1 to 4.",
-    "A national agency does nine functions, from registration to market control. WHO's Global Benchmarking Tool is how its strength is measured.",
+    "A national agency does eight core functions inside one regulatory system, from registration to market control. WHO's Global Benchmarking Tool is how its strength is measured.",
     "Estimate: the first-year budget of a small national agency. BPOM's real yearly allocation is far larger.",
     "Khadem Broojerdi A, Baran Sillo H, Ostad Ali Dehaghi R, Ward M, Refaat M, Parry J, 2020, The World Health Organization Global Benchmarking Tool, Frontiers in Medicine 7:457",
     "https://pmc.ncbi.nlm.nih.gov/articles/PMC7466745",
@@ -4385,7 +6510,7 @@
     "40 countries: UN agencies may now buy from her",
     "WHO Prequalification of Medicines Programme, Geneva, 2001",
     "Long modern slab on a hill above the lake: WHO headquarters, Geneva",
-    "WHO began checking HIV medicines in 2001 so that UN agencies and donors could buy good generics. It now covers medicines, vaccines, diagnostics and more, paid for partly by fees.",
+    "WHO began checking HIV medicines in 2001 so that UN agencies and donors could buy good generics. It now covers medicines, vaccines, diagnostics and more, paid for mostly by two donors, with company fees newly added.",
     "Prequalification opens donor-funded markets such as the Global Fund, Gavi and UNICEF. For a maker in a developing country it is a passport to export.",
     "Estimate: several years of the programme. A 2016 article implies yearly costs of about 40 million dollars.",
     "'t Hoen EFM, Hogerzeil HV, Quick JD, Sillo HB, 2014, A quiet revolution in global public health: the World Health Organization's Prequalification of Medicines Programme, Journal of Public Health Policy 35(2):137-161",
@@ -4428,9 +6553,9 @@
     "Listed authority",
     1900000000,
     "150 countries, where other regulators rely on her approvals",
-    "WHO-Listed Authorities, Geneva; Indonesia's BPOM listed in December 2025 for vaccines",
+    "WHO-Listed Authorities, Geneva; Indonesia's BPOM recommended for listing in December 2025, for vaccines",
     "Hall of flags with a wall listing the trusted authorities: WHO, Geneva",
-    "WHO now names the agencies that others may rely on, in place of the old stringent authority list. BPOM was listed in December 2025 for vaccine regulation, a first for a developing country.",
+    "WHO now names the agencies that others may rely on, in place of the old stringent authority list. In December 2025 its expert group recommended listing BPOM for vaccine regulation.",
     "Being listed turns a national approval into a global reference. It helps local makers export and shortens review elsewhere.",
     "A reference agency at full scale: the US FDA human drugs programme was funded at 2,498 million dollars (about 1.9 billion pounds) in fiscal 2026.",
     "World Health Organization, WHO-Listed Authority listing summary: BPOM, Indonesia",
@@ -4490,7 +6615,7 @@
     "One brand people ask for by name",
     "Bayer registers the name Aspirin, Berlin, 1899",
     "Imperial office building: the Patent Office, Berlin",
-    "Bayer registered Aspirin as a trademark in 1899. The patent on the substance was weak or short, but the name lasted. After the First World War Bayer lost the name in several countries.",
+    "Bayer registered Aspirin as a trademark in 1899. The patent on the substance was weak or short, but the name lasted. During and after the First World War Bayer lost the name in Britain and the United States.",
     "A brand name can outlive a patent. Doctors and patients ask for the name they trust, so the trademark keeps sales long after rivals may copy the molecule.",
     "Registering one trademark in a few major markets with legal help, plus a name and pack design, costs roughly 10,000 to 20,000 pounds.",
     "Sneader W, 2000, The discovery of aspirin: a reappraisal, BMJ 321(7276):1591-1594",
@@ -4505,7 +6630,7 @@
     "100 doctors who know her medicines",
     "Burroughs Wellcome and Co travellers visiting doctors, London, 1880s",
     "Victorian warehouse-office: Wellcome's Snow Hill Buildings, London",
-    "Late 19th century firms sent trained travellers to call on doctors with samples and printed facts. This became medical detailing, the main way prescription medicines were promoted in the 20th century.",
+    "Late 19th century firms sent travellers to call on doctors with samples and printed facts. This became medical detailing, the main way prescription medicines were promoted in the 20th century.",
     "Sales visits change what doctors prescribe. Reviews find promotion often raises prescribing and cost, and rarely improves its quality. Promotion must be honest and regulated.",
     "A small office with one part-time representative, car and samples; a full-time UK medical representative costs roughly 90,000 pounds a year in total.",
     "Spurling GK, Mansfield PR, Montgomery BD, et al, 2010, Information from pharmaceutical companies and the quality, quantity, and cost of physicians' prescribing: a systematic review, PLoS Medicine 7(10):e1000352",
@@ -4656,7 +6781,7 @@
     "AstraZeneca and Daiichi Sankyo deal for trastuzumab deruxtecan, 2019",
     "Glass deal room high in a tower: Nihonbashi, Tokyo",
     "Few companies launch alone. In 2019 AstraZeneca agreed to pay Daiichi Sankyo 1.35 billion dollars upfront, and up to 6.9 billion dollars in total, to develop and sell one cancer medicine together.",
-    "A licence splits risk and reward through upfront fees, milestones and royalties. A new technology needs a partner whose business model fits, not only the highest bidder.",
+    "A licence splits risk and reward through upfront fees, milestones and royalties. A truly new technology may find no experienced partner at all.",
     "AstraZeneca paid 1.35 billion dollars upfront, with up to 6.9 billion dollars in total, for rights to one Daiichi Sankyo medicine in 2019.",
     "Jong S, 2011, Commercializing a disruptive technology, Nature Bioentrepreneur (bioe.2011.6)",
     "https://www.nature.com/bioent/2011/110601/full/bioe.2011.6.html",
@@ -4685,11 +6810,11 @@
     "On the shelf in one neighbourhood",
     "Guild of Pepperers, London, first recorded 1180",
     "Medieval shop with sacks and scales: Sopers Lane, City of London",
-    "London's pepperers imported and sold spices and drugs by weight. Their guild is recorded from 1180. It later became the Grocers' Company, and the apothecaries split from the Grocers in 1617.",
+    "London's pepperers sold spices and drugs in bulk. Their guild is recorded from 1180. It merged with the spicers in 1345 as the Grocers, and the apothecaries left to form their own Society in 1617.",
     "Every stock needs a record. A stock card shows what came in, what went out and what is left. Without it nobody knows when to order.",
     "Shelving, scales, jars and a first small stock for a lock-up store.",
     "Management Sciences for Health, 2012, MDS-3: Managing Access to Medicines and Health Technologies, chapter 23: Inventory management",
-    "https://msh.org/wp-content/uploads/2013/04/mds3-ch23-inventorymgmt-mar2012.pdf",
+    "https://msh.org/wp-content/uploads/2026/07/mds3-ch23-inventorymgmt-mar2012.pdf",
     "F601"
    ],
    [
@@ -4835,7 +6960,7 @@
     "40 countries, every pack traceable",
     "EU Falsified Medicines Directive, in force 2019",
     "Packing hall where every box is scanned at a gate",
-    "Since February 2019 every prescription pack in the EU carries a unique code that is checked at the pharmacy before it is handed over.",
+    "Since February 2019 most prescription packs in the EU carry a unique code that is checked at the pharmacy before it is handed over.",
     "Serialisation gives each pack its own identity, so fakes and recalls can be traced. It costs a lot, and who should pay is still argued.",
     "EU manufacturers spent about 1 billion euros to implement the directive, 700 million of it by generics makers; one large company's share runs to tens of millions.",
     "Jarrett S, Wilmansyah T, Bramanti Y, et al, 2020, The role of manufacturers in the implementation of global traceability standards in the supply chain to combat vaccine counterfeiting and enhance safety monitoring, Vaccine",
@@ -4850,7 +6975,7 @@
     "80 countries, emergency supplies included",
     "UNICEF Supply Division warehouse, Copenhagen",
     "High-bay automated warehouse on the harbour: UNICEF Supply Division, Nordhavn, Copenhagen",
-    "UNICEF's Copenhagen warehouse is the largest humanitarian warehouse in the world. It holds up to 36,000 pallets moved by eight robot cranes, and emergency supplies can ship within 72 hours.",
+    "UNICEF's Copenhagen warehouse is the largest humanitarian warehouse in the world. It holds up to 36,000 pallets moved by eight robot cranes, and emergency supplies can reach their destination within 72 hours.",
     "Holding stock costs money but buys time. Pre-positioned kits let aid move before a formal order exists. Speed in a crisis is designed in advance.",
     "An automated high-bay warehouse plus a year of pre-positioned emergency stock; no public build cost was found.",
     "UNICEF Supply Division, 2022, The world's largest humanitarian warehouse: transformation through the years",
@@ -4943,7 +7068,7 @@
     "Salerno was medieval Europe's first famous medical school. In 1231 Emperor Frederick II ordered that doctors be examined by the Salerno masters. His laws also kept the physician's work apart from the apothecary's.",
     "A school becomes powerful when the state accepts its examination. Licensing by exam, and the split between prescribing and dispensing, both start here.",
     "Estimate: a rented hall, a few masters' fees and an examination board for one year.",
-    "de Divitiis E, Cappabianca P, de Divitiis O, 2004, The schola medica salernitana: the forerunner of the modern university medical schools, Neurosurgery 55(4):722-744",
+    "de Divitiis E, Cappabianca P, de Divitiis O, 2004, The schola medica salernitana: the forerunner of the modern university medical schools, Neurosurgery 55(4):722-745",
     "",
     "F703"
    ],
@@ -4957,7 +7082,7 @@
     "Federal-style brick hall: Philadelphia College of Pharmacy",
     "Philadelphia's apothecaries founded the first college of pharmacy in North America in 1821. Evening lectures were added to the apprenticeship. One teacher could now give the same lesson to a whole class.",
     "A college turns a trade into a profession. It sets a shared syllabus, examines everyone the same way and gives a diploma that employers can trust.",
-    "Estimate: about the cost of training one UK pharmacist today, four years of fees at 9,535 pounds plus a paid foundation year.",
+    "Estimate: about the cost of training one UK pharmacist today, four years of fees at 9,790 pounds plus a paid foundation year.",
     "Saint Joseph's University, Philadelphia College of Pharmacy, web page",
     "https://www.sju.edu/departments/philadelphia-college-pharmacy",
     "F704"
@@ -5013,9 +7138,9 @@
     "Skills and simulation centre",
     5000000,
     "700 graduates, each tested on real skills",
-    "Objective structured clinical examination, Dundee, 1975; university simulation centres today",
+    "Objective structured clinical examination, 1975, soon used in Dundee; university simulation centres today",
     "Mock wards and a mock pharmacy counter: Ninewells Hospital, Dundee",
-    "Ronald Harden introduced the objective structured clinical examination in Dundee in 1975. Students move through timed stations. An actor plays the patient and an observer scores a checklist.",
+    "Ronald Harden and colleagues published the objective structured clinical examination in 1975, and Dundee took it into its final exams. Students move through timed stations. An actor plays the patient and an observer scores a checklist.",
     "A simulation centre tests what a student can do, not only what she can recall. Mistakes happen safely, on actors and mannequins, before real patients.",
     "Staffordshire University opened a 5.8 million pound Centre for Health Innovation with simulation suites in 2022.",
     "Farahani I, Farahani S, Deters MA, Schwender H, Laeer S, 2020, Efficacy of an objective structured clinical examination training approach for training pharmacy students in diabetes mellitus counseling: a randomized controlled trial, Pharmacy 8(4):229",
@@ -5092,7 +7217,7 @@
     "Palace-fronted university on a boulevard: Humboldt University, Unter den Linden, Berlin",
     "Humboldt's Berlin joined teaching and research in one place. Justus Liebig, trained as an apothecary's apprentice, taught chemistry in Giessen by letting students do real research. Johns Hopkins brought the model to America in 1876.",
     "In a research university, students learn by making new knowledge. Global research should also build the skills of local researchers, not only collect their data.",
-    "From memory, not checked: the Francis Crick Institute in London, a research institute with UCL as a partner, cost about 650 million pounds.",
+    "The Francis Crick Institute in London, a research institute with UCL among its founders, cost 650 million pounds when it opened in 2016.",
     "Adegnika AA, Amuasi JH, Basinga P, et al., 2021, Embed capacity development within all global health research, BMJ Global Health 6(2):e004692",
     "https://pmc.ncbi.nlm.nih.gov/articles/PMC7893651/",
     "F713"
@@ -5107,7 +7232,7 @@
     "Domed red-brick hospital: Johns Hopkins Hospital, Baltimore",
     "Johns Hopkins joined a hospital and a medical school under one plan, and that became the pattern for academic medicine. England named its first academic health science centres in 2009, among them UCLPartners in London.",
     "One organisation does three jobs: it treats patients, teaches students and runs research. The aim is to move a discovery into everyday care faster.",
-    "From memory, not checked: rebuilding the Royal London and Barts teaching hospitals cost about 1.1 billion pounds.",
+    "Rebuilding the Royal London and Barts teaching hospitals was a scheme of about 1 billion pounds, the money of its day.",
     "Dzau VJ, Ackerly DC, Sutton-Wallace P, et al., 2010, The role of academic health science systems in the transformation of medicine, The Lancet 375(9718):949-953",
     "https://scholars.duke.edu/publication/727029",
     "F714"
@@ -5148,12 +7273,12 @@
     "First public pharmacy",
     7000,
     "500 customers at one market",
-    "Drug sellers' shops of Abbasid Baghdad, traditionally dated to about 754",
+    "Drug sellers' shops of Abbasid Baghdad, about 800",
     "Arched shop in a covered market beside a hospital: Abbasid Baghdad",
-    "Histories of pharmacy place the first public drug shops in Baghdad in the 8th century, with 754 as the traditional date. Later, inspectors checked the shops and the weights of the trained pharmacist, the saydalani.",
+    "By the early 9th century privately owned drug shops were multiplying in Baghdad. At first nobody regulated them. Later an inspector, the muhtasib, checked the shops and the mixing of the trained pharmacist, the saydalani.",
     "A pharmacy is a fixed place the public can walk into, with a named person who answers for the quality of what is sold. Inspection followed quickly.",
     "Estimate: a small rented shop, shelves, scales, jars and opening stock of dried drugs.",
-    "Hadzovic S, 1997, Pharmacy and the great contribution of Arab-Islamic science to its development, Medicinski Arhiv 51(1-2):47-50",
+    "Tschanz DW, 2013, Medieval Islamic pharmacy, Aspetar Sports Medicine Journal 2(4)",
     "",
     "F802"
    ],
@@ -5180,8 +7305,8 @@
     "3,500 patients who come for her advice",
     "Rose case, College of Physicians v. William Rose, House of Lords, London, 1704",
     "Bow-windowed apothecary's shop: London, about 1700",
-    "The College of Physicians prosecuted the London apothecary William Rose for treating a patient without a physician. In 1704 the House of Lords found for Rose. Apothecaries could now advise and prescribe, charging only for the medicines.",
-    "The right to give advice was won in court. It is the legal root of the pharmacist as an adviser, and of the British general practitioner.",
+    "The College of Physicians prosecuted the London apothecary William Rose for treating a patient without a physician. In 1704 the House of Lords found for Rose. The ruling confirmed what apothecaries already did: advise and prescribe as well as dispense.",
+    "The right to give advice was defended in court. It is the legal root of the pharmacist as an adviser, and of the British general practitioner.",
     "Estimate: a London shop with a consulting corner, an assistant and legal costs for one year.",
     "Cook HJ, 1990, The Rose case reconsidered: physicians, apothecaries, and the law in Augustan England, Journal of the History of Medicine and Allied Sciences 45(4):527-555",
     "",
@@ -5210,10 +7335,10 @@
     "20,000 patients, and doctors who ring with questions",
     "Drug Information Center, University of Kentucky Medical Center, Lexington, 1962",
     "University hospital room lined with reference books and telephones: Lexington, Kentucky",
-    "The first drug information centre opened at the University of Kentucky hospital in 1962. Pharmacists there collected the literature and answered questions about medicines from doctors and nurses.",
+    "The first formal drug information centre in the United States opened at the University of Kentucky hospital in 1962. Pharmacists there collected the literature and answered questions about medicines from doctors and nurses.",
     "Answering a medicine question is a service in itself. Find the evidence, judge it, and give a clear answer in time. Company medical information teams do the same.",
     "Estimate: five information pharmacists, journal and database subscriptions and an enquiry line for one year.",
-    "Parker PF, 1965, The University of Kentucky drug information center, American Journal of Hospital Pharmacy 22:42-47",
+    "Gabay MP, 2017, The evolution of drug information centers and specialists, Hospital Pharmacy 52(7):452-453",
     "",
     "F806"
    ],
@@ -5240,7 +7365,7 @@
     "150,000 patients with their medicines reviewed",
     "Pharmaceutical care, defined by Hepler and Strand, United States, 1990",
     "Hospital ward with a pharmacist on the round",
-    "In 1990 Charles Hepler and Linda Strand argued that pharmacists should take responsibility for the results of drug therapy, not only for supply. They called it pharmaceutical care. Medicines review services grew from it.",
+    "In 1990 Charles Hepler and Linda Strand argued that pharmacists should take responsibility for the results of drug therapy, not only for supply. They called it pharmaceutical care. Medicines review services work in the same spirit.",
     "In a medication review a pharmacist checks everything a patient takes. Trials show fewer medicine problems, but no clear drop in deaths or hospital stays from one review.",
     "Estimate: a team of about 50 clinical pharmacists at roughly 70,000 pounds each for a year.",
     "Huiskes VJB, Burger DM, van den Ende CHM, van den Bemt BJF, 2017, Effectiveness of medication review: a systematic review and meta-analysis of randomized controlled trials, BMC Family Practice (17 January 2017)",
@@ -5285,7 +7410,7 @@
     "2.5 million patients and 5,000 prescribers briefed",
     "Medical science liaison team, Upjohn Company, Kalamazoo, Michigan, 1967",
     "Low modernist headquarters in parkland: Upjohn, Kalamazoo, Michigan",
-    "Upjohn created the first medical science liaisons in 1967. They are scientists, often pharmacists, who discuss evidence with leading doctors and are kept apart from sales. Medical information teams answer product questions.",
+    "Upjohn created the first medical science liaisons in 1967. They are scientists, often pharmacists, who discuss evidence with leading doctors and are now kept apart from sales. Medical information teams answer product questions.",
     "Medical affairs has grown from checking promotional material into a strategic partner. It answers questions, generates evidence and must stay scientific and non-promotional.",
     "Estimate: about 300 liaisons and information staff at roughly 270,000 pounds each a year, with travel and systems.",
     "Bedenkov A, Rajadhyaksha V, Beekman M, Moreno C, Fong PC, Agustin L, Odell S, 2020, Developing Medical Affairs Leaders Who Create the Future, Pharmaceutical Medicine 34(5):301-307",
@@ -5316,7 +7441,7 @@
     "PillPack, founded 2013, bought by Amazon in 2018; remote telepharmacies in North Dakota",
     "Fulfilment pharmacy where machines sort pills into dated packets: PillPack, Manchester, New Hampshire",
     "PillPack sorted each patient's medicines into dated packets and posted them. Amazon bought it in 2018. Elsewhere a pharmacist supervises a distant village pharmacy by video link.",
-    "A pharmacist can check a prescription from far away. In one US study, error rates at remote sites were about 1.3%, against 0.8% at ordinary pharmacies.",
+    "A pharmacist can check a prescription from far away. In one US study, mistakes, most of them caught in time, came up in about 1.3% of prescriptions at remote sites, against 0.8% at ordinary pharmacies.",
     "Amazon paid 753 million dollars for the online pharmacy PillPack in 2018, about 570 million pounds then.",
     "Authors not recorded in the archive note, 2011, Do remote community telepharmacies have higher medication error rates than traditional community pharmacies?, Journal of the American Pharmacists Association 51(5):580-590",
     "https://pubmed.ncbi.nlm.nih.gov/21896455/",
@@ -5402,7 +7527,7 @@
     "tanahashi",
     "Tanahashi T (1978). Health service coverage and its evaluation. Bulletin of the World Health Organization 56(2):295-303.",
     "https://pmc.ncbi.nlm.nih.gov/articles/PMC2395571/",
-    "FALSE"
+    "TRUE"
    ],
    [
     "nice-threshold",
@@ -5448,21 +7573,21 @@
    ],
    [
     "who-sf",
-    "WHO (2017). Global surveillance and monitoring system for substandard and falsified medical products: about 1 in 10 medical products in low- and middle-income countries.",
-    "https://www.who.int/publications/i/item/9789241513425",
-    "FALSE"
+    "Ozawa S, Evans DR, Bessias S, et al. (2018). Prevalence and estimated economic burden of substandard and falsified medicines in low- and middle-income countries: a systematic review and meta-analysis. JAMA Network Open 1(4):e181662.",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC6324280/",
+    "TRUE"
    ],
    [
     "nhs-az",
     "NHS medicines A-Z (general over-the-counter guidance).",
     "https://www.nhs.uk/medicines/",
-    "FALSE"
+    "TRUE"
    ],
    [
     "who-ors",
-    "WHO guidance on oral rehydration salts.",
-    "https://www.who.int/publications/i/item/WHO-FCH-CAH-06.1",
-    "FALSE"
+    "Mahfuz M, Tariful Islam Khan AKM, Yunus M (2024). Development of oral rehydration salt solution: a triumph of medical science. Indian Journal of Medical Research 160(1):6-9.",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC11463858/",
+    "TRUE"
    ],
    [
     "hortus-medicus",
@@ -5472,57 +7597,57 @@
    ],
    [
     "nobel-tu",
-    "The Nobel Prize in Physiology or Medicine 2015: Tu Youyou, for her discoveries concerning a novel therapy against malaria (artemisinin).",
-    "https://www.nobelprize.org/prizes/medicine/2015/tu/facts/",
-    "FALSE"
+    "Miller LH, Su X (2011). Artemisinin: discovery from the Chinese herbal garden. Cell 146(6):855-858.",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC3414217/",
+    "TRUE"
    ],
    [
     "aspirin",
-    "Jeffreys D (2004). Aspirin: The Remarkable Story of a Wonder Drug. Bloomsbury. (Bayer, 1897; willow bark and salicylates.)",
-    "https://en.wikipedia.org/wiki/History_of_aspirin",
-    "FALSE"
+    "Rezabakhsh A, Mahmoodpoor A, Soleimanpour H (2021). Historical perspective of aspirin: a journey from discovery to clinical practice. Journal of Cardiovascular and Thoracic Research 13(2):179-180.",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC8302889/",
+    "TRUE"
    ],
    [
     "dndi",
-    "DNDi. Fexinidazole, the first all-oral treatment for sleeping sickness (positive EMA opinion, 2018).",
-    "https://dndi.org/research-development/portfolio/fexinidazole/",
-    "FALSE"
+    "Mesu VKBK, Kalonji WM, Bardonneau C, et al. (2018). Oral fexinidazole for late-stage African Trypanosoma brucei gambiense trypanosomiasis: a pivotal multicentre, randomised, non-inferiority trial. Lancet 391:144-154.",
+    "https://pubmed.ncbi.nlm.nih.gov/29113731/",
+    "TRUE"
    ],
    [
     "kew-jodrell",
-    "Royal Botanic Gardens, Kew. The Jodrell Laboratory, founded 1876.",
-    "https://www.kew.org/science",
-    "FALSE"
+    "Rudall PJ (2022). From ‘New Botany’ to ‘New Systematics’: an historical perspective on the Jodrell Laboratory. Kew Bulletin 77:807-818. The laboratory opened in 1876.",
+    "https://link.springer.com/article/10.1007/s12225-022-10061-0",
+    "TRUE"
    ],
    [
     "lind",
-    "Lind J (1753). A Treatise of the Scurvy. The 1747 comparison of six remedies on HMS Salisbury. James Lind Library.",
-    "https://www.jameslindlibrary.org/lind-j-1753/",
-    "FALSE"
+    "Baron JH (2009). Sailors’ scurvy before and after James Lind: a reassessment. Nutrition Reviews 67(6):315-332.",
+    "https://pubmed.ncbi.nlm.nih.gov/19519673/",
+    "TRUE"
    ],
    [
     "mrc-strep",
-    "Medical Research Council (1948). Streptomycin treatment of pulmonary tuberculosis. BMJ 2:769-782.",
-    "https://www.jameslindlibrary.org/medical-research-council-1948b/",
-    "FALSE"
+    "Crofton J (2006). The MRC randomized trial of streptomycin and its legacy: a view from the clinical front line. James Lind Library; Journal of the Royal Society of Medicine 99:531-534.",
+    "https://www.jameslindlibrary.org/articles/the-mrc-randomized-trial-of-streptomycin-and-its-legacy-a-view-from-the-clinical-front-line/",
+    "TRUE"
    ],
    [
     "cochrane",
-    "Cochrane, founded 1993: systematic reviews of health evidence.",
+    "Cochrane. About us: systematic reviews of health evidence.",
     "https://www.cochrane.org/about-us",
-    "FALSE"
+    "TRUE"
    ],
    [
     "solidarity",
-    "WHO Solidarity Trial Consortium (2021, 2022). Repurposed antiviral drugs for COVID-19. NEJM 384:497-511; Lancet 399:1941-1953.",
-    "https://www.who.int/emergencies/diseases/novel-coronavirus-2019/global-research-on-novel-coronavirus-2019-ncov/solidarity-clinical-trial-for-covid-19-treatments",
-    "FALSE"
+    "WHO Solidarity Trial Consortium (2021). Repurposed antiviral drugs for Covid-19: interim WHO Solidarity Trial results. New England Journal of Medicine 384(6):497-511.",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC7727327/",
+    "TRUE"
    ],
    [
     "usp",
-    "United States Pharmacopeia, first published 1820.",
-    "https://www.usp.org/about/usp-history",
-    "FALSE"
+    "United States Pharmacopeia. What is a pharmacopeia? The first was published in 1820, with formulas for 217 drugs.",
+    "https://qualitymatters.usp.org/what-pharmacopeia",
+    "TRUE"
    ],
    [
     "who-aki-indonesia",
@@ -5532,15 +7657,15 @@
    ],
    [
     "kefauver",
-    "US FDA. Kefauver-Harris Amendments (1962): proof of effectiveness required before marketing, after thalidomide.",
-    "https://www.fda.gov/about-fda/fda-history-exhibits/kefauver-harris-amendments-revolutionized-drug-development",
-    "FALSE"
+    "Greene JA, Podolsky SH (2012). Reform, regulation, and pharmaceuticals: the Kefauver-Harris Amendments at 50. New England Journal of Medicine 367(16):1481-1483.",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC4101807/",
+    "TRUE"
    ],
    [
     "who-pq",
-    "WHO Prequalification of medicines and vaccines, used by UN procurement agencies.",
-    "https://extranet.who.int/prequal/",
-    "FALSE"
+    "’t Hoen EFM, Hogerzeil HV, Quick JD, Sillo HB (2014). A quiet revolution in global public health: the World Health Organization’s Prequalification of Medicines Programme. Journal of Public Health Policy 35(2):137-161.",
+    "https://pubmed.ncbi.nlm.nih.gov/24430804/",
+    "TRUE"
    ],
    [
     "kina-bandung",
@@ -5564,37 +7689,37 @@
     "serum",
     "Bloomberg Law. World’s largest vaccine maker (Serum Institute of India) sees demand doubling in five years.",
     "https://news.bloomberglaw.com/health-law-and-business/worlds-largest-vaccine-maker-sees-demand-doubling-in-five-years",
-    "FALSE"
+    "TRUE"
    ],
    [
     "last-mile",
     "Project Last Mile: Coca-Cola Foundation, Global Fund and partners, supporting public medicine supply chains in Africa.",
     "https://www.projectlastmile.com/",
-    "FALSE"
+    "TRUE"
    ],
    [
     "who-epi",
-    "WHO. Vaccine storage at 2-8 °C and vaccine vial monitors.",
-    "https://www.who.int/teams/immunization-vaccines-and-biologicals/essential-programme-on-immunization/supply-chain",
-    "FALSE"
+    "Lloyd J, Cheyne J (2017). The origins of the vaccine cold chain and a glimpse of the future. Vaccine 35(17):2115-2120.",
+    "https://pubmed.ncbi.nlm.nih.gov/28364918/",
+    "TRUE"
    ],
    [
     "zipline",
-    "Gavi (2016). Rwanda launches world’s first national drone delivery service powered by Zipline.",
-    "https://www.gavi.org/news/media-room/rwanda-launches-worlds-first-national-drone-delivery-service-powered-zipline",
-    "FALSE"
+    "Nisingizwe MP, Ndishimye P, Swaibu K, et al. (2022). Effect of unmanned aerial vehicle (drone) delivery on blood product delivery time and wastage in Rwanda. Lancet Global Health 10(4):e564-e569.",
+    "https://pubmed.ncbi.nlm.nih.gov/35303465/",
+    "TRUE"
    ],
    [
     "unicef-supply",
     "UNICEF Supply Division. The world’s largest humanitarian warehouse, Copenhagen.",
     "https://www.unicef.org/supply/stories/worlds-largest-humanitarian-warehouse-transformation-through-years",
-    "FALSE"
+    "TRUE"
    ],
    [
     "who-eml",
-    "WHO (1977). The selection of essential drugs. First WHO Model List of Essential Medicines.",
-    "https://www.who.int/groups/expert-committee-on-selection-and-use-of-essential-medicines/essential-medicines-lists",
-    "FALSE"
+    "Laing R, Waning B, Gray A, Ford N, ’t Hoen E (2003). 25 years of the WHO essential medicines lists: progress and challenges. Lancet 361:1723-1729.",
+    "https://pubmed.ncbi.nlm.nih.gov/12767751/",
+    "TRUE"
    ],
    [
     "hitap",
@@ -5606,37 +7731,37 @@
     "rps",
     "Royal Pharmaceutical Society. History: founded 1841 as the Pharmaceutical Society of Great Britain.",
     "https://www.rpharms.com/about-us/history-of-the-society",
-    "FALSE"
+    "TRUE"
    ],
    [
     "pcp",
     "Philadelphia College of Pharmacy, founded 1821 (now Saint Joseph’s University).",
     "https://en.wikipedia.org/wiki/Philadelphia_College_of_Pharmacy",
-    "FALSE"
+    "TRUE"
    ],
    [
     "ucsf-9th",
-    "UCSF School of Pharmacy. The Ninth Floor Project (1966) and the birth of clinical pharmacy.",
+    "UCSF School of Pharmacy. History: the hospital pharmacy service of 1966 and the start of clinical pharmacy.",
     "https://pharmacy.ucsf.edu/about/history",
-    "FALSE"
+    "TRUE"
    ],
    [
     "fip",
-    "International Pharmaceutical Federation (FIP), founded 1912; global pharmaceutical workforce reports.",
+    "International Pharmaceutical Federation (FIP). About: founded in 1912.",
     "https://www.fip.org/about",
-    "FALSE"
+    "TRUE"
    ],
    [
     "ucl-pharmacy",
-    "UCL School of Pharmacy: founded 1842 by the Pharmaceutical Society; merged with UCL in 2012.",
-    "https://www.ucl.ac.uk/pharmacy/about-us",
-    "FALSE"
+    "UCL School of Pharmacy. History of the school: founded in 1842 as the College of the Pharmaceutical Society; part of UCL since 2012.",
+    "https://www.ucl.ac.uk/life-sciences/pharmacy/about/history-school",
+    "TRUE"
    ],
    [
     "jamu-gendong",
-    "Jamu gendong: Javanese herbal tonic sellers who carry their bottles door to door.",
-    "https://en.wikipedia.org/wiki/Jamu",
-    "FALSE"
+    "Diniyati D, Widiyanto A, Sanudin S, et al. (2024). Household resilience of women migrant worker sellers of jamu gendong. F1000Research 13:25.",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC11585856/",
+    "TRUE"
    ],
    [
     "kimia-farma",
@@ -5646,15 +7771,141 @@
    ],
    [
     "posyandu",
-    "Posyandu: Indonesia’s integrated village health posts, run by community volunteers (kader) since the 1980s.",
-    "https://en.wikipedia.org/wiki/Posyandu",
-    "FALSE"
+    "Anwar F, Khomsan A, Sukandar D, Riyadi H, Mudjajanto ES (2010). High participation in the Posyandu nutrition program improved children nutritional status. Nutrition Research and Practice 4(3):208-214.",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC2895701/",
+    "TRUE"
    ],
    [
     "who-atc",
     "WHO Collaborating Centre for Drug Statistics Methodology. ATC/DDD Index: the Anatomical Therapeutic Chemical classification.",
     "https://atcddd.fhi.no/atc_ddd_index/",
-    "FALSE"
+    "TRUE"
+   ],
+   [
+    "mmv-box",
+    "Spangenberg T, Burrows JN, Kowalczyk P, et al. (2013). The open access malaria box: a drug discovery catalyst for neglected diseases. PLoS ONE 8(6):e62906.",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC3684613/",
+    "TRUE"
+   ],
+   [
+    "drug-odds",
+    "Drug development. Wikipedia: how few candidates reach approval, and what it costs.",
+    "https://en.wikipedia.org/wiki/Drug_development",
+    "TRUE"
+   ],
+   [
+    "helsinki",
+    "Declaration of Helsinki. Wikipedia: adopted by the World Medical Association in 1964, and the debate on placebo.",
+    "https://en.wikipedia.org/wiki/Declaration_of_Helsinki",
+    "TRUE"
+   ],
+   [
+    "bassler",
+    "Bassler D, Briel M, Montori VM, et al. (2010). Stopping randomized trials early for benefit and estimation of treatment effects: systematic review and meta-regression analysis. JAMA 303(12):1180-1187.",
+    "https://pubmed.ncbi.nlm.nih.gov/20332404/",
+    "TRUE"
+   ],
+   [
+    "fda-women",
+    "Embryo Project Encyclopedia. The FDA guideline of 1993 on gender differences in the clinical evaluation of drugs, which reversed the advice of 1977.",
+    "https://embryo.asu.edu/pages/guideline-study-and-evaluation-gender-differences-clinical-evaluation-drugs-july-1993-united",
+    "TRUE"
+   ],
+   [
+    "elixir",
+    "Wax PM (1995). Elixirs, diluents, and the passage of the 1938 Federal Food, Drug and Cosmetic Act. Annals of Internal Medicine 122(6):456-461.",
+    "https://pubmed.ncbi.nlm.nih.gov/7856995/",
+    "TRUE"
+   ],
+   [
+    "fda-oos",
+    "US FDA. Investigating out-of-specification test results for pharmaceutical production: guidance for industry.",
+    "https://www.fda.gov/media/158416/download",
+    "TRUE"
+   ],
+   [
+    "fda-aa",
+    "Accelerated approval. Wikipedia: the FDA programme begun in 1992, approval on a surrogate and the trials that must follow.",
+    "https://en.wikipedia.org/wiki/Accelerated_approval_(FDA)",
+    "TRUE"
+   ],
+   [
+    "who-reliance",
+    "WHO (2021). Good reliance practices in the regulation of medical products: high level principles and considerations. Technical Report Series 1033, Annex 10.",
+    "https://www.who.int/publications/m/item/annex-10-trs-1033",
+    "TRUE"
+   ],
+   [
+    "vandoros",
+    "Vandoros S, Kanavos P (2013). The generics paradox revisited: empirical evidence from regulated markets. Applied Economics 45(22):3230-3239.",
+    "https://ideas.repec.org/a/taf/applec/v45y2013i22p3230-3239.html",
+    "TRUE"
+   ],
+   [
+    "eu-orphan",
+    "Orphan drug. Wikipedia: the EU limit of 5 in 10,000 people and ten years of market exclusivity.",
+    "https://en.wikipedia.org/wiki/Orphan_drug",
+    "TRUE"
+   ],
+   [
+    "who-donations",
+    "Cañigueral-Vila N, Chen JC, Frenkel-Rorden L, Laing R (2015). Improvements for international medicine donations: a review of the World Health Organization Guidelines for Medicine Donations, 3rd edition. Journal of Pharmaceutical Policy and Practice 8:28.",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC4628229/",
+    "TRUE"
+   ],
+   [
+    "who-code",
+    "WHO (2010). Global Code of Practice on the International Recruitment of Health Personnel, reviewed in 2015 by the World Health Assembly (WHA68.32).",
+    "https://www.who.int/publications/i/item/wha68.32",
+    "TRUE"
+   ],
+   [
+    "abpi-code",
+    "Prescription Medicines Code of Practice Authority. Clauses 11 and 31 guidance: answering a question that was not prompted, and not promoting an unlicensed use.",
+    "https://www.pmcpa.org.uk/media/xcfnihqk/final-clause-31-and-clause-11-guidance-1-september.pdf",
+    "TRUE"
+   ],
+   [
+    "amr-unga",
+    "WHO (26 September 2024). World leaders commit to decisive action on antimicrobial resistance.",
+    "https://www.who.int/news/item/26-09-2024-world-leaders-commit-to-decisive-action-on-antimicrobial-resistance",
+    "TRUE"
+   ],
+   [
+    "inn-stems",
+    "Kopp-Kubel S (1995). International Nonproprietary Names (INN) for pharmaceutical substances. Bulletin of the World Health Organization 73(3):275-279.",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC2486664/",
+    "TRUE"
+   ],
+   [
+    "insulin",
+    "Vecchio I, Tornali C, Bragazzi NL, Martini M (2018). The discovery of insulin: an important milestone in the history of medicine. Frontiers in Endocrinology 9:613.",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC6205949/",
+    "TRUE"
+   ],
+   [
+    "kinabureau",
+    "Van der Hoogte AR, Pieters T (2016). Quinine, malaria, and the Cinchona Bureau: marketing practices and knowledge circulation in a Dutch transoceanic cinchona-quinine enterprise (1920s-30s). Journal of the History of Medicine and Allied Sciences 71(2):197-225.",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC4887601/",
+    "TRUE"
+   ],
+   [
+    "ors-owid",
+    "Our World in Data. Oral rehydration therapy: a low-tech solution that has saved millions of lives.",
+    "https://ourworldindata.org/oral-rehydration-therapy",
+    "TRUE"
+   ],
+   [
+    "apothecaries",
+    "Worshipful Society of Apothecaries. Wikipedia: the royal charter of 1617 and the physic garden of 1673.",
+    "https://en.wikipedia.org/wiki/Worshipful_Society_of_Apothecaries",
+    "TRUE"
+   ],
+   [
+    "warfarin",
+    "Warfarin. Wikipedia: from spoiled sweet clover to rat poison to medicine, and the Wisconsin foundation in its name.",
+    "https://en.wikipedia.org/wiki/Warfarin",
+    "TRUE"
    ]
   ],
   "Strings": [
@@ -5684,9 +7935,9 @@
     ""
    ],
    [
-    "C002",
+    "C014",
     "outfit",
-    "England jersey",
+    "White tank and shorts",
     "",
     "source",
     "",
@@ -5696,6 +7947,141 @@
     "C007",
     "outfit",
     "Brown gym set",
+    "",
+    "source",
+    "",
+    ""
+   ],
+   [
+    "C008",
+    "outfit",
+    "Grey gym set",
+    "",
+    "source",
+    "",
+    ""
+   ],
+   [
+    "C006",
+    "outfit",
+    "Crop hoodie and leggings",
+    "",
+    "source",
+    "",
+    ""
+   ],
+   [
+    "C025",
+    "outfit",
+    "College hoodie",
+    "",
+    "source",
+    "",
+    ""
+   ],
+   [
+    "C002",
+    "outfit",
+    "England jersey",
+    "",
+    "source",
+    "",
+    ""
+   ],
+   [
+    "C020",
+    "outfit",
+    "Blue striped shirt",
+    "",
+    "source",
+    "",
+    ""
+   ],
+   [
+    "C011",
+    "outfit",
+    "Casual autumn",
+    "",
+    "source",
+    "",
+    ""
+   ],
+   [
+    "C012",
+    "outfit",
+    "Rose knit and jeans",
+    "",
+    "source",
+    "",
+    ""
+   ],
+   [
+    "C017",
+    "outfit",
+    "Riviera stripes",
+    "",
+    "source",
+    "",
+    ""
+   ],
+   [
+    "C018",
+    "outfit",
+    "Summer linen",
+    "",
+    "source",
+    "",
+    ""
+   ],
+   [
+    "C027",
+    "outfit",
+    "Blouse and taupe trousers",
+    "",
+    "source",
+    "",
+    ""
+   ],
+   [
+    "C015",
+    "outfit",
+    "Pink blouse, cream skirt",
+    "",
+    "source",
+    "",
+    ""
+   ],
+   [
+    "C013",
+    "outfit",
+    "All black chic",
+    "",
+    "source",
+    "",
+    ""
+   ],
+   [
+    "C016",
+    "outfit",
+    "Plaid scarf, tall boots",
+    "",
+    "source",
+    "",
+    ""
+   ],
+   [
+    "C026",
+    "outfit",
+    "Tennis club",
+    "",
+    "source",
+    "",
+    ""
+   ],
+   [
+    "C019",
+    "outfit",
+    "Parisian chic",
     "",
     "source",
     "",
@@ -5720,9 +8106,45 @@
     ""
    ],
    [
-    "C004",
+    "C022",
     "outfit",
-    "Fur coat",
+    "Burgundy biker",
+    "",
+    "source",
+    "",
+    ""
+   ],
+   [
+    "C023",
+    "outfit",
+    "Off the shoulder",
+    "",
+    "source",
+    "",
+    ""
+   ],
+   [
+    "C024",
+    "outfit",
+    "Military blazer",
+    "",
+    "source",
+    "",
+    ""
+   ],
+   [
+    "C021",
+    "outfit",
+    "Burgundy kebaya",
+    "",
+    "source",
+    "",
+    ""
+   ],
+   [
+    "C005",
+    "outfit",
+    "Cream cape dress",
     "",
     "source",
     "",
@@ -5732,6 +8154,15 @@
     "C010",
     "outfit",
     "Glam black",
+    "",
+    "source",
+    "",
+    ""
+   ],
+   [
+    "C004",
+    "outfit",
+    "Fur coat",
     "",
     "source",
     "",

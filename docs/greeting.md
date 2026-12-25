@@ -12,3 +12,7 @@ Drive, which only approved accounts receive. Taking that file away takes the car
 - Once, when `versions` is not there or names others: only for a game whose welcome has not been closed yet (`S.intro`, read and never written here), and a mark on the
   phone (`crx-greeting`). A second phone receives the save, so it does not show the card again.
 - `?greeting=preview` shows it to any approved account and marks nothing.
+
+`first` is apart from the card: the id of a soft toy (`src/content/plushies.js`) that this account finds on the jog before any
+other, in every version. An account that already has some finds it next. `firstToy()` reads it, `plushDue()` obeys it, and the
+save only ever holds what she found. Nothing in this repository says whose account it is.

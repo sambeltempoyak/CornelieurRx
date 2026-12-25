@@ -24,7 +24,15 @@
 .shin { animation: shIn .5s ease-out; flex: 1; min-height: 0; display: flex; flex-direction: column; background: var(--w); }
 .shin .shhead.in { background: linear-gradient(rgba(40,24,50,.34), rgba(40,24,50,.05)); }
 .shname { flex: 1; min-width: 0; border: 0; background: none; padding: 0; min-height: 44px; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; text-align: left; color: #fff; text-shadow: 0 1px 6px rgba(40,24,50,.55); }
-.shname b { font-weight: 400; font-size: calc(19px * var(--ts, 1)); line-height: 1.05; } .shname small { font: 500 12px var(--body); max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.shname b { font-weight: 400; font-size: calc(19px * var(--ts, 1)); line-height: 1.05; white-space: nowrap; } .shname small { font: 500 12px var(--body); letter-spacing: 0; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* each house in its own hand (docs/shops.md): its mark, its name as the street sign has it, its price ticket */
+.shname { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; justify-items: start; column-gap: 7px; row-gap: 1px; align-content: center; } .shname small { grid-column: 1 / -1; }
+.shmark { width: 30px; height: 30px; filter: drop-shadow(0 2px 4px rgba(30,16,40,.45)); } .shmark svg { width: 100%; height: 100%; display: block; overflow: visible; }
+[data-house="dorothy"] :is(.shname b, .pay-price) { color: #F2FAFF; text-shadow: 0 0 5px #2F8CFF, 0 0 13px rgba(47,140,255,.85); }
+[data-house="barber"] :is(.shname b, .pay-price) { color: #FFF3D2; text-shadow: 1px 1.5px 0 #4E1020, 0 1px 8px rgba(60,10,24,.55); }
+[data-house="mauveine"] :is(.shname b, .pay-price) { color: #FFE9B4; text-shadow: 0 1px 8px rgba(30,10,50,.7); }
+[data-house="bell"] :is(.shname b, .pay-price) { color: #FFE2A0; text-shadow: 1px 1.5px 0 #04201A, 0 1px 8px rgba(4,32,26,.6); }
+[data-house="mauveine"] .pay-price { font-size: 24px; letter-spacing: .12em; } [data-house="dorothy"] .pay-price { font-size: 37px; line-height: .9; } [data-house="barber"] .pay-price { font-size: 34px; line-height: .95; letter-spacing: .04em; }
 .shin .rm-stage { background: var(--w); --foot: 138px; transition: none; }
 .shin.dyeing .rm-stage { --foot: 246px; }
 .shtitle { position: absolute; left: 12px; right: 12px; top: 8px; text-align: center; color: #FFF6E8; pointer-events: none; z-index: 1; }
@@ -81,5 +89,5 @@
 .tl-go.quiet { padding: 0 16px; color: #6B3F86; background: none; box-shadow: inset 0 0 0 2px rgba(122,62,154,.4); } .tl-go:disabled { opacity: .5; box-shadow: none; } .tl-slip.sew .tl-go { opacity: 1; }
 .tl-bin { flex: none; width: 44px; height: 44px; border: 0; background: none; color: #8A5C86; display: grid; place-items: center; } .tl-bin svg { width: 21px; height: 21px; }
 @media (max-height: 700px) { .shin.dyeing .rm-stage { --foot: 222px; } .tl { gap: 9px; } .tl-wheel { width: 122px; height: 122px; } .tl-light { height: 114px; } .tl-hers { height: 122px; } .shtitle b { font-size: calc(29px * var(--ts, 1)); } }
-@media (max-width: 370px) { .tl-row { gap: 14px; } .tl-slip { padding-left: 11px; } .tl-go { font-size: 13px; padding: 0 12px 0 8px; } }
+@media (max-width: 370px) { .shname b { font-size: calc(17px * var(--ts, 1)); } .shname small { font-size: 11px; } .shmark { width: 27px; height: 27px; } .tl-row { gap: 14px; } .tl-slip { padding-left: 11px; } .tl-go { font-size: 13px; padding: 0 12px 0 8px; } }
 @media (prefers-reduced-motion: reduce) { .shsign, .shtitle b, .pay-price, .paycard, .paycard .waves path, .reel, .tl, .tl-slip::after, .tl-stitch { animation: none !important; } }

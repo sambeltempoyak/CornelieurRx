@@ -25,8 +25,9 @@ import { onBack } from './ui/back.js';
 import { flow, flowEnd } from './ui/flow.js';
 import { initFull } from './ui/fullscreen.js';
 import { installTip } from './ui/install.js';
+import { wireWake } from './ui/wake.js';
 
-const VERSION = 'v1.0.1';
+const VERSION = 'v1.1.0';
 document.documentElement.dataset.ver = VERSION;
 let current = 'home', shiftsSeen = 0, offAway = null;
 const screens = {};
@@ -129,6 +130,7 @@ function start(hot) {
   setInterval(save, 5000);
   if (new URLSearchParams(location.search).get('moves') === 'compare') import('./ui/moves-compare.js').then(m => m.compare(travel, () => current));
   document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
+  wireWake();
 
   // Like the browser's dinosaur: when the connection drops, offer a jog.
   const offerJog = () => {

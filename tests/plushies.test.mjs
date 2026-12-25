@@ -13,6 +13,12 @@ test('twelve soft toys, one more for every ten buildings, by lot', () => {
   const seen = new Set(); for (let i = 0; i < 100; i++) seen.add(plushDue(['viola', 'romeo'], 30, () => i / 100).id); assert.equal(seen.size, 10); assert.ok(!seen.has('viola') && !seen.has('romeo'));
   const have = []; for (let b = 1; b <= 120; b++) { const p = plushDue(have, b); if (p) have.push(p.id); assert.equal(have.length, Math.floor(b / 10)); } assert.deepEqual([...have].sort(), [...ids].sort());
 });
+test('a toy chosen for one account comes before the others, and the rest is by lot as ever', () => {
+  for (let i = 0; i < 40; i++) { assert.equal(plushDue([], 10, () => i / 40, 'viola').id, 'viola'); assert.equal(plushDue(['larry'], 20, () => i / 40, 'viola').id, 'viola'); }
+  assert.equal(plushDue([], 9, Math.random, 'viola'), null); assert.equal(plushDue(['larry'], 19, Math.random, 'viola'), null);
+  const seen = new Set(); for (let i = 0; i < 110; i++) seen.add(plushDue(['viola'], 20, () => i / 110, 'viola').id); assert.equal(seen.size, 11);
+  assert.ok(plushDue([], 10, () => 0, 'no-such-toy'));
+});
 test('each toy has a body, a picture, a live animal and a story', () => {
   const heavy = f => statSync(new URL(f, import.meta.url)).size; let all = 0;
   for (const p of PLUSHIES) {

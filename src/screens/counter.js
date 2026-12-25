@@ -23,11 +23,12 @@ import { STORIES, CONDITIONS, CLIENTS } from '../content/text.js';
 import { hallUrl } from '../ui/hall-art.js';
 import { sfx } from '../ui/sound.js';
 import { ochaDance, ochaReact } from '../ui/ocha.js';
-import { bakePill, canBake, forgetPills } from '../ui/pill-bake.js';
+import { bakePill, canBake, forgetPills, wakePills } from '../ui/pill-bake.js';
+import { onWake } from '../ui/wake.js';
 import { paintTray, RIM as RIM1 } from '../ui/tray.js';
 import { Jar } from '../ui/jar.js';
 import { paperSvg, headOf, fitWords, fitLine, soft } from '../ui/papers.js';
-import { fxMount, fxSize, fxClear, crumbs, sparks as sparkle, flash, ring as ringOut, splash, drop as dropFly, snake as snakeOut, fly as flyPill } from '../ui/fx.js';
+import { fxMount, fxSize, fxClear, fxWake, crumbs, sparks as sparkle, flash, ring as ringOut, splash, drop as dropFly, snake as snakeOut, fly as flyPill } from '../ui/fx.js';
 
 let ROWS = 7, COLS = 7; // set by the shelf of the day (SHELVES in sim/balance.js)
 const rng = Math.random;
@@ -942,6 +943,10 @@ export function initCounter(navigate) {
     if (ch) choose(+ch.dataset.slot, ch.dataset.val);
   });
   window.addEventListener('resize', size);
+  onWake(() => {
+    wakePills(); sprites.clear(); shots.clear(); trayKey = ''; fxWake();
+    if ($('scr-counter').classList.contains('on')) { size(); jars.forEach(j => j && j.draw()); }
+  });
   on(what => {
     if (what === 'reset') newShift();
     else if (what === 'wardrobe') renderDesk();

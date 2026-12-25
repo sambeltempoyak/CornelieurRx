@@ -28,6 +28,8 @@ const PAD = 230; // how far outside its tile an object may still show in it (its
 
 // A short fingerprint of a drawing.
 function mark(s, h = 7) { for (let i = 0; i < s.length; i++) h = (Math.imul(h, 31) + s.charCodeAt(i)) | 0; return (h >>> 0).toString(36); }
+// Has the phone taken this canvas back? What is painted on it now goes nowhere.
+const gone = cx => !!(cx.isContextLost && cx.isContextLost());
 // Finished tiles, kept on the phone. Everything here may fail quietly: then the tile is simply painted again.
 const keep = (() => {
   const box = () => caches.open('crx-town'), stem = name => name.slice(0, name.indexOf('-') + 1);
@@ -89,7 +91,7 @@ export function townBake({ ground, objects, soft = null, W, H, tile = 480 }) {
   }
   const Q = 0.34, allMark = () => `/town/soft-${mark(objs.map(o => o.svg).join(''), parseInt(baseMark, 36) | 0)}`;
   const softly = fn => { try { if (!soft.width) { soft.width = Math.round(W * Q); soft.height = Math.round(H * Q); } fn(soft.getContext('2d')); } catch (e) { /* the tiles will do */ } };
-  const softKeep = () => { clearTimeout(later); later = setTimeout(() => { const name = allMark(); if (soft && soft.width && name !== softName) soft.toBlob(b => { if (b) { softName = name; keep.put(name, b); } }, 'image/webp', 0.8); }, 1500); };
+  const softKeep = () => { clearTimeout(later); later = setTimeout(() => { const name = allMark(); if (soft && soft.width && name !== softName && !gone(soft.getContext('2d'))) soft.toBlob(b => { if (b) { softName = name; keep.put(name, b); } }, 'image/webp', 0.8); }, 1500); };
   // A tile was painted anew: the soft picture under it follows.
   async function softTile(i) {
     const g = blobs['g' + i], o = blobs['o' + i]; if (!soft || !g || !o) return;
@@ -140,6 +142,7 @@ export function townBake({ ground, objects, soft = null, W, H, tile = 480 }) {
       const w = Math.round(tw * k), h = Math.round(H * k);
       if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
       const cx = cv.getContext('2d'); cx.clearRect(0, 0, w, h); cx.drawImage(pic, 0, 0, w, h);
+      if (gone(cx)) { cv = null; URL.revokeObjectURL(url); lost(); drawn(); return; }   // never keep an empty tile
       // packing takes longer than drawing and is done beside it, so the next tile begins now
       const packed = new Promise(ok => cv.toBlob(ok, 'image/webp', layer === 'g' ? 0.86 : 0.9));
       drawn(); blob = await packed;
@@ -215,6 +218,8 @@ export function townBake({ ground, objects, soft = null, W, H, tile = 480 }) {
       for (const layer of ['g', 'o']) img[layer].forEach((el, i) => { if (near(i) && !want[layer].has(i) && (!el.dataset.u || (el.complete && !el.naturalWidth))) { fails[layer + i] = 0; want[layer].add(i); } });
       if (base) pump();
     },
+    // the phone took the small picture back (ui/wake.js)
+    wake() { cv = null; if (base && soft && soft.width) sketch(); },
     done: () => !flying && !next(),
     tiles: n,
   };

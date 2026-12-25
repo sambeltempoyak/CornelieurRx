@@ -7,11 +7,17 @@
 //  - A new bundle is saved and used from the next time the game opens, so a
 //    shift in progress never loses the medicine it is filling.
 // Anything that fails validation is ignored and the bundled content stays.
+//
+// Two rules since v1.1.0, after an old copy on the server had hidden two thirds of the medicines for days:
+//  - The newer words win. A copy published before the words in the game were taken over (AS_OF in
+//    content/sheet-data.js) is left alone; the sheet counts again as soon as it is published after that.
+//  - The sheet can reword a medicine or add one, never take one away: what it does not list stays.
 import { CFG } from './config.js';
 import { CLASS, MEDS, MED, NAMES } from '../content/formulary.js';
 import { CASES } from '../content/cases.js';
 import { LINES } from '../content/lines.js';
 import { useText } from '../content/text.js';
+import { AS_OF } from '../content/sheet-data.js';
 
 const KEY = 'crx-content';
 export const LIVE = { version: 'bundled', built: null, applied: false, assets: {}, strings: {}, error: '' };
@@ -64,26 +70,39 @@ export function normaliseContent(raw, classIds = Object.keys(CLASS)) {
   return out;
 }
 
+// Pure: was this copy published after the words in the game were taken over? One without a date is not trusted to be.
+export const newer = (c, than = AS_OF) => Date.parse(c && c.built) > Date.parse(than);
+
+// Pure: the list with the sheet's rows laid over it by id, new ones at the end, none taken away. An empty cell changes nothing.
+export function overlay(list, rows) {
+  const at = new Map(list.map((x, i) => [x.id, i])), out = [...list];
+  for (const row of rows) { const r = Object.fromEntries(Object.entries(row).filter(([, v]) => v !== undefined && v !== '')); if (at.has(r.id)) out[at.get(r.id)] = { ...out[at.get(r.id)], ...r }; else { at.set(r.id, out.length); out.push(r); } }
+  return out;
+}
+
 function apply(c) {
   if (c.medicines) {
-    MEDS.splice(0, MEDS.length, ...c.medicines);
-    for (const k of Object.keys(MED)) delete MED[k];
+    MEDS.splice(0, MEDS.length, ...overlay(MEDS, c.medicines));
     for (const m of MEDS) MED[m.id] = m;
   }
   if (c.patients) NAMES.splice(0, NAMES.length, ...c.patients);
   // the sheet can reword a dilemma or add one; those it does not list stay as they are in the code
-  if (c.cases) for (const x of c.cases) { const i = CASES.findIndex(y => y.id === x.id); if (i >= 0) CASES[i] = { ...CASES[i], ...x }; else CASES.push(x); }
+  if (c.cases) CASES.splice(0, CASES.length, ...overlay(CASES, c.cases));
   if (c.lines) LINES.splice(0, LINES.length, ...c.lines);
   if (c.text) { try { useText(c.text); } catch (e) { LIVE.error = 'text tabs unreadable'; } }
   Object.assign(LIVE, { version: c.version, built: c.built, applied: true, strings: c.strings, assets: c.assets });
 }
+
+// The version this phone holds, used or not: the server then answers "same" instead of sending it again.
+let held = 'bundled';
 
 // Call once, before the screens are built. Synchronous: uses only what this phone already has.
 export function bootContent() {
   try {
     const raw = JSON.parse(localStorage.getItem(KEY) || 'null');
     const c = raw && normaliseContent(raw);
-    if (c) apply(c);
+    if (c) held = c.version;
+    if (c && newer(c)) apply(c);
   } catch (e) { LIVE.error = 'saved content unreadable'; }
   return LIVE;
 }
@@ -108,14 +127,15 @@ export const ping = () => call({ action: 'ping' }, 8000);
 export async function refreshContent() {
   if (!CFG.api || (typeof navigator !== 'undefined' && navigator.onLine === false)) return { updated: false };
   try {
-    const params = { action: 'content', have: LIVE.version };
+    const params = { action: 'content', have: held };
     if (CFG.draftKey) Object.assign(params, { channel: 'draft', key: CFG.draftKey });
     const body = await call(params);
     if (body.same) return { updated: false, version: LIVE.version };
     const c = normaliseContent(body.content);
     if (!c) return { error: 'the server sent content the game could not read' };
     localStorage.setItem(KEY, JSON.stringify(body.content));
-    return { updated: c.version !== LIVE.version, version: c.version };
+    const fresh = c.version !== held && newer(c); held = c.version;
+    return { updated: fresh, version: c.version };
   } catch (e) {
     LIVE.error = e.name === 'AbortError' ? 'server too slow' : e.message;
     return { error: LIVE.error };

@@ -3,6 +3,8 @@
 // dressing room (ui/room-art.js): she stands at the middle, feet near y 465,
 // light from the right of the screen, warm umber shadows falling left, walls
 // in the middle values so she stays the brightest thing in the picture.
+import { LETTERS } from './street-letters.js';
+
 const UMBER = '#3A2A22', BRASS = '#C9983B', BRASS_H = '#F0D08A', BRASS_D = '#8E6A24';
 
 // kind: what it sells ('fit': outfits of these tiers, or 'hair'). deco: the centrepiece behind her. label: the kind of shop, as
@@ -18,6 +20,23 @@ export const SHOPS = [
     story: 'John Bell opened his pharmacy on Oxford Street in 1798. His son Jacob founded the Pharmaceutical Society in 1841.', by: 'John Bell & Croyden', link: 'https://johnbellcroyden.co.uk/blogs/about-us/our-history-through-the-ages' },
 ];
 export const shopById = id => SHOPS.find(s => s.id === id) || SHOPS[0];
+
+// Each house's mark, as it hangs in the street (ui/street3d.js; why these: docs/shops.md): her crystal on a disc, the & of the two trades on
+// the plaque, the drop of dye, the bell in its crest. A letter in a mark is the same outline the street sign is cut from.
+const cut = (w, h, x, y) => `<path d="${LETTERS[w][0][1]}" transform="translate(${x} ${y}) scale(${h / 100} ${-h / 100})"/>`;
+const BELL = [[.1, 1], [.19, .9], [.23, .62], [.33, .32], [.5, .1], [.56, 0], [-.56, 0], [-.5, .1], [-.33, .32], [-.23, .62], [-.19, .9], [-.1, 1]];
+const MARKS = {
+  dorothy: () => `<circle cx="20" cy="20" r="18.4" fill="#14306E" stroke="#E8EEF8" stroke-width="1.5"/><circle cx="20" cy="20" r="15.3" fill="none" stroke="#FFD66B" stroke-width="1"/>
+    ${[0, 1, 2, 3, 4, 5].map(i => { const a = Math.PI / 6 + i * Math.PI / 3, c = Math.cos(a), s = Math.sin(a); return `<path d="M${(20 + c * 5.2).toFixed(1)} ${(20 + s * 5.2).toFixed(1)}L${(20 + c * 10).toFixed(1)} ${(20 + s * 10).toFixed(1)}" stroke="#2F8CFF" stroke-width="1"/><circle cx="${(20 + c * 10.2).toFixed(1)}" cy="${(20 + s * 10.2).toFixed(1)}" r="2.2" fill="${i % 2 ? '#FFD66B' : '#F2FAFF'}"/>`; }).join('')}
+    <circle cx="20" cy="20" r="4.9" fill="none" stroke="#F2FAFF" stroke-width="1.1"/><circle cx="20" cy="20" r="1.7" fill="#FF7C68"/>`,
+  barber: () => `<path d="M5.500 34.500L3.500 32.500V14Q20 5 36.500 14V32.500L34.500 34.500Z" fill="#8C1F36" stroke="#FFF1DE" stroke-width="1.6" stroke-linejoin="round"/><path d="M7.500 31.500V16Q20 9.500 32.500 16V31.500Z" fill="none" stroke="#E3B65C" stroke-width=".6"/>
+    <g fill="#4E1020">${cut('&', 18, 9.800, 30.700)}</g><g fill="#FFD778">${cut('&', 18, 9.100, 30)}</g>`,
+  mauveine: () => `<path d="M20 2.500C20 2.500 31.500 17 31.500 25.500A11.500 11.500 0 0 1 8.500 25.500C8.500 17 20 2.500 20 2.500Z" fill="#A45FD6" stroke="#F3CF7A" stroke-width="1.5" stroke-linejoin="round"/><path d="M11.300 24.500q.3-3.500 2.700-7.500" fill="none" stroke="#E7C4FA" stroke-width="1.300" stroke-linecap="round"/>
+    <g fill="#FFF1CC">${cut('M', 10.500, 13.700, 31)}</g>`,
+  bell: () => `<path d="M4.500 36.500V17.500A15.500 15.500 0 0 1 35.500 17.500V36.500Z" fill="#0A5A46" stroke="#E3B65C" stroke-width="1.6" stroke-linejoin="round"/><path d="M7.500 33.500V17.500A12.500 12.500 0 0 1 32.500 17.500V33.500Z" fill="none" stroke="#FFE2A0" stroke-width=".6"/>
+    <circle cx="20" cy="8.600" r="1.300" fill="#F0C668"/><circle cx="20" cy="29.800" r="2" fill="#E3B65C"/><path d="M${BELL.map(([a, b]) => `${(20 + a * 20).toFixed(1)} ${(29 - b * 19.500).toFixed(1)}`).join('L')}Z" fill="#F0C668"/><path d="M13.500 27.500q1.500-3 2.500-6.500t1.800-8.500" fill="none" stroke="#FFF6D8" stroke-width="1.500" stroke-linecap="round"/>`,
+};
+export const shopMark = id => `<svg viewBox="0 0 40 40" aria-hidden="true">${MARKS[id]()}</svg>`;
 
 const lin = (id, a, b, x2 = 1, y2 = 0) => `<linearGradient id="${id}" x1="0" y1="0" x2="${x2}" y2="${y2}"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`;
 function defs(k, s) {

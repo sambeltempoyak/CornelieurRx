@@ -13,6 +13,8 @@ export function load(kind) {
   return asked[kind] ||= fetch(new URL(`../../assets/walk/${kind}.webp`, import.meta.url)).then(r => { if (!r.ok) throw new Error(r.status); return r.blob(); }).then(open).then(b => { if (!asked[kind]) { b.close?.(); return false; } got[kind] = b; return true; }).catch(() => { delete asked[kind]; return false; });
 }
 const open = blob => globalThis.createImageBitmap ? createImageBitmap(blob) : new Promise((ok, no) => { const i = new Image(); i.onload = () => { URL.revokeObjectURL(i.src); ok(i); }; i.onerror = no; i.src = URL.createObjectURL(blob); });
+// Their shadows are kept on canvases: after a loss (ui/wake.js) they are cut out again.
+export function forgetShades() { for (const k of Object.keys(dark)) delete dark[k]; }
 // Give the memory back: all of them, or all but these
 export function forget(keep = []) { for (const k of Object.keys(asked)) if (!keep.includes(k)) { got[k]?.close?.(); delete got[k]; delete asked[k]; delete dark[k]; } }
 
