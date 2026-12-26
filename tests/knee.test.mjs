@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Vector3 as V, Quaternion as Q, AnimationClip, QuaternionKeyframeTrack, VectorKeyframeTrack } from '../vendor/three/three.module.min.js';
 import { standOf, fitLegs } from '../src/ui/ocha-knee.js';
+import { HUMAN } from '../src/ui/ocha-bones.js';
 
 const DEG = Math.PI / 180, turn = (x, y, z, a) => new Q().setFromAxisAngle(new V(x, y, z).normalize(), a * DEG), I = [0, 0, 0, 1];
 // hips, then thigh, shin, foot, toes of each side; the shoe: heel and ball corners on the foot, the tip on the toes
@@ -51,3 +52,30 @@ test('steps made in heels are walked in sneakers: soles on the floor, legs as st
   assert.ok(bent > 3, 'the shoe bends at the ball of the foot');
 });
 test('a clip without legs is left as it is', () => { const c = new AnimationClip('Y', 1, [new VectorKeyframeTrack('mixamorigHips.position', [0, 1], [0, 1, 0, 0, 1, 0])]); assert.equal(fitLegs(c, heels, sneakers).tracks.length, 1); });
+
+// a clip of both feet doing `ask(u)` -> { up: how far the heel comes up, turn: the foot turned out, degrees; back, down: how far her hips go, metres }, on `S`, then worn by `to`
+function moved(S, to, ask, n = 31) {
+  const t = Float32Array.from({ length: n }, (_, i) => i / 30), hp = [], hq = [], out = [0, 1].map(() => [[], [], [], []]), name = ['UpLeg', 'Leg', 'Foot', 'ToeBase'], both = ['Left', 'Right'];
+  for (let i = 0; i < n; i++) {
+    const { up = 0, turn: y = 0, back = 0, down = 0 } = ask(i / (n - 1)), h = new V(0, S.hips.y - 0.012 - down, -back), F = turn(0, 1, 0, y).multiply(turn(1, 0, 0, up)), feet = S.legs.map((l, s) => ({ p: new V(0.1 - 0.2 * s, l.ball.y + 0.12, l.ball.z - 0.02).sub(l.ball.clone().applyQuaternion(F)), q: F.clone().multiply(l.w0[2]) }));
+    pose(S, h, new Q(), feet).forEach((L, s) => [...L, S.legs[s].w0[2].clone().invert().multiply(S.legs[s].w0[3])].forEach((q, b) => out[s][b].push(...q.toArray()))); hp.push(...h.toArray()); hq.push(0, 0, 0, 1);
+  }
+  const clip = new AnimationClip('Z', (n - 1) / 30, [new VectorKeyframeTrack('mixamorigHips.position', t, hp), new QuaternionKeyframeTrack('mixamorigHips.quaternion', t, hq), ...out.flatMap((l, s) => l.map((v, b) => new QuaternionKeyframeTrack(`mixamorig${both[s]}${name[b]}.quaternion`, t, v)))]), c = fitLegs(clip, S, to);
+  return Array.from({ length: n }, (_, i) => to.legs.map((l, s) => {      // what ankle and toes do then, in degrees, and where the ball of the foot is
+    const get = (e, z = 4) => Array.from(c.tracks.find(x => x.name.endsWith(e)).values.slice(z * i, z * i + z)), h = new V(...get('Hips.position', 3)).sub(S.hips).multiplyScalar(to.hips.y / S.hips.y).add(to.hips), L = name.map(b => new Q(...get(both[s] + b + '.quaternion'))), r = l.read(h, new Q(), L), F = r.q.clone().multiply(l.back[2]), T = r.q.clone().multiply(L[3]).multiply(l.back[3]);
+    const knee = l.shin.clone().applyQuaternion(L[0]).add(r.a), up = q => Math.asin(Math.max(-1, Math.min(1, 2 * (q.x * q.w - q.y * q.z)))) / DEG; return { ankle: l.points(F, knee, r.p) / DEG, toes: up(F) - up(T) + l.slope / DEG, ball: l.ball.clone().applyQuaternion(F).add(r.p), out: Math.atan2(F.y, F.w) * 2 / DEG };
+  }));
+}
+const wearing = (S, slope) => { const c = { hips: S.hips, legs: S.legs.map(l => { const n = Object.assign(Object.create(Object.getPrototypeOf(l)), l); n.wear(slope * DEG); return n; }) }; return c; }, H = HUMAN.foot, most = (r, k) => Math.max(...r.flat().map(x => x[k])), least = (r, k) => Math.min(...r.flat().map(x => x[k])), arch = u => Math.sin(Math.PI * u) ** 2;
+test('standing still, her ankle is as pointed as the shoe slopes', () => { const flat = moved(heels, wearing(heels, 0), () => ({}))[0]; for (const slope of [10, 32]) moved(heels, wearing(heels, slope), () => ({})).forEach(r => r.forEach((f, s) => assert.ok(Math.abs(f.ankle - flat[s].ankle - slope) < 0.5, `${f.ankle.toFixed(1)} in a shoe of ${slope}, ${flat[s].ankle.toFixed(1)} in a flat one`))); });
+test('up on her toes: in high heels foot and toes are bent already, so her heel comes up less than in flats', () => {
+  const ask = u => ({ up: 62 * arch(u), down: -0.03 * arch(u) }), flat = moved(heels, wearing(heels, 0), ask), high = moved(heels, wearing(heels, 32), ask);
+  for (const r of [flat, high]) { assert.ok(most(r, 'ankle') < H.point + 1.5, 'ankle ' + most(r, 'ankle')); assert.ok(most(r, 'toes') < H.toes + 1.5, 'toes ' + most(r, 'toes')); assert.ok(least(r, 'toes') > -1); }
+  assert.ok(most(flat, 'toes') > 50, 'in flats she does get up there'); high.flat().forEach(f => assert.ok(f.ball.y > heels.legs[0].ball.y + 0.12 - 0.02, 'and the ball of her foot stays on the floor'));
+});
+test('down in a crouch: an ankle bends no further than it can, then the heel comes up', () => {
+  const ask = u => ({ down: 0.42 * arch(u), back: 0.1 * arch(u) }), r = moved(heels, wearing(heels, 0), ask); assert.ok(least(r, 'ankle') > -H.up - 1.5, 'ankle ' + least(r, 'ankle')); assert.ok(most(r, 'toes') > 5, 'a heel came up'); assert.ok(least(r, 'ankle') < -20, 'it does bend');
+});
+test('a foot turned further than ankle and shin can turns less, on its ball', () => {
+  const r = moved(heels, wearing(heels, 0), u => ({ turn: 80 * arch(u), down: 0.08 })).map(([a]) => a), far = Math.max(...r.map(x => x.out)); assert.ok(far > 25 && far < H.turn[1] + H.shin[1] + 3, 'turned ' + far); assert.ok(r.every(x => x.ball.distanceTo(r[0].ball) < 0.02), 'on its ball');
+});
