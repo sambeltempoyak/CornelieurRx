@@ -12,6 +12,10 @@ architecture, read `docs/autosave.md`, "Before a rebuild". In short:
 - The server must understand both the old and the new shape before the game changes.
 - This repository is public: no real player's save, name or address in it. The saves in `tests/saves/` are made by code.
 
+## Her body has a point to go back to
+Before any work on her arms, hands, fingers or movements read `docs/restore-point.md`: it starts from the kept state of
+26 December 2026, not from the last edit, and passes the hand check before it goes live.
+
 ## The site serves a packed game
 Players get `index.html`, `dist/` and `sw.js`. All three are written by `npm run build` (`tools/build.mjs`) from `dev.html`,
 `src/`, `styles/` and `tools/sw.src.js`: never edit them by hand. Work on the source and open `dev.html` to see it.
