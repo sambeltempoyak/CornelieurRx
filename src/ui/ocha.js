@@ -41,9 +41,10 @@ export function bringOcha(onProgress = () => {}) {
       kit = await openPrivateKit();
       if (!kit) throw new Error('Her files could not be reached. Check the connection and try again.');
       files = kit;
-      const { wear, hair } = S, now = n => !/late/.test(n) && (!/^[BC]\d{3}/.test(n) || n.startsWith(wear) || n.startsWith(hair));      // '…-late': moves she can do without at first
+      const { wear, hair } = S, still = n => /^C\d{3}\.glb$/.test(n) && kit.has(n.replace('.glb', '_cloth.glb')),      // the same outfit without moving cloth: only an older game reads it
+        now = n => !still(n) && !/late/.test(n) && (!/^[BC]\d{3}/.test(n) || n.startsWith(wear) || n.startsWith(hair));      // '…-late': moves she can do without at first
       await kit.load(now, onProgress);
-      setTimeout(() => follow(kit, n => !now(n)), 6000);
+      setTimeout(() => follow(kit, n => !now(n) && !still(n)), 6000);
     }
     const m = await import('./ocha3d.js');
     three = await m.openKit(kitUrl(), kit, { outfit: S.wear, hair: S.hair }); if (world) three.world(world);
