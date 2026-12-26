@@ -24,6 +24,7 @@
   "mode": "number",
   "skin": "string",
   "signs": "object",
+  "looks": "object",
   "order": "empty",
   "fresh": "empty",
   "bought": "object",

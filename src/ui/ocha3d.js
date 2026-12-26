@@ -42,8 +42,9 @@ const SCENES = {
   cards: { cam: [0.5, 1.38, 3.3, 1.24], loop: 'E080', rest: BOARD, faces: ['hmm', 'cool', 'curious', 'pout'] },
   // at the match-3 she is a big half body, like a passport photo; `wide` is where the camera steps back to while she dances
   counter: { room: [0.6, 0.12], cam: [0.25, 1.44, 2.05, 1.265], wide: [0.5, 1.42, 4.2, 0.93], aside: 42, loop: 'E080', rest: BOARD, faces: ['cool', 'hmm', 'soft', 'curious'], gap: [3, 3.5] },
-  // in the puzzle room she is the same half body beside the board, thinking along; the camera steps back when a board is finished and she dances
-  games: { room: [0.6, 0.12], cam: [0.22, 1.44, 2.05, 1.265], wide: [0.5, 1.42, 4.2, 0.93], aside: 30, loop: 'E080', rest: BOARD, faces: ['hmm', 'soft', 'curious', 'cool'], gap: [3, 3.5] },
+  // in the puzzle room she is the same half body under the board, thinking along: a little smaller and lower than at the match-3, so that not even
+  // her hair in her highest heels covers a square; the camera steps back when a board is finished and she dances
+  games: { room: [0.6, 0.12], cam: [0.236, 1.588, 2.2, 1.4], wide: [0.5, 1.42, 4.2, 0.93], aside: 30, loop: 'E080', rest: BOARD, faces: ['hmm', 'soft', 'curious', 'cool'], gap: [3, 3.5] },
   jog: { air: { gust: 0.012 }, cam: [-5.4, 1.0, 0, 1.0], loop: 'E040', rest: [], faces: [], mirror: true },
 };
 // She stands in poses Ejak set himself in Pawon's pose editor: '' her idle (left leg crossed), 'u' left hand up, 'o' legs open,

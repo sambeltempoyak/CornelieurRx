@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <!-- The nine number pills of the mini games, baked with the game's own pill renderer (src/ui/pill-bake.js) into one
-     picture: assets/games/pills.webp, three by three, 1 at the top left. Run `node tools/games/pills.cjs`. -->
+     picture: assets/games/pills.webp, three by three, 1 at the top left. And the same nine in ink grey for the ink board
+     (src/ui/board-skins.js): assets/games/pills-ink.webp. Run `node tools/games/pills.cjs`. -->
 <html lang="en"><head><meta charset="utf-8"><title>Number pills</title>
 <link rel="stylesheet" href="../../styles/fonts.css">
 <style>body { margin: 0; background: #D9D8A9; font: 700 20px Fraunces, serif; } canvas { display: block; }</style></head>
@@ -26,8 +27,19 @@ const { SHELL } = await import('../../src/ui/sugar.js');
 for (const [n, , shell, dark, fill] of PILLS) SHELL[n] = { shell, dark, fill };
 await document.fonts.load('700 56px Fraunces'); await document.fonts.ready;
 if (!bake.canBake()) throw new Error('no WebGL2 here');
-const sheet = document.createElement('canvas'); sheet.width = sheet.height = PX * 3; const g = sheet.getContext('2d');
-for (const [k, [n, shape]] of PILLS.entries()) { const c = await bake.bakePill(n, shape, null, 'macaron', PX); if (!c) throw new Error('the pill ' + n + ' was not made'); g.drawImage(c, k % 3 * PX, Math.floor(k / 3) * PX); }
-document.body.textContent = ''; document.body.appendChild(sheet);
-window.sheetReady = sheet.toDataURL('image/webp', 0.86);
+async function sheetOf() {
+  const sheet = document.createElement('canvas'); sheet.width = sheet.height = PX * 3; const g = sheet.getContext('2d', { willReadFrequently: true });
+  for (const [k, [n, shape]] of PILLS.entries()) { const c = await bake.bakePill(n, shape, null, 'macaron', PX); if (!c) throw new Error('the pill ' + n + ' was not made'); g.drawImage(c, k % 3 * PX, Math.floor(k / 3) * PX); }
+  return sheet;
+}
+document.body.textContent = '';
+const inColour = await sheetOf(); document.body.appendChild(inColour);
+// the same pills without a colour: one grey shell for all nine (a dark one, so the digits are pressed deep), then the warm and the violet of
+// the light are taken out and the whole is lifted to a pale porcelain
+for (const [n] of PILLS) SHELL[n] = { shell: '#9C99A2', dark: '#050508', fill: '#C9C6CE' };
+bake.forgetPills();
+const inInk = await sheetOf(), g = inInk.getContext('2d'), im = g.getImageData(0, 0, inInk.width, inInk.height), d = im.data;
+for (let i = 0; i < d.length; i += 4) { const v = (d[i] * .3 + d[i + 1] * .59 + d[i + 2] * .11) / 255, y = d[i + 3] < 200 ? v * 255 : 255 * Math.min(.97, 1.36 * v ** 1.16); d[i] = y * .985; d[i + 1] = y * .975; d[i + 2] = Math.min(255, y * 1.01); }
+g.putImageData(im, 0, 0); document.body.appendChild(inInk);
+window.sheetReady = { 'pills.webp': inColour.toDataURL('image/webp', 0.86), 'pills-ink.webp': inInk.toDataURL('image/webp', 0.84) };
 </script></body></html>

@@ -1,8 +1,10 @@
 // What the puzzle page is drawn with: the room of paper screens with its round window, and the two boards. A tatami floor is woven
-// mats bound in cloth; a sudoku tray is plum lacquer with nine compartments. Both are painted once into a canvas, lit like the rest
-// of the game: warm from the top right, violet in the shade at the lower left. The number pills on top are one picture
+// mats bound in cloth; a sudoku tray has nine compartments, of lacquer, tiles, walnut or paper. Both are painted once into a canvas, lit
+// like the rest of the game: warm from the top right, violet in the shade at the lower left. Every paint is a look's own
+// (ui/board-skins.js); the colours of the room are in styles/games.css. The number pills on top are one picture
 // (assets/games/pills.webp, made by tools/games/pills.cjs from the counter's own pill bakery).
 import { dice } from '../sim/tatami.js';
+import { LOOKS } from './board-skins.js';
 
 const mark = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 // For her menu on the town page: a symbol each.
@@ -20,20 +22,20 @@ export const TOOL = {
 
 /* ---------- the room ---------- */
 export function roomSvg() {
-  const shoji = Array.from({ length: 12 }, (_, i) => { const x = -480 + i * 122; return `<rect x="${x}" y="19" width="118" height="566" fill="url(#gmPaper)"/><path d="M${x + 39} 19v566M${x + 79} 19v566M${x} 110h118M${x} 205h118M${x} 300h118M${x} 395h118M${x} 490h118" stroke="#9B7596" stroke-opacity=".5" stroke-width="2"/><rect x="${x}" y="19" width="118" height="566" fill="none" stroke="url(#gmWood)" stroke-width="5"/>`; }).join('');
+  const shoji = Array.from({ length: 12 }, (_, i) => { const x = -480 + i * 122; return `<rect x="${x}" y="19" width="118" height="566" fill="url(#gmPaper)"/><path d="M${x + 39} 19v566M${x + 79} 19v566M${x} 110h118M${x} 205h118M${x} 300h118M${x} 395h118M${x} 490h118" style="stroke:var(--rs)" stroke-opacity=".5" stroke-width="2"/><rect x="${x}" y="19" width="118" height="566" fill="none" stroke="url(#gmWood)" stroke-width="5"/>`; }).join('');
   const planks = Array.from({ length: 31 }, (_, i) => `M${195 + (i - 15) * 46} 594L${195 + (i - 15) * 104} 860`).join('');
   return `<svg class="groom" viewBox="0 0 390 844" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
   <defs>
-    <linearGradient id="gmWall" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE6D2"/><stop offset=".45" stop-color="#F3CFD6"/><stop offset="1" stop-color="#B7A0D2"/></linearGradient>
-    <linearGradient id="gmPaper" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF6E6"/><stop offset=".6" stop-color="#FBE4E1"/><stop offset="1" stop-color="#DCCBEA"/></linearGradient>
-    <linearGradient id="gmWood" x1="1" y1="0" x2="0" y2="0"><stop offset="0" stop-color="#A9788A"/><stop offset="1" stop-color="#6E548A"/></linearGradient>
-    <linearGradient id="gmDeck" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F0CBC4"/><stop offset="1" stop-color="#9C86C2"/></linearGradient>
+    <linearGradient id="gmWall" x1="1" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--rw1)"/><stop offset=".45" style="stop-color:var(--rw2)"/><stop offset="1" style="stop-color:var(--rw3)"/></linearGradient>
+    <linearGradient id="gmPaper" x1="1" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--rp1)"/><stop offset=".6" style="stop-color:var(--rp2)"/><stop offset="1" style="stop-color:var(--rp3)"/></linearGradient>
+    <linearGradient id="gmWood" x1="1" y1="0" x2="0" y2="0"><stop offset="0" style="stop-color:var(--ro1)"/><stop offset="1" style="stop-color:var(--ro2)"/></linearGradient>
+    <linearGradient id="gmDeck" x1="1" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--rd1)"/><stop offset="1" style="stop-color:var(--rd2)"/></linearGradient>
     <linearGradient id="gmBeam" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF3D8" stop-opacity=".85"/><stop offset="1" stop-color="#FFF3D8" stop-opacity="0"/></linearGradient>
   </defs>
   <rect x="-900" width="2200" height="844" fill="url(#gmWall)"/>${shoji}
   <rect x="-900" y="0" width="2200" height="16" fill="url(#gmWood)"/><rect x="-900" y="16" width="2200" height="3" fill="#4B3862" opacity=".3"/>
   <rect x="-900" y="592" width="2200" height="260" fill="url(#gmDeck)"/>
-  <path d="${planks}" stroke="#6E548A" stroke-opacity=".25" stroke-width="1.500" fill="none"/>
+  <path d="${planks}" style="stroke:var(--ro2)" stroke-opacity=".25" stroke-width="1.500" fill="none"/>
   <rect x="-900" y="584" width="2200" height="10" fill="url(#gmWood)"/><rect x="-900" y="594" width="2200" height="12" fill="#4B3862" opacity=".16"/>
   <path d="M390 20L120 844H560V20z" fill="url(#gmBeam)" opacity=".5"/>
 </svg>`;
@@ -64,79 +66,130 @@ export function sheetOf(cv, w, h, pad = 0) {
   Object.assign(cv.style, { width: w + 2 * pad + 'px', height: h + 2 * pad + 'px' });
   const g = cv.getContext('2d'); g.setTransform(d, 0, 0, d, pad * d, pad * d); return g;
 }
-// One woven mat: rush laid across its width, cloth bound along its two long sides.
-export function paintMat(g, x, y, len, wide, across, k) {
+const blend = (g, x0, y0, x1, y1, cs) => { const q = g.createLinearGradient(x0, y0, x1, y1); cs.forEach((c, i) => q.addColorStop(i / (cs.length - 1), c)); return q; };
+// One woven mat: rush laid across its width, cloth bound along its two long sides. m: the paints of the look.
+export function paintMat(g, x, y, len, wide, across, k, m = LOOKS[0].mat) {
   g.save(); g.translate(x, y); if (!across) { g.rotate(Math.PI / 2); g.translate(0, -wide); }
-  const r = dice(k * 97 + 5), sheen = g.createLinearGradient(0, 0, len, wide);
-  (across ? ['#E9E5BD', '#D9D8A9', '#CFCF9F'] : ['#D3D6A6', '#C6CC99', '#BBC290']).forEach((c, i) => sheen.addColorStop(i / 2, c));
-  g.fillStyle = sheen; g.fillRect(0, 0, len, wide);
-  for (let i = 0; i < len; i += 1.5) { g.fillStyle = r() < .5 ? `rgba(255,253,225,${r() * .3})` : `rgba(106,112,60,${r() * .2})`; g.fillRect(i, 0, .8, wide); }
-  g.fillStyle = 'rgba(92,96,56,.16)'; for (let s = 1; s < 4; s++) for (let q = 7; q < wide - 6; q += 5) g.fillRect(len * s / 4 - .6, q, 1.3, 2.6);
-  const e = Math.max(3.4, wide * .095), cloth = k % 3 === 0 ? '#7A4B86' : k % 3 === 1 ? '#54508F' : '#8C4F78';
+  const r = dice(k * 97 + 5);
+  g.fillStyle = blend(g, 0, 0, len, wide, across ? m.across : m.down); g.fillRect(0, 0, len, wide);
+  for (let i = 0; i < len; i += 1.5) { g.fillStyle = r() < .5 ? `rgba(${m.hi},${r() * .3})` : `rgba(${m.lo},${r() * .2})`; g.fillRect(i, 0, .8, wide); }
+  g.fillStyle = m.seam; for (let s = 1; s < 4; s++) for (let q = 7; q < wide - 6; q += 5) g.fillRect(len * s / 4 - .6, q, 1.3, 2.6);
+  const e = Math.max(Math.min(3.4, wide * .13), wide * .095), cloth = m.cloth[k % 3];
   for (const top of [0, wide - e]) {
     g.fillStyle = 'rgba(60,50,40,.22)'; g.fillRect(0, top ? top - 1 : e, len, 1);
     g.fillStyle = cloth; g.fillRect(0, top, len, e);
     g.fillStyle = 'rgba(255,255,255,.22)'; g.fillRect(0, top, len, .8);
-    g.fillStyle = '#EBCB8B'; for (let q = e * 1.3; q < len - 2; q += e * 2.3) { g.beginPath(); g.arc(q, top + e / 2, e * .2, 0, 7); g.fill(); }
+    g.fillStyle = m.stud; for (let q = e * 1.3; q < len - 2; q += e * 2.3) { g.beginPath(); g.arc(q, top + e / 2, e * .2, 0, 7); g.fill(); }
   }
-  g.strokeStyle = 'rgba(48,34,70,.55)'; g.lineWidth = 1; g.strokeRect(.5, .5, len - 1, wide - 1); g.restore();
+  g.strokeStyle = m.edge; g.lineWidth = 1; g.strokeRect(.5, .5, len - 1, wide - 1); g.restore();
 }
 // The little porcelain dish under a printed number: it came with the board and stays.
-function paintDish(g, x, y, c) {
+function paintDish(g, x, y, c, dish) {
   const p = c * .055, s = c - 2 * p, d = ratio(); g.save(); g.shadowColor = 'rgba(40,24,70,.5)'; g.shadowBlur = 4 * d; g.shadowOffsetY = 1.5 * d;
-  const q = g.createLinearGradient(x + c, y, x, y + c); q.addColorStop(0, '#FFFFFF'); q.addColorStop(1, '#E3D2EC'); g.fillStyle = q; g.beginPath(); g.roundRect(x + p, y + p, s, s, c * .24); g.fill(); g.restore();
-  g.strokeStyle = '#D0A04F'; g.lineWidth = 1.1; g.beginPath(); g.roundRect(x + p + 1.7, y + p + 1.7, s - 3.4, s - 3.4, c * .2); g.stroke();
+  g.fillStyle = blend(g, x + c, y, x, y + c, [dish.from, dish.to]); g.beginPath(); g.roundRect(x + p, y + p, s, s, c * .24); g.fill(); g.restore();
+  g.strokeStyle = dish.line; g.lineWidth = 1.1; g.beginPath(); g.roundRect(x + p + 1.7, y + p + 1.7, s - 3.4, s - 3.4, c * .2); g.stroke();
 }
 export const RIM = 30;   // how far the canvas reaches beyond the squares, for the rim and its shadow
-// The porcelain rim with its gilt line, and the dark bed the board lies in.
-function frame(cv, S) {
+// The rim with its fine line, and the dark bed the board lies in.
+function frame(cv, S, f) {
   const g = sheetOf(cv, S, S, RIM), d = ratio(); Object.assign(cv.style, { left: -RIM + 'px', top: -RIM + 'px' });
   const rim = (e, r) => { g.beginPath(); g.roundRect(-e, -e, S + 2 * e, S + 2 * e, r); };
-  g.save(); g.shadowColor = 'rgba(56,32,100,.5)'; g.shadowBlur = 18 * d; g.shadowOffsetY = 8 * d; g.shadowOffsetX = -2 * d; g.fillStyle = '#C9B2DE'; rim(11, 18); g.fill(); g.restore();
-  g.save(); g.translate(0, 3); g.fillStyle = '#8E72B4'; rim(11, 18); g.fill(); g.restore();
-  const q = g.createLinearGradient(S, 0, 0, S); [['#FFFDFB', 0], ['#FBE0E2', .5], ['#DCC7EC', 1]].forEach(([c, a]) => q.addColorStop(a, c)); g.fillStyle = q; rim(11, 18); g.fill();
-  g.strokeStyle = 'rgba(255,255,255,.95)'; g.lineWidth = 1.5; rim(10, 17); g.stroke();
-  const gilt = g.createLinearGradient(S, 0, 0, S); ['#F6DFA6', '#C99444', '#F1D08A'].forEach((c, i) => gilt.addColorStop(i / 2, c)); g.strokeStyle = gilt; g.lineWidth = 1.7; rim(5.5, 12); g.stroke();
-  g.fillStyle = '#4B3862'; rim(1.5, 5); g.fill();
+  g.save(); g.shadowColor = f.shadow; g.shadowBlur = 18 * d; g.shadowOffsetY = 8 * d; g.shadowOffsetX = -2 * d; g.fillStyle = f.glow; rim(11, 18); g.fill(); g.restore();
+  g.save(); g.translate(0, 3); g.fillStyle = f.under; rim(11, 18); g.fill(); g.restore();
+  g.fillStyle = blend(g, S, 0, 0, S, f.rim); rim(11, 18); g.fill();
+  g.strokeStyle = f.gloss || 'rgba(255,255,255,.95)'; g.lineWidth = 1.5; rim(10, 17); g.stroke();
+  g.strokeStyle = blend(g, S, 0, 0, S, f.line); g.lineWidth = 1.7; rim(5.5, 12); g.stroke();
+  g.fillStyle = f.bed; rim(1.5, 5); g.fill();
   return g;
 }
-function light(g, S) {
-  const shade = g.createLinearGradient(S, 0, 0, S); shade.addColorStop(0, 'rgba(255,214,150,.16)'); shade.addColorStop(.5, 'rgba(255,200,200,0)'); shade.addColorStop(1, 'rgba(96,60,160,.2)'); g.fillStyle = shade; g.fillRect(0, 0, S, S);
+function light(g, S, [warm, shade]) {
+  g.fillStyle = blend(g, S, 0, 0, S, [warm, 'rgba(255,200,200,0)', shade]); g.fillRect(0, 0, S, S);
 }
 // A floor of sixteen mats, C pixels to the square.
-export function paintFloor(cv, C, board) {
-  const S = C * 8, g = frame(cv, S);
-  board.mats.forEach((m, k) => paintMat(g, (m[0] & 7) * C, (m[0] >> 3) * C, C * 4, C, m[1] - m[0] === 1, k));
-  board.printed.forEach((n, i) => n && paintDish(g, (i & 7) * C, (i >> 3) * C, C));
-  light(g, S);
+export function paintFloor(cv, C, board, look = LOOKS[0]) {
+  const S = C * 8, g = frame(cv, S, look.frame);
+  board.mats.forEach((m, k) => paintMat(g, (m[0] & 7) * C, (m[0] >> 3) * C, C * 4, C, m[1] - m[0] === 1, k, look.mat));
+  board.printed.forEach((n, i) => n && paintDish(g, (i & 7) * C, (i >> 3) * C, C, look.dish));
+  light(g, S, look.light);
 }
-// The lacquer of one compartment, and a shallow well for each of its nine squares.
-function paintBox(g, x, y, C, pale) {
-  const w = 3 * C, q = g.createLinearGradient(x + w, y, x, y + w);
-  (pale ? ['#77508A', '#5E3F78', '#4E356C'] : ['#5F4078', '#4A3168', '#3D2A5C']).forEach((c, i) => q.addColorStop(i / 2, c));
-  g.fillStyle = q; g.fillRect(x, y, w, w);
-  for (let k = 0; k < 9; k++) {
-    const cx = x + (k % 3) * C, cy = y + Math.floor(k / 3) * C, p = Math.max(2, C * .07), r = C * .2;
-    const well = g.createLinearGradient(cx + C, cy, cx, cy + C); well.addColorStop(0, 'rgba(24,10,44,.42)'); well.addColorStop(1, 'rgba(24,10,44,.16)');
-    g.fillStyle = well; g.beginPath(); g.roundRect(cx + p, cy + p, C - 2 * p, C - 2 * p, r); g.fill();
-    g.strokeStyle = 'rgba(255,226,236,.16)'; g.lineWidth = 1; g.beginPath(); g.roundRect(cx + p + .5, cy + p + .5, C - 2 * p - 1, C - 2 * p - 1, r); g.stroke();
-  }
-}
+
+/* One compartment of the tray, three by three squares: each kind draws its ground and its nine places. `pale`: every second one is a tone
+   lighter, so that the nine are told apart without counting lines. b: which compartment, so that no two have the same grain. */
+const each = (x, y, C, fn) => { for (let k = 0; k < 9; k++) fn(x + (k % 3) * C, y + Math.floor(k / 3) * C, k); };
+const well = (g, cx, cy, C, from, to, line) => {
+  const p = Math.max(2, C * .07), r = C * .2, s = C - 2 * p;
+  g.fillStyle = blend(g, cx + C, cy, cx, cy + C, [from, to]); g.beginPath(); g.roundRect(cx + p, cy + p, s, s, r); g.fill();
+  g.strokeStyle = line; g.lineWidth = 1; g.beginPath(); g.roundRect(cx + p + .5, cy + p + .5, s - 1, s - 1, r); g.stroke();
+};
+const BOX = {
+  lacquer(g, x, y, C, pale) {
+    const w = 3 * C; g.fillStyle = blend(g, x + w, y, x, y + w, pale ? ['#77508A', '#5E3F78', '#4E356C'] : ['#5F4078', '#4A3168', '#3D2A5C']); g.fillRect(x, y, w, w);
+    each(x, y, C, (cx, cy) => well(g, cx, cy, C, 'rgba(24,10,44,.42)', 'rgba(24,10,44,.16)', 'rgba(255,226,236,.16)'));
+  },
+  // nine glazed tiles, no two quite the same white, each with a small cobalt flourish in its corners
+  tiles(g, x, y, C, pale, b) {
+    const w = 3 * C, r = dice(b * 131 + 17); g.fillStyle = pale ? '#A9B9D8' : '#B4C1DA'; g.fillRect(x, y, w, w);
+    each(x, y, C, (cx, cy) => {
+      const p = Math.max(.7, C * .018), s = C - 2 * p, tone = r();
+      g.save(); g.beginPath(); g.roundRect(cx + p, cy + p, s, s, C * .06); g.clip();
+      g.fillStyle = blend(g, cx + C, cy, cx, cy + C, pale ? ['#F4F7FD', '#E8EEF8', '#D7E1F2'] : ['#FFFEFA', '#F6F6F4', '#E4E9F2']); g.fillRect(cx, cy, C, C);
+      g.fillStyle = tone < .5 ? `rgba(255,240,214,${tone * .28})` : `rgba(120,150,210,${(tone - .5) * .22})`; g.fillRect(cx, cy, C, C);
+      g.strokeStyle = 'rgba(52,86,160,.5)'; g.fillStyle = 'rgba(52,86,160,.5)'; g.lineWidth = Math.max(.7, C * .024); g.lineCap = 'round';
+      for (let q = 0; q < 4; q++) {
+        g.save(); g.translate(cx + C / 2, cy + C / 2); g.rotate(q * Math.PI / 2); g.translate(-C / 2, -C / 2);
+        const a = C * .065, z = C * .2; g.beginPath(); g.moveTo(a, z); g.quadraticCurveTo(a * 1.1, a * 1.1, z, a); g.moveTo(a, z); g.quadraticCurveTo(a * 2.3, z * 1.05, a * 2, z * .62); g.moveTo(z, a); g.quadraticCurveTo(z * 1.05, a * 2.3, z * .62, a * 2); g.stroke();
+        g.beginPath(); g.arc(a * 1.15, a * 1.15, C * .022, 0, 7); g.fill(); g.restore();
+      }
+      g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineWidth = 1; g.beginPath(); g.moveTo(cx + p + 1, cy + p + .8); g.lineTo(cx + C - p - .8, cy + p + .8); g.lineTo(cx + C - p - .8, cy + C - p - 1); g.stroke();
+      g.restore();
+    });
+  },
+  // the grain runs across one compartment and down the next, with a hollow turned for every pill
+  wood(g, x, y, C, pale, b) {
+    const w = 3 * C, r = dice(b * 71 + 29); g.save(); g.beginPath(); g.rect(x, y, w, w); g.clip();
+    g.fillStyle = blend(g, x + w, y, x, y + w, pale ? ['#A3703F', '#87572F', '#6E4425'] : ['#7F5230', '#684024', '#53311B']); g.fillRect(x, y, w, w);
+    g.translate(x + w / 2, y + w / 2); if (!pale) g.rotate(Math.PI / 2); g.translate(-w / 2, -w / 2);
+    const bend = (r() - .5) * w * .5, knot = w * (.25 + r() * .5);
+    for (let q = -w * .2; q < w * 1.2; q += 1.6 + r() * 2.6) {
+      g.strokeStyle = r() < .6 ? `rgba(46,22,8,${.1 + r() * .22})` : `rgba(255,206,140,${.05 + r() * .13})`; g.lineWidth = .6 + r() * 1.1;
+      const away = Math.exp(-(((q - knot) / (w * .16)) ** 2)) * w * .07 * (q < knot ? -1 : 1); g.beginPath(); g.moveTo(-2, q); g.bezierCurveTo(w * .3, q + bend * .2, w * .4, q + away + bend * .12, w * .56, q + away); g.bezierCurveTo(w * .7, q + away * .6, w * .8, q - bend * .16, w + 2, q); g.stroke();
+    }
+    g.restore();
+    each(x, y, C, (cx, cy) => { well(g, cx, cy, C, 'rgba(30,12,2,.52)', 'rgba(30,12,2,.26)', 'rgba(255,214,150,.2)'); });
+  },
+  // rice paper: a few long fibres, a hairline round every place
+  paper(g, x, y, C, pale, b) {
+    const w = 3 * C, r = dice(b * 53 + 11); g.save(); g.beginPath(); g.rect(x, y, w, w); g.clip();
+    g.fillStyle = blend(g, x + w, y, x, y + w, pale ? ['#E9E7E8', '#DFDDDF', '#D2D0D5'] : ['#FCFBF9', '#F5F3F2', '#E8E6E8']); g.fillRect(x, y, w, w);
+    for (let k = 0; k < 14; k++) { const a = x + r() * w, c = y + r() * w, t = r() * 7, l = C * (.2 + r() * .5); g.strokeStyle = r() < .5 ? 'rgba(255,255,255,.4)' : 'rgba(60,56,68,.08)'; g.lineWidth = .7; g.beginPath(); g.moveTo(a, c); g.quadraticCurveTo(a + Math.cos(t) * l * .5 + 3, c + Math.sin(t) * l * .5, a + Math.cos(t) * l, c + Math.sin(t) * l); g.stroke(); }
+    g.restore();
+    each(x, y, C, (cx, cy) => well(g, cx, cy, C, 'rgba(50,46,60,.075)', 'rgba(50,46,60,.03)', 'rgba(43,39,51,.2)'));
+  },
+};
 // A tray of nine compartments, C pixels to the square.
-export function paintTray(cv, C, board) {
-  const S = C * 9, g = frame(cv, S);
-  for (let b = 0; b < 9; b++) paintBox(g, (b % 3) * 3 * C, Math.floor(b / 3) * 3 * C, C, b % 2 === 0);
-  const gilt = g.createLinearGradient(S, 0, 0, S); ['#F6DFA6', '#C99444', '#F1D08A'].forEach((c, i) => gilt.addColorStop(i / 2, c));
-  g.fillStyle = 'rgba(30,14,52,.55)'; for (const k of [3, 6]) { g.fillRect(k * C - 2.2, 0, 4.4, S); g.fillRect(0, k * C - 2.2, S, 4.4); }
-  g.fillStyle = gilt; for (const k of [3, 6]) { g.fillRect(k * C - 1.1, 0, 2.2, S); g.fillRect(0, k * C - 1.1, S, 2.2); }
-  board.printed.forEach((n, i) => n && paintDish(g, (i % 9) * C, Math.floor(i / 9) * C, C));
-  light(g, S);
+export function paintTray(cv, C, board, look = LOOKS[0]) {
+  const S = C * 9, g = frame(cv, S, look.frame);
+  for (let b = 0; b < 9; b++) BOX[look.tray](g, (b % 3) * 3 * C, Math.floor(b / 3) * 3 * C, C, b % 2 === 0, b);
+  g.fillStyle = look.lines.under; for (const k of [3, 6]) { g.fillRect(k * C - 2.2, 0, 4.4, S); g.fillRect(0, k * C - 2.2, S, 4.4); }
+  g.fillStyle = blend(g, S, 0, 0, S, look.lines.over); for (const k of [3, 6]) { g.fillRect(k * C - 1.1, 0, 2.2, S); g.fillRect(0, k * C - 1.1, S, 2.2); }
+  board.printed.forEach((n, i) => n && paintDish(g, (i % 9) * C, Math.floor(i / 9) * C, C, look.dish));
+  light(g, S, look.light);
 }
 // The empty bed, while a board is being made: n squares a side.
-export function paintBed(cv, C, n) { light(frame(cv, C * n), C * n); }
+export function paintBed(cv, C, n, look = LOOKS[0]) { light(frame(cv, C * n, look.frame), C * n, look.light); }
 // A small piece of either board for the page of rules: w by h squares of c pixels. Tatami: mats as [x, y] lying across. Sudoku: one compartment.
-export function paintPiece(cv, kind, c, w, h, mats = []) {
+export function paintPiece(cv, kind, c, w, h, mats = [], look = LOOKS[0]) {
   const g = sheetOf(cv, c * w, c * h);
-  if (kind === 'tatami') mats.forEach(([x, y], k) => paintMat(g, x * c, y * c, c * 4, c, true, k + 1));
-  else for (let x = 0; x < w; x += 3) for (let y = 0; y < h; y += 3) paintBox(g, x * c, y * c, c, (x + y) % 2 === 0);
+  if (kind === 'tatami') mats.forEach(([x, y], k) => paintMat(g, x * c, y * c, c * 4, c, true, k + 1, look.mat));
+  else for (let x = 0; x < w; x += 3) for (let y = 0; y < h; y += 3) BOX[look.tray](g, x * c, y * c, c, (x + y) % 2 === 0, x + y);
+}
+// A whole look the size of a stamp, w pixels a side, for the button and the row she chooses from: the corner of a board in its rim.
+export function paintStamp(cv, kind, look, w) {
+  const g = sheetOf(cv, w, w), f = look.frame, e = w * .085, r = w * .2, S = w - 2 * e;
+  g.fillStyle = blend(g, w, 0, 0, w, f.rim); g.beginPath(); g.roundRect(0, 0, w, w, r); g.fill();
+  g.strokeStyle = blend(g, w, 0, 0, w, f.line); g.lineWidth = Math.max(1, w * .022); g.beginPath(); g.roundRect(e * .55, e * .55, w - e * 1.1, w - e * 1.1, r * .8); g.stroke();
+  g.save(); g.beginPath(); g.roundRect(e, e, S, S, r * .55); g.clip(); g.translate(e, e);
+  if (kind === 'tatami') { const c = S / 3; paintMat(g, 0, 0, c * 4, c, true, 1, look.mat); for (const k of [0, 1, 2]) paintMat(g, k * c, c, c * 4, c, false, k + 3, look.mat); }
+  else BOX[look.tray](g, 0, 0, S / 3, true, 4);
+  g.restore(); return { e, c: S / 3 };
 }

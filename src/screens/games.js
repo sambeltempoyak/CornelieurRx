@@ -4,7 +4,9 @@
 //
 // Each game has three levels, and each level its own row of boards: the same board for the same number on every phone. The
 // board she is on is kept on this phone (KEY), so she can leave in the middle of one; what she has finished is in the save.
-import { S, on, clearedBoard, boardsCleared } from '../core/store.js';
+//
+// Each game wears one of the looks in ui/board-skins.js, changed with the little board at the top right.
+import { S, on, patch, clearedBoard, boardsCleared } from '../core/store.js';
 import * as tatami from '../sim/tatami.js';
 import * as sudoku from '../sim/sudoku.js';
 import { gbp, boardGift } from '../sim/economy.js';
@@ -13,7 +15,9 @@ import { ICON } from '../ui/icons.js';
 import { sfx } from '../ui/sound.js';
 import { showOcha, ochaSay, ochaDance, ochaReact } from '../ui/ocha.js';
 import { flowing } from '../ui/flow.js';
-import { roomSvg, MOON, TOOL, paintFloor, paintTray, paintBed, paintPiece } from '../ui/games-art.js';
+import { roomSvg, MOON, TOOL, paintFloor, paintTray, paintBed, paintPiece, paintStamp } from '../ui/games-art.js';
+import { LOOKS, lookOf } from '../ui/board-skins.js';
+import { onBack } from '../ui/back.js';
 import { onWake } from '../ui/wake.js';
 
 const cap = s => s[0].toUpperCase() + s.slice(1);
@@ -119,7 +123,7 @@ export async function warmGames() { for (const k of Object.keys(GAMES)) { const 
 
 /* ---------- the page ---------- */
 let nav = null, kind = 'tatami', G = GAMES.tatami, R = tatami, level = 'easy';
-let board = null, val = [], notes = [], past = [], sel = -1, arm = 0, writing = false, hint = null, laid = new Set(), won = false, C = 40, turnNo = 0, fine = 0, shown = [], backTimer = 0;
+let look = LOOKS[0], board = null, val = [], notes = [], past = [], sel = -1, arm = 0, writing = false, hint = null, laid = new Set(), won = false, C = 40, turnNo = 0, fine = 0, shown = [], backTimer = 0;
 const LIFT = -1;   // arm: a number she is placing, or LIFT while she clears squares
 const cells = () => $('gCells');
 const bit = n => 1 << (n - 1);
@@ -133,7 +137,7 @@ const whole = () => { const bad = R.clashes(board, val); return new Set(R.groups
 
 // Ocha: her words in the bubble, and a face for the moment. '' keeps the words that are there.
 function say(words, mood) {
-  if (words) { const el = $('gSay'); el.textContent = words; el.classList.remove('in'); void el.offsetWidth; el.classList.add('in'); }
+  if (words) { const el = $('gSay'); el.textContent = words; el.classList.remove('in', 'long'); el.classList.toggle('long', el.offsetHeight > el.parentNode.offsetHeight + 14); void el.offsetWidth; el.classList.add('in'); }
   if (!mood) return;
   if (!flowing()) return void ochaSay(mood);
   // she is still bringing this page up: the face for her first words waits until she stands on it
@@ -144,13 +148,14 @@ function say(words, mood) {
 // How large a square can be, and what is left for the round window. The board never moves once it stands: her words have their own room under it.
 function measure() {
   const st = $('gStage'), w = st.clientWidth, h = st.clientHeight; if (!w || !h) return;
-  const n = R.N, lv = $('gLevels'), head = lv.offsetTop + lv.offsetHeight, foot = parseFloat(getComputedStyle(st.querySelector('.gdesk')).paddingBottom) || 12;
+  const n = R.N, lv = $('gRow'), head = lv.offsetTop + lv.offsetHeight, foot = parseFloat(getComputedStyle(st.querySelector('.gdesk')).paddingBottom) || 12;
   const desk = (kind === 'sudoku' ? 101 : 60) + 44 + 16 + foot + 52, room = h - head - 29;      // the pills, the tools and two lines of her words
   C = Math.max(22, Math.min(54, Math.floor(Math.min(w - 34, room - desk) / n)));
   const left = room - C * n - desk - 40;
   st.style.setProperty('--c', C + 'px'); st.style.setProperty('--n', n); st.style.setProperty('--moon', (left >= 64 ? Math.min(128, left) : 0) + 'px');
-  if (board) G.paint($('gFloor'), C, board); else paintBed($('gFloor'), C, n);
+  lay();
 }
+const lay = () => { if (board) G.paint($('gFloor'), C, board, look); else paintBed($('gFloor'), C, R.N, look); };
 const span = (el, list) => { const a = list[0], b = list.at(-1); Object.assign(el.style, { left: R.colOf(a) * C + 'px', top: R.rowOf(a) * C + 'px', width: (R.colOf(b) - R.colOf(a) + 1) * C + 'px', height: (R.rowOf(b) - R.rowOf(a) + 1) * C + 'px' }); };
 
 // The squares and the number keys of the game that is up.
@@ -181,33 +186,68 @@ async function enter(fresh) {
   const old = d.old && d.old.mark === b.printed.join('') ? d.old : null;
   val = old ? old.val.map((v, i) => b.printed[i] || v) : b.printed.slice();
   notes = old && fits(old.notes, R.ALL, (1 << R.N) - 1) ? old.notes.slice() : new Array(R.ALL).fill(0);
-  laid = whole(); G.paint($('gFloor'), C, board); draw(); keep();
+  laid = whole(); lay(); draw(); keep();
   if (R.finished(board, val)) return win(false);
-  say(val.every((v, i) => v === b.printed[i]) ? G.hello : G.back, 'smile');
+  say(news() || (val.every((v, i) => v === b.printed[i]) ? G.hello : G.back), 'smile');
 }
 
 function draw(fresh = -1) {
   if (!board) return;
   const bad = R.clashes(board, val), same = arm > 0 ? arm : sel >= 0 ? val[sel] : 0;
+  const lit = hint ? hint.n || 0 : same;   // the number she is looking at: on the ink board the only one in colour
   const why = new Set(hint ? hint.because.flatMap(b => b.cells) : []), via = new Set(hint && hint.via ? hint.via.flatMap(f => f.cells) : []);
   const peer = i => kind === 'sudoku' && sel >= 0 && !hint && (R.rowOf(i) === R.rowOf(sel) || R.colOf(i) === R.colOf(sel) || R.boxOf(i) === R.boxOf(sel));
   for (let i = 0; i < R.ALL; i++) {
     const b = cells().children[i], n = val[i], key = n ? 'p' + n : 'n' + notes[i];
     if (shown[i] !== key || i === fresh) { shown[i] = key; b.innerHTML = n ? pill(n) : notes[i] ? R.NUMS.map(v => `<i>${notes[i] & bit(v) ? v : ''}</i>`).join('') : ''; }
     const role = hint ? (i === hint.i ? 'here' : why.has(i) ? 'why' : via.has(i) ? 'via' : bad.has(i) ? 'odd' : '') : bad.has(i) ? 'odd' : i === sel ? 'sel' : same && n === same ? 'same' : peer(i) ? 'peer' : '';
-    b.className = role + (i === fresh ? ' in' : '') + (board.printed[i] ? ' set' : '');
+    b.className = role + (i === fresh ? ' in' : '') + (board.printed[i] ? ' set' : '') + (n && (n === lit || role === 'why') ? ' lit' : '');
     b.setAttribute('aria-label', `Row ${R.rowOf(i) + 1}, column ${R.colOf(i) + 1}: ${n ? n + (board.printed[i] ? ', printed' : '') : notes[i] ? 'notes ' + R.NUMS.filter(v => notes[i] & bit(v)).join(' ') : 'empty'}`);
   }
+  cells().dataset.lit = lit || '';
   $('gShine').querySelector('.frame')?.remove();
   if (hint && hint.mat && hint.mat.length > 1) { const f = document.createElement('b'); f.className = 'frame'; span(f, hint.mat); $('gShine').append(f); }
   for (const b of $('gNums').children) {
     const n = +b.dataset.n; if (!n) { b.classList.toggle('on', arm === LIFT); b.setAttribute('aria-pressed', arm === LIFT); continue; }
     const left = R.EACH - val.filter(v => v === n).length, text = left > 0 ? `${left} left` : left ? 'over' : 'all in';
-    b.className = (arm === n ? 'on' : '') + (left < 1 ? ' none' : ''); b.lastChild.textContent = text;
+    b.className = (arm === n ? 'on' : '') + (left < 1 ? ' none' : '') + (n === lit ? ' lit' : ''); b.lastChild.textContent = text;
     b.setAttribute('aria-label', `${n}, ${left > 0 ? text : left ? 'too many' : 'all placed'}`); b.setAttribute('aria-pressed', arm === n);
   }
   $('gUndo').disabled = !past.length; $('gNote').setAttribute('aria-pressed', writing);
   $('gHint').lastChild.textContent = hint ? (hint.kind === 'lift' ? 'Lift it' : 'Place it') : 'Hint'; $('gHint').classList.toggle('ask', !!hint);
+}
+
+/* ---------- how the board looks ---------- */
+// The page takes the look of the game that is up: the squares and the room from styles/games.css, the board from its painter.
+function wear() {
+  const scr = $('scr-games'); look = lookOf(kind, S.looks);
+  scr.dataset.look = look.id; scr.dataset.ground = kind === 'sudoku' && look.dark ? 'dark' : 'light';
+  paintStamp($('gLook').firstElementChild, kind, look, 30);
+  for (const b of $('gLooks').children) { const is = b.dataset.look === look.id; b.classList.toggle('on', is); b.setAttribute('aria-pressed', is); }
+}
+// Told once, and not on her very first board: that one is for the rules.
+const TOLD = 'crx-looks-told';
+function news() {
+  if (Object.keys(S.looks).length || !Object.keys(S.cleared).length) return '';
+  try { if (localStorage.getItem(TOLD)) return ''; localStorage.setItem(TOLD, '1'); } catch (e) { return ''; }
+  return 'Tap the small board at the top right and this one changes. There are four to try.';
+}
+let offLooks = null;
+const looksOpen = () => !$('gLooks').hidden;
+function closeLooks() { if (!looksOpen()) return; $('gLooks').hidden = true; $('gLook').setAttribute('aria-expanded', 'false'); if (offLooks) { offLooks(); offLooks = null; } }
+// A row of small boards comes down over the levels, and stays while she tries them on the board behind it.
+const STAMP = 56, SHOWN = { tatami: [3, 0, 0, 0, 2, 0, 0, 0, 1], sudoku: [5, 0, 0, 0, 7, 0, 0, 0, 1] };
+function openLooks() {
+  const row = $('gLooks'), at = STAMP * .085, c = (STAMP - 2 * at) / 3;
+  row.innerHTML = LOOKS.map(l => `<button data-look="${l.id}"><i class="gstamp"><canvas></canvas>${SHOWN[kind].map((n, i) => (n ? `<b class="gp${i === 4 ? ' lit' : ''}" data-n="${n}" style="left:${at + (i % 3) * c}px;top:${at + Math.floor(i / 3) * c}px;width:${c}px;height:${c}px"></b>` : '')).join('')}</i><span>${l.name[kind]}</span></button>`).join('');
+  row.hidden = false; stamps(); wear(); $('gLook').setAttribute('aria-expanded', 'true'); offLooks = onBack(() => { offLooks = null; closeLooks(); });
+}
+const stamps = () => { for (const [i, b] of [...$('gLooks').children].entries()) paintStamp(b.querySelector('canvas'), kind, LOOKS[i], STAMP); };
+function choose(id) {
+  if (id === look.id) return;
+  const cv = $('gFloor'), old = document.createElement('canvas'); old.width = cv.width; old.height = cv.height; old.style.cssText = cv.style.cssText; old.className = 'gwas';
+  if (cv.width && !reducedMotion()) { old.getContext('2d').drawImage(cv, 0, 0); cv.after(old); setTimeout(() => old.remove(), 420); }   // the old board fades from the new one
+  patch({ looks: { ...S.looks, [kind]: id } }); wear(); lay(); sfx('page'); say(look.say[kind], 'smile');
 }
 
 /* ---------- a move ---------- */
@@ -265,7 +305,7 @@ function askHint() {
 const dropHint = () => { hint = null; };
 
 /* ---------- the page of rules, and the three things kept beside it ---------- */
-const pieces = (el, w) => G.three.forEach((r, k) => { const c = el.querySelectorAll('.gthree canvas')[k]; if (c) paintPiece(c, kind, Math.min(w / r.w, 36), r.w, r.h, r.mats); });
+const pieces = (el, w) => G.three.forEach((r, k) => { const c = el.querySelectorAll('.gthree canvas')[k]; if (c) paintPiece(c, kind, Math.min(w / r.w, 36), r.w, r.h, r.mats, look); });
 function openRules() {
   sfx('tap');
   const w = 148, el = sheet(`<h2>${G.title}</h2>
@@ -290,7 +330,9 @@ export function initGames(navigate) {
       <header class="ghead"><button class="back" id="gBack" aria-label="Back to the town">${ICON.back}</button>
         <div class="gname"><h1 id="gName">Tatami</h1><p id="gWhich"></p></div>
         <button class="back ghelp" id="gHelp" aria-label="How to play">?</button></header>
-      <div class="glevels" id="gLevels" role="group" aria-label="How hard"></div>
+      <div class="grow" id="gRow"><div class="glevels" id="gLevels" role="group" aria-label="How hard"></div>
+        <button class="glook" id="gLook" aria-label="Change how the board looks" aria-expanded="false" aria-controls="gLooks"><canvas></canvas></button>
+        <div class="glooks" id="gLooks" role="group" aria-label="How the board looks" hidden></div></div>
       <div class="gmoon" aria-hidden="true">${MOON}</div>
       <div class="gbox"><canvas id="gFloor"></canvas><div class="gcells" id="gCells" role="group"></div><div class="gshine" id="gShine" aria-hidden="true"></div></div>
       <section class="gdesk">
@@ -309,7 +351,10 @@ export function initGames(navigate) {
       </section>
     </div>`;
   $('gBack').onclick = () => nav('home');
-  $('gHelp').onclick = openRules;
+  $('gHelp').onclick = () => { closeLooks(); openRules(); };
+  $('gLook').onclick = () => { sfx('tap'); if (looksOpen()) closeLooks(); else openLooks(); };
+  $('gLooks').onclick = e => { const b = e.target.closest('[data-look]'); if (b) choose(b.dataset.look); };
+  scr.addEventListener('pointerdown', e => { if (looksOpen() && !e.target.closest('#gLooks, #gLook')) closeLooks(); });
   $('gLevels').onclick = e => { const b = e.target.closest('[data-level]'); if (!b || b.dataset.level === level) return; keep(); level = b.dataset.level; kept.level[kind] = level; sfx('page'); enter(); };
   cells().addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b || won || !board) return; const i = +b.dataset.i;
@@ -342,15 +387,15 @@ export function initGames(navigate) {
     else if (e.key === 'z' || e.key === 'u') $('gUndo').click(); else if (e.key === 'n') $('gNote').click(); else if (e.key === 'h') askHint();
   });
   window.addEventListener('resize', () => { if (scr.classList.contains('on')) measure(); });
-  onWake(() => { if (!scr.classList.contains('on')) return; measure(); const s = document.querySelector('#scrim.on .sheet'); if (s && s.querySelector('.gthree')) pieces(s, 148); });
+  onWake(() => { if (!scr.classList.contains('on')) return; measure(); wear(); if (looksOpen()) stamps(); const s = document.querySelector('#scrim.on .sheet'); if (s && s.querySelector('.gthree')) pieces(s, 148); });
   // another game took this one's place (a new game, or the newer one from another phone): the board that is due may be another
-  on(what => { if (what === 'reset' && scr.classList.contains('on')) enter(); });
+  on(what => { if (what === 'reset' && scr.classList.contains('on')) { closeLooks(); wear(); enter(); } });
   return {
     // which: 'tatami' or 'sudoku'; nothing = the one she played last
     show(which) {
       kind = which in GAMES ? which : kept.at; G = GAMES[kind]; R = G.rules; level = levelOf(kind); writing = false;
-      build(); showOcha($('gHer'), { scene: 'games' }); enter();
+      build(); wear(); showOcha($('gHer'), { scene: 'games' }); enter();
     },
-    hide() { turnNo++; clearTimeout(backTimer); keep(); board = null; $('gShine').innerHTML = ''; },
+    hide() { closeLooks(); turnNo++; clearTimeout(backTimer); keep(); board = null; $('gShine').innerHTML = ''; },
   };
 }
