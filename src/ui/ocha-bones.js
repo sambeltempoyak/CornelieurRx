@@ -18,6 +18,7 @@ import { Vector3 as V, Quaternion as Q, Matrix4, QuaternionKeyframeTrack } from 
 export const HUMAN = {
   elbow: [3, 150], turn: [-90, 90], palm: [-91, 82], wrist: [-80, 70], side: [-20, 35],      // turn: outwards, inwards. palm: up, down. wrist: bent, back. side: to the thumb, to the little finger
   neck: { turn: 80, nod: [-75, 60], lean: 45 }, back: { turn: 30, nod: [-30, 90], lean: 30 }, ease: 5,      // nod: back, forward
+  foot: { up: 39, air: 19, point: 62, toes: 70, side: [-35, 20], turn: [-30, 35], shin: [-10, 30] },      // in ocha-knee.js, ankle and toes counted from the shoe. up: with her weight on it, air: without; toes: bent up at the ball; side: the sole in and out; turn: the foot under the shin, shin: under the knee, in and out
 };
 // how far from her shoulder to her wrist the elbow is, in hundredths, left and right: read off the resting arm of each outfit, from the dimples of a bare
 // elbow or the creases of a sleeve. The joint of the files sits up to 4 cm above it. An outfit without a line keeps the place of its joint.

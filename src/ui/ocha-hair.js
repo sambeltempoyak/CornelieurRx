@@ -105,8 +105,8 @@ export function liveHair(o, live, figure, hers = {}) {
       const f = len[p] / (Math.hypot(dx, dy, dz) || 1); now[k] = now[k - 3] + dx * f; now[k + 1] = now[k - 2] + dy * f; now[k + 2] = now[k - 1] + dz * f;
     }
     body.round.forEach((r, k) => { tmp.multiplyMatrices(inv, r.bone.matrixWorld); a.copy(r.a).applyMatrix4(tmp).toArray(ends, 6 * k); b.copy(r.b).applyMatrix4(tmp).toArray(ends, 6 * k + 3); });
-    // cloth lies on a bent leg closer than at rest: it is never pushed further out than where it would lie, or it slides off to the wrong side of her knee
-    if (near !== room) for (let i = 0, R = body.round.length; i < N; i++) for (let k = 0; k < R; k++) near[i * R + k] = Math.min(room[i * R + k], gap(k, now, 3 * i) * 0.98);
+    // cloth lies on a bent leg closer than at rest: it is never pushed further out than where it would lie, or it slides off to the wrong side of her knee; a finger's breadth more, for a leg that is stretched out behind her
+    if (near !== room) for (let i = 0, R = body.round.length; i < N; i++) for (let k = 0; k < R; k++) near[i * R + k] = Math.min(room[i * R + k], gap(k, now, 3 * i) * 0.98 + 0.012);
   }
   const shape = () => {      // every lock its own length again, from the root down, and out of her body
     const R = body.round.length;
