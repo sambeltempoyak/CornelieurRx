@@ -8,7 +8,7 @@ const files = ['ui/', 'screens/', 'core/', 'sim/', ''].flatMap(d => readdirSync(
 
 // Every file that paints on a canvas, and who paints it anew. A new one belongs here once it is safe.
 const SAFE = {
-  'ui/jar.js': 'counter.js draws the jars again', 'ui/tray.js': 'counter.js bakes the tray again', 'ui/games-art.js': 'games.js', 'ui/pill-bake.js': 'wakePills()', 'ui/town-bake.js': 'wake()',
+  'ui/jar.js': 'counter.js draws the jars again', 'ui/tray.js': 'counter.js bakes the tray again', 'ui/games-art.js': 'games.js', 'screens/games.js': 'paints both boards and the small ones again (the copy that fades from a new look is gone in half a second)', 'ui/pill-bake.js': 'wakePills()', 'ui/town-bake.js': 'wake()',
   'ui/fx.js': 'fxWake(), and drawn every frame', 'ui/critters.js': 'forgetShades()', 'ui/ocha3d.js': 'three.js, and drawn every frame', 'ui/street3d.js': 'three.js, and drawn every frame', 'ui/plush-scene.js': 'its own webglcontextrestored',
   'screens/counter.js': 'onWake', 'screens/jog.js': 'onWake', 'screens/greeting.js': 'snow, drawn every frame',
 };

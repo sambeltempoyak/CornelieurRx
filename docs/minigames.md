@@ -37,10 +37,35 @@ days in three minutes, so the counter stays the quicker way to build and a board
 With a sudoku and a tatami after every three shifts the whole Quarter takes about 140 shifts instead of 209
 (`node tools/journey.mjs careful 0.667`). It is counted in her journal (Record).
 
+## How the boards look
+
+The small board at the top right opens a row of looks; a tap puts one on, and the row stays while she tries them. Each game keeps
+its own. The table is `src/ui/board-skins.js`; the room, the squares and the notes for each look stand in `styles/games.css`
+(`[data-look]`); the painters are in `src/ui/games-art.js`.
+
+| Id | Sudoku | Tatami |
+| --- | --- | --- |
+| `plum` (first, as it always was) | Plum lacquer | Fresh rush |
+| `delft` | Delft tiles | Blue cloth |
+| `walnut` | Walnut drawer | Old straw |
+| `ink` | Ink | Ink |
+
+**Ink** has no colour but one: the number she is looking at (the square or the key she chose, or the one a hint speaks of), on the
+board, on its key and in the notes. A clash is still amber and a hint still gold and lilac, because her words name those colours.
+When the board is finished the colour comes back to every pill.
+
+A new look: an entry in the table (never rename an id), its lines in `games.css`, and a look at both games on a small phone.
+
+## Where she stands
+
+Ocha stands under the board and never over it, in any outfit, hair or pose: `games` in `SCENES`, `src/ui/ocha3d.js`. Her box begins
+where the rim ends. After a change to that camera, or with a taller outfit, look at the lower left corner of both boards.
+
 ## What is kept
 
 - In the save: `cleared`, how many boards of each game and level (`'tatami:easy': 4`). Older saves have none and read as
   empty; `covers()` in `src/core/autosave.js` knows it. The level and game ids are promises: add, never rename.
+- In the save: `looks`, the look of each game's board (`{ sudoku: 'ink' }`). None = the first.
 - On the phone only (`crx-games`): the board she is in the middle of, with her notes, one for each game and level.
 
 ## The page change
@@ -50,5 +75,5 @@ move `games` in `src/ui/ocha3d.js`). Without her 3D figure, or with reduced moti
 
 ## The pills
 
-The numbers are the counter's own pills, baked once into `assets/games/pills.webp` by `tools/games/pills.cjs` (open
+The numbers are the counter's own pills, baked once into `assets/games/pills.webp`, and in grey into `pills-ink.webp`, by `tools/games/pills.cjs` (open
 `tools/games/pills.html` in a browser to see them). Run it again after a change to the pill bakery.
