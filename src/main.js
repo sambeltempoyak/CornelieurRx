@@ -119,7 +119,7 @@ function start(hot) {
   on(what => {
     // each shift worked brings one card to the mansion
     if (S.shifts > shiftsSeen) { shiftsSeen = S.shifts; if (!S.caseReady) patch({ caseReady: true }); }
-    if (what === 'title' && current === 'home') screens.home.announce();
+    if (what === 'title' && current === 'home') setTimeout(() => { if (current === 'home') screens.home.announce(); }, 1400);        // first the building that brought it is seen to rise
     if (what === 'title' && current === 'ledger') setTimeout(() => { if (current === 'ledger') screens.home.announce(); }, 1500);   // the new line is written first
     if (what === 'reset') { shiftsSeen = S.shifts; go('home'); }
   });
@@ -176,7 +176,7 @@ function start(hot) {
   if ('serviceWorker' in navigator && location.protocol === 'https:' && window.top === window) {
     // The game opens from the phone's own copy. A newer version is fetched beside it and takes over at a quiet moment (ui/newer.js):
     // on the town page, with nothing open, before the game is touched or when it comes back from a sleep. Else a button offers it.
-    const quiet = () => current === 'home' && allShut() && !flowing() && !$('scrim').classList.contains('on') && !document.querySelector('.door, .gift');
+    const quiet = () => current === 'home' && allShut() && !flowing() && !$('scrim').classList.contains('on') && !document.querySelector('.door, .gift, .award');
     navigator.serviceWorker.register('./sw.js').then(reg => watchNewer(reg, { quiet, save, offer: open => toast('A newer version is ready.', 12000, ['Open it now', open]) })).catch(() => { /* offline play is optional */ });
   }
 }

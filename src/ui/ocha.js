@@ -115,10 +115,16 @@ export function ochaWorld(w) { world = w; if (three && three.world) three.world(
 export function ochaDance() { try { return (three && three.dance && three.dance()) || 0; } catch (e) { return 0; } }
 // A small answer to what happens at the counter: 'yes', 'clap', 'drop', 'point'. Never over a dance or a move under way.
 export function ochaReact(what) { try { return (three && three.react && three.react(what)) || 0; } catch (e) { return 0; } }
-// The door borrows her for a hello. The answer puts her back where the game had her.
-export function greetOcha(el) {
+// The page of her awards (screens/award.js). Can she be given this kind of thing: 'yes', 'soon' (its move is on its way), 'no'.
+export const ochaCanGive = kind => { try { return three ? (three.canGive ? three.canGive(kind) : 'no') : trying ? 'soon' : 'no'; } catch (e) { return 'no'; } };
+// She is given it, or (opts.after) stands there with it. Answers its length in milliseconds, null where she has no such move. opts.tell(mark): see give() in ocha3d.js
+export function ochaGive(honour, name, opts) { try { return three && three.give ? three.give(honour, name, opts) : null; } catch (e) { console.warn(e); return null; } }
+// The view comes nearer, to her face and what she holds.
+export function ochaCloser(v = true) { if (three && three.closer) three.closer(v); }
+// Another page lies over the game and borrows her: the door for a hello, the page of her awards. The answer puts her back where the game had her.
+export function greetOcha(el, scene = 'home') {
   if (!three) return () => {};
-  three.mount(el, { scene: 'home', outfit: S.wear, hair: S.hair });
+  three.dye(S.dyes); three.mount(el, { scene, outfit: S.wear, hair: S.hair });
   return () => { if (host) put(host); else three.unmount(); };
 }
 export const ochaIs3d = () => !!three;

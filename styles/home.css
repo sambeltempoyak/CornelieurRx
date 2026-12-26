@@ -94,8 +94,6 @@ details summary { cursor: pointer; font-weight: 650; font-size: 13.5px; color: v
 .lvlist { margin: 6px 0 0; padding: 0 0 0 26px; display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
 .lvlist li { color: var(--soft); } .lvlist li b { display: block; color: var(--forest); font-weight: 600; }
 .lvlist li.done b::after { content: " ✓"; color: var(--leaf); } .lvlist li.next { color: var(--forest); } .lvlist li.next b { color: var(--indigo); }
-.titlecard { background: var(--g-warm); border-radius: 18px; padding: 22px 16px; text-align: center; display: flex; flex-direction: column; gap: 6px; align-items: center; }
-.titlecard svg { width: 34px; height: 34px; color: #fff; }
 
 /* mansion */
 #scr-mansion.on, #scr-wardrobe.on, #scr-plushies.on { padding: 0; gap: 0; }

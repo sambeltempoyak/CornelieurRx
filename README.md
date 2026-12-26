@@ -9,6 +9,7 @@ Fill prescriptions on a match-3 shelf whose tiles are coloured by drug formulary
 - Test the rules: `npm test`
 - Money, prices and where the numbers come from: [docs/economy.md](docs/economy.md)
 - How games are saved: [docs/autosave.md](docs/autosave.md)
+- Her titles, the moment she is given one, and the true stories: [docs/awards.md](docs/awards.md)
 - Design notes, sources and the UI asset list: [docs/design-0.3.md](docs/design-0.3.md) (earlier: [0.2](docs/design-0.2.md))
 - Drive folders, the game server and loading plan: [docs/drive.md](docs/drive.md); server set-up: [apps-script/README.md](apps-script/README.md)
 - Release notes: [v0.0.2](docs/v0.0.2.md), [v0.0.1](docs/v0.0.1.md)

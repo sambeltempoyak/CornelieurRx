@@ -119,6 +119,8 @@ export const FX = {
     [48, 55, 64].forEach(m => tone(c, o, { t: t + 0.6, f: hz(m), a: 0.03, d: 1.3, peak: 0.1, type: 'triangle' }));
     hiss(c, o, { t: t + 0.6, d: 0.9, a: 0.15, peak: 0.05, type: 'highpass', f: 7000 });
   },
+  // something comes down to her in the light: a slow climb of small bells, before 'title' greets it in her hands
+  dawn: (c, o, t) => { [60, 64, 67, 71, 74, 79, 83].forEach((m, i) => bell(c, o, t + 0.25 + i * 0.24, m, 0.05 + i * 0.012, 1.3)); hiss(c, o, { t: t + 0.2, d: 1.9, a: 1.2, peak: 0.045, type: 'highpass', f: 5200 }); },
   // the town
   pick: (c, o, t) => { tone(c, o, { t, f: 330, f2: 520, d: 0.09, peak: 0.18 }); },
   drop: (c, o, t) => { tone(c, o, { t, f: 190, f2: 80, d: 0.14, peak: 0.34 }); hiss(c, o, { t, d: 0.07, peak: 0.08, type: 'lowpass', f: 900 }); bar(c, o, t + 0.06, 67, 0.14, 0.2); },
