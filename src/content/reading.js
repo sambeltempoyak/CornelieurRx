@@ -11,6 +11,8 @@ import { SHEET } from './sheet-data.js';
 import { EARNS } from './earns.js';
 import { PLUSHIES } from './plushies.js';
 import { SHOPS } from '../ui/shop-art.js';
+import { CITY } from '../ui/buildings/city.js';
+import { CITY_STORIES } from './city-stories.js';
 import { PAPERS as BUILT, HISTORY } from './paper-links.js';
 import { PAPERS as MED_PAPERS, STORIES, paperUrl } from './medicine-stories.js';
 
@@ -327,6 +329,9 @@ const MADE = [
     ['omfgdude. Chill lofi inspired. OpenGameArt, CC0.', 'https://opengameart.org/content/chill-lofi-inspired']]],
   ['The letters on the signs', [['Fontsource. The open typefaces of the game, one for each outfit and shop.', 'https://fontsource.org/'], ['Igino Marini. The Fell Types, cut in the 1600s for Oxford and drawn again.', 'https://iginomarini.com/fell/']]]];
 
+// the town's own blocks: every source on their cards (a page there is [title, text, reference, address, ...])
+const LOTS = [['landmark', 'Landmarks and bridges'], ['park', 'Royal parks'], ['street', 'Victorian streets']];
+const cited = pages => pages.flatMap(([, , ...from]) => from.flatMap((x, i) => (i % 2 ? [[from[i - 1], x]] : [])));
 const page = ([label, u]) => { const url = /^http/.test(u) ? u : W + u; return { label, cite: pageName(url), url }; };
 const paper = ([cite, id, rec]) => ({ cite, url: at(id), rec: !!rec });
 const key = k => ({ cite: SOURCES[k].cite, url: SOURCES[k].url });
@@ -348,8 +353,9 @@ export function shelves() {
       groups: SHEET.storylines.filter(s => SEASONS[s.id]).map(s => ({ name: s.name || s.title, items: [...SEASONS[s.id].map(page), ...(SEASONS_MORE[s.id] || []).map(paper)] })) },
     { id: 'past', name: 'Pharmacy’s past', line: 'Apothecaries, quinine, dyes, healers and the first fair tests.', groups: own(PAST) },
     { id: 'access', name: 'Who gets the medicine', line: 'Prices, supply, safety, and fairness between countries.', groups: own(ACCESS) },
-    { id: 'london', name: 'London', line: 'Statues, animals, shops, and what a run and a hug do.',
-      groups: [{ name: 'Statues on her run', items: STATUES.map(page) }, { name: 'The plushies', items: PLUSHIES.filter(p => p.src).map(p => ({ label: p.name, cite: p.src[0], url: p.src[1] })) },
+    { id: 'london', name: 'London', line: 'Its landmarks and streets, statues, animals, shops, and what a run and a hug do.',
+      groups: [...LOTS.map(([kind, name]) => ({ name, items: once(CITY.fixed.filter(f => f.kind === kind).flatMap(f => cited(CITY_STORIES[f.id]).map(([cite, url]) => ({ label: f.name, cite, url })))) })),
+        { name: 'Statues on her run', items: STATUES.map(page) }, { name: 'The plushies', items: PLUSHIES.filter(p => p.src).map(p => ({ label: p.name, cite: p.src[0], url: p.src[1] })) },
         { name: 'The shops', items: SHOPS.filter(s => s.link).map(s => ({ label: s.name, cite: s.by, url: s.link })) }, { name: 'Running, hugging, and a hospital for bears', items: BODY.map(paper) }] },
     { id: 'money', name: 'The money', line: 'Where the prices and the pay come from.',
       groups: [{ name: 'How each part of the town earns', items: PILLARS.map(p => ({ label: p.short, cite: EARNS[p.id].src, url: EARNS[p.id].url })) }, ...PRICES.map(([name, items]) => ({ name, items: items.map(([cite, url]) => ({ cite, url })) }))] },

@@ -37,6 +37,8 @@ export function boughtAt(id, n) {
 export const boughtLine = (id, n) => { const b = boughtAt(id, n); return b ? `Bought on ${b.day} ${b.year} at ${b.time}` : 'Bought before anyone wrote down the date'; };
 
 export const cite = c => (c ? `<a class="srcline" href="${esc(c[1])}" target="_blank" rel="noopener noreferrer">${esc(c[0])}</a>` : '');
+// Several sources under one text, given as [reference, address, reference, address ...].
+export const sources = list => list.reduce((h, x, i) => (i % 2 ? h + cite([list[i - 1], x]) : h), '');
 export const after = l => `after ${esc(l.example.replace(/^(A|An|The) /, x => x.toLowerCase()))}`;
 export const gives = (id, n) => { const g = brings(id, n); return `<span>${ICON.foundation}<b class="num">${gbp(g.coins)}</b> every shift</span><span>${ICON.purse}<b class="num">${gbp(g.purse)}</b> more salary</span><span>${ICON.people}<b class="num">+${folk(g.people)}</b> popularity</span>`; };
 export const story = (id, n) => `${esc(PILLAR[id].levels[n - 1].history)}${cite(HISTORY[id + ':' + n])}`;
