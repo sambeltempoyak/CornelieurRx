@@ -5,6 +5,7 @@
 //   VRM spring bones (github.com/vrm-c/vrm-specification): inertia, drag, stiffness, lengths that stay, round things to keep out of;
 //   TressFX (github.com/GPUOpen-Effects/TressFX): the pull to the whole hairdo's shape, and a sudden jump of the head handed on to the hair;
 //   JigglePhysics (github.com/naelstrof/JigglePhysics): the air holds hair back, her own body takes it along, as two separate numbers.
+// Her clothes borrow it (ocha-cloth.js): there each joint hangs from the bones its cloth was sewn to (a lock's `w`), instead of head and chest.
 // A kit without `live` in its sheet keeps the recorded hair of before (ocha3d.js).
 import * as T from '../../vendor/three/three.module.min.js';
 
@@ -44,24 +45,26 @@ export function hairBody(r) {
   return { chest, chestInv: chest.matrixWorld.clone().invert(), round };
 }
 
-/* One hairdo. o: its scene (hangs on her head), live: the locks from the sheet, figure: what she stands in.
+/* One hairdo. o: its scene (hangs on her head), live: the locks from the sheet, figure: what she stands in, bones: hers by name, at rest (only for locks with `w`).
    wear(body) after an outfit change, step(dt, wind) after her bones have moved, settle() when time has jumped. */
-export function liveHair(o, live, figure) {
+export function liveHair(o, live, figure, hers = {}) {
   const F = { ...FEEL, ...live }, bones = {}; o.traverse(b => { if (b.isBone) bones[b.name] = b; });
-  let N = 0; const locks = [], nm = b => bones['hair_' + b];
+  let N = 0; const locks = [], nm = b => bones[(live.name || 'hair_') + b];
   for (const l of live.locks) {
-    const n = l.j.length / 3, c = { at: N, n, near: l.near || [], ease: l.soft || 1, bones: [], turn: Math.atan2(l.j[0], l.j[2]) };
+    const n = l.j.length / 3, c = { at: N, n, near: l.near || [], ease: l.soft || 1, sewn: l.w || null, bones: [], turn: Math.atan2(l.j[0], l.j[2]) };
     for (let i = 1; i < n; i++) { const b = nm(l.b + '_' + String(i).padStart(2, '0')); if (!b) throw new Error('hair bone ' + l.b); c.bones.push(b); }
     locks.push(c); N += n;
   }
+  // the bones that carry the cloth: where each is in this picture, seen from how it was at rest
+  const carry = {}; for (const c of locks) for (const p of c.sewn || []) for (const [n] of p) if (!carry[n]) { if (!hers[n]) throw new Error('cloth on ' + n); carry[n] = { bone: hers[n], rest: hers[n].matrixWorld.clone().invert(), m: new M() }; }
   // J: at rest; now, was: where each joint would hang without weight, in this picture and the last; to: the same for the moment being worked out; x, old: where it is
-  const arr = () => new Float64Array(3 * N), J = arr(), now = arr(), was = arr(), to = arr(), x = arr(), old = arr(), push = arr(), len = new Float64Array(N), deep = new Float64Array(N), chestly = new Float64Array(N);
+  const arr = () => new Float64Array(3 * N), J = arr(), now = arr(), was = arr(), to = arr(), x = arr(), old = arr(), push = arr(), sewnAt = arr(), len = new Float64Array(N), long = new Float64Array(N), deep = new Float64Array(N), chestly = new Float64Array(N);
   live.locks.forEach((l, k) => {
     const c = locks[k]; J.set(l.j, 3 * c.at);
-    for (let i = 0; i < c.n; i++) { const a = c.at + i; deep[a] = i / (c.n - 1); chestly[a] = 1 - soft(J[3 * a + 1], F.chest[1], F.chest[0]); if (i) len[a] = Math.hypot(J[3 * a] - J[3 * a - 3], J[3 * a + 1] - J[3 * a - 2], J[3 * a + 2] - J[3 * a - 1]); }
+    for (let i = 0; i < c.n; i++) { const a = c.at + i; deep[a] = i / (c.n - 1); chestly[a] = 1 - soft(J[3 * a + 1], F.chest[1], F.chest[0]); if (i) len[a] = Math.hypot(J[3 * a] - J[3 * a - 3], J[3 * a + 1] - J[3 * a - 2], J[3 * a + 2] - J[3 * a - 1]); long[a] = len[a]; }
   });
   const headTurn = new M(), chestTurn = new M(), inv = new M(), tmp = new M(), before = new M(), v = new V(), a = new V(), b = new V(), q = new Q(), rq = new Q(), uq = new Q(), d0 = new V(), d1 = new V();
-  let body = null, room = null, ends = null, fresh = true, hp = 1 / 60, clock = Math.random() * 60, yaw = null, span = 1 / 60;
+  let body = null, room = null, near = null, ends = null, fresh = true, hp = 1 / 60, clock = Math.random() * 60, yaw = null, span = 1 / 60;
 
   // the nearest point of a rounded bone to p: pushes p out when it is closer than it may be
   function out(k, p, may, firm) {
@@ -70,33 +73,45 @@ export function liveHair(o, live, figure) {
     if (d >= may || d < 1e-6) return; const s = (may - d) / d * firm;
     x[p] += dx * s; x[p + 1] += dy * s; x[p + 2] += dz * s; old[p] += dx * s * 0.9; old[p + 1] += dy * s * 0.9; old[p + 2] += dz * s * 0.9;      // pushed, not thrown
   }
+  // how far p of a is from the line of round thing k
+  function gap(k, a, p) {
+    const e = 6 * k, ax = ends[e], ay = ends[e + 1], az = ends[e + 2], bx = ends[e + 3] - ax, by = ends[e + 4] - ay, bz = ends[e + 5] - az, dx = a[p] - ax, dy = a[p + 1] - ay, dz = a[p + 2] - az;
+    const t = Math.min(1, Math.max(0, (dx * bx + dy * by + dz * bz) / (bx * bx + by * by + bz * bz + 1e-9))); return Math.hypot(dx - bx * t, dy - by * t, dz - bz * t);
+  }
   function wear(w) {
-    body = w; fresh = true; room = null; if (!w) return;
+    body = w; fresh = true; room = near = null; if (!w) return;
     // how close each joint may come to each round thing: as close as it hangs at rest, but where the cloth is wide, on top of it
     room = new Float64Array(N * w.round.length); ends = new Float64Array(6 * w.round.length); const c = new V(), p = new V();
     w.round.forEach((r, k) => { for (let i = 0; i < N; i++) { p.fromArray(J, 3 * i); r.line.closestPointToPoint(p, true, c); room[i * w.round.length + k] = Math.min(r.r + F.thick * r.firm, Math.max(p.distanceTo(c) * 0.98, r.firm === 1 && p.z < r.line.start.z ? r.r + 0.012 : 0)); } });
+    near = live.locks.some(l => l.w) ? room.slice() : room;
   }
   // where every joint would hang, were the hair without weight: by the head above, by the chest below, always more or less downward
   function places() {
     o.updateWorldMatrix(true, false); inv.copy(figure.matrixWorld).invert(); headTurn.multiplyMatrices(inv, o.matrixWorld);
     chestTurn.multiplyMatrices(inv, body.chest.matrixWorld).multiply(body.chestInv);
     const h = headTurn.elements, c = chestTurn.elements, hy = Math.atan2(h[8], h[10]), cy = Math.atan2(c[8], c[10]), hs = Math.sin(hy), hc = Math.cos(hy), cs = Math.sin(cy), cc = Math.cos(cy);
+    for (const n in carry) { const e = carry[n]; e.m.multiplyMatrices(inv, e.bone.matrixWorld).multiply(e.rest); }
     for (const l of locks) for (let i = 0; i < l.n; i++) {
       const p = l.at + i, k = 3 * p, X = J[k], Y = J[k + 1], Z = J[k + 2], w = chestly[p];
-      for (let m = 0; m < 3; m++) now[k + m] = (h[m] * X + h[m + 4] * Y + h[m + 8] * Z + h[m + 12]) * (1 - w) + (w ? (c[m] * X + c[m + 4] * Y + c[m + 8] * Z + c[m + 12]) * w : 0);
+      if (l.sewn) { v.set(0, 0, 0); for (const [n, g] of l.sewn[i]) v.addScaledVector(a.set(X, Y, Z).applyMatrix4(carry[n].m), g); v.toArray(now, k); v.toArray(sewnAt, k);
+        // cloth drawn over a bent knee is longer than at rest: a strand stretches as the skin under it does, or the knee would come through
+        if (i) len[p] = Math.min(3, Math.max(0.3, Math.hypot(v.x - sewnAt[k - 3], v.y - sewnAt[k - 2], v.z - sewnAt[k - 1]) / long[p])) * long[p]; }
+      else for (let m = 0; m < 3; m++) now[k + m] = (h[m] * X + h[m + 4] * Y + h[m + 8] * Z + h[m + 12]) * (1 - w) + (w ? (c[m] * X + c[m + 4] * Y + c[m + 8] * Z + c[m + 12]) * w : 0);
       if (!i) continue;
       let dx = now[k] - now[k - 3], dy = now[k + 1] - now[k - 2], dz = now[k + 2] - now[k - 1]; const s = w > 0.5 ? cs : hs, e = w > 0.5 ? cc : hc, g = mix(F.hang, deep[p]), rx = X - J[k - 3], ry = Y - J[k - 2], rz = Z - J[k - 1], n = Math.hypot(dx, dy, dz) || 1;
-      dx = dx / n * (1 - g) + (e * rx + s * rz) / len[p] * g; dy = dy / n * (1 - g) + ry / len[p] * g; dz = dz / n * (1 - g) + (e * rz - s * rx) / len[p] * g;
+      dx = dx / n * (1 - g) + (e * rx + s * rz) / long[p] * g; dy = dy / n * (1 - g) + ry / long[p] * g; dz = dz / n * (1 - g) + (e * rz - s * rx) / long[p] * g;
       const f = len[p] / (Math.hypot(dx, dy, dz) || 1); now[k] = now[k - 3] + dx * f; now[k + 1] = now[k - 2] + dy * f; now[k + 2] = now[k - 1] + dz * f;
     }
     body.round.forEach((r, k) => { tmp.multiplyMatrices(inv, r.bone.matrixWorld); a.copy(r.a).applyMatrix4(tmp).toArray(ends, 6 * k); b.copy(r.b).applyMatrix4(tmp).toArray(ends, 6 * k + 3); });
+    // cloth lies on a bent leg closer than at rest: it is never pushed further out than where it would lie, or it slides off to the wrong side of her knee
+    if (near !== room) for (let i = 0, R = body.round.length; i < N; i++) for (let k = 0; k < R; k++) near[i * R + k] = Math.min(room[i * R + k], gap(k, now, 3 * i) * 0.98);
   }
   const shape = () => {      // every lock its own length again, from the root down, and out of her body
     const R = body.round.length;
     for (let it = 0; it < 2; it++) for (const l of locks) for (let i = 1; i < l.n; i++) {
       const p = l.at + i, k = 3 * p, dx = x[k] - x[k - 3], dy = x[k + 1] - x[k - 2], dz = x[k + 2] - x[k - 1], f = len[p] / (Math.hypot(dx, dy, dz) || 1);
       x[k] = x[k - 3] + dx * f; x[k + 1] = x[k - 2] + dy * f; x[k + 2] = x[k - 1] + dz * f;
-      for (let c = 0; c < R; c++) out(c, k, room[p * R + c], body.round[c].firm);
+      for (let c = 0; c < R; c++) out(c, k, near[p * R + c], body.round[c].firm);
     }
   };
   function sub(u, h, wind) {
@@ -124,8 +139,8 @@ export function liveHair(o, live, figure) {
     shape();
   }
   function pose() {      // joints -> bones, each turned the shortest way from how it hangs at rest
-    headTurn.decompose(v, q, a);
-    for (const l of locks) { rq.copy(q); for (let i = 0; i < l.n - 1; i++) {
+    headTurn.decompose(v, q, a); tmp.copy(headTurn).invert();
+    for (const l of locks) { rq.copy(q); if (l.sewn) { l.bones[0].position.fromArray(x, 3 * l.at).applyMatrix4(tmp); for (let i = 1; i < l.n - 1; i++) { const k = 3 * (l.at + i); l.bones[i].position.set(J[k] - J[k - 3], J[k + 1] - J[k - 2], J[k + 2] - J[k - 1]).multiplyScalar(len[l.at + i] / long[l.at + i]); } } for (let i = 0; i < l.n - 1; i++) {
       const k = 3 * (l.at + i); d0.set(J[k + 3] - J[k], J[k + 4] - J[k + 1], J[k + 5] - J[k + 2]).normalize(); d1.set(x[k + 3] - x[k], x[k + 4] - x[k + 1], x[k + 5] - x[k + 2]).normalize().applyQuaternion(uq.copy(rq).invert());
       const t = l.bones[i].quaternion.setFromUnitVectors(d0, d1); rq.multiply(t);
     } }

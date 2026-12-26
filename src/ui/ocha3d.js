@@ -11,6 +11,7 @@ import { dyeable } from './ocha-dye.js';
 import { legGuard } from './ocha-legs.js';
 import { standOf, fitLegs } from './ocha-knee.js';
 import { hairBody, liveHair } from './ocha-hair.js';
+import { liveCloth } from './ocha-cloth.js';
 import { roundArms } from './ocha-arm.js';
 import { openMoves, openFit, turnArm } from './moves-pack.js';
 
@@ -195,12 +196,13 @@ export async function openKit(base, from = null, first = {}) {
   // the legs her clips were made on, and those of an outfit: joints as they stand, and the points of its shoes (kit sheet, legsheet.py). A kit without them: the clips as they are
   const walk = sheet.game.legs, madeOn = walk && standOf(walk.rest, walk.soles[walk.of]);
   const standOn = (id, rest) => { if (!walk || !walk.soles[id]) return null; const at = n => { const x = rest.find(([o]) => o.name.replace(/^mixamorig:?/, '') === n); return [x[1].toArray(), x[2].toArray()]; }; return standOf([at('Hips'), ...['Left', 'Right'].flatMap(s => ['UpLeg', 'Leg', 'Foot', 'ToeBase'].map(b => at(s + b)))], walk.soles[id]); };
-  const loadBody = f => worn[f.id] ||= get(f.glb).then(g => {
+  // an outfit whose cloth moves by itself has a second file with bones in it: a game from before this reads the first one, which stays as it was
+  const loadBody = f => worn[f.id] ||= get(f.cloth ? f.cloth.glb : f.glb).then(g => {
     const r = g.scene, dyes = [], arms = [], side = T.FrontSide; /* closed skins, seen from outside only: else the lining shows where it pokes through */ r.traverse(o => { if (o.isMesh) { o.material = unlit(o.material, side); dyes.push(dyeable(o.material)); if (o.isSkinnedMesh) arms.push(roundArms(o)); o.frustumCulled = false; } }); r.updateMatrixWorld(true);
     let hb, hips; r.traverse(o => { if (o.isBone && /Head$/.test(o.name)) hb = o; if (o.isBone && /Hips$/.test(o.name)) hips = o; });
     hb.userData.rest = hb.position.clone();
     const rest = []; r.traverse(o => { if (o.isBone) rest.push([o, o.position.clone(), o.quaternion.clone()]); });
-    return { f, r, dyes, arms, hb, stand: standOn(f.id, rest), hipBone: hips, inv: hb.matrixWorld.clone().invert(), hips: hips.position.clone(), rest, mix: new T.AnimationMixer(r), clips: {}, legs: legGuard({ r }), round: sheet.hair.some(h => h.live) ? hairBody(r) : null };
+    return { f, r, dyes, arms, hb, stand: standOn(f.id, rest), hipBone: hips, inv: hb.matrixWorld.clone().invert(), hips: hips.position.clone(), rest, mix: new T.AnimationMixer(r), clips: {}, legs: legGuard({ r }), round: sheet.hair.some(h => h.live) ? hairBody(r) : null, cloth: f.cloth ? liveCloth(r, f.cloth.pieces, figure) : null };
   }).catch(e => { delete worn[f.id]; throw e; });
   /* the tailor: another colour for the main cloth of an outfit (ocha-dye.js). colours = { outfit id: '#rrggbb' } */
   let colours = {}; const cloths = {};
@@ -293,8 +295,8 @@ export async function openKit(base, from = null, first = {}) {
   // The air her hair moves in (ocha-hair.js), in metres at the tips: hardly any indoors, a breeze outside, and the wind of her own run.
   const STILL = { gust: 0.004 }, RUNNING = { y: 0.03, z: -0.13, gust: 0.026 }, wind = { x: 0, y: 0, z: 0, gust: 0.004 };
   const breeze = () => (on && on.mirror && act && /^E04[0267]|^E380/.test(act.getClip().name) ? RUNNING : on && on.air) || STILL;
-  function blow(dt) { if (!hairOn || !hairOn.live) return; const to = breeze(), k = 1 - Math.exp(-dt / 0.6); for (const i in wind) wind[i] += ((to[i] || 0) - wind[i]) * k; hairOn.live.step(dt, wind); }
-  function restPose() { if (body.legs) body.legs.stop(); body.mix.stopAllAction(); act = null; body.rest.forEach(([o, p, q]) => { o.position.copy(p); o.quaternion.copy(q); }); if (hairOn) { hairOn.bones.forEach(([o, q]) => o.quaternion.copy(q)); if (hairOn.live) hairOn.live.reset(); } }
+  function blow(dt) { const to = breeze(), k = 1 - Math.exp(-dt / 0.6); for (const i in wind) wind[i] += ((to[i] || 0) - wind[i]) * k; if (hairOn && hairOn.live) hairOn.live.step(dt, wind); if (body.cloth) body.cloth.step(dt, wind); }
+  function restPose() { if (body.legs) body.legs.stop(); body.mix.stopAllAction(); act = null; body.rest.forEach(([o, p, q]) => { o.position.copy(p); o.quaternion.copy(q); }); if (hairOn) { hairOn.bones.forEach(([o, q]) => o.quaternion.copy(q)); if (hairOn.live) hairOn.live.reset(); } if (body.cloth) body.cloth.reset(); }
 
   /* her face: what the clip asks, with her lips kept together, a passing look laid over it, and eyes that find the player */
   let open = 0, look = LOOKS.rest, lookFor = 0, nextLook = 4, blinkAt = 2, blinkT = 9, winkT = 9, winkRest = 8, glance = [0, 0], glanceGoal = [0, 0], glanceFor = 0, nextGlance = 6;
@@ -637,7 +639,7 @@ export async function openKit(base, from = null, first = {}) {
     // the place around her, for scenes that have one (null takes it away)
     world(w) { if (world === w) return; if (world) { scene.remove(world.group); world.rest(); } world = w; R.debug.onShaderError = w && !w.flat ? () => w.fail('shader') : null; if (w) { scene.add(w.group); w.group.visible = !!(on && on.world); } fit(); },
     // for checks: put a clip at a time and draw one picture
-    shot(code, t = 0, lookName) { st = ''; saying = false; if (body) restPose(); const a = start(code, { fade: 0 }); if (a) { a.timeScale = 1; unaim(); body.mix.setTime(t); aim(); if (hairOn.live) hairOn.live.settle(breeze()); if (lookName) { look = LOOKS[lookName] || JSON.parse(lookName); lookFor = 9; } faceTick(); } fit(); draw(0); },
+    shot(code, t = 0, lookName) { st = ''; saying = false; if (body) restPose(); const a = start(code, { fade: 0 }); if (a) { a.timeScale = 1; unaim(); body.mix.setTime(t); aim(); if (hairOn.live) hairOn.live.settle(breeze()); if (body.cloth) body.cloth.settle(breeze()); if (lookName) { look = LOOKS[lookName] || JSON.parse(lookName); lookFor = 9; } faceTick(); } fit(); draw(0); },
     // for checks: move her own clock on by dt seconds and draw (the page's clock is not used)
     step(dt) { tick(dt); fit(); draw(dt); },
     // for checks: the pose she is in, whether she is talking, and what plays
