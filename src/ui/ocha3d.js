@@ -11,7 +11,7 @@ import { dyeable } from './ocha-dye.js';
 import { legGuard } from './ocha-legs.js';
 import { standOf, fitLegs } from './ocha-knee.js';
 import { hairBody, liveHair } from './ocha-hair.js';
-import { roundArms } from './ocha-arm.js';
+import { roundArms, ELBOWS } from './ocha-arm.js';
 import { openMoves, openFit, turnArm } from './moves-pack.js';
 
 // camera [x, y, z, look-at height], field of view 28; +x is her left, the side the light falls on.
@@ -196,7 +196,7 @@ export async function openKit(base, from = null, first = {}) {
   const walk = sheet.game.legs, madeOn = walk && standOf(walk.rest, walk.soles[walk.of]);
   const standOn = (id, rest) => { if (!walk || !walk.soles[id]) return null; const at = n => { const x = rest.find(([o]) => o.name.replace(/^mixamorig:?/, '') === n); return [x[1].toArray(), x[2].toArray()]; }; return standOf([at('Hips'), ...['Left', 'Right'].flatMap(s => ['UpLeg', 'Leg', 'Foot', 'ToeBase'].map(b => at(s + b)))], walk.soles[id]); };
   const loadBody = f => worn[f.id] ||= get(f.glb).then(g => {
-    const r = g.scene, dyes = [], arms = [], side = T.FrontSide; /* closed skins, seen from outside only: else the lining shows where it pokes through */ r.traverse(o => { if (o.isMesh) { o.material = unlit(o.material, side); dyes.push(dyeable(o.material)); if (o.isSkinnedMesh) arms.push(roundArms(o)); o.frustumCulled = false; } }); r.updateMatrixWorld(true);
+    const r = g.scene, dyes = [], arms = [], side = T.FrontSide; /* closed skins, seen from outside only: else the lining shows where it pokes through */ r.traverse(o => { if (o.isMesh) { o.material = unlit(o.material, side); dyes.push(dyeable(o.material)); if (o.isSkinnedMesh) arms.push(roundArms(o, ELBOWS[f.id])); o.frustumCulled = false; } }); r.updateMatrixWorld(true);
     let hb, hips; r.traverse(o => { if (o.isBone && /Head$/.test(o.name)) hb = o; if (o.isBone && /Hips$/.test(o.name)) hips = o; });
     hb.userData.rest = hb.position.clone();
     const rest = []; r.traverse(o => { if (o.isBone) rest.push([o, o.position.clone(), o.quaternion.clone()]); });
