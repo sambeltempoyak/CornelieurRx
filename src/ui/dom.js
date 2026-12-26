@@ -14,9 +14,11 @@ export function fmt(n) {
 export const fmt1 = n => (n < 10 ? n.toFixed(1) : fmt(n));
 
 let toastTimer;
-export function toast(msg, ms = 2600) {
+// act: [what its button says, what it does]
+export function toast(msg, ms = 2600, act = null) {
   const t = $('toast');
-  t.textContent = msg;
+  t.textContent = msg; t.classList.toggle('ask', !!act);
+  if (act) { const b = t.appendChild(document.createElement('button')); b.textContent = act[0]; b.onclick = () => { t.classList.remove('on', 'ask'); act[1](); }; }
   t.classList.add('on');
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => t.classList.remove('on'), ms);

@@ -21,8 +21,9 @@ import { wireSound, screenSound } from './ui/sound-wire.js';
 import { initLedger } from './screens/ledger-book.js';
 import { initShops } from './screens/shops.js';
 import { initGames } from './screens/games.js';
-import { onBack } from './ui/back.js';
-import { flow, flowEnd } from './ui/flow.js';
+import { onBack, allShut } from './ui/back.js';
+import { flow, flowEnd, flowing } from './ui/flow.js';
+import { watchNewer } from './ui/newer.js';
 import { initFull } from './ui/fullscreen.js';
 import { installTip } from './ui/install.js';
 import { wireWake } from './ui/wake.js';
@@ -173,14 +174,10 @@ function start(hot) {
 
   try { window.claude?.hot?.snapshot?.(() => ({ S })); } catch (e) { /* not in a host */ }
   if ('serviceWorker' in navigator && location.protocol === 'https:' && window.top === window) {
-    // The game opens from the phone's own copy. A newer version is fetched in the background and
-    // waits until the game is next started (sw.js): say so once, and change nothing under her hands.
-    navigator.serviceWorker.register('./sw.js').then(reg => {
-      reg.addEventListener('updatefound', () => {
-        const next = reg.installing; if (!next || !navigator.serviceWorker.controller) return;
-        next.addEventListener('statechange', () => { if (next.state === 'installed') toast('A newer version is ready. It opens the next time you start the game.', 4200); });
-      });
-    }).catch(() => { /* offline play is optional */ });
+    // The game opens from the phone's own copy. A newer version is fetched beside it and takes over at a quiet moment (ui/newer.js):
+    // on the town page, with nothing open, before the game is touched or when it comes back from a sleep. Else a button offers it.
+    const quiet = () => current === 'home' && allShut() && !flowing() && !$('scrim').classList.contains('on') && !document.querySelector('.door, .gift');
+    navigator.serviceWorker.register('./sw.js').then(reg => watchNewer(reg, { quiet, save, offer: open => toast('A newer version is ready.', 12000, ['Open it now', open]) })).catch(() => { /* offline play is optional */ });
   }
 }
 
