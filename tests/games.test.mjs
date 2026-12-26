@@ -63,6 +63,32 @@ for (const [name, G, answers] of [['tatami', tatami, answersTatami], ['sudoku', 
   });
 }
 
+// Ejak, 26 Dec 2026: "at least make 50 unique boards on each level and randomize its arrangement so it's not boring".
+const TURNS = Array.from({ length: 8 }, (_, k) => i => { let r = i >> 3, c = i & 7; if (k & 4) c = 7 - c; for (let q = 0; q < (k & 3); q++) [r, c] = [c, 7 - r]; return r * 8 + c; });
+const lies = mats => TURNS.map(f => mats.map(m => m.map(f).sort((a, b) => a - b).join('-')).sort().join('|')).sort()[0];      // how the mats lie, the same for a floor that is only turned or mirrored
+test('no two boards are alike: the first sixty of a level lie in sixty ways, and the numbers never come back', () => {
+  for (const level of Object.keys(tatami.LEVELS)) {
+    const floors = new Set(), answers = new Set(); let square = 0;
+    for (let no = 1; no <= 60; no++) { const b = tatami.makeBoard(level, no); floors.add(lies(b.mats)); answers.add(b.answer.join('')); const s = b.mats.filter(m => m[3] - m[0] === 9).length; square += s; assert.ok(s > 1 && s < 10, `${level} ${no}: ${s} square mats`); assert.deepEqual(b.mats.flat().sort((x, y) => x - y), [...Array(64).keys()]); }
+    assert.equal(floors.size, 60, level); assert.equal(answers.size, 60, level); assert.ok(square > 200);
+  }
+  for (const level of ['easy', 'medium']) { const seen = new Set(), signs = new Set(); for (let no = 1; no <= 60; no++) { const b = sudoku.makeBoard(level, no); seen.add(b.answer.join('')); signs.add(b.printed.map(n => (n ? 'x' : '.')).join('')); } assert.equal(seen.size, 60); assert.equal(signs.size, 60); }
+  // every floor has its own number, and the count of them is right: the last one is there and the next begins again
+  assert.notDeepEqual(tatami.floorAt(0).mats, tatami.floorAt(tatami.FLOORS - 1).mats); assert.deepEqual(tatami.floorAt(tatami.FLOORS).mats, tatami.floorAt(0).mats); assert.ok(tatami.floorAt(tatami.FLOORS - 1).mats.every(m => m[3] - m[0] === 9), 'the last is all square mats');
+});
+test('a board begun before 26 Dec 2026 comes back as she left it', () => {
+  assert.equal(tatami.makeBoard('easy', 3, 1).printed.join(''), '1320304000314000301030000302021301000430042340130042100400000400'); assert.equal(sudoku.makeBoard('easy', 1, 1).printed.join(''), '400003000501790003600402091064000010275319864010000350890507006100028709000900005');
+});
+test('a full board that is not right is told what is wrong and where', () => {
+  // the board Ejak took for the last one: two numbers had changed places
+  const b = tatami.makeBoard('easy', 3, 1), v = b.answer.slice(); assert.deepEqual(tatami.faults(b, v), []); [v[15], v[39]] = [v[39], v[15]]; const f = tatami.faults(b, v);
+  assert.ok(v.every(Boolean) && !tatami.finished(b, v)); assert.deepEqual(f.map(x => [x.why, x.at, x.n, x.many]), [['row', 2, 4, 3], ['row', 5, 1, 3]]); assert.deepEqual(new Set(f.flatMap(x => x.cells)), tatami.clashes(b, v));
+  const s = sudoku.makeBoard('easy', 1), w = s.answer.slice(), k = w.findIndex((n, i) => i > 0 && i < 9 && n !== w[0]); [w[0], w[k]] = [w[k], w[0]]; const g = sudoku.faults(s, w);
+  assert.ok(g.length && g[0].why === 'col' && g[0].at === 1 && g[0].many === 2); assert.deepEqual(new Set(g.flatMap(x => x.cells)), sudoku.clashes(s, w)); assert.deepEqual(sudoku.faults(s, s.answer), []);
+  // a mat with the same number twice, and two that touch over an edge
+  const m = b.answer.slice(); m[b.mats[0][1]] = m[b.mats[0][0]]; assert.ok(tatami.faults(b, m).some(x => x.why === 'mat'));
+});
+
 test('a cleared board is counted, clears her head and pays the Foundation, and a save from before knows none', () => {
   replaceState({ v: 5, coins: 100, focus: 50, levels: { rnd: 2, commercial: 1 } });
   assert.deepEqual(S.cleared, {}); assert.equal(boardsCleared('tatami'), 0);

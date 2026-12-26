@@ -18,6 +18,7 @@ export const TOOL = {
   undo: mark('<path d="M9 5L4.500 9.500 9 14M5 9.500h9a5 5 0 0 1 0 10h-2"/>'),
   hint: mark('<path d="M2.500 12Q12 3 21.500 12 12 21 2.500 12z"/><circle cx="12" cy="12" r="3"/>'),
   watch: mark('<circle cx="12" cy="14" r="7.300"/><path d="M12 6.700V3.200M9.700 3.200h4.600M12 9.800V14l2.700 1.700"/>'),
+  again: mark('<path d="M19.500 12a7.500 7.500 0 1 1-2.300-5.400M19.800 3.200v4.200h-4.200"/>'),
   lift: mark('<path d="M8.500 19.500h11M5.300 15.300l8.500-8.500a1.800 1.800 0 0 1 2.500 0l2.400 2.400a1.800 1.800 0 0 1 0 2.500l-8.200 8.200H7.200l-1.900-1.900a1.900 1.900 0 0 1 0-2.700zM10.800 9.800l4.900 4.900"/>'),
 };
 
@@ -68,14 +69,16 @@ export function sheetOf(cv, w, h, pad = 0) {
   const g = cv.getContext('2d'); g.setTransform(d, 0, 0, d, pad * d, pad * d); return g;
 }
 const blend = (g, x0, y0, x1, y1, cs) => { const q = g.createLinearGradient(x0, y0, x1, y1); cs.forEach((c, i) => q.addColorStop(i / (cs.length - 1), c)); return q; };
-// One woven mat: rush laid across its width, cloth bound along its two long sides. m: the paints of the look.
+// One woven mat: rush laid across its width, cloth bound along its two long sides, and round all four of a square one. m: the paints of the look.
 export function paintMat(g, x, y, len, wide, across, k, m = LOOKS[0].mat) {
   g.save(); g.translate(x, y); if (!across) { g.rotate(Math.PI / 2); g.translate(0, -wide); }
-  const r = dice(k * 97 + 5);
+  const r = dice(k * 97 + 5), square = len === wide, c = square ? wide / 2 : wide;      // c: one square of the board
   g.fillStyle = blend(g, 0, 0, len, wide, across ? m.across : m.down); g.fillRect(0, 0, len, wide);
   for (let i = 0; i < len; i += 1.5) { g.fillStyle = r() < .5 ? `rgba(${m.hi},${r() * .3})` : `rgba(${m.lo},${r() * .2})`; g.fillRect(i, 0, .8, wide); }
-  g.fillStyle = m.seam; for (let s = 1; s < 4; s++) for (let q = 7; q < wide - 6; q += 5) g.fillRect(len * s / 4 - .6, q, 1.3, 2.6);
-  const e = Math.max(Math.min(3.4, wide * .13), wide * .095), cloth = m.cloth[k % 3];
+  g.fillStyle = m.seam; for (let s = c; s < len - 1; s += c) for (let q = 7; q < wide - 6; q += 5) g.fillRect(s - .6, q, 1.3, 2.6);
+  if (square) for (let q = 7; q < len - 6; q += 5) g.fillRect(q, c - .6, 2.6, 1.3);
+  const e = Math.max(Math.min(3.4, c * .13), c * .095), cloth = m.cloth[k % 3];
+  if (square) for (const at of [0, len - e]) { g.fillStyle = 'rgba(60,50,40,.22)'; g.fillRect(at ? at - 1 : e, 0, 1, wide); g.fillStyle = cloth; g.fillRect(at, 0, e, wide); g.fillStyle = m.stud; for (let q = e * 1.3; q < wide - 2; q += e * 2.3) { g.beginPath(); g.arc(at + e / 2, q, e * .2, 0, 7); g.fill(); } }
   for (const top of [0, wide - e]) {
     g.fillStyle = 'rgba(60,50,40,.22)'; g.fillRect(0, top ? top - 1 : e, len, 1);
     g.fillStyle = cloth; g.fillRect(0, top, len, e);
@@ -109,7 +112,7 @@ function light(g, S, [warm, shade]) {
 // A floor of sixteen mats, C pixels to the square.
 export function paintFloor(cv, C, board, look = LOOKS[0]) {
   const S = C * 8, g = frame(cv, S, look.frame);
-  board.mats.forEach((m, k) => paintMat(g, (m[0] & 7) * C, (m[0] >> 3) * C, C * 4, C, m[1] - m[0] === 1, k, look.mat));
+  board.mats.forEach((m, k) => { const way = m[3] - m[0], x = (m[0] & 7) * C, y = (m[0] >> 3) * C; if (way === 9) paintMat(g, x, y, C * 2, C * 2, (m[0] ^ m[0] >> 3) & 1, k, look.mat); else paintMat(g, x, y, C * 4, C, way === 3, k, look.mat); });
   board.printed.forEach((n, i) => n && paintDish(g, (i & 7) * C, (i >> 3) * C, C, look.dish));
   light(g, S, look.light);
 }
@@ -181,7 +184,7 @@ export function paintBed(cv, C, n, look = LOOKS[0]) { light(frame(cv, C * n, loo
 // A small piece of either board for the page of rules: w by h squares of c pixels. Tatami: mats as [x, y] lying across. Sudoku: one compartment.
 export function paintPiece(cv, kind, c, w, h, mats = [], look = LOOKS[0]) {
   const g = sheetOf(cv, c * w, c * h);
-  if (kind === 'tatami') mats.forEach(([x, y], k) => paintMat(g, x * c, y * c, c * 4, c, true, k + 1, look.mat));
+  if (kind === 'tatami') mats.forEach(([x, y, square], k) => paintMat(g, x * c, y * c, c * (square ? 2 : 4), c * (square ? 2 : 1), true, k + 1, look.mat));
   else for (let x = 0; x < w; x += 3) for (let y = 0; y < h; y += 3) BOX[look.tray](g, x * c, y * c, c, (x + y) % 2 === 0, x + y);
 }
 // A whole look the size of a stamp, w pixels a side, for the button and the row she chooses from: the corner of a board in its rim.
