@@ -80,6 +80,7 @@ What catches a mistake anyway:
   copy of the game reads the save as before. A colour found only in `dyes` joins the others when the save is opened. `dropped`
   remembers those she gave away. Paid colours count when two games are compared (`covers`).
 - `signs` holds the shop signs she has changed on Oxford Street ([shops.md](shops.md)). Nothing depends on it, so two games are not compared by it.
+- `times` holds how long the puzzle boards took, with the ten best of each game and level ([minigames.md](minigames.md)). Two games are compared by how many were timed.
 - `looks` holds how each puzzle board looks ([minigames.md](minigames.md)). Nothing depends on it either.
 - A damaged field falls back alone. A damaged save on a phone is set aside and the cloud's is fetched.
 - The server keeps spare copies in `60 PLAYERS/backups` before it replaces a save: one per weekday, the last one before a

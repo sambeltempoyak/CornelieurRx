@@ -44,6 +44,7 @@
 
 @media (max-width: 350px) { .glevels button { min-width: 64px; padding: 0 8px; } }
 .glook { position: absolute; right: 12px; top: -1px; width: 44px; height: 44px; border: 0; padding: 0; border-radius: 50%; display: grid; place-items: center; background: rgba(255,255,255,.94); box-shadow: 0 2px 8px rgba(84,62,120,.25); }
+.gwatch { right: auto; left: 12px; color: var(--gink); } .gwatch svg { width: 23px; height: 23px; }
 .glook canvas { border-radius: 7px; box-shadow: 0 1px 3px rgba(50,30,70,.4); }
 .glook[aria-expanded="true"] { box-shadow: 0 0 0 2.5px var(--ring), 0 2px 8px rgba(84,62,120,.25); }
 /* the four looks: small boards on one porcelain tray, over the window, so the board itself can be seen changing */
@@ -153,7 +154,12 @@
 .gtold { margin: 0; font: 600 12.5px/1.35 var(--body); color: var(--gdark); }
 .gtold:empty { display: none; }
 .gnext { border: 0; min-height: 48px; border-radius: 999px; padding: 0 22px; background: var(--gdeep); color: #fff; font: 650 15px var(--body); box-shadow: 0 6px 16px rgba(150,96,170,.35), inset 0 1px 0 rgba(255,255,255,.35); }
-.gside .gnext, .gside .gtold, .done .gnums, .done .gtools { display: none; }
+/* what a finished board took: the time, where it stands, and a tap opens all of them */
+.gtime { border: 0; background: none; padding: 0; min-height: 44px; margin: -4px 0 -6px; align-items: center; gap: 10px; text-align: left; color: var(--gdark); font: 600 12.5px/1.25 var(--body); }
+.gtime b { font: 700 31px/1 var(--display); letter-spacing: -.01em; }
+.gtime span { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; text-decoration-color: color-mix(in srgb, currentColor 45%, transparent); }
+.gside .gtime, .gside .gnext, .gside .gtold, .done .gnums, .done .gtools { display: none; }
+.done .gside .gtime:not([hidden]) { display: flex; } .done .gtime, .done .gtold { padding-left: 6px; }
 .done .gside .gnext, .done .gside .gtold:not(:empty) { display: block; }
 
 /* a narrow phone: her words a little smaller, so the first ones stay off the board */
@@ -172,6 +178,23 @@
 .gends { display: flex; flex-wrap: wrap; gap: 0 6px; margin-top: -4px; }
 .gends button { flex: 1 1 30%; border: 0; background: none; min-height: 44px; padding: 0 4px; color: #62429E; font: 600 13px var(--body); }
 .gends button:disabled { opacity: .4; }
+
+/* the times (ui/puzzle-times.js): two rows of names, three figures, and ten lines as in an account book */
+.tm { display: grid; gap: 10px; }
+.tm-tabs { display: flex; padding: 3px; border-radius: 999px; background: rgba(118,84,150,.12); }
+.tm-tabs button { flex: 1; border: 0; background: none; min-height: 38px; border-radius: 999px; font: 650 13.5px var(--body); color: #5B4676; }
+.tm-tabs .on { background: #fff; color: #A2456A; box-shadow: 0 2px 6px rgba(90,60,130,.22); }
+.tm-sum { display: grid; grid-template-columns: repeat(3, 1fr); margin: 8px 0 2px; text-align: center; }
+.tm-sum div { display: flex; flex-direction: column; gap: 3px; } .tm-sum div + div { border-left: 1px solid rgba(118,84,150,.22); }
+.tm-sum dd { margin: 0; font: 700 25px/1 var(--display); color: #4A2A63; } .tm-sum dt { font: 500 12.5px/1.2 var(--body); color: #6C5A86; }
+.tm-h { margin: 8px 0 -4px; font: italic 650 17px/1.2 var(--display); color: #8A3A62; }
+.tm-list { list-style: none; margin: 0; padding: 0; counter-reset: t; }
+.tm-list li { counter-increment: t; display: flex; align-items: baseline; gap: 8px; padding: 4.5px 0; font: 500 13px/1.2 var(--body); color: #6C5A86; }
+.tm-list li::before { content: counter(t); flex: 0 0 18px; text-align: right; font: 600 13px var(--display); color: #A2456A; }
+.tm-list b { font: 700 17px/1 var(--display); color: #3F2A57; min-width: 46px; } .tm-list li:first-child b { font-size: 21px; color: #A2456A; }
+.tm-list i { flex: 1; border-bottom: 1.5px dotted rgba(118,84,150,.38); transform: translateY(-3px); }
+.tm-list em { font-style: normal; color: #7A4FA8; margin-right: 7px; } .tm-list .free { opacity: .42; }
+.tm-none { margin: 2px 0 4px; font: 500 14.5px/1.45 var(--body); color: #4C3C62; }
 
 /* her menu on the town page: two more choices behind Games */
 .wheremenu.pie.pair button:nth-child(1) { --dx: -14; --dy: -24.500; } .wheremenu.pie.pair button:nth-child(2) { --dx: 14; --dy: -24.500; }

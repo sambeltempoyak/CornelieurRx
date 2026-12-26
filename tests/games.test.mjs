@@ -6,7 +6,8 @@ import * as tatami from '../src/sim/tatami.js';
 import * as sudoku from '../src/sim/sudoku.js';
 import { gameFocus } from '../src/sim/focus.js';
 import { BOARD, boardGift, usualDay } from '../src/sim/economy.js';
-import { S, replaceState, clearedBoard, boardsCleared } from '../src/core/store.js';
+import { S, replaceState, migrate, clearedBoard, boardsCleared } from '../src/core/store.js';
+import { TOP, addTime, allTimes, clock, spoken, stretch } from '../src/sim/times.js';
 import { covers } from '../src/core/autosave.js';
 import { REACHED, reached, followers, popularity } from '../src/sim/popularity.js';
 import { popularityRows } from '../src/ui/popularity-words.js';
@@ -66,7 +67,7 @@ test('a cleared board is counted, clears her head and pays the Foundation, and a
   replaceState({ v: 5, coins: 100, focus: 50, levels: { rnd: 2, commercial: 1 } });
   assert.deepEqual(S.cleared, {}); assert.equal(boardsCleared('tatami'), 0);
   const day = usualDay(S.levels), a = clearedBoard('tatami', 'easy');
-  assert.deepEqual(a, { focus: gameFocus('easy'), coins: boardGift(S.levels, 'easy') }); assert.equal(S.coins, 100 + a.coins); assert.equal(S.focus, 50 + gameFocus('easy'));
+  assert.deepEqual(a, { focus: gameFocus('easy'), coins: boardGift(S.levels, 'easy'), place: 0 }); assert.equal(S.coins, 100 + a.coins); assert.equal(S.focus, 50 + gameFocus('easy'));
   const b = clearedBoard('tatami', 'hard'), c = clearedBoard('sudoku', 'medium'); clearedBoard('tatami', 'easy');
   assert.ok(b.coins > c.coins && c.coins > a.coins && Math.abs(c.coins / day - BOARD.medium) < .06);
   assert.deepEqual(S.cleared, { 'tatami:easy': 2, 'tatami:hard': 1, 'sudoku:medium': 1 });
@@ -103,4 +104,33 @@ test('her popularity in things one can picture says what her own ladders say', (
   assert.deepEqual(rows.map(r => r[0]), ['Followers on Instagram', 'Patients she looks after', 'Students sponsored and trained', 'Patients in her trials', 'Doses her plants make in a year']);
   assert.equal(popularity(1e6, { rnd: 15, lnd: 15, medaffairs: 15, clinical: 15, regulatory: 15, cmc: 15 }).length, 7);
   assert.ok(popularityRows(8.25e9, { rnd: 15, lnd: 15, medaffairs: 15, clinical: 15, regulatory: 15, cmc: 15 }).every(r => r[0] && /\d/.test(r[1])));
+});
+
+test('a board that was timed joins the ten best; one without a hint stands before every one that had one', () => {
+  replaceState({ v: 5 }); assert.deepEqual(S.times, {});
+  assert.equal(clearedBoard('sudoku', 'easy').place, 0); assert.deepEqual(S.times, {});   // no time known: none is made up
+  assert.equal(clearedBoard('sudoku', 'easy', { ms: 400000, hints: 0, no: 2 }).place, 1);
+  assert.equal(clearedBoard('sudoku', 'easy', { ms: 90000, hints: 3, no: 3 }).place, 2);
+  assert.equal(clearedBoard('sudoku', 'easy', { ms: 300000, hints: 0, no: 4 }).place, 1);
+  const r = S.times['sudoku:easy']; assert.deepEqual(r.best.map(b => b.no), [4, 2, 3]); assert.equal(r.n, 3); assert.equal(r.ms, 790000); assert.equal(boardsCleared('sudoku', 'easy'), 4);
+  let rec; for (let i = 1; i <= 14; i++) rec = addTime(rec, { ms: (20 - i) * 1000, no: i, on: i }).rec;
+  assert.equal(rec.best.length, TOP); assert.equal(rec.n, 14); assert.deepEqual(rec.best.map(b => b.no), [14, 13, 12, 11, 10, 9, 8, 7, 6, 5]);
+  assert.equal(addTime(rec, { ms: 99000 }).place, 0); assert.equal(addTime(rec, { ms: 1, hints: 1 }).place, 0);
+  clearedBoard('sudoku', 'hard', { ms: 10000, no: 1 }); assert.deepEqual(allTimes(S.times, 'sudoku'), { n: 4, ms: 800000 }); assert.deepEqual(allTimes(S.times, 'tatami'), { n: 0, ms: 0 });
+});
+
+test('the times stay in the save: a damaged line falls out alone, a later game or level stays, and two phones are compared by them', () => {
+  assert.deepEqual(migrate({ v: 5, coins: 7 }).times, {}); assert.deepEqual(migrate({ v: 5, times: 'no' }).times, {}); assert.deepEqual(migrate({ v: 5, times: [1] }).times, {});
+  const b = (ms, o = {}) => ({ ms, hints: 0, no: 1, on: 5, ...o });
+  const t = migrate({ v: 5, times: { 'tatami:easy': { n: 4, ms: 9000, best: [b(3000), null, b('x'), b(-4), b(2000, { hints: 'two', moves: 9 })], later: 1 }, 'kakuro:expert': { n: 1, ms: 50, best: [b(50)] }, 'sudoku:easy': { n: 0, best: [] }, bad: 7 } }).times;
+  assert.deepEqual(Object.keys(t), ['tatami:easy', 'kakuro:expert']); assert.deepEqual(t['tatami:easy'], { n: 4, ms: 9000, best: [b(2000, { moves: 9 }), b(3000)], later: 1 });
+  assert.deepEqual(migrate({ v: 5, times: t }).times, t);   // opening it twice changes nothing
+  const far = { shifts: 2, cleared: { 'tatami:easy': 2 }, times: { 'tatami:easy': { n: 2 } } };
+  assert.ok(covers(far, { shifts: 2, cleared: { 'tatami:easy': 2 } })); assert.ok(!covers({ shifts: 2, cleared: { 'tatami:easy': 2 } }, far)); assert.ok(covers(far, far));
+});
+
+test('a time is written the way one reads a watch', () => {
+  assert.deepEqual([0, 7400, 59600, 725000, 3822000].map(clock), ['0:00', '0:07', '1:00', '12:05', '1:03:42']);
+  assert.equal(spoken(61000), '1 minute and 1 second'); assert.equal(spoken(3822000), '1 hour, 3 minutes and 42 seconds'); assert.equal(spoken(120000), '2 minutes');
+  assert.deepEqual([5000, 90000, 5640000].map(stretch), ['under a minute', '2 min', '1 h 34 min']);
 });

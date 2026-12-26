@@ -11,7 +11,7 @@ import { ICON } from '../ui/icons.js';
 import { mansionSvg } from '../ui/buildings/index.js';
 import { renderCards } from './committee.js';
 import { studyRoom, studyTap } from './study.js';
-import { recordRoom } from './record.js';
+import { recordRoom, recordTap } from './record.js';
 import { onAccount } from '../core/account.js';
 import { HONOURS } from '../content/honours.js';
 import { honourSvg } from '../ui/shelf-art.js';
@@ -92,7 +92,7 @@ export function initMansion(navigate) {
     const hb = e.target.closest('[data-honour]'); if (hb) { openHonour(+hb.dataset.honour); return; }
     const sb = e.target.closest('[data-statue]'); if (sb) { openStatue(sb.dataset.statue); return; }
     const t = e.target.closest('[data-mtab]'); if (t) { bare = false; tab = t.dataset.mtab; render(); return; }
-    if (studyTap(e.target)) return;
+    if (studyTap(e.target) || recordTap(e)) return;
     if (e.target.closest('[data-ask]')) nav('home', 'ask');
   });
   on(what => {

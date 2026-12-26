@@ -1,6 +1,7 @@
 // The puzzle room: two quiet number games, Tatami and Sudoku, on one page. The rules of each are in sim/tatami.js and
-// sim/sudoku.js; this page draws the board, takes the taps, and lets Ocha explain. No clock, no score and no money: a finished
-// board is counted for her journal (S.cleared) and clears her head a little (focus).
+// sim/sudoku.js; this page draws the board, takes the taps, and lets Ocha explain. A finished
+// board is counted for her journal (S.cleared) and clears her head a little (focus). It is timed as well: no clock runs on the
+// page, the time is told when the board is done, and the ten best are kept (S.times, sim/times.js, ui/puzzle-times.js).
 //
 // Each game has three levels, and each level its own row of boards: the same board for the same number on every phone. The
 // board she is on is kept on this phone (KEY), so she can leave in the middle of one; what she has finished is in the save.
@@ -17,6 +18,8 @@ import { showOcha, ochaSay, ochaDance, ochaReact } from '../ui/ocha.js';
 import { flowing } from '../ui/flow.js';
 import { roomSvg, MOON, TOOL, paintFloor, paintTray, paintBed, paintPiece, paintStamp } from '../ui/games-art.js';
 import { LOOKS, lookOf } from '../ui/board-skins.js';
+import { openTimes, placeWords } from '../ui/puzzle-times.js';
+import { clock, spoken } from '../sim/times.js';
 import { onBack } from '../ui/back.js';
 import { onWake } from '../ui/wake.js';
 
@@ -34,7 +37,7 @@ const GAMES = {
     back: 'Welcome back. The floor is just as you left it.',
     making: 'One moment. I am laying a fresh floor.',
     clean: 'A clean floor. Undo brings the old one back.',
-    won: 'The whole floor is laid, and there was only ever one way to do it. Lovely thinking.',
+    won: 'The whole floor is laid. Lovely thinking.',
     label: 'The floor, eight rows of eight squares',
     nope: (b, n) => ({ mat: `This mat already has a ${n}. It only wants one of each.`, touch: `Two ${n}s are touching here. They like a little space.`, row: `This row already has its two ${n}s.`, col: `This column already has its two ${n}s.` }[b.why]),
     why(s) {
@@ -63,7 +66,7 @@ const GAMES = {
     back: 'Welcome back. The tray is just as you left it.',
     making: 'One moment. I am setting out a fresh tray.',
     clean: 'A clean tray. Undo brings the old one back.',
-    won: 'Every pill is in its place, and there was only ever one way to do it. Lovely thinking.',
+    won: 'Every pill is in its place. Lovely thinking.',
     label: 'The tray, nine rows of nine squares',
     nope: (b, n) => `This ${LINE[b.why]} already has a ${n}.`,
     why(s) {
@@ -91,8 +94,8 @@ const GAMES = {
 const FINE = ['Good. What does that rule out next to it?', 'That fits.', 'Yes. Which one is nearly full now?', 'Good. One certain square at a time.'];
 
 /* ---------- what is remembered on this phone ---------- */
-// { at: the game last played, level: { game: level }, boards: { 'game:level': { no, val, notes, mark } | { no, done } } }
-// A printed square is never stored: the board's number brings it back. mark tells a board apart from another of the same number.
+// { at: the game last played, level: { game: level }, boards: { 'game:level': { no, val, notes, mark, ms, hints } | { no, done } } }
+// ms and hints: how long she has been at it and how often she was shown a number; a board begun before the watch came has neither. A printed square is never stored: the board's number brings it back. mark tells a board apart from another of the same number.
 const KEY = 'crx-games';
 let kept = { at: 'tatami', level: {}, boards: {} };
 try { const k = JSON.parse(localStorage.getItem(KEY)); if (k && typeof k === 'object') kept = { at: k.at in GAMES ? k.at : 'tatami', level: { ...k.level }, boards: { ...k.boards } }; } catch (e) { /* no storage here */ }
@@ -124,14 +127,23 @@ export async function warmGames() { for (const k of Object.keys(GAMES)) { const 
 /* ---------- the page ---------- */
 let nav = null, kind = 'tatami', G = GAMES.tatami, R = tatami, level = 'easy';
 let look = LOOKS[0], board = null, val = [], notes = [], past = [], sel = -1, arm = 0, writing = false, hint = null, laid = new Set(), won = false, C = 40, turnNo = 0, fine = 0, shown = [], backTimer = 0;
+let spent = null, helped = 0, beat = 0, ticker = 0;   // the time on this board in ms (null = begun before it was kept), hints used, when it was last looked at
 const LIFT = -1;   // arm: a number she is placing, or LIFT while she clears squares
 const cells = () => $('gCells');
 const bit = n => 1 << (n - 1);
 
 function keep() {
   kept.at = kind; kept.level[kind] = level;
-  if (board) kept.boards[`${kind}:${level}`] = won ? { no: board.no, done: true } : { no: board.no, val, notes, mark: board.printed.join('') };
+  if (board) kept.boards[`${kind}:${level}`] = won ? { no: board.no, done: true } : { no: board.no, val, notes, mark: board.printed.join(''), ...(spent === null ? {} : { ms: Math.round(spent), hints: helped }) };
   try { localStorage.setItem(KEY, JSON.stringify(kept)); } catch (e) { /* still plays */ }
+}
+// The watch: looked at once a second while the page is up. Time counts only when the board could really be seen since the last
+// look: not under a sheet, not with the phone away or asleep, not when the board is finished.
+const LOOK = 1000;
+function tick() {
+  const now = performance.now(), seen = board && !won && !document.hidden && !$('scrim').classList.contains('on');
+  if (seen && spent !== null) spent += Math.min(now - beat, LOOK * 2);
+  beat = now;
 }
 const whole = () => { const bad = R.clashes(board, val); return new Set(R.groups(board).map((g, k) => k).filter(k => R.groups(board)[k].every(i => val[i] && !bad.has(i)))); };
 
@@ -174,7 +186,7 @@ function build() {
 async function enter(fresh) {
   const turn = ++turnNo, st = $('gStage');
   board = null; hint = null; sel = -1; arm = 0; won = false; past = []; clearTimeout(backTimer);
-  st.classList.remove('done'); st.classList.add('making'); $('gShine').innerHTML = ''; $('gTold').textContent = '';
+  st.classList.remove('done'); st.classList.add('making'); $('gShine').innerHTML = ''; $('gTold').textContent = ''; $('gTime').hidden = true;
   for (const b of $('gLevels').children) { const is = b.dataset.level === level; b.classList.toggle('on', is); b.setAttribute('aria-pressed', is); }
   for (const b of cells().children) { b.className = ''; b.innerHTML = ''; } shown.fill('');
   const d = fresh ? { no: fresh } : due(kind, level);
@@ -186,6 +198,8 @@ async function enter(fresh) {
   const old = d.old && d.old.mark === b.printed.join('') ? d.old : null;
   val = old ? old.val.map((v, i) => b.printed[i] || v) : b.printed.slice();
   notes = old && fits(old.notes, R.ALL, (1 << R.N) - 1) ? old.notes.slice() : new Array(R.ALL).fill(0);
+  // a board from before the watch came has no time, unless nothing was done on it yet
+  spent = !old ? 0 : old.ms >= 0 ? old.ms : old.val.every((v, i) => !v || b.printed[i]) ? 0 : null; helped = old && old.hints > 0 ? old.hints : 0; beat = performance.now();
   laid = whole(); lay(); draw(); keep();
   if (R.finished(board, val)) return win(false);
   say(news() || (val.every((v, i) => v === b.printed[i]) ? G.hello : G.back), 'smile');
@@ -279,11 +293,13 @@ function put(i, n) {
 }
 // counted: she finished it just now (not a finished board met again)
 function win(counted) {
-  won = true; sel = -1; arm = 0; hint = null; draw();
-  const got = counted ? clearedBoard(kind, level) : null; keep();
+  tick(); won = true; sel = -1; arm = 0; hint = null; draw();
+  const got = counted ? clearedBoard(kind, level, spent === null ? null : { ms: spent, hints: helped, no: board.no }) : null; keep();
   $('gStage').classList.add('done'); sfx('solved');
   say(G.won, 'cheer');
-  $('gTold').textContent = got ? `Board ${board.no} is cleared. Friends of the Foundation give ${gbp(got.coins)} for it${got.focus >= 1 ? `, and her head is clearer: focus +${Math.round(got.focus)}` : ''}.` : '';
+  $('gTold').textContent = got ? `Friends of the Foundation give ${gbp(got.coins)}${got.focus >= 1 ? `. Focus +${Math.round(got.focus)}` : ''}.${spent === null ? ' No time for this board: it was begun before the watch came.' : ''}` : '';
+  const t = $('gTime'); t.hidden = !got || spent === null;
+  if (!t.hidden) { t.innerHTML = `<b class="num">${clock(spent)}</b><span>${placeWords(kind, level, got.place, helped)}</span>`; t.setAttribute('aria-label', `Finished in ${spoken(spent)}. ${placeWords(kind, level, got.place, helped)}. Open the times.`); }
   if (reducedMotion()) return;
   ochaDance();
   $('gShine').insertAdjacentHTML('beforeend', Array.from({ length: 26 }, () => `<u style="left:${Math.random() * 100}%;animation-delay:${(Math.random() * 1.6).toFixed(2)}s;--x:${Math.round(Math.random() * 120 - 80)}px"></u>`).join(''));
@@ -293,7 +309,7 @@ function win(counted) {
 /* ---------- a hint: first why, then the number ---------- */
 function askHint() {
   if (won || !board) return;
-  if (hint) { const h = hint, w = writing; hint = null; writing = false; sel = h.i; arm = 0; if (h.kind === 'lift') lift(h.i); else put(h.i, h.n); writing = w; draw(); return; }
+  if (hint) { helped++; const h = hint, w = writing; hint = null; writing = false; sel = h.i; arm = 0; if (h.kind === 'lift') lift(h.i); else put(h.i, h.n); writing = w; draw(); return; }
   const wrong = val.findIndex((v, i) => v && v !== board.answer[i]);
   hint = wrong >= 0 ? { kind: 'lift', i: wrong, because: [] } : R.nextStep(board, val, 2);
   // every board opens to these steps, so this is for a day one does not: she says the square, and owns up to having no short reason
@@ -312,7 +328,7 @@ function openRules() {
     <ol class="gthree">${G.three.map(r => { const c = Math.min(w / r.w, 36); return `<li><div class="gpic" style="width:${c * r.w}px;height:${c * r.h}px;--c:${c}px"><canvas></canvas>${r.pills.map((n, i) => (n ? `<b class="gp" data-n="${n}" style="left:${(i % r.w) * c}px;top:${Math.floor(i / r.w) * c}px"></b>` : '')).join('')}${r.odd ? `<i class="godd" style="left:${r.odd[0] * c}px;top:${r.odd[1] * c}px;width:${r.odd[2] * c}px;height:${r.odd[3] * c}px"></i>` : ''}</div><span>${r.text}</span></li>`; }).join('')}</ol>
     <p class="gtip">You never have to guess. Ask what cannot stand on a square, and when one number is left, it belongs there. A hint always says why before it places anything.</p>
     <dl class="glv">${Object.entries(R.LEVELS).map(([id, l]) => `<div><dt>${l.name}</dt><dd>${G.levels[id]} <small>${gbp(boardGift(S.levels, id))} for the Foundation.</small></dd></div>`).join('')}</dl>
-    <p class="gtip">There is no clock and no score. Every board is a sponsored one: when it is cleared, friends of the Foundation give towards the next building. It is written in her journal, and it clears her head, so a little of her focus comes back.</p>
+    <p class="gtip">No clock runs while you think. How long it took is told when the board is finished, and the small watch beside the levels keeps the ten best. Every board is a sponsored one: when it is cleared, friends of the Foundation give towards the next building. It is written in her journal, and it clears her head, so a little of her focus comes back.</p>
     <button class="btn" id="gPlay">Back to the ${kind === 'tatami' ? 'floor' : 'tray'}</button>
     <div class="gends"><button id="gPencil"${won || !board ? ' disabled' : ''}>Fill in notes</button><button id="gAgain"${won || !board ? ' disabled' : ''}>Clear this board</button><button id="gOther"${board ? '' : ' disabled'}>Another board</button></div>`);
   pieces(el, w);
@@ -330,7 +346,7 @@ export function initGames(navigate) {
       <header class="ghead"><button class="back" id="gBack" aria-label="Back to the town">${ICON.back}</button>
         <div class="gname"><h1 id="gName">Tatami</h1><p id="gWhich"></p></div>
         <button class="back ghelp" id="gHelp" aria-label="How to play">?</button></header>
-      <div class="grow" id="gRow"><div class="glevels" id="gLevels" role="group" aria-label="How hard"></div>
+      <div class="grow" id="gRow"><button class="glook gwatch" id="gWatch" aria-label="The times of these boards">${TOOL.watch}</button><div class="glevels" id="gLevels" role="group" aria-label="How hard"></div>
         <button class="glook" id="gLook" aria-label="Change how the board looks" aria-expanded="false" aria-controls="gLooks"><canvas></canvas></button>
         <div class="glooks" id="gLooks" role="group" aria-label="How the board looks" hidden></div></div>
       <div class="gmoon" aria-hidden="true">${MOON}</div>
@@ -345,6 +361,7 @@ export function initGames(navigate) {
             <button id="gUndo">${TOOL.undo}<span>Undo</span></button>
             <button id="gHint">${TOOL.hint}<span>Hint</span></button>
           </div>
+          <button class="gtime" id="gTime" hidden></button>
           <p class="gtold" id="gTold"></p>
           <button class="gnext" id="gNext">Next board</button>
         </div>
@@ -352,6 +369,7 @@ export function initGames(navigate) {
     </div>`;
   $('gBack').onclick = () => nav('home');
   $('gHelp').onclick = () => { closeLooks(); openRules(); };
+  $('gWatch').onclick = $('gTime').onclick = () => { closeLooks(); openTimes(kind, level); };
   $('gLook').onclick = () => { sfx('tap'); if (looksOpen()) closeLooks(); else openLooks(); };
   $('gLooks').onclick = e => { const b = e.target.closest('[data-look]'); if (b) choose(b.dataset.look); };
   scr.addEventListener('pointerdown', e => { if (looksOpen() && !e.target.closest('#gLooks, #gLook')) closeLooks(); });
@@ -388,14 +406,15 @@ export function initGames(navigate) {
   });
   window.addEventListener('resize', () => { if (scr.classList.contains('on')) measure(); });
   onWake(() => { if (!scr.classList.contains('on')) return; measure(); wear(); if (looksOpen()) stamps(); const s = document.querySelector('#scrim.on .sheet'); if (s && s.querySelector('.gthree')) pieces(s, 148); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden && board && !won) { tick(); keep(); } });
   // another game took this one's place (a new game, or the newer one from another phone): the board that is due may be another
   on(what => { if (what === 'reset' && scr.classList.contains('on')) { closeLooks(); wear(); enter(); } });
   return {
     // which: 'tatami' or 'sudoku'; nothing = the one she played last
     show(which) {
       kind = which in GAMES ? which : kept.at; G = GAMES[kind]; R = G.rules; level = levelOf(kind); writing = false;
-      build(); wear(); showOcha($('gHer'), { scene: 'games' }); enter();
+      build(); wear(); showOcha($('gHer'), { scene: 'games' }); clearInterval(ticker); ticker = setInterval(tick, LOOK); enter();
     },
-    hide() { closeLooks(); turnNo++; clearTimeout(backTimer); keep(); board = null; $('gShine').innerHTML = ''; },
+    hide() { closeLooks(); turnNo++; clearTimeout(backTimer); clearInterval(ticker); if (board) tick(); keep(); board = null; $('gShine').innerHTML = ''; },
   };
 }
