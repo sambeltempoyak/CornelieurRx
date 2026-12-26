@@ -16,6 +16,9 @@ architecture, read `docs/autosave.md`, "Before a rebuild". In short:
 Before any work on her arms, hands, fingers or movements read `docs/restore-point.md`: it starts from the kept state of
 26 December 2026, not from the last edit, and passes the hand check before it goes live.
 
+Ejak's rule: never mend only the spot where a fault shows. Go back to the limits of the joints (`docs/bones.md`,
+`src/ui/ocha-bones.js`), mend it there for every movement and outfit, and run `node tools/bones.mjs` on all of them.
+
 ## The site serves a packed game
 Players get `index.html`, `dist/` and `sw.js`. All three are written by `npm run build` (`tools/build.mjs`) from `dev.html`,
 `src/`, `styles/` and `tools/sw.src.js`: never edit them by hand. Work on the source and open `dev.html` to see it.
