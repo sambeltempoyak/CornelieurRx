@@ -12,7 +12,8 @@ import { legGuard } from './ocha-legs.js';
 import { standOf, fitLegs } from './ocha-knee.js';
 import { hairBody, liveHair } from './ocha-hair.js';
 import { liveCloth } from './ocha-cloth.js';
-import { roundArms, ELBOWS } from './ocha-arm.js';
+import { roundArms } from './ocha-arm.js';
+import { Body, placeElbows, ELBOWS } from './ocha-bones.js';
 import { openMoves, openFit, turnArm } from './moves-pack.js';
 
 // camera [x, y, z, look-at height], field of view 28; +x is her left, the side the light falls on.
@@ -198,11 +199,11 @@ export async function openKit(base, from = null, first = {}) {
   const standOn = (id, rest) => { if (!walk || !walk.soles[id]) return null; const at = n => { const x = rest.find(([o]) => o.name.replace(/^mixamorig:?/, '') === n); return [x[1].toArray(), x[2].toArray()]; }; return standOf([at('Hips'), ...['Left', 'Right'].flatMap(s => ['UpLeg', 'Leg', 'Foot', 'ToeBase'].map(b => at(s + b)))], walk.soles[id]); };
   // an outfit whose cloth moves by itself has a second file with bones in it: a game from before this reads the first one, which stays as it was
   const loadBody = f => worn[f.id] ||= get(f.cloth ? f.cloth.glb : f.glb).then(g => {
-    const r = g.scene, dyes = [], arms = [], side = T.FrontSide; /* closed skins, seen from outside only: else the lining shows where it pokes through */ r.traverse(o => { if (o.isMesh) { o.material = unlit(o.material, side); dyes.push(dyeable(o.material)); if (o.isSkinnedMesh) arms.push(roundArms(o, ELBOWS[f.id])); o.frustumCulled = false; } }); r.updateMatrixWorld(true);
+    const r = g.scene, was = placeElbows(r, ELBOWS[f.id]), human = new Body(r, was), dyes = [], arms = [], side = T.FrontSide; /* closed skins, seen from outside only: else the lining shows where it pokes through */ r.traverse(o => { if (o.isMesh) { o.material = unlit(o.material, side); dyes.push(dyeable(o.material)); if (o.isSkinnedMesh) arms.push(roundArms(o)); o.frustumCulled = false; } }); r.updateMatrixWorld(true);
     let hb, hips; r.traverse(o => { if (o.isBone && /Head$/.test(o.name)) hb = o; if (o.isBone && /Hips$/.test(o.name)) hips = o; });
     hb.userData.rest = hb.position.clone();
     const rest = []; r.traverse(o => { if (o.isBone) rest.push([o, o.position.clone(), o.quaternion.clone()]); });
-    return { f, r, dyes, arms, hb, stand: standOn(f.id, rest), hipBone: hips, inv: hb.matrixWorld.clone().invert(), hips: hips.position.clone(), rest, mix: new T.AnimationMixer(r), clips: {}, legs: legGuard({ r }), round: sheet.hair.some(h => h.live) ? hairBody(r) : null, cloth: f.cloth ? liveCloth(r, f.cloth.pieces, figure) : null };
+    return { f, r, dyes, arms, human, hb, stand: standOn(f.id, rest), hipBone: hips, inv: hb.matrixWorld.clone().invert(), hips: hips.position.clone(), rest, mix: new T.AnimationMixer(r), clips: {}, legs: legGuard({ r }), round: sheet.hair.some(h => h.live) ? hairBody(r) : null, cloth: f.cloth ? liveCloth(r, f.cloth.pieces, figure) : null };
   }).catch(e => { delete worn[f.id]; throw e; });
   /* the tailor: another colour for the main cloth of an outfit (ocha-dye.js). colours = { outfit id: '#rrggbb' } */
   let colours = {}; const cloths = {};
@@ -230,7 +231,7 @@ export async function openKit(base, from = null, first = {}) {
     const map = hex ? await (cloths[id] ||= tex(d.map).catch(() => { delete cloths[id]; return null; })) : null;
     if ((colours[id] || null) === hex) b.dyes.forEach(x => x.set(hex, map, d.soft || 1));
   };
-  // a game clip fitted to this outfit's skeleton: hips height, her legs and shoes (ocha-knee.js), the shorter neck, soles on the floor, hair sway
+  // a game clip fitted to this outfit's skeleton: hips height, her legs and shoes (ocha-knee.js), the shorter neck, soles on the floor, hair sway, human joints (ocha-bones.js)
   const clipFor = (b, a) => b.clips[a.name + '|' + (hairOn && hairOn.sway[a.name] ? hairOn.id : '')] ||= (() => {
     const c = a.clone(), sw = hairOn && hairOn.sway[a.name]; if (sw) c.tracks.push(...sw.tracks);
     if (b.stand) fitLegs(c, madeOn, b.stand);
@@ -240,7 +241,7 @@ export async function openKit(base, from = null, first = {}) {
       else if (fit && /(Left|Right)Arm\.quaternion$/.test(t.name) && fit[/LeftArm/.test(t.name) ? 'L' : 'R']) c.tracks[c.tracks.indexOf(t)] = turnArm(t, fit[/LeftArm/.test(t.name) ? 'L' : 'R'], game.fit.fps);
       else if (game.head && /Head\.position$/.test(t.name)) { const v = t.values, h = b.hb.userData.rest; for (let i = 0; i < v.length; i += 3) { v[i] += h.x - game.head[0]; v[i + 1] += h.y - game.head[1]; v[i + 2] += h.z - game.head[2]; } }
     }
-    return c;
+    return b.human.keep(c);      // and all of it within what a body can do
   })();
 
   /* playing: one stance for the scene, and now and then a small gesture that melts back into it */
