@@ -13,6 +13,8 @@ function wire() {
     if (fn) { try { fn(); } catch (e) { console.warn(e); } } else if (spare > 0) spare--;
   });
 }
+// Nothing is open: she is on the town page, with no card, menu or page over it.
+export const allShut = () => !stack.length;
 // Register `close` for the back button. Returns a function to call when the thing closed by itself.
 export function onBack(close) {
   wire();

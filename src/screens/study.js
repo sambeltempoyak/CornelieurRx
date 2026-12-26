@@ -107,10 +107,15 @@ async function openBooks() {
   });
 }
 
+// When this phone's copy of the game was put on the site. The browser answers with the present moment when it does not know: then nothing.
+function madeOn() {
+  const d = new Date(document.lastModified); if (!(Date.now() - d > 60000)) return '';
+  return ', ' + d.toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+}
 let toggles = null;
 function openRadio() {
   const el = sheet(`<h2>Sound and settings</h2><div id="sndSlot"></div><div class="st-plain">${serverCard()}</div>
-    <div class="row spread"><button class="btn ghost small" id="resetBtn">Start again</button><span class="muted ver">${esc(document.documentElement.dataset.ver || '')}</span></div>`);
+    <div class="row spread"><button class="btn ghost small" id="resetBtn">Start again</button><span class="muted ver">${esc(document.documentElement.dataset.ver || '')}${madeOn()}</span></div>`);
   el.querySelector('#sndSlot').appendChild(toggles || (toggles = soundToggles()));
   el.querySelector('#serverBtn').onclick = openServer;
   el.querySelector('#resetBtn').onclick = () => {

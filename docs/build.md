@@ -21,15 +21,21 @@ What is packed apart, and fetched only when wanted: her 3D figure's code, the wi
   the lettering of the shops, the street and the first jog pictures (`ASSETS` in `tools/build-inputs.mjs`).
 - Every later visit: the phone's own copy answers, with or without a signal. Nothing is asked of the site except
   `sw.js` (the browser's own check), `config.json` and what the game itself asks the server.
-- A release: the browser sees that `sw.js` changed and fetches only the files whose fingerprint is new. The game that
-  is open is left as it is and says once that a newer version is ready. The newer one opens the next time the game
-  is started after being closed. So a release is seen one opening later than before.
+- A release: `sw.js` has changed, and the worker fetches only the files whose fingerprint is new. Then the newer
+  version takes over by itself, at a quiet moment (`src/ui/newer.js`, since 26 Dec 2026). The game asks the site right
+  after opening, on every waking and each half hour, because the browser puts its own check off while the game is busy.
+  It opens the newer version when she is on the town page with nothing open, and either nobody has touched the game yet
+  or it comes back from a sleep of twenty seconds or more. A game in use gets a button, "Open it now", and never more
+  than that: a shift, a run, a puzzle or an open card is not touched. The game is saved first.
 - Music, soft toys and the rarer animals are kept the first time they are used (store `crx-later`), and refreshed
   quietly afterwards.
 
-A phone can therefore run the version before for one more opening. The server already refuses to overwrite a newer
-save from an older game (`OLD_GAME`, `docs/autosave.md`), and its message, close the game and open it again, is
-exactly what brings the newer version.
+Before that a release was seen only after every copy of the game had been closed, and a phone that keeps a "closed"
+game asleep stayed behind: on 26 December one still ran the evening before's code with that morning's clothes, and her
+arm looked bent although it was mended. So when something mended still looks broken on a phone, first ask which version
+it runs: Sound and settings, in her study, shows the number and the day and hour that copy was put on the site.
+A phone can still run the version before for a while. The server refuses to overwrite a newer save from an older game
+(`OLD_GAME`, `docs/autosave.md`).
 
 ## What the worker may delete
 Its own two stores (`crx-shell`, `crx-later`) and the stores of the worker before it (`crx-v…`). Never `her-kit-…`

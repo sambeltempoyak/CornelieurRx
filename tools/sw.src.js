@@ -2,8 +2,9 @@
 //
 // The phone answers first. Every file of the game is kept on the phone under its own fingerprint, so
 // the game opens at once, with or without a signal. When a newer version is on the site, the browser
-// notices that this file has changed, fetches only the files whose fingerprint is new, and the newer
-// game opens the next time it is started. An open game is never changed under the player.
+// notices that this file has changed and fetches only the files whose fingerprint is new. The newer game
+// then waits: it opens when the game is next started, or sooner, when the open game says that nothing is
+// going on ('take over', src/ui/newer.js). It never changes a game under the player's hands by itself.
 //
 // What this worker may delete: its own two stores, and the stores of the worker before it (crx-v…).
 // Never her private files (her-kit-…, core/kit.js), the painted town (crx-town) or anything else:
@@ -24,6 +25,8 @@ self.addEventListener('install', e => {
     await c.put(keyOf(p), r);
   }))));
 });
+
+self.addEventListener('message', e => { if (e.data === 'take over') self.skipWaiting(); });
 
 self.addEventListener('activate', e => {
   e.waitUntil((async () => {

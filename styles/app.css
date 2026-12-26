@@ -305,6 +305,9 @@ body.jogging { overflow: hidden; }
 
 /* the last pop-ups, in the same blush to lilac */
 .toast { background: linear-gradient(120deg, #FFF8F4 0%, #FCE6EC 55%, #ECDDF6 100%); color: #4A3A5C; box-shadow: 0 2px 4px rgba(84,62,120,.14), 0 10px 26px rgba(150,96,170,.28), inset 0 0 0 1px rgba(255,255,255,.8); font-weight: 600; }
+.toast.ask { display: flex; align-items: center; gap: 12px; padding: 7px 8px 7px 16px; border-radius: 999px; }
+.toast.ask button { min-height: 40px; padding: 0 16px; border: 0; border-radius: 999px; background: linear-gradient(120deg, #C4552F 0%, #C24A78 46%, #7654BE 100%); color: #fff; font: inherit; }
+.toast.on.ask button { pointer-events: auto; }
 .jogover { background: linear-gradient(200deg, rgba(240,154,108,.22), rgba(90,62,130,.5)); }
 .jogcard { background: linear-gradient(170deg, #FFF8F4 0%, #FCEBEE 52%, #F1E4F5 100%); border-radius: 26px; padding: 22px 20px; box-shadow: 0 16px 44px rgba(84,62,120,.38), inset 0 0 0 1px rgba(255,255,255,.8); color: #3F3350; }
 .jogcard h2 { background: linear-gradient(100deg, #B24E6E, #7A57B8); -webkit-background-clip: text; background-clip: text; color: transparent; }
