@@ -77,7 +77,7 @@ const LOOKS = {
   rest: {}, cool: { lids: 0.1, squint: 0.08 }, soft: { smile: 0.15 }, smile: { smile: 0.22, squint: 0.1 }, beam: { smile: 0.27, squint: 0.2, browUp: 0.12 },
   sulk: { sad: 0.3, pout: 0.3, browUp: 0.3 }, kiss: { pout: 0.55, lids: 0.1 }, pout: { pout: 0.32, browUp: 0.12 }, hmm: { viseme_PP: 0.25, browDown: 0.12 },
   shy: { smile: 0.15, lids: 0.13 }, wink: { smile: 0.24, squint: 0.1, wink: true }, curious: { browUp: 0.32 },
-  bow: { smile: 0.2, lids: 0.85 },      // her eyes closed, for a bow
+  bow: { smile: 0.2, lids: 0.85 },      // her eyes closed, for a bow, or with something held to her heart
 };
 // Her lids (Ejak, 23 Dec: "her left eyes closing animation too often and too long"). A blink: both eyes, a fifth of a second, every four to
 // eight seconds. A wink: one eye, a third of a second, and not again within WINK.rest seconds, whatever asks for it.
@@ -446,7 +446,7 @@ export async function openKit(base, from = null, first = {}) {
     const t = act && act === given.act ? act.time : given.held ? 99 : -1; if (act && act === given.act && !act.isRunning()) given.held = true; gift.tick(t < 0 ? 0 : t, dt);
     for (const [n, at] of given.next) if (t >= at) { given.next.delete(n); given.tell(n); }
     const m = given.row.marks, see = (a, b) => t > a && t < b;      // where her eyes go, and what crosses her face
-    if (see(0.3, m.give - 0.15)) { glanceGoal = [2, 12]; glanceFor = 0.1; } else if (see(m.give - 0.1, m.leave ? m.leave - 0.1 : m.bow)) { glanceGoal = [0, -15]; glanceFor = 0.1; } else if (m.high && see(m.leave + 0.3, m.down - 0.2)) { glanceGoal = [0, 12]; glanceFor = 0.1; }
+    if (see(0.3, m.give - 0.15)) { glanceGoal = [2, 12]; glanceFor = 0.1; } else if (see(m.give - 0.1, m.heart ? (m.show || m.leave) - 0.35 : m.bow)) { glanceGoal = [0, -15]; glanceFor = 0.1; } else if (m.high && see(m.leave + 0.3, m.down - 0.2)) { glanceGoal = [0, 12]; glanceFor = 0.1; }
     for (const w of given.looks) if (t >= w[0] && !w.done) { w.done = true; setLook(w[1], w[2]); }
   }
   function tick(dt) {
@@ -624,7 +624,7 @@ export async function openKit(base, from = null, first = {}) {
     give(honour, name, { after: done = false, tell = () => {} } = {}) {
       const row = (sheet.game.award || {})[GROUP[honour.kind] || 'lift']; if (!row || !body || !on || !exact(row.clip) || !exact(row.then)) return null;
       const m = row.marks; st = ''; saying = false; talkLeft = 0; loopCode = row.then; const a = start(done ? row.then : row.clip, { loop: done, fade: done ? 0 : 0.35 }); if (!a) return null;
-      moving = false; given = { act: done ? null : a, row, held: done, tell, next: new Map(done ? [] : [...Object.entries(m), ['stand', 90]]), looks: done ? [] : [[0.35, 'curious', 1.6], [m.give + 0.05, 'soft', 1.2], ...(m.bow ? [[m.give - 0.75, 'bow', 1.0], [m.bow - 0.45, 'bow', 1.1]] : []), [m.heart || m.touch, 'shy', 1.6], ...(m.read ? [[m.read + 1.4, 'beam', 1]] : []), ...(m.high ? [[m.leave + 0.35, 'beam', 2]] : []), [m.end - 0.7, 'smile', 4]] };
+      moving = false; given = { act: done ? null : a, row, held: done, tell, next: new Map(done ? [] : [...Object.entries(m), ['stand', 90]]), looks: done ? [] : [[0.35, 'curious', 1.6], [m.give + 0.05, 'soft', 1.2], ...(m.bow ? [[m.give - 0.75, 'bow', 1.0], [m.bow - 0.45, 'bow', 1.1]] : []), ...(m.heart ? [[m.heart + 0.2, 'bow', (m.show || m.leave) - m.heart - 0.6], [(m.show || m.leave) - 0.35, 'beam', 1.6]] : [[m.touch, 'shy', 1.6]]), ...(m.read ? [[m.read + 1.2, 'beam', 0.9]] : []), ...(m.high ? [[m.leave + 0.6, 'beam', 3]] : []), [m.end - 0.7, 'smile', 4]] };
       gift.begin(honour, name, row); blinkAt = Math.max(blinkAt, 1.2); return done ? 0 : Math.round(a.getClip().duration * 1000 / a.timeScale);
     },
     closer(v = true) { near = v; },

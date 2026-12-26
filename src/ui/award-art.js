@@ -12,7 +12,8 @@ const STAR = Array.from({ length: 10 }, (_, i) => { const a = i / 10 * 2 * Math.
 export function rosette(at, { lit = 0, of = 0 } = {}) {
   const i = at / 5, outer = 9 + (i * 5) % 8, inner = 5 + (i * 3) % 6;
   const stars = Array.from({ length: of }, (_, j) => { const a = (j / of - 0.25) * 360; return `<path class="${j < lit ? 'lit' : ''}${j === lit - 1 ? ' now' : ''}" d="M${STAR}Z" transform="rotate(${a.toFixed(1)}) translate(470 0) rotate(${(-a).toFixed(1)})"/>`; }).join('');
-  return `<svg viewBox="-500 -500 1000 1000"><g class="ro-turn"><g class="ro-out">${turned(wave(262, 440, outer, 0.55), 9, outer)}</g><g class="ro-in">${turned(wave(96, 268, inner, -0.7), 8, inner)}</g></g>${stars ? `<g class="ro-stars">${stars}</g>` : ''}</svg>`;
+  // two pictures: the lines turn as one finished picture, which costs a phone nothing; drawn anew at every step they would
+  return `<svg class="ro-turn" viewBox="-500 -500 1000 1000"><g class="ro-out">${turned(wave(262, 440, outer, 0.55), 9, outer)}</g><g class="ro-in">${turned(wave(96, 268, inner, -0.7), 8, inner)}</g></svg>${stars ? `<svg class="ro-stars" viewBox="-500 -500 1000 1000">${stars}</svg>` : ''}`;
 }
 // between what she did and the true story
 export const flourish = () => '<svg class="aw-flour" viewBox="0 0 220 22" aria-hidden="true"><path d="M4 11h64c10 0 13-7 21-7 7 0 9 6 5 9-4 2-8-1-6-4M216 11h-64c-10 0-13-7-21-7-7 0-9 6-5 9 4 2 8-1 6-4"/><path class="drop" d="M110 5l5 6-5 6-5-6z"/></svg>';

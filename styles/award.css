@@ -7,10 +7,10 @@
 /* the rosette: fine gold lines, very slowly turning; brighter once she has been given it */
 .award > .aw-rose { inset: auto; left: 50%; top: 40%; width: 148vmin; height: 148vmin; max-width: 118vh; max-height: 118vh; transform: translate(-50%, -50%) scale(.93); opacity: .34; transition: opacity 1.6s ease, transform 2.4s cubic-bezier(.2,.7,.2,1); }
 .award.given > .aw-rose { opacity: .74; transform: translate(-50%, -50%); }
-.aw-rose svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.aw-rose svg { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
 .ro-out path, .ro-in path { fill: none; stroke: #FFDDA6; stroke-width: 1.1; }
 .ro-out { opacity: .5; } .ro-in { opacity: .36; }
-.aw-rose .ro-turn { transform-origin: 0 0; animation: aw-turn 260s linear infinite; }
+.aw-rose .ro-turn { will-change: transform; animation: aw-turn 260s linear infinite; }
 .ro-stars path { fill: #FFE7C2; opacity: .26; } .ro-stars .lit { fill: #FFD98C; opacity: .95; }
 .award.given .ro-stars .now { animation: aw-star 1.8s .2s ease-out both; }
 /* the light it comes down in */
@@ -41,7 +41,7 @@
 .aw-card.on { transform: translate(-50%, 0); }
 .award.leaving .aw-card { transform: translate(-50%, 40px); transition: transform .4s ease; }
 .aw-card::before { content: ''; position: absolute; inset: 6px; border-radius: 17px; pointer-events: none; border: 1px solid var(--tint); opacity: .55; box-shadow: inset 0 0 0 2.5px #FFFAF2, inset 0 0 0 3.5px var(--tint); }
-.aw-seal { position: absolute; z-index: 2; right: 20px; top: -30px; width: 62px; filter: drop-shadow(0 4px 6px rgba(60,24,56,.34)); } .aw-seal .tail { fill: var(--tint); } .aw-seal .shade { fill: rgba(60,20,50,.28); } .aw-seal .stamp { fill: #7E4A26; opacity: .78; }
+.aw-seal { position: absolute; z-index: 2; right: 16px; top: -30px; width: 62px; filter: drop-shadow(0 4px 6px rgba(60,24,56,.34)); } .aw-seal .tail { fill: var(--tint); } .aw-seal .shade { fill: rgba(60,20,50,.28); } .aw-seal .stamp { fill: #7E4A26; opacity: .78; }
 .aw-page { position: relative; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin: 11px 11px 0; padding: 25px 15px 22px; text-align: center; scrollbar-width: none; -webkit-mask-image: linear-gradient(transparent 5px, #000 27px, #000 calc(100% - 24px), transparent 100%); mask-image: linear-gradient(transparent 5px, #000 27px, #000 calc(100% - 24px), transparent 100%); }
 .aw-page::-webkit-scrollbar { display: none; }
 .aw-mark { position: absolute; left: 50%; top: -96px; width: 360px; margin-left: -180px; opacity: .13; pointer-events: none; } .aw-mark svg { display: block; } .aw-mark path { stroke: var(--tint); stroke-width: 2.2; }
@@ -71,5 +71,5 @@
 @keyframes aw-turn { to { transform: rotate(360deg); } }
 @keyframes aw-star { 0% { opacity: .26; } 35% { opacity: 1; fill: #FFFFFF; } 100% { opacity: .95; } }
 @keyframes aw-beam { 0% { opacity: 0; } 30% { opacity: .85; } 55% { opacity: .7; } 100% { opacity: .12; } }
-@media (max-height: 700px) { .aw-card { height: 57%; } .aw-seal { width: 52px; top: -24px; } .aw-page { padding-top: 21px; } .aw-do { padding-bottom: 14px; } }
+@media (max-height: 700px) { .aw-card { height: 57%; } .aw-name b { margin: 7px auto 9px; font-size: 23px; } .award > .aw-name { padding-bottom: 14px; } .aw-seal { width: 52px; top: -24px; } .aw-page { padding-top: 21px; } .aw-do { padding-bottom: 14px; } }
 @media (prefers-reduced-motion: reduce) { .award, .award *, .award > .aw-rose, .aw-card { animation: none !important; transition: none !important; } }
