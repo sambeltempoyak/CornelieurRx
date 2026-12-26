@@ -6,7 +6,7 @@ import { TITLES } from '../content/titles.js';
 import { PILLAR, TOTAL_LEVELS } from '../content/pillars.js';
 import { titleMet, titleGaps, titleOf } from '../sim/campus.js';
 import { folk, likeOf } from '../sim/economy.js';
-import { $, esc, sheet } from '../ui/dom.js';
+import { $, esc, sheet, closeSheet, toast } from '../ui/dom.js';
 import { ICON } from '../ui/icons.js';
 import { mansionSvg } from '../ui/buildings/index.js';
 import { renderCards } from './committee.js';
@@ -62,9 +62,12 @@ function openHonour(at) {
   const needs = g.pillars.length === 8 ? [`<i class="${g.pillars.every(x => x.have >= x.need) ? 'ok' : ''}">every pillar at level ${g.pillars[0].need}</i>`]
     : g.pillars.map(x => `<i class="${x.have >= x.need ? 'ok' : ''}">${esc(PILLAR[x.id].short)} ${x.need}</i>`);
   const why = g.pillars.length === 8 ? 'every part of her work' : g.pillars.map(x => PILLAR[x.id].full).join(g.pillars.length > 2 ? ', ' : ' and ');
-  sheet(`<div class="honour ${got ? '' : 'dark'}"><svg viewBox="0 0 60 72" aria-hidden="true">${honourSvg(h)}</svg><div><span class="eyebrow">${got ? 'On her shelf' : 'An empty place'} · popularity ${folk(t.known, true)}</span><h2>${got ? esc(t.name) : 'Not hers yet'}</h2>${got ? `<p class="learn">${esc(t.meaning)}</p>` : ''}</div></div>
-    ${got ? `<div class="real"><span class="eyebrow">Its story</span><span>${esc(h.story)}</span></div><div class="real"><span class="eyebrow">Why it is hers</span><span>It came when her popularity reached ${heard}, carried by ${esc(why)}. Each title adds to her salary.</span></div>`
+  const el = sheet(`<div class="honour ${got ? '' : 'dark'}"><svg viewBox="0 0 60 72" aria-hidden="true">${honourSvg(h)}</svg><div><span class="eyebrow">${got ? 'On her shelf' : 'An empty place'} · popularity ${folk(t.known, true)}</span><h2>${got ? esc(t.name) : 'Not hers yet'}</h2>${got ? `<p class="learn">${esc(t.meaning)}</p>` : ''}</div></div>
+    ${got ? `<div class="real"><span class="eyebrow">Its story</span><span>${esc(h.story)}</span></div><div class="real"><span class="eyebrow">Why it is hers</span><span>It came when her popularity reached ${heard}, carried by ${esc(why)}. Each title adds to her salary.</span></div>
+      <button class="btn" type="button" data-again>See the moment again</button>`
       : `<p class="muted">Something will stand here when her popularity reaches ${heard} and these are in place:</p><span class="needs"><i class="${S.known >= t.known ? 'ok' : ''}">popularity ${folk(Math.min(S.known, t.known), true)} of ${folk(t.known, true)}</i>${needs.join('')}</span>`}`);
+  const again = el.querySelector('[data-again]');
+  if (again) again.onclick = () => import('./award.js').then(m => { closeSheet(); m.award(t, { again: true }); }, () => toast('That needs a connection the first time.'));
 }
 
 function render() {

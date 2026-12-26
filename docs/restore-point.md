@@ -20,6 +20,9 @@ git rm src/ui/ocha-bones.js src/ui/ocha-shoes.js tests/bones.test.mjs tests/shoe
 npm run build && npm test
 ```
 
+`src/ui/ocha-award.js` and `src/ui/award-things.js` came later too. They may stay: without them in `ocha3d.js` the page of her awards
+([awards.md](awards.md)) shows the drawn thing beside her and the card at once.
+
 Commit it as a new change: the live branch is never forced back, and the rest of the game stays as new as it is. Do not go back
 with `src/core/store.js` or `apps-script/Code.gs`: an older copy of those may not know what a newer save holds ([autosave.md](autosave.md)).
 Then bring back her files with the pack: code and files belong together.

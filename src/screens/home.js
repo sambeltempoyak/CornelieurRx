@@ -8,10 +8,12 @@ import { S, on, upgrade, swapLots, newTitles, toldTitles, MANSION, LOTS } from '
 import { PILLARS, PILLAR, MAX_LEVEL, TOTAL_LEVELS } from '../content/pillars.js';
 import { LINES } from '../content/lines.js';
 import { levelCost, stagesBuilt, titleOf, nextTitle, backdropStage, mansionStage } from '../sim/campus.js';
-import { gbp, folk, PAY } from '../sim/economy.js';
+import { gbp, folk } from '../sim/economy.js';
 import { buildingSvg, mansionSvg } from '../ui/buildings/index.js';
 import { CITY, cityBase, cityItems, lot as lotSvg } from '../ui/buildings/art.js';
-import { showOcha, ochaSay, ochaTalk, ochaTap, ochaLift, ochaLand } from '../ui/ocha.js';
+import { showOcha, ochaSay, ochaTalk, ochaTap, ochaLift, ochaLand, ochaCanGive } from '../ui/ocha.js';
+import { flowing } from '../ui/flow.js';
+import { HONOURS } from '../content/honours.js';
 import { $, esc, sheet, closeSheet, reducedMotion } from '../ui/dom.js';
 import { ICON } from '../ui/icons.js';
 import { streetLife } from '../ui/street-life.js';
@@ -515,19 +517,23 @@ export function initHome(navigate) {
       if (!tellPurses() && !to) announce();
     },
     hide() { clearTimeout(lineTimer); clearTimeout(hideTimer); closeSpot(true); where(false, -1, null, true); },
-    announce,
+    announce: () => announce(),
   };
 }
 
-// A title she has not been told about yet. When two or three came at once each has its own moment; of a whole row only the highest speaks.
-function announce() {
-  const all = newTitles(), t = all.length > 3 ? all.at(-1) : all[0]; if (!t) return;
-  toldTitles(all.length > 3 ? all : [t]);
-  const nx = nextTitle(S.levels, S.known);
-  const el = sheet(`<div class="titlecard">${ICON.star}<span class="eyebrow">A new title</span><h2>${esc(t.name)}</h2><p>${esc(t.meaning)}</p></div>
-    <p class="muted center">Popularity ${folk(S.known)}, and ${gbp(PAY.honour)} more in her salary for every shift.${nx ? `<br>Next: ${esc(nx.name)}, ${S.known < nx.known ? `at a popularity of ${folk(nx.known)}` : 'once its buildings stand'}.` : ''}</p>
-    <div class="row"><button class="btn ghost" id="tSee" style="flex:1">See her titles</button><button class="btn" id="tOk" style="flex:1">Lovely</button></div>`, { closed: () => setTimeout(() => { if ($('scr-home').classList.contains('on') && !$('scrim').classList.contains('on')) announce(); }, 450) });
-  el.querySelector('#tOk').onclick = closeSheet;
-  el.querySelector('#tSee').onclick = () => { closeSheet(); nav('mansion', 'titles'); };
-  ochaSay('cheer');
+// A title she has not been told about yet: the page of her awards (screens/award.js). When two or three came at once each has its own moment; of a
+// whole row only the highest speaks. It waits for whatever is still on its way: another card, a page turning, and the first seconds, when her new moves are still arriving.
+let calling = 0;
+function announce(tries = 0) {
+  clearTimeout(calling);
+  const all = newTitles(), t = all.length > 3 ? all.at(-1) : all[0], here = () => $('scr-home').classList.contains('on') || $('scr-ledger').classList.contains('on');
+  if (!t || !here() || awarding) return;
+  if (flowing() || document.querySelector('.award') || $('scrim').classList.contains('on') || (tries < 16 && ochaCanGive(HONOURS[t.at].kind) === 'soon')) { calling = setTimeout(announce, 600, tries + 1); return; }
+  awarding = true;
+  import('./award.js').then(m => {
+    awarding = false; if (!here()) return;
+    toldTitles(all.length > 3 ? all : [t]); closeSpot(true);
+    m.award(t, { shelf: () => nav('mansion', 'titles'), done: () => { calling = setTimeout(announce, 450); } });
+  }, () => { awarding = false; });      // no signal, and never fetched before: next time she comes home
 }
+let awarding = false;

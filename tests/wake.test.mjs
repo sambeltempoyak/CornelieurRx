@@ -11,6 +11,7 @@ const SAFE = {
   'ui/jar.js': 'counter.js draws the jars again', 'ui/tray.js': 'counter.js bakes the tray again', 'ui/games-art.js': 'games.js', 'screens/games.js': 'paints both boards and the small ones again (the copy that fades from a new look is gone in half a second)', 'ui/pill-bake.js': 'wakePills()', 'ui/town-bake.js': 'wake()',
   'ui/fx.js': 'fxWake(), and drawn every frame', 'ui/critters.js': 'forgetShades()', 'ui/ocha3d.js': 'three.js, and drawn every frame', 'ui/street3d.js': 'three.js, and drawn every frame', 'ui/plush-scene.js': 'its own webglcontextrestored',
   'screens/counter.js': 'onWake', 'screens/jog.js': 'onWake', 'screens/greeting.js': 'snow, drawn every frame',
+  'ui/award-art.js': 'gold in the air, drawn every frame', 'ui/award-things.js': 'repaint(), called by ocha3d.js on waking',
 };
 test('whoever paints a canvas can paint it again', () => {
   const paints = files.filter(f => /\.getContext\(|new T\.WebGLRenderer|createElement\('canvas'\)/.test(read(f)));

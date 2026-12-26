@@ -16,6 +16,9 @@ import { liveCloth } from './ocha-cloth.js';
 import { roundArms } from './ocha-arm.js';
 import { Body, placeElbows, ELBOWS } from './ocha-bones.js';
 import { openMoves, openFit, turnArm } from './moves-pack.js';
+import { award, GROUP } from './ocha-award.js';
+import { repaint } from './award-things.js';
+import { onWake } from './wake.js';
 
 // camera [x, y, z, look-at height], field of view 28; +x is her left, the side the light falls on.
 // loop = the stance she holds; rest = small things she does now and then, each with the face that goes with it;
@@ -48,6 +51,8 @@ const SCENES = {
   // in the puzzle room she is the same half body under the board, thinking along: a little smaller and lower than at the match-3, so that not even
   // her hair in her highest heels covers a square; the camera steps back when a board is finished and she dances
   games: { room: [0.6, 0.12], cam: [0.236, 1.588, 2.2, 1.4], wide: [0.5, 1.42, 4.2, 0.93], aside: 30, loop: 'E080', rest: BOARD, faces: ['hmm', 'soft', 'curious', 'cool'], gap: [3, 3.5] },
+  // she is given an award: all of her, with room over her head for what she lifts and under her feet for the name of the title; `wide` (here: nearer) is for when the card has come up
+  award: { cam: [0.14, 1.30, 5.7, 0.865], wide: [0.12, 1.34, 5.2, 0.745], loop: 'E080', rest: [], faces: ['soft', 'smile', 'soft', 'shy', 'beam'] },
   jog: { air: { gust: 0.012 }, cam: [-5.4, 1.0, 0, 1.0], loop: 'E040', rest: [], faces: [], mirror: true },
 };
 // She stands in poses Ejak set himself in Pawon's pose editor: '' her idle (left leg crossed), 'u' left hand up, 'o' legs open,
@@ -72,6 +77,7 @@ const LOOKS = {
   rest: {}, cool: { lids: 0.1, squint: 0.08 }, soft: { smile: 0.15 }, smile: { smile: 0.22, squint: 0.1 }, beam: { smile: 0.27, squint: 0.2, browUp: 0.12 },
   sulk: { sad: 0.3, pout: 0.3, browUp: 0.3 }, kiss: { pout: 0.55, lids: 0.1 }, pout: { pout: 0.32, browUp: 0.12 }, hmm: { viseme_PP: 0.25, browDown: 0.12 },
   shy: { smile: 0.15, lids: 0.13 }, wink: { smile: 0.24, squint: 0.1, wink: true }, curious: { browUp: 0.32 },
+  bow: { smile: 0.2, lids: 0.85 },      // her eyes closed, for a bow, or with something held to her heart
 };
 // Her lids (Ejak, 23 Dec: "her left eyes closing animation too often and too long"). A blink: both eyes, a fifth of a second, every four to
 // eight seconds. A wink: one eye, a third of a second, and not again within WINK.rest seconds, whatever asks for it.
@@ -433,10 +439,20 @@ export async function openKit(base, from = null, first = {}) {
       else { const f = t - off, g = 6, v = (trip.top - trip.from.y) / FLY + g * FLY / 2; mesh.scale.setScalar(1); mesh.position.set(trip.from.x + trip.dx * f / FLY, trip.from.y + v * f - g * f * f / 2, trip.from.z); mesh.rotation.set(-1.6 * f, 1.2 * f, -2.2 * f); mesh.visible = f < FLY + 0.1; }
     }
   }
+  /* an award: its move, then she stands with it until the page lets her go. What she is given is ui/ocha-award.js's work */
+  const gift = award({ scene, body: () => body, palm, tall: () => body.hips.y / game.rest[1] }); let given = null; onWake(() => { if (given) repaint(); });
+  function giftTick(dt) {
+    if (!given) return; if (!gift.on || !body || !on) { given = null; return gift.end(); }
+    const t = act && act === given.act ? act.time : given.held ? 99 : -1; if (act && act === given.act && !act.isRunning()) given.held = true; gift.tick(t < 0 ? 0 : t, dt);
+    for (const [n, at] of given.next) if (t >= at) { given.next.delete(n); given.tell(n); }
+    const m = given.row.marks, see = (a, b) => t > a && t < b;      // where her eyes go, and what crosses her face
+    if (see(0.3, m.give - 0.15)) { glanceGoal = [2, 12]; glanceFor = 0.1; } else if (see(m.give - 0.1, m.heart ? (m.show || m.leave) - 0.35 : m.bow)) { glanceGoal = [0, -15]; glanceFor = 0.1; } else if (m.high && see(m.leave + 0.3, m.down - 0.2)) { glanceGoal = [0, 12]; glanceFor = 0.1; }
+    for (const w of given.looks) if (t >= w[0] && !w.done) { w.done = true; setLook(w[1], w[2]); }
+  }
   function tick(dt) {
     if (!body) return;
     if (settling && (settling.wait -= dt) < 0) { const x = Math.min(1, -settling.wait / settling.soft); settling.a.timeScale = settling.pace * Math.max(0.001, x); if (x === 1) settling = null; }
-    stepBack(dt); unaim(); if (body.legs) body.legs.before(); body.mix.update(dt); if (body.legs) body.legs.after(dt); tripTick(); aim(); blow(dt); sinceGesture += dt; talkLeft -= dt; nextStep -= dt;
+    stepBack(dt); unaim(); if (body.legs) body.legs.before(); body.mix.update(dt); if (body.legs) body.legs.after(dt); tripTick(); giftTick(dt); aim(); blow(dt); sinceGesture += dt; talkLeft -= dt; nextStep -= dt;
     if (cue && on && on.mirror && !once && act.time + dt * 1.5 >= act.getClip().duration) { const c = cue; cue = null; start(c, { loop: false }); }
     if (after && (after[1] -= dt) < 0) { setLook(after[0], 3.6); after = null; }   // the face that belongs to the second half of a move
     const rest = () => { const l = on.rest.filter(r => (r[2] === '*' || r[2] === st) && String(r[4]) !== 'buy' && clipBy(r[0]) && (r[5] !== 'evening' || dusk())), m = l.filter(r => r[0] !== lastRest), r = pick(m.length ? m : l); if (!r) return false; lastRest = r[0]; if (start(r[0], { loop: false, fade: r[2] === '*' ? 0.7 : 0.3, settle: r[2] === st })) { setLook(r[1], 4); after = r[4] && typeof r[4][1] === 'number' ? [...r[4]] : null; moving = true; if (r[3] !== undefined && r[3] !== st) stand(r[3]); } return true; };
@@ -538,15 +554,15 @@ export async function openKit(base, from = null, first = {}) {
   }
   // A scene with a `wide` view: the camera steps back for a dance, so all of her shows, and comes close again when it ends. 0 close, 1 back.
   // `aside`: how many pixels she moves in from the edge of the screen meanwhile, so an arm held out stays on it.
-  let back = 0;
+  let back = 0, near = false;
   function stepBack(dt) {
-    if (!on || !on.wide || air) return; const to = dancing ? 1 : 0; if (back === to) return;
-    back = to ? Math.min(1, back + dt / 0.55) : Math.max(0, back - dt / 0.9);
+    if (!on || !on.wide || air) return; const to = dancing || near ? 1 : 0; if (back === to) return;
+    back = to ? Math.min(1, back + dt / (near ? 1.1 : 0.55)) : Math.max(0, back - dt / 0.9);
     const k = back * back * (3 - 2 * back); aimCam(on.cam.map((v, i) => v + (on.wide[i] - v) * k)); cv.style.translate = k && on.aside ? `${(on.aside * k).toFixed(1)}px` : '';
   }
   function setScene(name) {
     on = SCENES[name] || SCENES.home; loopCode = on.mirror && exact('E380') ? RUN.warm[0] : on.loop; cue = null; chain = 0; talkLeft = 0; saying = false; if (!on.mirror && !(air && air.stay)) stand(air && once && WHOLE.includes(once.slice(0, 4)) ? '' : fresh(idles())); nextRest = rnd(2.5, 2.5); nextLook = rnd(2, 3); look = LOOKS.rest;
-    back = 0; cv.style.translate = ''; aimCam(on.cam);
+    back = 0; near = false; cv.style.translate = ''; aimCam(on.cam); if (given) { given = null; gift.end(); }
     yaw = 0; yawTo = null; figure.visible = true; figure.rotation.y = 0; if (!air) figure.scale.x = on.mirror ? -1 : 1;
     shadow.visible = !on.mirror;
     if (body && !(air && once && !on.mirror)) start(loopCode, { fade: 0.4 });   // a move begun on the old page is finished on the new one
@@ -602,6 +618,18 @@ export async function openKit(base, from = null, first = {}) {
       }
       return out;
     },
+    // She is given an award, on its page (screens/award.js): honour of content/honours.js, and the title it stands for. Answers how many milliseconds it takes at least, or null
+    // when the kit has no such move (the page then shows the card at once). She first comes to rest from what she was doing, so the page does not count the time itself:
+    // tell(mark) names each moment as it comes: give, heart, high ... and last 'stand'. after: she only stands there with it.
+    give(honour, name, { after: done = false, tell = () => {} } = {}) {
+      const row = (sheet.game.award || {})[GROUP[honour.kind] || 'lift']; if (!row || !body || !on || !exact(row.clip) || !exact(row.then)) return null;
+      const m = row.marks; st = ''; saying = false; talkLeft = 0; loopCode = row.then; const a = start(done ? row.then : row.clip, { loop: done, fade: done ? 0 : 0.35 }); if (!a) return null;
+      moving = false; given = { act: done ? null : a, row, held: done, tell, next: new Map(done ? [] : [...Object.entries(m), ['stand', 90]]), looks: done ? [] : [[0.35, 'curious', 1.6], [m.give + 0.05, 'soft', 1.2], ...(m.bow ? [[m.give - 0.75, 'bow', 1.0], [m.bow - 0.45, 'bow', 1.1]] : []), ...(m.heart ? [[m.heart + 0.2, 'bow', (m.show || m.leave) - m.heart - 0.6], [(m.show || m.leave) - 0.35, 'beam', 1.6]] : [[m.touch, 'shy', 1.6]]), ...(m.read ? [[m.read + 1.2, 'beam', 0.9]] : []), ...(m.high ? [[m.leave + 0.6, 'beam', 3]] : []), [m.end - 0.7, 'smile', 4]] };
+      gift.begin(honour, name, row); blinkAt = Math.max(blinkAt, 1.2); return done ? 0 : Math.round(a.getClip().duration * 1000 / a.timeScale);
+    },
+    closer(v = true) { near = v; },
+    // has her kit the move for this kind of award? 'yes'; 'soon': it is on its way (it comes a few seconds after she does); 'no': an older kit
+    canGive: kind => { const r = (sheet.game.award || {})[GROUP[kind] || 'lift']; return !r ? 'no' : exact(r.clip) && exact(r.then) ? 'yes' : 'soon'; },
     // where her palms are in the picture just drawn: [left, right], in CSS pixels of the canvas's own box
     hands() { return body ? hands() : null; },
     // Off her page and onto `layer`, looking exactly as she did. stay: the same page only gives her another box.

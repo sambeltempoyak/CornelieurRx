@@ -1,0 +1,75 @@
+/* She is given a title (screens/award.js): evening light from the top right, an engraved rosette behind her, and a card that comes up under her. */
+.award { position: fixed; inset: 0; z-index: 300; overflow: hidden; background: #33233F; color: #FFF3E4; opacity: 0; transition: opacity .5s ease; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+.award.on { opacity: 1; }
+.award.leaving { opacity: 0; transition: opacity .4s ease; pointer-events: none; }
+.award > div, .award > canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.aw-sky { background: radial-gradient(58% 13% at 51% 80.5%, rgba(255,214,170,.36), rgba(255,214,170,0) 72%), radial-gradient(125% 88% at 92% -6%, #F3B27F 0%, #CF7F72 20%, #965A73 42%, #5E3E63 66%, #372744 100%); }
+/* the rosette: fine gold lines, very slowly turning; brighter once she has been given it */
+.award > .aw-rose { inset: auto; left: 50%; top: 40%; width: 148vmin; height: 148vmin; max-width: 118vh; max-height: 118vh; transform: translate(-50%, -50%) scale(.93); opacity: .34; transition: opacity 1.6s ease, transform 2.4s cubic-bezier(.2,.7,.2,1); }
+.award.given > .aw-rose { opacity: .74; transform: translate(-50%, -50%); }
+.aw-rose svg { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.ro-out path, .ro-in path { fill: none; stroke: #FFDDA6; stroke-width: 1.1; }
+.ro-out { opacity: .5; } .ro-in { opacity: .36; }
+.aw-rose .ro-turn { will-change: transform; animation: aw-turn 260s linear infinite; }
+.ro-stars path { fill: #FFE7C2; opacity: .26; } .ro-stars .lit { fill: #FFD98C; opacity: .95; }
+.award.given .ro-stars .now { animation: aw-star 1.8s .2s ease-out both; }
+/* the light it comes down in */
+.aw-beam { filter: blur(16px); opacity: 0; } .aw-beam::before { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(255,240,208,.62), rgba(255,226,176,.22) 48%, rgba(255,226,176,0) 72%); clip-path: polygon(44% -4%, 60% -4%, 76% 76%, 26% 76%); }
+.award.on:not(.plain) .aw-beam { animation: aw-beam 4.6s .5s ease-in-out both; }
+.award > .aw-her { inset: 0; }
+.award.alone > .aw-her { display: none; }
+/* where her new moves are not here yet, the thing itself stands in the light */
+.award > .aw-thing { inset: auto; left: 50%; top: 9%; width: min(30vw, 128px); height: auto; margin-left: calc(min(30vw, 128px) / -2); transform: translateY(-40px) scale(.8); opacity: 0; transition: transform 1.1s cubic-bezier(.2,.8,.3,1), opacity .7s ease; filter: drop-shadow(0 0 22px rgba(255,222,160,.6)); }
+.award.given > .aw-thing { transform: none; opacity: 1; }
+.award.alone > .aw-thing { top: 13%; width: min(48vw, 210px); margin-left: calc(min(48vw, 210px) / -2); }
+.award:not(.alone) > .aw-thing { left: 82%; }
+.aw-thing svg { display: block; width: 100%; }
+/* its name, under her feet */
+.award > .aw-name { inset: auto 0 0; height: auto; padding: 0 26px max(20px, calc(env(safe-area-inset-bottom) + 12px)); text-align: center; transition: opacity .35s ease; }
+.aw-name span { display: block; font: 600 11.5px/1 var(--body); letter-spacing: .16em; text-transform: uppercase; color: #FFD9A4; }
+.aw-name b { display: block; margin: 9px auto 13px; max-width: 13em; font: 560 clamp(24px, 7.2vw, 34px)/1.12 var(--display); text-wrap: balance; text-shadow: 0 2px 16px rgba(40,16,48,.5); }
+.aw-name em { display: block; font: 500 12px/1 var(--body); color: rgba(255,243,228,.66); }
+.aw-name span, .aw-name b { opacity: 0; transform: translateY(12px); transition: opacity .8s ease, transform .9s cubic-bezier(.2,.8,.3,1); }
+.award.given .aw-name span, .award.given .aw-name b { opacity: 1; transform: none; } .award.given .aw-name b { transition-delay: .16s; }
+.aw-name em { opacity: 0; } .award.on .aw-name em { opacity: 1; transition: opacity .8s 2.2s ease; }
+.award.carded > .aw-name { opacity: 0; }
+
+/* her card: ivory paper with an engraved edge, and the thing itself as its seal */
+.aw-card { position: absolute; z-index: 2; left: 50%; bottom: max(10px, env(safe-area-inset-bottom)); width: min(calc(100% - 20px), 440px); height: min(55%, 560px); outline: 0; display: flex; flex-direction: column; border-radius: 22px; color: #4A3A46;
+  background: linear-gradient(200deg, #FFFDF8 0%, #FBF0E4 58%, #F4E0D6 100%); box-shadow: 0 -10px 50px rgba(40,16,48,.34), 0 18px 40px rgba(40,16,48,.4), inset 0 1px 0 #fff; transform: translate(-50%, calc(100% + 60px)) rotate(1.6deg); transition: transform .85s cubic-bezier(.18,.86,.24,1); user-select: text; -webkit-user-select: text; }
+.award .aw-card:focus, .award .aw-card:focus-visible { outline: 0; }
+.aw-card.on { transform: translate(-50%, 0); }
+.award.leaving .aw-card { transform: translate(-50%, 40px); transition: transform .4s ease; }
+.aw-card::before { content: ''; position: absolute; inset: 6px; border-radius: 17px; pointer-events: none; border: 1px solid var(--tint); opacity: .55; box-shadow: inset 0 0 0 2.5px #FFFAF2, inset 0 0 0 3.5px var(--tint); }
+.aw-seal { position: absolute; z-index: 2; right: 16px; top: -30px; width: 62px; filter: drop-shadow(0 4px 6px rgba(60,24,56,.34)); } .aw-seal .tail { fill: var(--tint); } .aw-seal .shade { fill: rgba(60,20,50,.28); } .aw-seal .stamp { fill: #7E4A26; opacity: .78; }
+.aw-page { position: relative; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin: 11px 11px 0; padding: 25px 15px 22px; text-align: center; scrollbar-width: none; -webkit-mask-image: linear-gradient(transparent 5px, #000 27px, #000 calc(100% - 24px), transparent 100%); mask-image: linear-gradient(transparent 5px, #000 27px, #000 calc(100% - 24px), transparent 100%); }
+.aw-page::-webkit-scrollbar { display: none; }
+.aw-mark { position: absolute; left: 50%; top: -96px; width: 360px; margin-left: -180px; opacity: .13; pointer-events: none; } .aw-mark svg { display: block; } .aw-mark path { stroke: var(--tint); stroke-width: 2.2; }
+.aw-page > :not(.aw-mark) { position: relative; }
+.aw-no { margin: 0; font: 600 11.5px/1.3 var(--body); letter-spacing: .04em; color: #8A5C6E; } .aw-no i { display: inline-block; width: 4px; height: 4px; margin: 0 8px 2.500px; border-radius: 50%; background: var(--tint); }
+.aw-card h2 { margin: 7px 0 0; font: 600 clamp(24px, 7vw, 30px)/1.1 var(--display); color: #5A2A4A; text-wrap: balance; }
+.aw-mean { margin: 6px 0 0; font: italic 420 16px/1.35 var(--display); color: #6B4C5E; }
+.aw-why { margin: 11px auto 0; max-width: 34em; font-size: 14px; line-height: 1.5; color: #5F4B57; text-wrap: pretty; }
+.aw-flour { display: block; width: 176px; margin: 17px auto 13px; } .aw-flour path { fill: none; stroke: var(--tint); stroke-width: 1.3; stroke-linecap: round; } .aw-flour .drop { fill: var(--tint); stroke: none; }
+.aw-eye { margin: 0; font: 600 11.5px/1 var(--body); letter-spacing: .12em; text-transform: uppercase; color: #A05A4C; }
+.aw-card h3 { margin: 7px 0 0; font: 600 20px/1.2 var(--display); color: #5A2A4A; text-wrap: balance; }
+.aw-when { position: relative; list-style: none; margin: 14px 0 0; padding: 0; text-align: left; }
+.aw-when li { position: relative; display: grid; grid-template-columns: 62px 1fr; gap: 0 22px; padding: 0 0 11px; font-size: 14px; line-height: 1.42; color: #57454F; }
+.aw-when b { font: 600 16px/1.24 var(--display); text-align: right; color: #7A3B57; }
+.aw-when li::before { content: ''; position: absolute; left: 69px; top: 6px; width: 8px; height: 8px; border-radius: 50%; background: var(--tint); box-shadow: 0 0 0 2.500px #FDF5EB; z-index: 1; }
+.aw-when li::after { content: ''; position: absolute; left: 72.500px; top: 10px; bottom: -8px; width: 1px; background: var(--tint); opacity: .6; } .aw-when li:last-child::after { display: none; }
+.aw-text { margin: 8px 0 0; text-align: left; font-size: 15px; line-height: 1.55; color: #4F3F4A; text-wrap: pretty; hanging-punctuation: first; }
+.aw-src { margin-top: 10px; text-align: left; }
+.aw-next { margin: 15px 0 0; padding-top: 12px; border-top: 1px solid rgba(122,59,87,.16); font-size: 13px; line-height: 1.45; color: #7A6470; }
+.aw-do { display: flex; gap: 10px; padding: 8px 17px 17px; } .aw-do .btn { flex: 1; }
+.aw-do .btn:not(.ghost) { background: linear-gradient(120deg, #C4552F 0%, #C24A78 46%, #7654BE 100%); box-shadow: 0 6px 16px rgba(150,96,170,.32), inset 0 1px 0 rgba(255,255,255,.45); }
+.aw-do .btn.ghost { background: rgba(255,255,255,.7); color: #5A4470; box-shadow: inset 0 0 0 1px rgba(122,59,87,.22); }
+/* the lines of the card come one after the other */
+.aw-page > :not(.aw-mark) { opacity: 0; transform: translateY(9px); transition: opacity .7s ease, transform .8s cubic-bezier(.2,.8,.3,1); }
+.aw-card.on .aw-page > :not(.aw-mark) { opacity: 1; transform: none; transition-delay: .5s; }
+.aw-card.on .aw-page > :nth-child(3) { transition-delay: .58s; } .aw-card.on .aw-page > :nth-child(4) { transition-delay: .7s; } .aw-card.on .aw-page > :nth-child(5) { transition-delay: .84s; } .aw-card.on .aw-page > :nth-child(n+6) { transition-delay: 1s; }
+@keyframes aw-turn { to { transform: rotate(360deg); } }
+@keyframes aw-star { 0% { opacity: .26; } 35% { opacity: 1; fill: #FFFFFF; } 100% { opacity: .95; } }
+@keyframes aw-beam { 0% { opacity: 0; } 30% { opacity: .85; } 55% { opacity: .7; } 100% { opacity: .12; } }
+@media (max-height: 700px) { .aw-card { height: 57%; } .aw-name b { margin: 7px auto 9px; font-size: 23px; } .award > .aw-name { padding-bottom: 14px; } .aw-seal { width: 52px; top: -24px; } .aw-page { padding-top: 21px; } .aw-do { padding-bottom: 14px; } }
+@media (prefers-reduced-motion: reduce) { .award, .award *, .award > .aw-rose, .aw-card { animation: none !important; transition: none !important; } }

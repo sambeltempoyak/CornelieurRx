@@ -10,7 +10,6 @@ export function wireSound() {
   on(what => {
     const spent = S.coins < coins || S.purse < purse; coins = S.coins; purse = S.purse;
     if (what === 'upgrade') sfx('build');
-    else if (what === 'title') setTimeout(() => sfx('title'), 650);
     else if (what === 'wardrobe') sfx(spent ? 'buy' : 'wear');
     else if (what === 'plots') sfx('drop');
     else if (what === 'gain') setTimeout(() => sfx('coins'), 700); // a shift or a jog paid out
