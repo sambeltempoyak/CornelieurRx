@@ -58,7 +58,7 @@ export function liveHair(o, live, figure, hers = {}) {
   // the bones that carry the cloth: where each is in this picture, seen from how it was at rest
   const carry = {}; for (const c of locks) for (const p of c.sewn || []) for (const [n] of p) if (!carry[n]) { if (!hers[n]) throw new Error('cloth on ' + n); carry[n] = { bone: hers[n], rest: hers[n].matrixWorld.clone().invert(), m: new M() }; }
   // J: at rest; now, was: where each joint would hang without weight, in this picture and the last; to: the same for the moment being worked out; x, old: where it is
-  const arr = () => new Float64Array(3 * N), J = arr(), now = arr(), was = arr(), to = arr(), x = arr(), old = arr(), push = arr(), sewnAt = arr(), len = new Float64Array(N), long = new Float64Array(N), deep = new Float64Array(N), chestly = new Float64Array(N);
+  const arr = () => new Float64Array(3 * N), J = arr(), now = arr(), was = arr(), to = arr(), x = arr(), old = arr(), push = arr(), sewnAt = arr(), side = arr(), len = new Float64Array(N), long = new Float64Array(N), deep = new Float64Array(N), chestly = new Float64Array(N);
   live.locks.forEach((l, k) => {
     const c = locks[k]; J.set(l.j, 3 * c.at);
     for (let i = 0; i < c.n; i++) { const a = c.at + i; deep[a] = i / (c.n - 1); chestly[a] = 1 - soft(J[3 * a + 1], F.chest[1], F.chest[0]); if (i) len[a] = Math.hypot(J[3 * a] - J[3 * a - 3], J[3 * a + 1] - J[3 * a - 2], J[3 * a + 2] - J[3 * a - 1]); long[a] = len[a]; }
@@ -94,6 +94,8 @@ export function liveHair(o, live, figure, hers = {}) {
     for (const l of locks) for (let i = 0; i < l.n; i++) {
       const p = l.at + i, k = 3 * p, X = J[k], Y = J[k + 1], Z = J[k + 2], w = chestly[p];
       if (l.sewn) { v.set(0, 0, 0); for (const [n, g] of l.sewn[i]) v.addScaledVector(a.set(X, Y, Z).applyMatrix4(carry[n].m), g); v.toArray(now, k); v.toArray(sewnAt, k);
+        // which way is outwards here, away from her
+        if (F.inward) { const far = Math.hypot(X, Z) || 1; b.set(0, 0, 0); for (const [n, g] of l.sewn[i]) b.addScaledVector(a.set(X / far, 0, Z / far).transformDirection(carry[n].m), g); b.normalize().toArray(side, k); }
         // cloth drawn over a bent knee is longer than at rest: a strand stretches as the skin under it does, or the knee would come through
         if (i) len[p] = Math.min(3, Math.max(0.3, Math.hypot(v.x - sewnAt[k - 3], v.y - sewnAt[k - 2], v.z - sewnAt[k - 1]) / long[p])) * long[p]; }
       else for (let m = 0; m < 3; m++) now[k + m] = (h[m] * X + h[m + 4] * Y + h[m + 8] * Z + h[m + 12]) * (1 - w) + (w ? (c[m] * X + c[m + 4] * Y + c[m + 8] * Z + c[m + 12]) * w : 0);
@@ -137,6 +139,11 @@ export function liveHair(o, live, figure, hers = {}) {
     }
     for (const l of locks) if (l.near.length) for (let k = 3 * l.at + 3; k < 3 * (l.at + l.n); k++) x[k] += push[k];
     shape();
+    // an open layer hangs close over another one: it may swing out, but hardly inwards, or the shorts would come through the shirt
+    if (F.inward) for (const l of locks) if (l.sewn) for (let i = 1; i < l.n; i++) {
+      const p = l.at + i, k = 3 * p, d = (x[k] - to[k]) * side[k] + (x[k + 1] - to[k + 1]) * side[k + 1] + (x[k + 2] - to[k + 2]) * side[k + 2] + mix(F.inward, deep[p]);
+      if (d < 0) for (let m = 0; m < 3; m++) { x[k + m] -= d * side[k + m]; old[k + m] -= d * side[k + m] * 0.9; }
+    }
   }
   function pose() {      // joints -> bones, each turned the shortest way from how it hangs at rest
     headTurn.decompose(v, q, a); tmp.copy(headTurn).invert();
