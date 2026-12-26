@@ -9,14 +9,19 @@ which game it shows.
 
 | | Tatami | Sudoku |
 | --- | --- | --- |
-| Board | 8 by 8, sixteen mats of four squares | 9 by 9, nine boxes |
+| Board | 8 by 8, sixteen mats of four squares, long or square | 9 by 9, nine boxes |
 | Rules | every mat holds 1 to 4; every row and column holds each number twice; the same number never touches itself | every row, column and box holds 1 to 9 |
 | Easy | 30 printed, one mat at a time is enough | about 40 printed, one box at a time |
 | Medium | 20 printed, the same looks | about 32, also along rows and columns |
 | Hard | 14 printed, counting along a line | about 27, also what two squares say about the rest |
 
 - **Boards without end.** A board is made from its level and its number (`makeBoard(level, no)`), the same on every phone.
-  Board 1 is the first she has not cleared; "Another board" in the rules sheet skips one.
+  Board 1 is the first she has not cleared; Restart, under the board, clears her numbers or takes the next board instead.
+- **No two alike.** Long and square mats cover the floor in 47,512 ways, each with its number (`floorAt`); a level walks through them
+  in long steps, and its first 150 floors all differ, even turned or mirrored. A sudoku's printed numbers lie in one of five kinds of
+  pattern. Until 26 December 2026 the mats were all long, which gave only 48 floors: `way` 1 still makes those, for a board begun before.
+- **A full board that is not right says so.** She tells what is wrong and where ("row 2 has three 4s"), its keys say "check", and the
+  hint lifts a wrong number (`faults`, `stuck`). Before this a full wrong board looked like the end of the game.
 - **One answer, never a guess.** A number is only taken away while the steps of the level still finish the board
   (`opens`). `tests/games.test.mjs` counts the answers with a second solver that shares nothing with the makers.
 - **Hints are free and say why first** (`nextStep`): the first press lights the squares and gives the reason, the second
@@ -81,7 +86,7 @@ where the rim ends. After a change to that camera, or with a taller outfit, look
 - In the save: `times`, by the same names: `{ n, ms, best: [{ ms, hints, no, on }] }`, how many boards were timed, what they took
   together, and the ten best with their board and day. Older saves have none. `covers()` compares `n`.
 - In the save: `looks`, the look of each game's board (`{ sudoku: 'ink' }`). None = the first.
-- On the phone only (`crx-games`): the board she is in the middle of, with her notes, its time so far and the hints used, one for each game and level.
+- On the phone only (`crx-games`): the board she is in the middle of, how it was made (`way`), her notes, its time so far and the hints used, one for each game and level.
 
 ## The page change
 

@@ -1,9 +1,9 @@
 // Tatami: the puzzle itself. No page, no clock, no storage in here.
-// A floor is 8 by 8, laid with sixteen mats of 1 by 4. Three rules:
+// A floor is 8 by 8, laid with sixteen mats of four squares: long ones of 1 by 4 and, since 26 Dec 2026, square ones of 2 by 2. Three rules:
 //   1. a mat holds 1, 2, 3 and 4, once each
 //   2. a row or a column holds each number exactly twice
 //   3. the same number never touches itself, across or down
-// makeBoard(level, no) always gives the same floor for the same number, on every phone.
+// makeBoard(level, no) always gives the same floor for the same number, on every phone. There is no last one.
 //
 // How hard a floor is: how many numbers are printed on it, and which steps it asks for. Every floor can
 // be finished with the steps of its level alone, one certain square after another, so there is never a
@@ -28,8 +28,9 @@ export function dice(seed) { // mulberry32
 }
 export const mix = (list, rnd) => { const a = list.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
-// Sixteen mats that cover the floor, with at least five lying each way.
-function layMats(rnd) {
+// The first way of laying, long mats only, kept for a board begun before 26 Dec 2026. Long mats fit this floor in just 100 ways,
+// so the floors began to look alike (Ejak: "randomize its arrangement so it's not boring").
+function layLong(rnd) {
   for (;;) {
     const mat = new Array(ALL).fill(-1), mats = [];
     const lay = () => {
@@ -51,6 +52,36 @@ function layMats(rnd) {
   }
 }
 
+// Long and square mats together: 47,512 floors, every one with its own number. Counted once, from each half-laid floor the ways there
+// are to finish it: i is the first bare square, gone says which of the squares after it are covered (bit d = the square i + d).
+const SHAPES = [[0, 1, 2, 3], [0, N, 2 * N, 3 * N], [0, 1, N, N + 1]], ways = new Map();
+const fitsAt = (k, i, gone) => (k === 0 ? colOf(i) < 5 : k === 1 ? rowOf(i) < 5 : colOf(i) < 7 && rowOf(i) < 7) && !SHAPES[k].some(d => gone & 1 << d);
+const after = (k, i, gone) => { for (const d of SHAPES[k]) gone |= 1 << d; while (gone & 1) { gone >>>= 1; i++; } return [i, gone]; };
+function finishes(i, gone) {
+  if (i === ALL) return 1; const id = i * 2 ** 25 + gone; let n = ways.get(id);
+  if (n === undefined) { n = 0; for (let k = 0; k < 3; k++) if (fitsAt(k, i, gone)) n += finishes(...after(k, i, gone)); ways.set(id, n); }
+  return n;
+}
+export const FLOORS = 47512;
+export function floorAt(number) {
+  const mat = new Array(ALL).fill(-1), mats = []; let i = 0, gone = 0, left = number % FLOORS;
+  while (i < ALL) for (let k = 0; k < 3; k++) {
+    if (!fitsAt(k, i, gone)) continue; const next = after(k, i, gone), n = finishes(...next); if (left >= n) { left -= n; continue; }
+    const cells = SHAPES[k].map(d => i + d); cells.forEach(j => { mat[j] = mats.length; }); mats.push(cells); [i, gone] = next; break;
+  }
+  return { mat, mats };
+}
+// From board to board a long step through all of them, so that a floor hardly ever comes back and two in a row look nothing alike; from
+// these beginnings the first hundred and fifty of a level are all different, even turned or mirrored. Passed over: floors nearly all of one
+// kind, which look like a stripe or a chessboard. A floor gets a few tries with other numbers before the next one is taken.
+const STEP = 18149, FROM = { easy: 46787, medium: 10553, hard: 14335 };
+function layMats(level, no, round) {
+  for (let k = (FROM[level] || 0) + no * STEP + (round >> 4) * 7001; ; k += 3001) {
+    const floor = floorAt(k), across = floor.mats.filter(m => m[3] - m[0] === 3).length, down = floor.mats.filter(m => m[3] - m[0] === 3 * N).length, square = 16 - across - down;
+    if (square > 1 && square < 10 && across > 1 && down > 1) return floor;
+  }
+}
+
 // Why number n cannot stand on square i: null when it can, else { why, cells }.
 export function blocked(floor, val, i, n) {
   const inMat = floor.mats[floor.mat[i]].find(j => j !== i && val[j] === n);
@@ -64,11 +95,11 @@ export function blocked(floor, val, i, n) {
 // The numbers that can still stand on an empty square, as bits (1 = the number 1, 2 = the number 2, 4, 8): what a careful player would pencil in.
 export const pencil = (floor, val, i) => (val[i] ? 0 : NUMS.reduce((m, n) => (blocked(floor, val, i, n) ? m : m | 1 << (n - 1)), 0));
 
-// A full floor that keeps all three rules.
-function fill(floor, rnd) {
+// A full floor that keeps all three rules. most: after so many steps it is quicker to begin again.
+function fill(floor, rnd, most) {
   const val = new Array(ALL).fill(0); let tries = 0;
   const go = () => {
-    if (++tries > 20000) return false;
+    if (++tries > most) return false;
     let best = -1, opts = null;
     for (let i = 0; i < ALL; i++) if (!val[i]) { const o = NUMS.filter(n => !blocked(floor, val, i, n)); if (!opts || o.length < opts.length) { best = i; opts = o; if (o.length < 2) break; } }
     if (best < 0) return true;
@@ -117,11 +148,13 @@ export function opens(floor, start, deep = 0) { const val = start.slice(); let s
 
 // { level, no, mat, mats, answer, printed }: mat[i] = which mat square i lies on, mats[k] = its four squares.
 // Making one takes a moment on a phone, so it is done in small steps: making() hands the work out a piece at a time
-// (the page takes a few each picture), makeBoard() does it all at once.
-export function* making(level, no) {
+// (the page takes a few each picture), makeBoard() does it all at once. way: how the floor is laid. 1 is what a board begun
+// before 26 Dec 2026 was made with; it is asked for only to finish such a board.
+export const WAY = 2;
+export function* making(level, no, way = WAY) {
   const L = LEVELS[level] || LEVELS.easy, rnd = dice((no >>> 0) * 7919 + 17 + 104729 * Object.keys(LEVELS).indexOf(level));
   for (let round = 0; ; round++) {
-    const floor = layMats(rnd), answer = fill(floor, rnd); yield;
+    const floor = way === 1 ? layLong(rnd) : layMats(level, no, round), answer = fill(floor, rnd, way === 1 ? 20000 : 600); yield;
     if (!answer) continue;
     const printed = answer.slice(); let left = ALL;
     for (const i of mix([...answer.keys()], rnd)) { if (left <= L.printed) break; const n = printed[i]; printed[i] = 0; if (opens(floor, printed, L.deep)) left--; else printed[i] = n; yield; }
@@ -129,13 +162,22 @@ export function* making(level, no) {
     if (left <= L.printed && (!L.deep || round > 40 || !opens(floor, printed, 0))) return { level, no, ...floor, answer, printed };
   }
 }
-export function makeBoard(level, no) { const it = making(level, no); for (;;) { const r = it.next(); if (r.done) return r.value; } }
+export function makeBoard(level, no, way = WAY) { const it = making(level, no, way); for (;;) { const r = it.next(); if (r.done) return r.value; } }
 
 // Squares that break a rule as the floor stands.
 export function clashes(floor, val) {
   const bad = new Set();
   for (let i = 0; i < ALL; i++) if (val[i]) { const b = blocked(floor, val, i, val[i]); if (b) { bad.add(i); b.cells.forEach(j => bad.add(j)); } }
   return bad;
+}
+// What is wrong on the floor, as rules broken: [{ why: 'row' | 'col' | 'mat' | 'touch', at: which row or column, from 1, n, many, cells }].
+// Rows and columns first: they are the easiest to find when one is told.
+export function faults(floor, val) {
+  const out = [];
+  for (const [lines, why] of [[ROW, 'row'], [COL, 'col']]) lines.forEach((l, k) => NUMS.forEach(n => { const cells = l.filter(i => val[i] === n); if (cells.length > 2) out.push({ why, at: k + 1, n, many: cells.length, cells }); }));
+  floor.mats.forEach(m => NUMS.forEach(n => { const cells = m.filter(i => val[i] === n); if (cells.length > 1) out.push({ why: 'mat', n, many: cells.length, cells }); }));
+  for (let i = 0; i < ALL; i++) for (const j of NEAR[i]) if (j > i && val[i] && val[i] === val[j] && floor.mat[i] !== floor.mat[j]) out.push({ why: 'touch', n: val[i], many: 2, cells: [i, j] });
+  return out;
 }
 // The groups that light up when they are complete: here the mats.
 export const groups = floor => floor.mats;

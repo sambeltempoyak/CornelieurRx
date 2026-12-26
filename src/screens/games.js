@@ -28,6 +28,8 @@ const count = n => ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven',
 const and = l => (l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} and ${l.at(-1)}`);
 const LINE = { box: 'box', row: 'row', col: 'column' };
 const pill = n => `<b class="gp" data-n="${n}"></b>`;
+// A full board that is not right: what is wrong and where, two things at most, in words one can point at. f: from R.faults.
+const wrong = f => (f.why === 'row' ? `row ${f.at} has ${count(f.many)} ${f.n}s` : f.why === 'col' ? `column ${f.at} has ${count(f.many)} ${f.n}s` : f.why === 'mat' ? `one mat has ${count(f.many)} ${f.n}s` : f.why === 'box' ? `one box has ${count(f.many)} ${f.n}s` : `two ${f.n}s are touching`);
 
 /* ---------- the two games: their rules, their board, their words ---------- */
 const GAMES = {
@@ -36,7 +38,7 @@ const GAMES = {
     hello: 'Pick a square, then a number. Every mat needs 1, 2, 3 and 4.',
     back: 'Welcome back. The floor is just as you left it.',
     making: 'One moment. I am laying a fresh floor.',
-    clean: 'A clean floor. Undo brings the old one back.',
+    clean: 'A clean floor. Undo brings your numbers back.', full: 'The floor is full, but not right yet',
     won: 'The whole floor is laid. Lovely thinking.',
     label: 'The floor, eight rows of eight squares',
     nope: (b, n) => ({ mat: `This mat already has a ${n}. It only wants one of each.`, touch: `Two ${n}s are touching here. They like a little space.`, row: `This row already has its two ${n}s.`, col: `This column already has its two ${n}s.` }[b.why]),
@@ -54,7 +56,7 @@ const GAMES = {
     },
     title: 'How the floor is laid',
     three: [
-      { text: 'Every mat holds 1, 2, 3 and 4, once each.', w: 4, h: 1, mats: [[0, 0]], pills: [3, 1, 4, 2] },
+      { text: 'Every mat, long or square, holds 1, 2, 3 and 4, once each.', w: 6, h: 2, mats: [[0, 0], [0, 1], [4, 0, true]], pills: [3, 1, 4, 2, 1, 3, 1, 4, 2, 3, 4, 2] },
       { text: 'Every row and every column holds each number exactly twice.', w: 8, h: 1, mats: [[0, 0], [4, 0]], pills: [1, 3, 2, 4, 1, 4, 3, 2] },
       { text: 'The same number never touches itself, across or down, even on two different mats.', w: 4, h: 2, mats: [[0, 0], [0, 1]], pills: [0, 2, 0, 0, 0, 2, 0, 0], odd: [1, 0, 1, 2] },
     ],
@@ -65,7 +67,7 @@ const GAMES = {
     hello: 'Pick a square, then a number. Every row, column and box needs 1 to 9.',
     back: 'Welcome back. The tray is just as you left it.',
     making: 'One moment. I am setting out a fresh tray.',
-    clean: 'A clean tray. Undo brings the old one back.',
+    clean: 'A clean tray. Undo brings your numbers back.', full: 'The tray is full, but not right yet',
     won: 'Every pill is in its place. Lovely thinking.',
     label: 'The tray, nine rows of nine squares',
     nope: (b, n) => `This ${LINE[b.why]} already has a ${n}.`,
@@ -94,7 +96,8 @@ const GAMES = {
 const FINE = ['Good. What does that rule out next to it?', 'That fits.', 'Yes. Which one is nearly full now?', 'Good. One certain square at a time.'];
 
 /* ---------- what is remembered on this phone ---------- */
-// { at: the game last played, level: { game: level }, boards: { 'game:level': { no, val, notes, mark, ms, hints } | { no, done } } }
+// { at: the game last played, level: { game: level }, boards: { 'game:level': { no, way, val, notes, mark, ms, hints } | { no, done } } }
+// way: how the board was made (WAY in sim/tatami.js); one without it was begun before 26 Dec 2026 and is made the first way, so that she finds it as she left it.
 // ms and hints: how long she has been at it and how often she was shown a number; a board begun before the watch came has neither. A printed square is never stored: the board's number brings it back. mark tells a board apart from another of the same number.
 const KEY = 'crx-games';
 let kept = { at: 'tatami', level: {}, boards: {} };
@@ -106,15 +109,15 @@ function due(k, l) {
   const R = GAMES[k].rules, old = kept.boards[`${k}:${l}`], next = boardsCleared(k, l) + 1;
   if (!old || !Number.isInteger(old.no)) return { no: next };
   if (old.done) return { no: Math.max(next, old.no + 1) };
-  return old.no >= next && fits(old.val, R.ALL, R.N) ? { no: old.no, old } : { no: next };
+  return old.no >= next && fits(old.val, R.ALL, R.N) ? { no: old.no, old, way: old.way || 1 } : { no: next };
 }
 
 // A board takes a moment to make on a phone. It is made a few steps each picture, and the ones she is likely to open are begun
 // while her menu is still up (warmGames, from the town page).
 const made = new Map();
-function make(k, l, no) {
-  const id = `${k}:${l}:${no}`; if (made.has(id)) return made.get(id);
-  const it = GAMES[k].rules.making(l, no);
+function make(k, l, { no, way = GAMES[k].rules.WAY }) {
+  const id = `${k}:${l}:${no}:${way}`; if (made.has(id)) return made.get(id);
+  const it = GAMES[k].rules.making(l, no, way);
   const p = new Promise(done => {
     const turn = () => { const t = performance.now(); for (;;) { const r = it.next(); if (r.done) { made.set(id, r.value); return done(r.value); } if (performance.now() - t > 5) break; } setTimeout(turn, 0); };
     turn();
@@ -122,19 +125,19 @@ function make(k, l, no) {
   if (made.size > 12) made.delete(made.keys().next().value);
   made.set(id, p); return p;
 }
-export async function warmGames() { for (const k of Object.keys(GAMES)) { const l = levelOf(k); try { await make(k, l, due(k, l).no); } catch (e) { /* it is made when she opens it */ } } }
+export async function warmGames() { for (const k of Object.keys(GAMES)) { const l = levelOf(k); try { await make(k, l, due(k, l)); } catch (e) { /* it is made when she opens it */ } } }
 
 /* ---------- the page ---------- */
 let nav = null, kind = 'tatami', G = GAMES.tatami, R = tatami, level = 'easy';
 let look = LOOKS[0], board = null, val = [], notes = [], past = [], sel = -1, arm = 0, writing = false, hint = null, laid = new Set(), won = false, C = 40, turnNo = 0, fine = 0, shown = [], backTimer = 0;
-let spent = null, helped = 0, beat = 0, ticker = 0;   // the time on this board in ms (null = begun before it was kept), hints used, when it was last looked at
+let wayOf = 1, spent = null, helped = 0, beat = 0, ticker = 0;   // the time on this board in ms (null = begun before it was kept), hints used, when it was last looked at
 const LIFT = -1;   // arm: a number she is placing, or LIFT while she clears squares
 const cells = () => $('gCells');
 const bit = n => 1 << (n - 1);
 
 function keep() {
   kept.at = kind; kept.level[kind] = level;
-  if (board) kept.boards[`${kind}:${level}`] = won ? { no: board.no, done: true } : { no: board.no, val, notes, mark: board.printed.join(''), ...(spent === null ? {} : { ms: Math.round(spent), hints: helped }) };
+  if (board) kept.boards[`${kind}:${level}`] = won ? { no: board.no, done: true } : { no: board.no, way: wayOf, val, notes, mark: board.printed.join(''), ...(spent === null ? {} : { ms: Math.round(spent), hints: helped }) };
   try { localStorage.setItem(KEY, JSON.stringify(kept)); } catch (e) { /* still plays */ }
 }
 // The watch: looked at once a second while the page is up. Time counts only when the board could really be seen since the last
@@ -145,6 +148,9 @@ function tick() {
   if (seen && spent !== null) spent += Math.min(now - beat, LOOK * 2);
   beat = now;
 }
+// Every square taken and still not finished. He once took such a board for the last one of the game: so she says it, and the keys say it too.
+const stuck = () => board && !won && val.every(Boolean) && R.clashes(board, val).size > 0;
+const amiss = () => { const f = R.faults(board, val), two = f.slice(0, 2).map(wrong); return `${G.full}: ${two.join(', and ')}. Put another number on an amber square, or ask me for a hint.`; };
 const whole = () => { const bad = R.clashes(board, val); return new Set(R.groups(board).map((g, k) => k).filter(k => R.groups(board)[k].every(i => val[i] && !bad.has(i)))); };
 
 // Ocha: her words in the bubble, and a face for the moment. '' keeps the words that are there.
@@ -192,9 +198,9 @@ async function enter(fresh) {
   const d = fresh ? { no: fresh } : due(kind, level);
   $('gWhich').textContent = `${R.LEVELS[level].name} · board ${d.no}`;
   measure();
-  let b = make(kind, level, d.no);
+  let b = make(kind, level, d);
   if (b instanceof Promise) { say(G.making, 'think'); b = await b; if (turn !== turnNo) return; }
-  board = b; st.classList.remove('making');
+  board = b; wayOf = d.way || R.WAY; st.classList.remove('making');
   const old = d.old && d.old.mark === b.printed.join('') ? d.old : null;
   val = old ? old.val.map((v, i) => b.printed[i] || v) : b.printed.slice();
   notes = old && fits(old.notes, R.ALL, (1 << R.N) - 1) ? old.notes.slice() : new Array(R.ALL).fill(0);
@@ -202,6 +208,7 @@ async function enter(fresh) {
   spent = !old ? 0 : old.ms >= 0 ? old.ms : old.val.every((v, i) => !v || b.printed[i]) ? 0 : null; helped = old && old.hints > 0 ? old.hints : 0; beat = performance.now();
   laid = whole(); lay(); draw(); keep();
   if (R.finished(board, val)) return win(false);
+  if (stuck()) return say(amiss(), 'think');
   say(news() || (val.every((v, i) => v === b.printed[i]) ? G.hello : G.back), 'smile');
 }
 
@@ -223,11 +230,11 @@ function draw(fresh = -1) {
   if (hint && hint.mat && hint.mat.length > 1) { const f = document.createElement('b'); f.className = 'frame'; span(f, hint.mat); $('gShine').append(f); }
   for (const b of $('gNums').children) {
     const n = +b.dataset.n; if (!n) { b.classList.toggle('on', arm === LIFT); b.setAttribute('aria-pressed', arm === LIFT); continue; }
-    const left = R.EACH - val.filter(v => v === n).length, text = left > 0 ? `${left} left` : left ? 'over' : 'all in';
-    b.className = (arm === n ? 'on' : '') + (left < 1 ? ' none' : '') + (n === lit ? ' lit' : ''); b.lastChild.textContent = text;
-    b.setAttribute('aria-label', `${n}, ${left > 0 ? text : left ? 'too many' : 'all placed'}`); b.setAttribute('aria-pressed', arm === n);
+    const left = R.EACH - val.filter(v => v === n).length, odd = left < 1 && [...bad].some(i => val[i] === n), text = left > 0 ? `${left} left` : left ? 'over' : odd ? 'check' : 'all in';
+    b.className = (arm === n ? 'on' : '') + (odd ? ' amiss' : left < 1 ? ' none' : '') + (n === lit ? ' lit' : ''); b.lastChild.textContent = text;
+    b.setAttribute('aria-label', `${n}, ${left > 0 ? text : left ? 'too many' : odd ? 'all placed, but not all in the right place' : 'all placed'}`); b.setAttribute('aria-pressed', arm === n);
   }
-  $('gUndo').disabled = !past.length; $('gNote').setAttribute('aria-pressed', writing);
+  $('gUndo').disabled = !past.length; $('gHint').classList.toggle('call', !hint && stuck()); $('gNote').setAttribute('aria-pressed', writing);
   $('gHint').lastChild.textContent = hint ? (hint.kind === 'lift' ? 'Lift it' : 'Place it') : 'Hint'; $('gHint').classList.toggle('ask', !!hint);
 }
 
@@ -285,11 +292,12 @@ function put(i, n) {
   }
   draw(i); keep(); if (R.finished(board, val)) { win(true); return; }
   const now = whole(), neu = [...now].filter(k => !laid.has(k)); laid = now;
+  if (stuck()) { say(amiss(), 'think'); return; }
   if (neu.length && !b) {
     for (const k of neu) { const s = document.createElement('b'); s.className = 'sweep'; span(s, R.groups(board)[k]); $('gShine').append(s); setTimeout(() => s.remove(), 900); }
     sfx('laid'); const left = R.groups(board).length - now.size;
     say(left ? `That ${G.group} is ${kind === 'tatami' ? 'laid' : 'full'}. ${cap(count(left))} to go.` : `Every ${G.group} is ${kind === 'tatami' ? 'laid' : 'full'}.`, 'smile'); if (!reducedMotion()) ochaReact('yes');
-  } else if (!b) say(val.every(Boolean) ? 'Every square is full. The amber ones still disagree.' : FINE[fine++ % FINE.length]);
+  } else if (!b) say(FINE[fine++ % FINE.length]);
 }
 // counted: she finished it just now (not a finished board met again)
 function win(counted) {
@@ -310,12 +318,12 @@ function win(counted) {
 function askHint() {
   if (won || !board) return;
   if (hint) { helped++; const h = hint, w = writing; hint = null; writing = false; sel = h.i; arm = 0; if (h.kind === 'lift') lift(h.i); else put(h.i, h.n); writing = w; draw(); return; }
-  const wrong = val.findIndex((v, i) => v && v !== board.answer[i]);
-  hint = wrong >= 0 ? { kind: 'lift', i: wrong, because: [] } : R.nextStep(board, val, 2);
+  const bad = R.clashes(board, val), off = val.map((v, i) => (v && v !== board.answer[i] ? i : -1)).filter(i => i >= 0), odd = off.find(i => bad.has(i)) ?? off[0] ?? -1;   // the wrong ones; first one that shows as amber
+  hint = odd >= 0 ? { kind: 'lift', i: odd, because: [] } : R.nextStep(board, val, 2);
   // every board opens to these steps, so this is for a day one does not: she says the square, and owns up to having no short reason
   if (!hint) { const i = val.indexOf(0); if (i < 0) return; hint = { kind: 'told', i, n: board.answer[i], because: [] }; }
   sel = -1; arm = 0; sfx('hint'); draw();
-  say(hint.kind === 'lift' ? `Let me look back first. This ${val[wrong]} closes a door further on. I would lift it.` : hint.kind === 'told' ? `I have no short reason for this one. It is a ${hint.n}, and it will show why in a moment.` : G.why(hint), 'think');
+  say(hint.kind === 'lift' ? (bad.has(odd) ? `It is this ${val[odd]}. It belongs somewhere else, so I would lift it${off.length > 1 ? `, and then look at ${off.length > 2 ? `the other ${count(off.length - 1)}` : 'one more'}` : ''}.` : `Let me look back first. This ${val[odd]} closes a door further on. I would lift it.`) : hint.kind === 'told' ? `I have no short reason for this one. It is a ${hint.n}, and it will show why in a moment.` : G.why(hint), 'think');
   if (!reducedMotion()) ochaReact('point');
 }
 const dropHint = () => { hint = null; };
@@ -330,12 +338,22 @@ function openRules() {
     <dl class="glv">${Object.entries(R.LEVELS).map(([id, l]) => `<div><dt>${l.name}</dt><dd>${G.levels[id]} <small>${gbp(boardGift(S.levels, id))} for the Foundation.</small></dd></div>`).join('')}</dl>
     <p class="gtip">No clock runs while you think. How long it took is told when the board is finished, and the small watch beside the levels keeps the ten best. Every board is a sponsored one: when it is cleared, friends of the Foundation give towards the next building. It is written in her journal, and it clears her head, so a little of her focus comes back.</p>
     <button class="btn" id="gPlay">Back to the ${kind === 'tatami' ? 'floor' : 'tray'}</button>
-    <div class="gends"><button id="gPencil"${won || !board ? ' disabled' : ''}>Fill in notes</button><button id="gAgain"${won || !board ? ' disabled' : ''}>Clear this board</button><button id="gOther"${board ? '' : ' disabled'}>Another board</button></div>`);
+    <div class="gends"><button id="gPencil"${won || !board ? ' disabled' : ''}>Fill in notes</button></div>`);
   pieces(el, w);
   el.querySelector('#gPlay').onclick = closeSheet;
   el.querySelector('#gPencil').onclick = () => { closeSheet(); if (won || !board) return; remember(); hint = null; for (let i = 0; i < R.ALL; i++) notes[i] = R.pencil(board, val, i); sfx('note'); draw(); keep(); say('Every number that can still stand on a square is pencilled in. Rub out what you rule out.', 'smile'); };
-  el.querySelector('#gAgain').onclick = () => { closeSheet(); if (won || !board) return; remember(); val = board.printed.slice(); notes = new Array(R.ALL).fill(0); hint = null; sel = -1; arm = 0; laid = whole(); draw(); keep(); say(G.clean, 'smile'); };
-  el.querySelector('#gOther').onclick = () => { closeSheet(); if (board) { delete kept.boards[`${kind}:${level}`]; enter(board.no + 1); } };
+}
+// Start again: her numbers off this board, or another board in its place. Asked first, because it takes her work away.
+function openAgain() {
+  if (won || !board) return; sfx('tap');
+  const own = val.filter((v, i) => v && !board.printed[i]).length, pencilled = notes.some(Boolean), next = board.no + 1;
+  const el = sheet(`<h2>Start again?</h2><p class="gtip">This is ${R.LEVELS[level].name}, board ${board.no}. The boards never run out, and every one is different.</p>
+    <button class="btn" id="gAgain"${own || pencilled ? '' : ' disabled'}>${own ? `Clear my ${own === 1 ? 'number' : `${own} numbers`}` : pencilled ? 'Clear my notes' : 'Nothing to clear yet'}</button>
+    <button class="btn ghost" id="gOther">Take board ${next} instead</button>
+    <div class="gends"><button id="gStay">Keep playing</button></div>`);
+  el.querySelector('#gStay').onclick = closeSheet;
+  el.querySelector('#gAgain').onclick = () => { closeSheet(); if (won || !board) return; remember(); val = board.printed.slice(); notes = new Array(R.ALL).fill(0); hint = null; sel = -1; arm = 0; writing = false; laid = whole(); sfx('lift'); draw(); keep(); say(G.clean, 'smile'); };
+  el.querySelector('#gOther').onclick = () => { closeSheet(); if (board) { delete kept.boards[`${kind}:${level}`]; sfx('page'); enter(next); } };
 }
 
 export function initGames(navigate) {
@@ -359,6 +377,7 @@ export function initGames(navigate) {
           <div class="gtools">
             <button id="gNote" aria-pressed="false">${TOOL.note}<span>Notes</span></button>
             <button id="gUndo">${TOOL.undo}<span>Undo</span></button>
+            <button id="gRestart">${TOOL.again}<span>Restart</span></button>
             <button id="gHint">${TOOL.hint}<span>Hint</span></button>
           </div>
           <button class="gtime" id="gTime" hidden></button>
@@ -391,7 +410,7 @@ export function initGames(navigate) {
   });
   $('gNote').onclick = () => { if (won || !board) return; writing = !writing; dropHint(); sfx('tap'); draw(); say(writing ? 'Small numbers now, for squares you are not sure of.' : 'Back to placing.'); };
   $('gUndo').onclick = () => { const p = !won && board && past.pop(); if (!p) return; hint = null; ({ val, notes } = p); laid = whole(); sfx('lift'); say('One step back.'); draw(); keep(); };
-  $('gHint').onclick = askHint;
+  $('gHint').onclick = askHint; $('gRestart').onclick = () => { closeLooks(); openAgain(); };
   $('gNext').onclick = () => { if (!board) return; sfx('page'); enter(); };
   document.addEventListener('keydown', e => {
     if (!scr.classList.contains('on') || $('scrim').classList.contains('on') || won || !board || e.ctrlKey || e.metaKey || e.altKey) return;

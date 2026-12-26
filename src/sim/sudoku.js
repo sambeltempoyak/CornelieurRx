@@ -143,16 +143,19 @@ function fill(rnd) {
   go(); return val;
 }
 
-// { level, no, answer, printed }. Numbers are taken away two at a time, each with its opposite across the middle,
-// for as long as the steps of the level still finish the tray. In small steps, as in tatami.js.
-export function* making(level, no) {
+// { level, no, answer, printed }. Numbers are taken away two at a time, for as long as the steps of the level still finish the tray:
+// each with its opposite across the middle, or in the mirror, up and down, or over a corner, so that the printed ones lie in another
+// pattern from tray to tray. In small steps, as in tatami.js. way 1: always across the middle, as every board before 26 Dec 2026.
+export const WAY = 2;
+const ACROSS = [i => 80 - i, i => 9 * rowOf(i) + 8 - colOf(i), i => 9 * (8 - rowOf(i)) + colOf(i), i => 9 * colOf(i) + rowOf(i), i => 80 - 9 * colOf(i) - rowOf(i)];
+export function* making(level, no, way = WAY) {
   const L = LEVELS[level] || LEVELS.easy, rnd = dice((no >>> 0) * 6151 + 29 + 104723 * Object.keys(LEVELS).indexOf(level));
-  let spare = null;
+  let spare = null; const other = way === 1 ? ACROSS[0] : ACROSS[Math.floor(rnd() * ACROSS.length)], firsts = [...new Array(ALL).keys()].filter(i => i <= other(i));
   for (let round = 0; ; round++) {
     const answer = fill(rnd), printed = answer.slice(); let left = ALL; yield;
-    for (const i of mix(Array.from({ length: 41 }, (_, k) => k), rnd)) {
+    for (const i of mix(firsts, rnd)) {
       if (left <= L.printed) break;
-      const j = 80 - i, a = printed[i], b = printed[j]; printed[i] = printed[j] = 0;
+      const j = other(i), a = printed[i], b = printed[j]; printed[i] = printed[j] = 0;
       if (opens(null, printed, L.deep)) left -= i === j ? 1 : 2; else { printed[i] = a; printed[j] = b; }
       yield;
     }
@@ -164,13 +167,19 @@ export function* making(level, no) {
     if (round > 24 && spare) return spare;
   }
 }
-export function makeBoard(level, no) { const it = making(level, no); for (;;) { const r = it.next(); if (r.done) return r.value; } }
+export function makeBoard(level, no, way = WAY) { const it = making(level, no, way); for (;;) { const r = it.next(); if (r.done) return r.value; } }
 
 // Squares that break the rule as the tray stands.
 export function clashes(board, val) {
   const bad = new Set();
   for (let i = 0; i < ALL; i++) if (val[i]) for (const j of PEERS[i]) if (val[j] === val[i]) { bad.add(i); bad.add(j); }
   return bad;
+}
+// What is wrong on the tray, as in tatami.js: rows and columns first, then boxes.
+export function faults(board, val) {
+  const out = [], seen = { row: 0, col: 0, box: 0 };
+  for (const u of [...LINES, ...UNITS.slice(0, 9)]) { const at = ++seen[u.kind]; for (const n of NUMS) { const cells = u.cells.filter(i => val[i] === n); if (cells.length > 1) out.push({ why: u.kind, at, n, many: cells.length, cells }); } }
+  return out;
 }
 // The groups that light up when they are complete: the nine boxes.
 export const groups = () => BOXES;

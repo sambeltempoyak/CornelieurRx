@@ -145,11 +145,16 @@
 [data-kind="sudoku"] .gnums button { height: 48px; border-radius: 12px; }
 [data-kind="sudoku"] .gnums .gp { width: 31px; height: 31px; } [data-kind="sudoku"] .gnums span { font-size: 10px; line-height: 12px; margin-top: -1px; }
 [data-kind="sudoku"] .gnums svg { width: 21px; height: 21px; margin: 5px 0; }
-.gtools { display: flex; gap: 6px; }
-.gtools button { flex: 1; min-width: 0; border: 0; padding: 0; height: 44px; border-radius: 22px; background: rgba(255,255,255,.9); font: 600 13px var(--body); color: var(--gink); display: flex; align-items: center; justify-content: center; gap: 4px; box-shadow: 0 2px 6px rgba(90,60,130,.18); white-space: nowrap; }
-.gtools svg { width: 18px; height: 18px; flex: none; }
+.gtools { display: flex; gap: 5px; }
+.gtools button { flex: 1; min-width: 0; border: 0; padding: 1px 0 0; height: 44px; border-radius: 14px; background: rgba(255,255,255,.9); font: 600 11px/13px var(--body); color: var(--gink); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; box-shadow: 0 2px 6px rgba(90,60,130,.18); white-space: nowrap; }
+.gtools svg { width: 20px; height: 20px; flex: none; }
 .gtools [aria-pressed=true], .gtools .ask { background: var(--gdeep); color: #fff; }
-.gtools .ask svg { display: none; }
+.gtools .ask svg { display: none; } .gtools .ask { font-size: 13px; line-height: 16px; }
+/* a full board that is not right: its numbers say so on their keys, and the hint asks to be used */
+.gnums .amiss { background: #FFF1DA; box-shadow: 0 0 0 2px #C8702A, 0 3px 8px rgba(150,80,30,.25); } .gnums .amiss span { color: #8A430C; }
+.gnums .on.amiss { box-shadow: 0 0 0 2.5px var(--ring), 0 4px 12px rgba(120,60,140,.35); }
+.gtools .call { background: #FFF1DA; color: #8A430C; box-shadow: 0 0 0 2px #C8702A, 0 2px 6px rgba(90,60,130,.18); animation: gCall 1.6s ease-in-out 3; }
+@keyframes gCall { 50% { transform: translateY(-3px); } }
 .gtools button:disabled { opacity: .5; }
 .gtold { margin: 0; font: 600 12.5px/1.35 var(--body); color: var(--gdark); }
 .gtold:empty { display: none; }
