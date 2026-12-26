@@ -9,9 +9,9 @@
 // Never her private files (her-kit-…, core/kit.js), the painted town (crx-town) or anything else:
 // a player's game is not in any of these, it is in the phone's storage and on the server.
 const FILES = {
- "index.html": "7fcd2fa274",
+ "index.html": "9395d41891",
  "dist/app-3F8E3196.css": "3f8e31962e",
- "dist/c/chunk-DJJN23O4.js": "2586ed4d3f",
+ "dist/c/chunk-6LWDFJLX.js": "cfb62d21a0",
  "dist/c/chunk-FW2I2WGH.js": "9c1d60e630",
  "dist/c/chunk-IOCBIR4Z.js": "42467fb055",
  "dist/c/chunk-JQVBK3GC.js": "be38140320",
@@ -21,10 +21,10 @@ const FILES = {
  "dist/c/chunk-VYQVEXBS.js": "5dfcd384cf",
  "dist/c/chunk-WOT6VMZA.js": "ff9e0dca43",
  "dist/c/city-stories-H3B3P73T.js": "a84601c628",
- "dist/c/main-7TDQRL6U.js": "db739b6911",
+ "dist/c/main-Q53BUAEV.js": "91a0715647",
  "dist/c/medicine-stories-CPRXA2IA.js": "36a96afcc6",
- "dist/c/moves-compare-WLAZFLYS.js": "e96d454170",
- "dist/c/ocha3d-5I5DGPSJ.js": "693fcb856e",
+ "dist/c/moves-compare-W5QULN6G.js": "6304edf921",
+ "dist/c/ocha3d-HQQ4NL2S.js": "72f22f31bf",
  "dist/c/plush-scene-TKN23UQQ.js": "85a75640fd",
  "dist/c/plush-toy-2WUGWUEX.js": "484b7e8103",
  "dist/c/reading-BU7KXKPB.js": "0427be9bcd",
