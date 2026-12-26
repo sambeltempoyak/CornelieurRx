@@ -21,7 +21,8 @@ which game it shows.
   (`opens`). `tests/games.test.mjs` counts the answers with a second solver that shares nothing with the makers.
 - **Hints are free and say why first** (`nextStep`): the first press lights the squares and gives the reason, the second
   puts the number down. Notes can be pencilled by hand or all at once.
-- **No clock, no score, no way to lose.** A wrong number is shown as a clash and can stay.
+- **No score, no way to lose.** A wrong number is shown as a clash and can stay. No clock runs on the page either: how long a
+  board took is told when it is finished (see The times).
 
 ## What a board brings
 
@@ -36,6 +37,18 @@ Friends of the Foundation give for every board she clears, as for a sponsored wa
 days in three minutes, so the counter stays the quicker way to build and a board is a change of air that still counts.
 With a sudoku and a tatami after every three shifts the whole Quarter takes about 140 shifts instead of 209
 (`node tools/journey.mjs careful 0.667`). It is counted in her journal (Record).
+
+## The times
+
+Every board is timed (`tick()` in `src/screens/games.js`). Only the time the board could really be seen counts: not while it is being
+made, not under a sheet, not with the phone away or asleep, not on another page. Leaving in the middle keeps the time with the board.
+
+- A finished board shows its time and where it stands; a tap on it, the small watch beside the levels, or "The ten best times" in
+  her journal opens the sheet (`src/ui/puzzle-times.js`): for each game and level how many boards, the best, the average, the ten best.
+- **A board without a hint stands before every board that had one**, whatever the times (`src/sim/times.js`). Otherwise asking for every
+  number would fill the list. The hints stand beside the time.
+- Boards cleared before 26 December 2026 have no time, and a board begun before then gets none. Nothing is made up; the sheet says how many.
+- They are her own times only. Nobody else's list is shown and hers is shown to nobody.
 
 ## How the boards look
 
@@ -65,8 +78,10 @@ where the rim ends. After a change to that camera, or with a taller outfit, look
 
 - In the save: `cleared`, how many boards of each game and level (`'tatami:easy': 4`). Older saves have none and read as
   empty; `covers()` in `src/core/autosave.js` knows it. The level and game ids are promises: add, never rename.
+- In the save: `times`, by the same names: `{ n, ms, best: [{ ms, hints, no, on }] }`, how many boards were timed, what they took
+  together, and the ten best with their board and day. Older saves have none. `covers()` compares `n`.
 - In the save: `looks`, the look of each game's board (`{ sudoku: 'ink' }`). None = the first.
-- On the phone only (`crx-games`): the board she is in the middle of, with her notes, one for each game and level.
+- On the phone only (`crx-games`): the board she is in the middle of, with her notes, its time so far and the hints used, one for each game and level.
 
 ## The page change
 

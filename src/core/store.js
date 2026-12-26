@@ -4,6 +4,7 @@ import { PILLARS, MAX_LEVEL } from '../content/pillars.js';
 import { OUTFITS, HAIR } from '../content/outfits.js';
 import { FOCUS_START, FOCUS_PER_SHIFT, FOCUS_DECAY_PER_DAY, OFFLINE_DECAY_CAP, clampFocus, jogFocus, gameFocus } from '../sim/focus.js';
 import { START_MONEY, START_PURSE, backPay, moreKnown, usuallyKnown, boardGift } from '../sim/economy.js';
+import { addTime, cleanTimes } from '../sim/times.js';
 import { levelCost, useBoon, advance, rankOf, stagesBuilt, titlesEarned, knownForTitles, DAY_SECONDS, OFFLINE_CAP_DAYS } from '../sim/campus.js';
 
 const KEY = 'crx-save-05';
@@ -26,6 +27,7 @@ function fresh() {
     plushies: [],           // ids of the soft toys she has found there (content/plushies.js); nobody is told how many exist
     jogBag: [], jogLast: null, // landmarks still to come on the Thames jog, and the last one seen
     cleared: {},            // puzzle boards she has finished, by game and level: 'tatami:easy' -> how many (screens/games.js)
+    times: {},              // how long the boards took, by the same names, with the ten best of each (sim/times.js); older boards have no time
     levels: Object.fromEntries(PILLARS.map(p => [p.id, 0])),
     lots: Array(LOTS).fill(null), // what stands on each plot of the Quarter: 'pillar:level' or nothing
     told: [], titles: 0,    // the titles she has been told about (their `at`, content/titles.js), and how many that is
@@ -137,6 +139,7 @@ export function migrate(raw) {
   if (!HAIR.some(h => h.id === s.hair)) s.hair = HAIR[0].id;
   twoPurses(s, raw);
   s.cleared = counts(s.cleared);
+  s.times = cleanTimes(s.times);
   s.signs = Object.fromEntries(Object.entries(s.signs).filter(([, g]) => typeof g === 'string' && g.length < 30));   // a sign this game does not know stays written down
   s.looks = Object.fromEntries(Object.entries(s.looks).filter(([, g]) => typeof g === 'string' && g.length < 30));
   const got = titlesEarned(s.levels, s.known).map(t => t.at);
@@ -227,13 +230,16 @@ export function jogged({ purse, seconds, metres, bag, last, found, toys }) {
 
 // A puzzle board finished: it is counted for her journal, a quiet game clears her head a little, and the
 // friends of the Foundation give for it (boardGift in sim/economy.js). Answers what it brought.
-export function clearedBoard(game, level) {
+// run: { ms, hints, no } when the whole board was timed; place is then where it stands among the ten best, 0 = not there.
+export function clearedBoard(game, level, run = null) {
   const key = `${game}:${level}`, before = S.focus, coins = boardGift(S.levels, level);
+  let place = 0;
+  if (run && run.ms > 0) { const t = addTime(S.times[key], run); S.times = { ...S.times, [key]: t.rec }; place = t.place; }
   S.cleared = { ...S.cleared, [key]: (S.cleared[key] || 0) + 1 };
   S.focus = clampFocus(S.focus + gameFocus(level));
   S.coins += coins;
   save(); emit('game'); emit('gain');
-  return { focus: S.focus - before, coins };
+  return { focus: S.focus - before, coins, place };
 }
 export const boardsCleared = (game, level) => (level ? S.cleared[`${game}:${level}`] || 0 : Object.entries(S.cleared).reduce((a, [k, n]) => a + (k.startsWith(game + ':') ? n : 0), 0));
 

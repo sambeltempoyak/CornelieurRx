@@ -55,5 +55,6 @@ export function covers(a, b) {
     && ['owned', 'hairs', 'statues', 'plushies'].every(k => has(a[k], b[k]))
     && coloursIn(a, b)
     && Object.entries(b.cleared || {}).every(([k, v]) => n((a.cleared || {})[k]) >= n(v))
+    && Object.entries(b.times || {}).every(([k, t]) => n(((a.times || {})[k] || {}).n) >= n(t && t.n))
     && Object.keys(b.decided || {}).every(id => id in (a.decided || {}));
 }

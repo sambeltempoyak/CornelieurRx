@@ -16,6 +16,7 @@
   "jogBag": "list",
   "jogLast": "empty",
   "cleared": "object",
+  "times": "object",
   "levels": "object",
   "lots": "list",
   "told": "list",
