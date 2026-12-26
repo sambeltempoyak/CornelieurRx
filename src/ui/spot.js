@@ -10,15 +10,16 @@ const MS = 620, EASE = 'cubic-bezier(.5,.02,.16,1)';
 let now = null;
 export const spotted = () => !!now;
 
-// at: { x, y, r, h } in city units: the middle of its ground, its reach to each side, its height.
-// card: { over, name, pages: [[title, html]], book }. env: { scale, look(x), shot(x, y, w, h, px), step(on, still), ledger(entry) }
+// at: { x, y, r, h, deep } in city units: the middle of its ground, its reach to each side, its height; deep = how far up the
+// screen the lower edge of the town may rise for it (a bridge lies at that edge).
+// card: { over, name, pages: [[title, html]], book }: without a page in the ledger the card is taller, for a longer story. env: { scale, look(x), shot(x, y, w, h, px), step(on, still), ledger(entry) }
 export function openSpot(at, card, env) {
   closeSpot(true);
   const box = $('homeCity'), town = $('homeTown'), k = env.scale, W = box.clientWidth, H = box.clientHeight, calm = reducedMotion();
   const z = Math.max(1.15, Math.min(2.4, W * 0.9 / (2 * at.r * k), H * 0.4 / (at.h * k)));
   const from = box.scrollLeft, to = Math.max(0, Math.min(box.scrollWidth - W, at.x * k - W / 2));
   const px = at.x * k - to, py = (at.y - at.h * 0.42) * k, keep = (v, min) => Math.max(min, Math.min(0, v));
-  const tx = keep(W / 2 - z * px, W - z * W), ty = keep(H * 0.29 - z * py, H * 0.62 - z * H);   // its lower edge may rise as far as the card, which hides it
+  const tx = keep(W / 2 - z * px, W - z * W), ty = keep(H * 0.29 - z * py, H * (at.deep || 0.62) - z * H);   // its lower edge may rise as far as the card, which hides it
   const close = `translate3d(${tx.toFixed(2)}px,${ty.toFixed(2)}px,0) scale(${z.toFixed(4)})`, far = 'translate3d(0,0,0) scale(1)', o = { duration: calm ? 0 : MS, easing: EASE, fill: 'both' };
   const me = now = { off: null, close, env };
   env.look((to + W / 2) / k);
@@ -41,7 +42,7 @@ export function openSpot(at, card, env) {
   const el = $('homeSpot'), n = card.pages.length; let at1 = 0;
   el.hidden = false;
   el.innerHTML = `<button class="spotveil" data-shut="1" aria-label="Back to the town"></button><i class="spotlight" aria-hidden="true"></i>
-    <section class="spotcard" role="dialog" aria-label="${esc(card.name)}"><button class="sp-x" data-shut="1" aria-label="Close">×</button>
+    <section class="spotcard${card.book ? '' : ' long'}" role="dialog" aria-label="${esc(card.name)}"><button class="sp-x" data-shut="1" aria-label="Close">×</button>
       <p class="sp-over">${esc(card.over)}</p><h2>${esc(card.name)}</h2>
       <div class="sp-pages" tabindex="0" role="group" aria-label="${n} pages, swipe to turn">${card.pages.map(([t, html]) => `<div class="sp-page">${t ? `<b class="sp-t">${esc(t)}</b>` : ''}${html}</div>`).join('')}</div>
       <footer>${card.book ? '<button class="sp-book" data-book="1">In the ledger</button>' : ''}${n > 1 ? `<span class="sp-dots" aria-hidden="true">${card.pages.map(() => '<b></b>').join('')}</span>` : ''}</footer></section>`;

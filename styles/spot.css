@@ -31,6 +31,8 @@
 /* she stands small in the corner beside it */
 .spot .homeocha { left: -11%; width: 50%; height: min(38%, 330px); pointer-events: none; } .spot .homeocha::after { display: none; }
 .spot .hometop, .spot .wherehint, .spot .homesay, .spot .askpill { opacity: 0; pointer-events: none; transition: opacity .2s; } .spot .hometop > * { pointer-events: none; }
-@media (max-height: 700px) { .spotcard { height: 50%; padding-top: 11px; } .sp-page p { font-size: 13px; line-height: 1.38; margin-bottom: 6px; } .sp-page .sp-stage { font-size: 15px; } }
+/* London's own blocks tell a longer story, and have nothing in the ledger: more room for the page, less for the foot */
+.spotcard.long { height: min(51%, 412px); } .spotcard.long footer { min-height: 26px; } .sp-src { display: grid; margin: -4px 0 8px !important; }
+@media (max-height: 700px) { .spotcard { height: 50%; padding-top: 11px; } .spotcard.long { height: 54%; } .sp-page p { font-size: 13px; line-height: 1.38; margin-bottom: 6px; } .sp-page .sp-stage { font-size: 15px; } }
 @media (min-width: 700px) { .spotcard { left: 38%; max-width: 420px; } }
 @media (prefers-reduced-motion: reduce) { .spotveil, .spotcard, .sp-page { animation: none !important; } }
