@@ -1,12 +1,12 @@
 # Soft toys
 
-A second secret collection, next to the statues: twelve animals, eleven true ones and a legend of the pharmacy (the tag says so), each with
+A second secret collection, next to the statues: twelve animals, ten true ones and two legends of the pharmacy (the tag says so), each with
 its story and a source (`src/content/plushies.js`).
 
 - **Ids and names.** A save holds a toy's `id`, and that never changes. When another animal takes the place of a toy, whoever had
-  the old one has the new one in the same place on the seat, and no save is touched. On 27 December 2026 that happened to nine: `foxglove` is
-  Hamish, `pudding` Togo, `crumpet` Athena (these three were invented before), `vida` Sefton, `willow` Winter, `billy` Punch, `sheep` Wallace the swan, `pelican` Winnie the bear and `raven` the
-  apothecaries’ unicorn. A toy's files go by its own name (`art`), a new name for a new look: a phone keeps
+  the old one has the new one in the same place on the seat, and no save is touched. On 27 December 2026 that happened to ten: `foxglove` is
+  Hamish, `pudding` Togo, `crumpet` Athena (these three were invented before), `vida` Sefton, `willow` Winter, `billy` Punch, `sheep` Wallace the swan, `pelican` Winnie the bear, `raven` the
+  apothecaries’ unicorn and `romeo` the Jade Rabbit. A toy's files go by its own name (`art`), a new name for a new look: a phone keeps
   what it once fetched under the old one.
 
 - **The tag has two sides** (`tag`, `turnTag` in `screens/plushies.js`): the story in front, and on the back what the animal has to do with medicine, London and old tales

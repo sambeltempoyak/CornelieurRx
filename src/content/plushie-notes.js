@@ -16,10 +16,6 @@ export const NOTES = {
     ['London', 'The real Athena is still there, stuffed, in the Florence Nightingale Museum at St Thomas’ Hospital.', 'Florence Nightingale Museum', 'https://florence-nightingale.co.uk/highlights-of-the-collection'],
     ['Legend', 'The little owl is the bird of the goddess Athena. That is where her name comes from.', 'Florence Nightingale Museum', 'https://florence-nightingale.co.uk/highlights-of-the-collection'],
   ],
-  romeo: [
-    ['Medicine', 'Foxes carried rabies through Europe. Since 1978 they have been given a vaccine hidden in bait, and in country after country the disease has gone.', 'PubMed Central', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC3720040/'],
-    ['Legend', 'In the great flood of the Andes the fox’s tail got wet, and it has been black ever since.', 'The Huarochirí Manuscript', 'https://home.curioustaxonomy.net/FloodMyths/25SAAn/quechua.html'],
-  ],
   wallace: [
     ['Medicine', 'Anglers’ lead weights poisoned the swans. The count of 1985 found seven pairs. The weights were banned, and in 2006 there were 28.', 'Vet Times', 'https://www.vettimes.co.uk/app/uploads/wp-post-to-pdf-enhanced-cache/1/swan-upping-a-royal-tradition.pdf'],
     ['London', 'Since the twelfth century the Crown may claim any unmarked swan on open water. Every July the King’s Swan Uppers row up the Thames, weigh the cygnets and look for hooks and line.', 'The Royal Family', 'https://www.royal.uk/swans'],
@@ -54,5 +50,10 @@ export const NOTES = {
   unicorn: [
     ['Medicine', 'The horn was thought to resist all poisons and cure the plague. Elizabeth I paid £10,000 for one. It was the tusk of a narwhal.', 'The Pharmaceutical Journal', 'https://pharmaceutical-journal.com/article/news/unicorn-horns-to-treat-the-plague-c-1745-1807'],
     ['London', 'Go and see: Apothecaries’ Hall, Black Friars Lane. The arms over the door were painted anew in 2017.', 'Heritage of London Trust', 'https://www.heritageoflondon.org/projects/the-apothecaries%E2%80%99-hall'],
+  ],
+  'jade-rabbit': [
+    ['Medicine', 'True rabbits measured the first insulin. In Toronto in 1922, one unit was as much as brought down the blood sugar of one rabbit.', 'The Physiological Society', 'https://static.physoc.org/app/uploads/2021/08/23142546/One-Hundred-Years-of-Insulin.pdf'],
+    ['London', 'A few years later the standard insulin was made in Hampstead. The Science Museum has kept a glass ampoule of it.', 'Science Museum Group', 'https://collection.sciencemuseumgroup.org.uk/objects/co143520/glass-ampoule-of-insulin-england-1925-1930'],
+    ['Legend', 'When plague came to Beijing, the moon goddess sent the rabbit down to heal the sick. People still make clay rabbits at the Mid-Autumn Festival to say thank you.', 'China Daily', 'https://www.chinadaily.com.cn/a/202301/22/WS63cc9316a31057c47ebab062_5.html'],
   ],
 };

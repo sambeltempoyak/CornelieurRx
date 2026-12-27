@@ -59,12 +59,6 @@ export const TOYS = {
     t.ball([.45, .22, -.05, .09, .12], [.43, .45, -.05, .065, .07]); scarf(t, .475, .182, .026, 4); t.bits.push({ x: 0, y: .43, r: .034, s: [1, 1, 1], col: '#E9B84C', sink: .0 });
     t.eye(.105, .715, .041, '#B9C46A', .62).eye(-.105, .715, .041, '#B9C46A', .62); t.whisk = [.115, .64]; return t;
   },
-  romeo() {
-    const t = sitter({ cloths: ['#E07B3C', '#FFF6EC', '#4B3638', '#F0B0A0'], chest: 1, foot: 2, sole: 3, f: .032, fh: .024, face: p => { const h = [Math.abs(p[0]), p[1] - .69], v = clamp((-h[1] - .015) * .8 + (h[0] - .07) * .42 + .012, -.05, .05); return [[0, -v], [1, v]]; } });
-    earsUp(t, .165, .16, .24, .1, { inner: 3, out: .22, tipc: 2 }); t.limb([0, .635, .22], [0, .622, .335], .092, .05, { c: either(0, 1, p => .645 - p[1]), k: .05, f: .014 }); smile(t, .636, { r: .028, col: '#2B2024', s: [1.15, .9, .9] }, { w: .05, d: .05, bx: .165 });
-    const c = p => { const v = clamp((p[1] - .47) * 1, -.05, .05); return [[0, -v], [1, v]]; }; t.limb([-.12, .13, -.18], [-.36, .14, -.14], .07, .115, { c, f: .045 }).limb([-.36, .14, -.14], [-.46, .36, -.1], .115, .12, { c, f: .05 }).limb([-.46, .36, -.1], [-.4, .6, -.08], .12, .03, { c, f: .045 });
-    t.ball([-.42, .22, -.05, .14, .14], [-.45, .42, -.05, .115, .08]); t.eye(.105, .7, .036, '#5A3318', .8).eye(-.105, .7, .036, '#5A3318', .8); return t;
-  },
   // Wallace: a mute swan, his neck in an S, wings a little raised, an orange bill with a black knob
   wallace() {
     const t = new Toy(['#FFFCF7', '#EE8A45', '#352D35', '#E9E1EA', '#6A6272', '#8FB9DE']); t.yaw = -.6; t.head = [0, .99, .16]; t.hr = .125;
