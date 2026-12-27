@@ -6,7 +6,7 @@ import { LEVELS } from '../sim/tatami.js';
 import { $, sheet } from './dom.js';
 import { sfx } from './sound.js';
 
-const NAMES = { tatami: 'Tatami', sudoku: 'Sudoku' };
+const NAMES = { tatami: 'Tatami', sudoku: 'Sudoku', fillomino: 'Fillomino' };
 const whole = n => Math.round(n).toLocaleString('en-GB');
 const day = on => (on ? new Date(on).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: '2-digit' }) : '');
 const NTH = ['', 'The best', 'Second best', 'Third best', 'Fourth best', 'Fifth best', 'Sixth best', 'Seventh best', 'Eighth best', 'Ninth best', 'Tenth best'];

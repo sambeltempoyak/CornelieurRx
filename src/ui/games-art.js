@@ -1,5 +1,6 @@
-// What the puzzle page is drawn with: the room of paper screens with its round window, and the two boards. A tatami floor is woven
-// mats bound in cloth; a sudoku tray has nine compartments, of lacquer, tiles, walnut or paper. Both are painted once into a canvas, lit
+// What the puzzle page is drawn with: the room of paper screens with its round window, and the three boards. A tatami floor is woven
+// mats bound in cloth; a sudoku tray has nine compartments, of lacquer, tiles, walnut or paper; a fillomino is a physic garden, whose beds
+// are painted as she finds them. Each is painted once into a canvas, lit
 // like the rest of the game: warm from the top right, violet in the shade at the lower left. Every paint is a look's own
 // (ui/board-skins.js); the colours of the room are in styles/games.css. The number pills on top are one picture
 // (assets/games/pills.webp, made by tools/games/pills.cjs from the counter's own pill bakery).
@@ -12,6 +13,7 @@ export const GAME_MARK = {
   games: mark('<rect x="3.500" y="3.500" width="7" height="7" rx="1.800"/><rect x="13.500" y="3.500" width="7" height="7" rx="1.800"/><rect x="3.500" y="13.500" width="7" height="7" rx="1.800"/><circle cx="17" cy="17" r="3.500"/><path d="M7 5.800v2.400"/>'),
   tatami: mark('<rect x="3.500" y="3.500" width="17" height="17" rx="2"/><path d="M3.500 9.200h10.800M14.300 3.500v11.300M14.300 14.800h6.200M8.800 9.200v11.300"/>'),
   sudoku: mark('<rect x="3.500" y="3.500" width="17" height="17" rx="2"/><path d="M9.200 3.500v17M14.800 3.500v17M3.500 9.200h17M3.500 14.800h17"/><circle cx="12" cy="12" r="1.100" fill="currentColor" stroke="none"/>'),
+  fillomino: mark('<path d="M5.500 20.500h13a2 2 0 0 0 2-2v-2.300a2 2 0 0 0-2-2h-7v-2.700a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2z"/><path d="M16 14.200V7.600M16 9.800c-2.700 0-4-1.500-4-4 2.700 0 4 1.500 4 4zM16 7.600c0-2.500 1.300-4 4-4 0 2.500-1.300 4-4 4z"/>'),
 };
 export const TOOL = {
   note: mark('<path d="M5 19l1-4L16 5l3 3L9 18zM14 7l3 3"/>'),
@@ -179,12 +181,80 @@ export function paintTray(cv, C, board, look = LOOKS[0]) {
   board.printed.forEach((n, i) => n && paintDish(g, (i % 9) * C, Math.floor(i / 9) * C, C, look.dish));
   light(g, S, look.light);
 }
+
+/* ---------- the garden of Fillomino ---------- */
+// The ground before anything is planted, n by m squares: each place a plot of its own, so they can be counted.
+const plots = (g, C, w, h, fn) => { for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) fn(x * C, y * C, (x + y) & 1, y * w + x); };
+const plot = (g, x, y, C, line, w = 1) => { const p = Math.max(1, C * .035); g.strokeStyle = line; g.lineWidth = w; g.beginPath(); g.roundRect(x + p, y + p, C - 2 * p, C - 2 * p, C * .2); g.stroke(); };
+const GROUND = {
+  // a lawn, mown one way and the other
+  lawn(g, C, w, h) {
+    const r = dice(71); g.fillStyle = blend(g, w * C, 0, 0, h * C, ['#DCE9BF', '#C6DBA8', '#ABC892']); g.fillRect(0, 0, w * C, h * C);
+    plots(g, C, w, h, (x, y, odd) => {
+      if (odd) { g.fillStyle = 'rgba(92,134,82,.13)'; g.fillRect(x, y, C, C); }
+      for (let k = 0; k < 26; k++) { const a = x + r() * C, b = y + r() * C, l = C * (.05 + r() * .08); g.strokeStyle = r() < .5 ? `rgba(255,255,225,${.16 + r() * .3})` : `rgba(74,116,66,${.1 + r() * .2})`; g.lineWidth = .8; g.beginPath(); g.moveTo(a, b); g.lineTo(a + (odd ? l * .35 : -l * .35), b - l); g.stroke(); }
+      plot(g, x, y, C, 'rgba(255,255,240,.62)'); });
+  },
+  // the same tiles as the sudoku's, nine at a time
+  tiles(g, C, w, h) { for (let y = 0, b = 0; y < h; y += 3) for (let x = 0; x < w; x += 3) BOX.tiles(g, x * C, y * C, C, false, b++); },
+  // dug and raked soil
+  soil(g, C, w, h) {
+    const r = dice(37); g.fillStyle = blend(g, w * C, 0, 0, h * C, ['#7A5238', '#5F3D29', '#47291B']); g.fillRect(0, 0, w * C, h * C);
+    plots(g, C, w, h, (x, y, odd) => {
+      if (odd) { g.fillStyle = 'rgba(30,12,4,.14)'; g.fillRect(x, y, C, C); }
+      for (let k = 0; k < 5; k++) { g.strokeStyle = 'rgba(30,12,4,.22)'; g.lineWidth = Math.max(1, C * .035); g.beginPath(); g.moveTo(x, y + C * (.1 + k * .2)); g.quadraticCurveTo(x + C / 2, y + C * (.13 + k * .2), x + C, y + C * (.1 + k * .2)); g.stroke(); }
+      for (let k = 0; k < 20; k++) { g.fillStyle = r() < .4 ? `rgba(236,190,140,${.12 + r() * .22})` : `rgba(28,12,4,${.15 + r() * .25})`; g.beginPath(); g.arc(x + r() * C, y + r() * C, C * (.012 + r() * .024), 0, 7); g.fill(); }
+      plot(g, x, y, C, 'rgba(255,220,170,.2)'); });
+  },
+  paper(g, C, w, h) { for (let y = 0, b = 0; y < h; y += 3) for (let x = 0; x < w; x += 3) BOX.paper(g, x * C, y * C, C, false, b++); },
+};
+export function paintGarden(cv, C, board, look = LOOKS[0]) {
+  const S = C * 8, g = frame(cv, S, look.frame); g.save(); g.beginPath(); g.rect(0, 0, S, S); g.clip(); GROUND[look.garden.ground](g, C, 8, 8); g.restore(); light(g, S, look.light);
+}
+// What a bed of 1, 2, 3 ... is planted with: the colour of its pill, light, full and in the edge.
+const BLOOM = [null, ['#FDE3E3', '#F6B4B9', '#B8475A'], ['#E2E8FC', '#B3C1F0', '#4660B4'], ['#EFE4FB', '#CFB6EE', '#7A4EB4'], ['#FEEAD5', '#F9C598', '#B8652A'], ['#D9F5F0', '#96DCD0', '#23857A'], ['#E8F3D2', '#BCD893', '#5A8330'], ['#FDF5CC', '#F4DB7E', '#A27A14'], ['#FADDE5', '#EA9CB1', '#A32D50'], ['#F2E4D8', '#D6B79E', '#7F5638']];
+const GREY = ['#FFFFFF', '#D9D7DB', '#5A5663'];
+// The beds as they stand, over the ground and under the pills: val, w by h squares of C pixels. A bed that has all its squares gets its edging and
+// a few leaves; one still growing is only a tint. lit: the number whose beds keep their colour on the ink board (all: every one does).
+export function paintBeds(cv, C, w, h, val, printed, look = LOOKS[0], { lit = 0, all = false } = {}) {
+  const g = sheetOf(cv, C * w, C * h), id = new Array(w * h).fill(-1), G = look.garden;
+  const near = i => [i % w ? i - 1 : -1, i % w < w - 1 ? i + 1 : -1, i - w, i < w * (h - 1) ? i + w : -1].filter(v => v >= 0);
+  for (let i = 0, k = 0; i < w * h; i++) {
+    const n = val[i]; if (!n || id[i] >= 0) continue; const bed = [i]; id[i] = k;
+    for (const a of bed) for (const b of near(a)) if (val[b] === n && id[b] < 0) { id[b] = k; bed.push(b); }
+    k++; const full = bed.length === n, c = look.ink && !all && n !== lit ? GREY : BLOOM[n], at = j => [(j % w) * C, Math.floor(j / w) * C];
+    const shape = (p, r) => {      // the bed as one outline, p in from the edge of its squares
+      g.beginPath();
+      for (const j of bed) { const [x, y] = at(j), s = C - 2 * p, right = j % w < w - 1 && id[j + 1] === id[j], down = j < w * (h - 1) && id[j + w] === id[j];
+        g.roundRect(x + p, y + p, s, s, r); if (right) g.rect(x + C / 2, y + p, C, s); if (down) g.rect(x + p, y + C / 2, s, C); if (right && down && id[j + w + 1] === id[j]) g.rect(x + C / 2, y + C / 2, C, C); }
+    };
+    const e = C * .04, q = Math.max(1.6, C * .055), r = C * .24;
+    if (full) {
+      g.save(); g.shadowColor = G.shade; g.shadowBlur = 5 * ratio(); g.shadowOffsetY = 2 * ratio(); g.fillStyle = blend(g, C * w, 0, 0, C * h, G.edge); shape(e, r); g.fill(); g.restore();
+      g.fillStyle = blend(g, C * w, 0, 0, C * h, [c[0], c[1]]); shape(e + q, r * .8); g.fill();
+      for (const j of bed) { const [x, y] = at(j); sprig(g, x, y, C, c[2], j); }
+    } else { g.globalAlpha = .9; g.fillStyle = c[2]; shape(e, r); g.fill(); g.globalAlpha = 1; g.fillStyle = blend(g, C * w, 0, 0, C * h, [c[0], c[0], c[1]]); shape(e + Math.max(1, C * .03), r * .9); g.fill(); }
+  }
+  // a printed number stands on a small white label, as the plants of such a garden do
+  printed.forEach((n, i) => {
+    if (!n) return; const x = (i % w) * C, y = Math.floor(i / w) * C, p = C * .13, s = C - 2 * p;
+    g.save(); g.shadowColor = 'rgba(40,24,70,.4)'; g.shadowBlur = 3 * ratio(); g.shadowOffsetY = ratio(); g.fillStyle = blend(g, x + C, y, x, y + C, [look.dish.from, look.dish.to]); g.beginPath(); g.roundRect(x + p, y + p, s, s, C * .2); g.fill(); g.restore();
+  });
+}
+// Two leaves in one corner of a square, where the pill leaves room for them.
+function sprig(g, x, y, C, colour, j) {
+  g.save(); g.translate(x + C / 2, y + C / 2); g.rotate((j * 7 % 4) * Math.PI / 2); g.translate(-C / 2, -C / 2); g.fillStyle = colour; g.globalAlpha = .55; const l = C * .17;
+  for (const t of [.12, 1.45]) { g.save(); g.translate(C * .13, C * .13); g.rotate(t); g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(l * .5, -l * .42, l, 0); g.quadraticCurveTo(l * .5, l * .42, 0, 0); g.fill(); g.restore(); }
+  g.restore();
+}
 // The empty bed, while a board is being made: n squares a side.
 export function paintBed(cv, C, n, look = LOOKS[0]) { light(frame(cv, C * n, look.frame), C * n, look.light); }
 // A small piece of either board for the page of rules: w by h squares of c pixels. Tatami: mats as [x, y] lying across. Sudoku: one compartment.
-export function paintPiece(cv, kind, c, w, h, mats = [], look = LOOKS[0]) {
+// Fillomino: the beds of its numbers, on a second canvas (over).
+export function paintPiece(cv, kind, c, w, h, mats = [], look = LOOKS[0], over = null, val = []) {
   const g = sheetOf(cv, c * w, c * h);
   if (kind === 'tatami') mats.forEach(([x, y, square], k) => paintMat(g, x * c, y * c, c * (square ? 2 : 4), c * (square ? 2 : 1), true, k + 1, look.mat));
+  else if (kind === 'fillomino') { GROUND[look.garden.ground](g, c, w, h); if (over) paintBeds(over, c, w, h, val, [], look, { all: !look.ink }); }
   else for (let x = 0; x < w; x += 3) for (let y = 0; y < h; y += 3) BOX[look.tray](g, x * c, y * c, c, (x + y) % 2 === 0, x + y);
 }
 // A whole look the size of a stamp, w pixels a side, for the button and the row she chooses from: the corner of a board in its rim.
@@ -194,6 +264,7 @@ export function paintStamp(cv, kind, look, w) {
   g.strokeStyle = blend(g, w, 0, 0, w, f.line); g.lineWidth = Math.max(1, w * .022); g.beginPath(); g.roundRect(e * .55, e * .55, w - e * 1.1, w - e * 1.1, r * .8); g.stroke();
   g.save(); g.beginPath(); g.roundRect(e, e, S, S, r * .55); g.clip(); g.translate(e, e);
   if (kind === 'tatami') { const c = S / 3; paintMat(g, 0, 0, c * 4, c, true, 1, look.mat); for (const k of [0, 1, 2]) paintMat(g, k * c, c, c * 4, c, false, k + 3, look.mat); }
+  else if (kind === 'fillomino') { GROUND[look.garden.ground](g, S / 3, 3, 3); const o = document.createElement('canvas'); paintBeds(o, S / 3, 3, 3, [3, 3, 0, 3, 0, 2, 0, 0, 2], [], look, { lit: 3 }); g.drawImage(o, 0, 0, S, S); }
   else BOX[look.tray](g, 0, 0, S / 3, true, 4);
   g.restore(); return { e, c: S / 3 };
 }

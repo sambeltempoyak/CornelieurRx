@@ -26,15 +26,15 @@ const bestOf = game => { const l = Object.keys(LEVELS).filter(k => S.times[`${ga
 
 export function recordRoom() {
   const like = likeOf(S.known), made = popularityRows(S.known, S.levels), met = MEDS.filter(m => S.seenMeds[m.id]).length, toys = (S.plushies || []).length;
-  const tatami = boards('tatami'), sudoku = boards('sudoku'), timed = allTimes(S.times, 'tatami').ms + allTimes(S.times, 'sudoku').ms;
+  const tatami = boards('tatami'), sudoku = boards('sudoku'), gardens = boards('fillomino'), PUZZLES = ['tatami', 'sudoku', 'fillomino'], timed = PUZZLES.reduce((a, g) => a + allTimes(S.times, g).ms, 0), most = PUZZLES.reduce((a, g) => (boardsCleared(g) > boardsCleared(a) ? g : a));
   return `<div class="rc"><article class="rc-page">
     <header class="rc-pop"><span class="eyebrow">Popularity</span><b class="num">${folk(S.known)}</b>
       <p>${S.known < 1 ? 'Nobody has heard of her yet. Her next order changes that.' : `${S.known === 1 ? 'person has' : 'people have'} heard of her${like ? `, more than ${like}` : ''}.`}</p>
       <p class="rc-how">Every building, every order and every answer to a dilemma spreads her name, and nobody forgets it. Her titles ask for it.${made.length ? ' This is what it looks like:' : ''}</p>
       ${made.length ? rows(made) : ''}</header>
     <section><h3>At the pharmacy</h3>${rows([['Shifts worked', some(S.shifts)], ['Medicines dispensed', `${whole(met)} of ${MEDS.length}`], ['Healthy years given', some(S.health)], ['Dilemmas answered', some(Object.keys(S.decided || {}).length)]])}</section>
-    <section><h3>In the puzzle room</h3>${rows([['Tatami floors laid', ...tatami], ['Sudoku trays filled', ...sudoku], ['Best at tatami', ...bestOf('tatami')], ['Best at sudoku', ...bestOf('sudoku')], timed > 0 && ['Time at the boards', stretch(timed)]])}
-      <button class="rc-times" data-times="${boardsCleared('sudoku') > boardsCleared('tatami') ? 'sudoku' : 'tatami'}">The ten best times</button></section>
+    <section><h3>In the puzzle room</h3>${rows([['Tatami floors laid', ...tatami], ['Sudoku trays filled', ...sudoku], ['Fillomino gardens planted', ...gardens], ['Best at tatami', ...bestOf('tatami')], ['Best at sudoku', ...bestOf('sudoku')], ['Best at fillomino', ...bestOf('fillomino')], timed > 0 && ['Time at the boards', stretch(timed)]])}
+      <button class="rc-times" data-times="${most}">The ten best times</button></section>
     <section><h3>On her jogs</h3>${rows([['Jogged in all', km(Math.max(S.jogTotal || 0, S.jogBest || 0))], ['Jogs', some(S.jogs)], S.jogBest > 0 && ['Her longest', km(S.jogBest)], ['Statues found', `${(S.statues || []).length} of ${STATUES.length}`], toys > 0 && ['Soft toys carried home', whole(toys)]])}</section>
     <section><h3>In the Quarter</h3>${rows([['Buildings', `${stagesBuilt(S.levels)} of ${TOTAL_LEVELS}`], ['Titles', `${titlesEarned(S.levels, S.known).length} of ${TITLES.length}`], ['Outfits in her wardrobe', whole((S.owned || []).length)], ['Haircuts', whole((S.hairs || []).length)]])}</section>
   </article></div>`;

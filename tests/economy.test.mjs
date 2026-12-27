@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { LADDER, LADDER_LEVELS, PATH, START_MONEY, START_PURSE, ORDERS, TIER_FROM, PAY, WORLD, REST_OF_DAY, gbp, change, folk, investPrice, usualTier, orderWorth, whoComes, clientOrder, priceOrder, herPart, herDay, herShift, backPay,
-  YIELD, BOARD, boardGift, takingOf, takings, usualDay, heardOf, heardAll, heardFrom, moreKnown, usuallyKnown, likeOf, brings, bringsAll } from '../src/sim/economy.js';
+  YIELD, boardGift, takingOf, takings, usualDay, heardOf, heardAll, heardFrom, moreKnown, usuallyKnown, likeOf, brings, bringsAll } from '../src/sim/economy.js';
 import { titlesEarned, knownForTitles } from '../src/sim/campus.js';
 import { shiftPlan } from '../src/sim/balance.js';
 import { PILLARS } from '../src/content/pillars.js';
@@ -12,7 +12,10 @@ import { MEDS } from '../src/content/formulary.js';
 import { OUTFITS, HAIR, TIERS, DYE_FEE, outfitCost, hairCost } from '../src/content/outfits.js';
 import { reward } from '../src/screens/committee.js';
 import { S, replaceState } from '../src/core/store.js';
+import { WORK, boardMinutes, boardDays, boardFocus } from '../src/sim/puzzle-pay.js';
+import { jogFocus } from '../src/sim/focus.js';
 import { journey, PLAYERS } from '../tools/journey.mjs';
+import { minutes } from '../tools/puzzle-work.mjs';
 
 const levels = n => Object.fromEntries(Object.keys(LADDER).map(id => [id, n]));
 const near = (a, b, by) => assert.ok(Math.abs(a / b - 1) <= by, `${a} is not within ${by * 100}% of ${b}`);
@@ -123,14 +126,22 @@ test('since v1.0.1 a shift brings the Foundation about a third more than before,
   for (const id in YIELD) assert.ok(YIELD[id] / V100[id] > 1.5 && YIELD[id] / V100[id] < 1.7, id);
 });
 
-test('a puzzle board pays the Foundation like an ordinary day, more for a harder one, and shortens the way', () => {
-  assert.deepEqual(Object.keys(BOARD), ['easy', 'medium', 'hard']);
+test('a puzzle board pays by the thinking it asks for, never less than it did, and shortens the way', () => {
+  const LEVEL = ['easy', 'medium', 'hard'], before = [.6, 1, 1.5];      // what a tatami or a sudoku of each level gave until 26 December 2026
+  assert.deepEqual(Object.keys(WORK), ['tatami', 'sudoku', 'fillomino']);
   for (const n of [0, 1, 4, 9, 15]) {
-    const lv = levels(n), day = usualDay(lv), [e, m, h] = ['easy', 'medium', 'hard'].map(l => boardGift(lv, l));
-    assert.ok(e > 0 && e < m && m < h, `level ${n}`); near(m, day, .06); near(e, .6 * day, .06); near(h, 1.5 * day, .06);
-    assert.equal(boardGift(lv, 'nothing'), e);
+    const lv = levels(n), day = usualDay(lv);
+    for (const game in WORK) {
+      const [e, m, h] = LEVEL.map(l => boardGift(lv, game, l)); assert.ok(e > 0 && e < m && m < h, `${game}, level ${n}`);
+      LEVEL.forEach((l, k) => { near(boardGift(lv, game, l), WORK[game][l] / 6 * day, .06); if (game !== 'fillomino') assert.ok(boardDays(game, l) >= before[k], `${game} ${l}`); });
+    }
+    near(boardGift(lv, 'tatami', 'medium'), day, .06); assert.equal(boardGift(lv, 'tatami', 'nothing'), boardGift(lv, 'tatami', 'easy'));
   }
-  // a sudoku and a tatami after every three shifts, as he sketched it: about a third fewer shifts, and never fewer than half
+  // her focus follows the same measure, and a jog of the same length clears her head more
+  for (const game in WORK) for (const l of LEVEL) assert.ok(boardFocus(game, l) >= 6 && boardFocus(game, l) < jogFocus(boardMinutes(game, l) * 60) / 2, `${game} ${l}`);
+  // the minutes are still what the boards ask for (tools/puzzle-work.mjs); a few boards of each are enough to notice a change
+  for (const game in WORK) for (const l of ['easy', 'medium']) { const found = minutes(game, l, 12); assert.ok(Math.abs(found / WORK[game][l] - 1) < .12, `${game} ${l}: ${found.toFixed(1)} minutes found, ${WORK[game][l]} written`); }
+  // two boards after every three shifts, as he sketched it: about a third fewer shifts, and never fewer than half
   const plain = journey({}).shifts, played = journey({ boards: 2 / 3 }).shifts;
   assert.ok(played < plain * .75 && played > plain * .5, `${played} shifts with boards, ${plain} without`);
 });

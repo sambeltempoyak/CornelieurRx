@@ -1,4 +1,4 @@
-/* The puzzle room (src/screens/games.js): Tatami and Sudoku on one page. Paper screens and a round window behind, the board in a
+/* The puzzle room (src/screens/games.js): Tatami, Sudoku and Fillomino on one page. Paper screens and a round window behind, the board in a
    porcelain rim with a gilt line like the counter's shelf, Ocha at the lower left with her words, the pills and the tools beside her.
 
    [data-look] is the look of the board (src/ui/board-skins.js) and [data-ground] whether its squares are dark or light. Here a look sets:
@@ -63,7 +63,7 @@
 .gmoon svg { height: 100%; width: auto; aspect-ratio: 2 / 1; display: block; }
 
 .gbox { flex: none; position: relative; width: calc(var(--c) * var(--n)); height: calc(var(--c) * var(--n)); margin: 13px 0 16px; }
-#gFloor, .gwas { position: absolute; pointer-events: none; }
+#gFloor, #gBeds, .gwas { position: absolute; pointer-events: none; } #gBeds { left: 0; top: 0; }
 .gwas { animation: gWas .4s ease-out both; }
 @keyframes gWas { to { opacity: 0; } }
 .gcells { position: absolute; inset: 0; display: grid; grid-template: repeat(var(--n), var(--c)) / repeat(var(--n), var(--c)); }
@@ -87,6 +87,11 @@
 .gcells .set .gp { left: 10%; top: 8%; width: 80%; height: 80%; }
 .gcells .in .gp { animation: gSet .24s cubic-bezier(.2,.9,.3,1.3); }
 @keyframes gSet { from { transform: translateY(-9px) scale(1.18); opacity: .3; } }
+/* in the garden the pills are a little smaller, so that one sees the bed they stand in; a number can be drawn over its neighbours with a finger */
+[data-kind="fillomino"] .gcells { touch-action: none; } [data-kind="fillomino"] .gcells button { touch-action: none; }
+[data-kind="fillomino"] .gcells .gp { left: 9%; top: 7%; width: 82%; height: 82%; } [data-kind="fillomino"] .gcells .set .gp { left: 14%; top: 12%; width: 72%; height: 72%; }
+[data-kind="fillomino"] .gnums .gp { width: 36px; height: 36px; } .gnums button:disabled { opacity: .34; box-shadow: none; } [data-kind="fillomino"] .gnums button:not(.glift):not(.amiss) span { display: none; }
+[data-kind="fillomino"] .gcells .same::before { background: rgba(255,228,120,.45); box-shadow: 0 0 0 1.5px rgba(206,150,48,.55); } [data-look="ink"] [data-kind="fillomino"] .gcells .same::before { background: transparent; box-shadow: none; }
 /* the chosen square is a cushion laid on the board */
 .gcells button::before { content: ""; position: absolute; inset: 9%; border-radius: 9px; opacity: 0; transition: opacity .14s; }
 .gcells .sel::before { opacity: 1; background: var(--sel); box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--ring), 0 3px 6px rgba(60,40,100,.4); }
@@ -101,17 +106,17 @@
 .gcells i:nth-of-type(1) { color: #96263F; } .gcells i:nth-of-type(2) { color: #24459A; } .gcells i:nth-of-type(3) { color: #5B2F96; } .gcells i:nth-of-type(4) { color: #8A430C; }
 .gcells i:nth-of-type(5) { color: #0F5F59; } .gcells i:nth-of-type(6) { color: #3C5E1D; } .gcells i:nth-of-type(7) { color: #775300; } .gcells i:nth-of-type(8) { color: #84173A; } .gcells i:nth-of-type(9) { color: #624026; }
 /* nine small notes to a square; on a dark tray in the pale colour of each pill, and softer lights */
-[data-kind="sudoku"] .gcells button { grid-template: repeat(3, 1fr) / repeat(3, 1fr); padding: 9% 8%; border-radius: 7px; }
-[data-kind="sudoku"] .gcells i { font-size: calc(var(--c) * .25); font-weight: 650; }
+[data-keys="nine"] .gcells button { grid-template: repeat(3, 1fr) / repeat(3, 1fr); padding: 9% 8%; border-radius: 7px; }
+[data-keys="nine"] .gcells i { font-size: calc(var(--c) * .25); font-weight: 650; }
 [data-ground="dark"] .gcells i:nth-of-type(1) { color: #F9BCC2; } [data-ground="dark"] .gcells i:nth-of-type(2) { color: #BFCCF6; } [data-ground="dark"] .gcells i:nth-of-type(3) { color: #DCCBF3; }
 [data-ground="dark"] .gcells i:nth-of-type(4) { color: #FBD0A8; } [data-ground="dark"] .gcells i:nth-of-type(5) { color: #AEE6DE; } [data-ground="dark"] .gcells i:nth-of-type(6) { color: #D2E5B3; }
 [data-ground="dark"] .gcells i:nth-of-type(7) { color: #FAE8A6; } [data-ground="dark"] .gcells i:nth-of-type(8) { color: #EEAABB; } [data-ground="dark"] .gcells i:nth-of-type(9) { color: #E3CDBB; }
 /* ink: the notes are grey too, but for the number she is looking at */
 [data-look="ink"] .gcells:not([data-lit="1"]) i:nth-of-type(1), [data-look="ink"] .gcells:not([data-lit="2"]) i:nth-of-type(2), [data-look="ink"] .gcells:not([data-lit="3"]) i:nth-of-type(3), [data-look="ink"] .gcells:not([data-lit="4"]) i:nth-of-type(4), [data-look="ink"] .gcells:not([data-lit="5"]) i:nth-of-type(5), [data-look="ink"] .gcells:not([data-lit="6"]) i:nth-of-type(6), [data-look="ink"] .gcells:not([data-lit="7"]) i:nth-of-type(7), [data-look="ink"] .gcells:not([data-lit="8"]) i:nth-of-type(8), [data-look="ink"] .gcells:not([data-lit="9"]) i:nth-of-type(9) { color: #6B6773; }
-[data-kind="sudoku"] .gcells button::before { inset: 7%; border-radius: 7px; }
+[data-keys="nine"] .gcells button::before { inset: 7%; border-radius: 7px; }
 [data-ground="dark"] .gcells .via::before { border-color: #FFE9B0; background: rgba(255,233,176,.2); }
 [data-ground="dark"] .gcells .why::before { box-shadow: 0 0 0 2.5px #D9C2F6; background: rgba(226,206,250,.4); }
-[data-kind="sudoku"] .gcells .sel:has(i)::before, [data-kind="sudoku"] .gcells .here:has(i)::before { opacity: .97; }
+[data-keys="nine"] .gcells .sel:has(i)::before, [data-keys="nine"] .gcells .here:has(i)::before { opacity: .97; }
 [data-ground="dark"] .gcells .sel i, [data-ground="dark"] .gcells .here i, [data-ground="dark"] .gcells .same i { filter: brightness(.45) saturate(1.6); }
 .gshine { position: absolute; inset: 0; pointer-events: none; }
 .gshine b { position: absolute; border-radius: 6px; overflow: hidden; }
@@ -142,9 +147,9 @@
 .gnums .on { background: #fff; box-shadow: 0 0 0 2.5px var(--ring), 0 4px 12px rgba(120,60,140,.35); }
 .gnums .none .gp { opacity: .4; }
 .gnums svg { width: 24px; height: 24px; margin: 7px 0; flex: none; }
-[data-kind="sudoku"] .gnums button { height: 48px; border-radius: 12px; }
-[data-kind="sudoku"] .gnums .gp { width: 31px; height: 31px; } [data-kind="sudoku"] .gnums span { font-size: 10px; line-height: 12px; margin-top: -1px; }
-[data-kind="sudoku"] .gnums svg { width: 21px; height: 21px; margin: 5px 0; }
+[data-keys="nine"] .gnums button { height: 48px; border-radius: 12px; }
+[data-keys="nine"] .gnums .gp { width: 31px; height: 31px; } [data-keys="nine"] .gnums span { font-size: 10px; line-height: 12px; margin-top: -1px; }
+[data-keys="nine"] .gnums svg { width: 21px; height: 21px; margin: 5px 0; }
 .gtools { display: flex; gap: 5px; }
 .gtools button { flex: 1; min-width: 0; border: 0; padding: 1px 0 0; height: 44px; border-radius: 14px; background: rgba(255,255,255,.9); font: 600 11px/13px var(--body); color: var(--gink); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; box-shadow: 0 2px 6px rgba(90,60,130,.18); white-space: nowrap; }
 .gtools svg { width: 20px; height: 20px; flex: none; }
@@ -174,7 +179,7 @@
 .gthree { list-style: none; padding: 0; margin: 4px 0 0; display: grid; gap: 14px; }
 .gthree li { display: grid; grid-template-columns: 148px 1fr; gap: 14px; align-items: center; font: 500 14.5px/1.35 var(--body); color: #3F3350; }
 .gpic { position: relative; justify-self: center; border-radius: 4px; box-shadow: 0 0 0 1px rgba(72,52,104,.5), 0 3px 8px rgba(70,40,110,.25); }
-.gpic canvas { display: block; border-radius: 4px; }
+.gpic canvas { display: block; border-radius: 4px; } .gpic canvas + canvas { position: absolute; left: 0; top: 0; }
 .gpic .gp { position: absolute; width: var(--c); height: var(--c); }
 .godd { position: absolute; border: 2.5px dashed #C8702A; border-radius: 12px; }
 .gtip { font-size: 13.5px; line-height: 1.45; color: #62567A; }
@@ -201,8 +206,8 @@
 .tm-list em { font-style: normal; color: #7A4FA8; margin-right: 7px; } .tm-list .free { opacity: .42; }
 .tm-none { margin: 2px 0 4px; font: 500 14.5px/1.45 var(--body); color: #4C3C62; }
 
-/* her menu on the town page: two more choices behind Games */
-.wheremenu.pie.pair button:nth-child(1) { --dx: -14; --dy: -24.500; } .wheremenu.pie.pair button:nth-child(2) { --dx: 14; --dy: -24.500; }
+/* her menu on the town page: three more choices behind Games */
+.wheremenu.pie.pair button:nth-child(1) { --dx: -25; --dy: -17; } .wheremenu.pie.pair button:nth-child(2) { --dx: 0; --dy: -29; } .wheremenu.pie.pair button:nth-child(3) { --dx: 25; --dy: -17; }
 
 @media (prefers-reduced-motion: reduce) { .gstage *, .gstage *::before, .gstage *::after { animation: none !important; transition: none !important; } }
 .glv small { font-size: 12.5px; font-weight: 650; color: #8A5A24; white-space: nowrap; }

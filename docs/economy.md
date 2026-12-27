@@ -74,8 +74,9 @@ more, and never twice as much.
 ## What a puzzle board brings
 
 A board cleared in the puzzle room is a sponsored one, as a sponsored walk is: friends of the Foundation give for it. The
-gift is a share of an ordinary day (`BOARD`, `boardGift`): 0.6 for an easy board, 1 for a medium one, 1.5 for a hard one. A
-well-played shift brings about 1.3 such days. See `docs/minigames.md`.
+gift is a share of an ordinary day (`boardGift`) that follows the thinking a board asks for: a sixth of a day for each minute
+(`src/sim/puzzle-pay.js`), from 0.58 for an easy fillomino over 1 for a medium tatami to 2.17 for a hard sudoku. A well-played
+shift brings about 1.3 such days in three minutes. See `docs/minigames.md`.
 
 What earns least is seen most: patients and students talk about her, a factory does not. So there is no single best way to
 build, and the four players in `tools/journey.mjs` end within a tenth of each other.
@@ -124,8 +125,8 @@ trials, countries that approve her medicines, doses a year (`REACHED`, checked a
 ## The way through
 
 A careful player with well-played shifts owns all 120 buildings after about 210 shifts (ten and a half hours at three
-minutes each), holds all 24 titles by then, and buys the last dress a few shifts before the last building. With a sudoku
-and a tatami after every three shifts it is about 140 shifts and 90 boards. Until v1.0.0 it was about 270 shifts. To make
+minutes each), holds all 24 titles by then, and buys the last dress a few shifts before the last building. With two medium
+boards after every three shifts it is about 130 shifts and 86 boards. Until v1.0.0 it was about 270 shifts. To make
 the town quicker or slower, turn `YIELD`; `HEARD` follows it, so that titles keep step with buildings.
 
 | Buildings | After shift | One order | The Foundation a shift | Her a shift | Popularity |

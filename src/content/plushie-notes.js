@@ -26,7 +26,7 @@ export const NOTES = {
     ['Its price', 'NICE put it at £29,537 for each quality-adjusted life year, and recommended it.', 'NICE', 'https://www.nice.org.uk/guidance/ta667/chapter/committee-discussion'],
     ['Legend', 'In the Andes a llama warned his herder that the sea would flood the world in five days. They climbed a mountain, and were saved.', 'The Huarochirí Manuscript', 'https://home.curioustaxonomy.net/FloodMyths/25SAAn/quechua.html'],
   ],
-  hamish: [
+  'hamish-dossan': [
     ['Medicine', 'In 1998, for fear of the human form of mad cow disease, Britain stopped making medicines from the plasma of its own donors and bought it abroad, mainly from the US. The ban ended in 2021.', 'GOV.UK', 'https://www.gov.uk/government/news/ban-lifted-to-allow-uk-blood-plasma-to-be-used-for-life-saving-treatments'],
     ['Legend', 'Scottish lochs have a water bull. He is kinder than the water horse, and sometimes he helps.', 'Wikipedia', 'https://en.wikipedia.org/wiki/Water_bull'],
   ],

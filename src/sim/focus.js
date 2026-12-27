@@ -13,10 +13,6 @@ export const clampFocus = f => Math.max(0, Math.min(100, f));
 // Focus gained from a run of `seconds`: quick at first, slower later.
 export const jogFocus = seconds => Math.round(30 * (1 - Math.exp(-seconds / 45)) + seconds / 12);
 
-// A puzzle board finished in peace (screens/games.js): a harder one clears her head more. Less than a jog of the same length.
-const GAME_FOCUS = { easy: 6, medium: 10, hard: 15 };
-export const gameFocus = level => GAME_FOCUS[level] || 0;
-
 // One special piece stands on every shelf, however tired she is, and the shelf is never left without one
 // (keepSpecial in sim/loop.js). A fresh Ocha finds more of them.
 export function focusBand(f) {

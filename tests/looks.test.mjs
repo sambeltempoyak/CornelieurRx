@@ -10,7 +10,7 @@ const css = readFileSync(new URL('../styles/games.css', import.meta.url), 'utf8'
 test('every look has its names, its words and its paints for both games', () => {
   assert.equal(new Set(LOOKS.map(l => l.id)).size, LOOKS.length); assert.ok(LOOKS.length >= 4); assert.equal(LOOKS[0].id, 'plum', 'the board as it always was comes first');
   for (const l of LOOKS) {
-    for (const game of ['tatami', 'sudoku']) { assert.ok(l.name[game].length <= 14, `${l.id}: a name fits under its small board`); assert.ok(l.say[game]); }
+    for (const game of ['tatami', 'sudoku', 'fillomino']) { assert.ok(l.name[game].length <= 14, `${l.id}: a name fits under its small board`); assert.ok(l.say[game]); }
     assert.equal(l.mat.cloth.length, 3); for (const k of ['across', 'down']) assert.equal(l.mat[k].length, 3);
     assert.match(art, new RegExp(`\\n  ${l.tray}\\(g, x, y, C, pale`), `${l.id}: its tray can be painted`);
     if (l.id !== 'plum') assert.match(css, new RegExp(`#scr-games\\[data-look="${l.id}"\\] \\{`), `${l.id}: the page knows it`);

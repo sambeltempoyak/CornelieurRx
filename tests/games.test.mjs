@@ -1,11 +1,12 @@
-// The puzzle room: tatami and sudoku (src/sim/tatami.js, src/sim/sudoku.js), what a cleared board brings (core/store.js),
+// The puzzle room: tatami, sudoku and fillomino (src/sim/tatami.js, sudoku.js, fillomino.js), what a cleared board brings (core/store.js),
 // and her popularity in things one can picture (sim/popularity.js).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as tatami from '../src/sim/tatami.js';
 import * as sudoku from '../src/sim/sudoku.js';
-import { gameFocus } from '../src/sim/focus.js';
-import { BOARD, boardGift, usualDay } from '../src/sim/economy.js';
+import * as fillomino from '../src/sim/fillomino.js';
+import { boardFocus, boardDays } from '../src/sim/puzzle-pay.js';
+import { boardGift, usualDay } from '../src/sim/economy.js';
 import { S, replaceState, migrate, clearedBoard, boardsCleared } from '../src/core/store.js';
 import { TOP, addTime, allTimes, clock, spoken, stretch } from '../src/sim/times.js';
 import { covers } from '../src/core/autosave.js';
@@ -36,8 +37,27 @@ function answersSudoku(b) {
     if (at < 0) { count++; return; } for (const n of can) { v[at] = n; go(); v[at] = 0; } };
   go(); return count;
 }
+// Beds are grown one square at a time: each time this square is in, or it is not.
+function answersFillomino(b) {
+  const v = b.printed.slice(), not = v.map(() => new Set()); let count = 0;
+  const near = i => [i > 7 && i - 8, i < 56 && i + 8, i % 8 > 0 && i - 1, i % 8 < 7 && i + 1].filter(x => x !== false);
+  const go = () => {
+    if (count > 1) return; const seen = new Set(); let pick = null, empty = -1;
+    for (let i = 0; i < 64; i++) {
+      if (!v[i]) { if (empty < 0) empty = i; continue; } if (seen.has(i)) continue;
+      const bed = new Set([i]); for (const x of bed) for (const j of near(x)) if (v[j] === v[i]) bed.add(j); bed.forEach(x => seen.add(x));
+      if (bed.size > v[i]) return; if (bed.size === v[i]) continue;
+      const out = [...new Set([...bed].flatMap(near))].filter(j => !v[j] && !not[j].has(v[i])); if (!out.length) return;
+      if (!pick || out.length < pick.out.length) pick = { n: v[i], out };
+    }
+    if (pick) { const x = pick.out[0]; v[x] = pick.n; go(); v[x] = 0; not[x].add(pick.n); go(); not[x].delete(pick.n); return; }
+    if (empty < 0) { count++; return; }
+    for (let n = 1; n <= 9; n++) if (!not[empty].has(n)) { v[empty] = n; go(); v[empty] = 0; }
+  };
+  go(); return count;
+}
 
-for (const [name, G, answers] of [['tatami', tatami, answersTatami], ['sudoku', sudoku, answersSudoku]]) {
+for (const [name, G, answers] of [['tatami', tatami, answersTatami], ['sudoku', sudoku, answersSudoku], ['fillomino', fillomino, answersFillomino]]) {
   test(`${name}: every board has one answer, and her own hints reach it without a guess`, () => {
     assert.deepEqual(Object.keys(G.LEVELS), ['easy', 'medium', 'hard']);
     let was = Infinity;
@@ -58,7 +78,7 @@ for (const [name, G, answers] of [['tatami', tatami, answersTatami], ['sudoku', 
       }
     }
     // a number where it may not stand is said to be blocked, and shows as a clash if it is put there all the same
-    const b = G.makeBoard('easy', 1), v = b.printed.slice(), free = v.findIndex(n => !n), wrong = G.NUMS.find(n => G.blocked(b, v, free, n));
+    const b = G.makeBoard('easy', 1), v = b.printed.slice(), [free, wrong] = [...v.keys()].filter(i => !v[i]).flatMap(i => G.NUMS.map(n => [i, n])).find(([i, n]) => { const x = G.blocked(b, v, i, n); return x && x.why !== 'small'; });
     assert.ok(wrong && G.blocked(b, v, free, wrong).why); v[free] = wrong; assert.ok(G.clashes(b, v).has(free));
   });
 }
@@ -73,6 +93,7 @@ test('no two boards are alike: the first sixty of a level lie in sixty ways, and
     assert.equal(floors.size, 60, level); assert.equal(answers.size, 60, level); assert.ok(square > 200);
   }
   for (const level of ['easy', 'medium']) { const seen = new Set(), signs = new Set(); for (let no = 1; no <= 60; no++) { const b = sudoku.makeBoard(level, no); seen.add(b.answer.join('')); signs.add(b.printed.map(n => (n ? 'x' : '.')).join('')); } assert.equal(seen.size, 60); assert.equal(signs.size, 60); }
+  for (const level of ['easy', 'medium']) { const seen = new Set(); for (let no = 1; no <= 60; no++) seen.add(fillomino.makeBoard(level, no).answer.join('')); assert.equal(seen.size, 60, `fillomino ${level}`); }
   // every floor has its own number, and the count of them is right: the last one is there and the next begins again
   assert.notDeepEqual(tatami.floorAt(0).mats, tatami.floorAt(tatami.FLOORS - 1).mats); assert.deepEqual(tatami.floorAt(tatami.FLOORS).mats, tatami.floorAt(0).mats); assert.ok(tatami.floorAt(tatami.FLOORS - 1).mats.every(m => m[3] - m[0] === 9), 'the last is all square mats');
 });
@@ -89,15 +110,32 @@ test('a full board that is not right is told what is wrong and where', () => {
   const m = b.answer.slice(); m[b.mats[0][1]] = m[b.mats[0][0]]; assert.ok(tatami.faults(b, m).some(x => x.why === 'mat'));
 });
 
+test('a garden: beds of the same size never touch, none is larger than its level says, and what is wrong is told', () => {
+  for (const [level, L] of Object.entries(fillomino.LEVELS)) for (let no = 1; no <= 4; no++) {
+    const b = fillomino.makeBoard(level, no), beds = fillomino.bedsOf(b.answer).beds; assert.equal(fillomino.most(level), L.sizes.length);
+    for (const x of beds) assert.ok(x.cells.length === x.n && x.n <= fillomino.most(level), `${level} ${no}`);
+    assert.deepEqual(new Set(fillomino.groups(b, b.answer).map(g => g.length)), new Set(beds.map(x => x.n)));
+  }
+  const b = fillomino.makeBoard('easy', 1), v = b.answer.slice(); assert.deepEqual(fillomino.faults(b, v), []);
+  // one square of a bed takes the number beside it: a bed too large, or two that are too small
+  const i = v.findIndex((n, j) => !b.printed[j] && n > 1), n = [i - 8, i + 8, i % 8 ? i - 1 : -1, i % 8 < 7 ? i + 1 : -1].map(j => v[j]).find(x => x && x !== v[i]); v[i] = n;
+  const f = fillomino.faults(b, v); assert.ok(f.some(x => x.why === 'big' && x.n === n && x.many > n) && f.some(x => x.why === 'small')); assert.deepEqual(new Set(f.flatMap(x => x.cells)), fillomino.clashes(b, v)); assert.ok(!fillomino.finished(b, v));
+  // what lights up as a full bed is what she has put down, so nothing of the answer shows before
+  for (const g of fillomino.groups(b, b.printed)) assert.ok(g.every(j => b.printed[j] === g.length));
+  // notes stay within what the level can have
+  for (const [level, top] of [['easy', 5], ['medium', 6], ['hard', 8]]) { const c = fillomino.makeBoard(level, 2); for (let j = 0; j < 64; j++) assert.ok(fillomino.pencil(c, c.printed, j) < 1 << top); }
+});
+
 test('a cleared board is counted, clears her head and pays the Foundation, and a save from before knows none', () => {
   replaceState({ v: 5, coins: 100, focus: 50, levels: { rnd: 2, commercial: 1 } });
   assert.deepEqual(S.cleared, {}); assert.equal(boardsCleared('tatami'), 0);
   const day = usualDay(S.levels), a = clearedBoard('tatami', 'easy');
-  assert.deepEqual(a, { focus: gameFocus('easy'), coins: boardGift(S.levels, 'easy'), place: 0 }); assert.equal(S.coins, 100 + a.coins); assert.equal(S.focus, 50 + gameFocus('easy'));
+  assert.deepEqual(a, { focus: boardFocus('tatami', 'easy'), coins: boardGift(S.levels, 'tatami', 'easy'), place: 0 }); assert.equal(S.coins, 100 + a.coins); assert.equal(S.focus, 50 + boardFocus('tatami', 'easy'));
   const b = clearedBoard('tatami', 'hard'), c = clearedBoard('sudoku', 'medium'); clearedBoard('tatami', 'easy');
-  assert.ok(b.coins > c.coins && c.coins > a.coins && Math.abs(c.coins / day - BOARD.medium) < .06);
+  assert.ok(c.coins > b.coins && b.coins > a.coins && Math.abs(c.coins / day - boardDays('sudoku', 'medium')) < .06);
   assert.deepEqual(S.cleared, { 'tatami:easy': 2, 'tatami:hard': 1, 'sudoku:medium': 1 });
   assert.equal(boardsCleared('tatami'), 3); assert.equal(boardsCleared('tatami', 'easy'), 2); assert.equal(boardsCleared('sudoku'), 1); assert.equal(boardsCleared('sudoku', 'hard'), 0);
+  clearedBoard('fillomino', 'easy'); assert.equal(S.cleared['fillomino:easy'], 1); assert.equal(boardsCleared('fillomino'), 1); delete S.cleared['fillomino:easy'];
   // her focus never passes 100, and the board still counts and pays
   replaceState({ v: 5, focus: 97, cleared: S.cleared }); const d = clearedBoard('sudoku', 'hard');
   assert.equal(S.focus, 100); assert.equal(d.focus, 3); assert.ok(d.coins > 0); assert.equal(boardsCleared('sudoku'), 2);

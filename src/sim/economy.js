@@ -14,6 +14,7 @@
 //
 // Each number has a real one behind it: docs/economy.md has the list and the links.
 // `node tools/journey.mjs` plays the whole journey with them.
+import { boardDays } from './puzzle-pay.js';
 
 export const START_MONEY = 4000;   // the Foundation's first gift: a little more than one first building, so that is a real choice
 export const START_PURSE = 40;     // what she has on her the first morning
@@ -140,10 +141,9 @@ export const takings = levels => sum(levels, takingOf);
 const CLIENTS = 4.5;   // clients on an ordinary day
 export const usualDay = levels => { const L = levelsOwned(levels); return REST_OF_DAY + takings(levels) + CLIENTS * orderWorth(L, usualTier(L)); };
 // A board cleared in the puzzle room is a sponsored one, as a sponsored walk is: friends of the
-// Foundation give for it, more for a harder board. Like every gift it is a share of an ordinary
-// day, so it stays worth clearing all the way: a medium board brings what such a day brings.
-export const BOARD = { easy: 0.6, medium: 1, hard: 1.5 };
-export const boardGift = (levels, level) => nice((BOARD[level] || BOARD.easy) * usualDay(levels));
+// Foundation give for it, more for a board that asks for more thinking (puzzle-pay.js). Like every gift it is
+// a share of an ordinary day, so it stays worth clearing all the way: a medium tatami brings what such a day brings.
+export const boardGift = (levels, game, level) => nice(boardDays(game, level) * usualDay(levels));
 
 /* ---------- her own purse ---------- */
 export const PAY = {

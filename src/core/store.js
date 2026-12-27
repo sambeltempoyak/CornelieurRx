@@ -2,7 +2,8 @@
 // Screens read `S`, call the actions below, and listen with `on()`.
 import { PILLARS, MAX_LEVEL } from '../content/pillars.js';
 import { OUTFITS, HAIR } from '../content/outfits.js';
-import { FOCUS_START, FOCUS_PER_SHIFT, FOCUS_DECAY_PER_DAY, OFFLINE_DECAY_CAP, clampFocus, jogFocus, gameFocus } from '../sim/focus.js';
+import { FOCUS_START, FOCUS_PER_SHIFT, FOCUS_DECAY_PER_DAY, OFFLINE_DECAY_CAP, clampFocus, jogFocus } from '../sim/focus.js';
+import { boardFocus } from '../sim/puzzle-pay.js';
 import { START_MONEY, START_PURSE, backPay, moreKnown, usuallyKnown, boardGift } from '../sim/economy.js';
 import { addTime, cleanTimes } from '../sim/times.js';
 import { levelCost, useBoon, advance, rankOf, stagesBuilt, titlesEarned, knownForTitles, DAY_SECONDS, OFFLINE_CAP_DAYS } from '../sim/campus.js';
@@ -232,11 +233,11 @@ export function jogged({ purse, seconds, metres, bag, last, found, toys }) {
 // friends of the Foundation give for it (boardGift in sim/economy.js). Answers what it brought.
 // run: { ms, hints, no } when the whole board was timed; place is then where it stands among the ten best, 0 = not there.
 export function clearedBoard(game, level, run = null) {
-  const key = `${game}:${level}`, before = S.focus, coins = boardGift(S.levels, level);
+  const key = `${game}:${level}`, before = S.focus, coins = boardGift(S.levels, game, level);
   let place = 0;
   if (run && run.ms > 0) { const t = addTime(S.times[key], run); S.times = { ...S.times, [key]: t.rec }; place = t.place; }
   S.cleared = { ...S.cleared, [key]: (S.cleared[key] || 0) + 1 };
-  S.focus = clampFocus(S.focus + gameFocus(level));
+  S.focus = clampFocus(S.focus + boardFocus(game, level));
   S.coins += coins;
   save(); emit('game'); emit('gain');
   return { focus: S.focus - before, coins, place };

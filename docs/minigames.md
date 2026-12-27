@@ -1,25 +1,25 @@
 # The puzzle room (since v1.0.1)
 
-Two quiet games beside the counter: **tatami** and **sudoku**. Her menu in the town has one button, Games, which opens
-into the two. Both live on one page (`src/screens/games.js`, `styles/games.css`, drawn by `src/ui/games-art.js`); the rules
-are pure functions in `src/sim/tatami.js` and `src/sim/sudoku.js`, with the same names in both, so the page does not care
-which game it shows.
+Three quiet games beside the counter: **tatami**, **sudoku** and, since 27 December 2026, **fillomino**. Her menu in the town has one
+button, Games, which opens into the three. They live on one page (`src/screens/games.js`, `styles/games.css`, drawn by
+`src/ui/games-art.js`); the rules are pure functions in `src/sim/tatami.js`, `sudoku.js` and `fillomino.js`, with the same names in
+all of them, so the page hardly cares which game it shows.
 
 ## The games
 
-| | Tatami | Sudoku |
-| --- | --- | --- |
-| Board | 8 by 8, sixteen mats of four squares, long or square | 9 by 9, nine boxes |
-| Rules | every mat holds 1 to 4; every row and column holds each number twice; the same number never touches itself | every row, column and box holds 1 to 9 |
-| Easy | 30 printed, one mat at a time is enough | about 40 printed, one box at a time |
-| Medium | 20 printed, the same looks | about 32, also along rows and columns |
-| Hard | 14 printed, counting along a line | about 27, also what two squares say about the rest |
+| | Tatami | Sudoku | Fillomino |
+| --- | --- | --- | --- |
+| Board | 8 by 8, sixteen mats of four squares, long or square | 9 by 9, nine boxes | 8 by 8, a garden laid out in beds |
+| Rules | every mat holds 1 to 4; every row and column holds each number twice; the same number never touches itself | every row, column and box holds 1 to 9 | a number says how many squares its bed has; two beds of the same size never touch along a side |
+| Easy | 30 printed, one mat at a time is enough | about 40 printed, one box at a time | 30 printed, beds of up to five, a bed with one way to grow |
+| Medium | 20 printed, the same looks | about 32, also along rows and columns | 24, up to six, the square a bed cannot do without |
+| Hard | 14 printed, counting along a line | about 27, also what two squares say about the rest | 22, up to eight, one bed that closes a square to another |
 
 - **Boards without end.** A board is made from its level and its number (`makeBoard(level, no)`), the same on every phone.
   Board 1 is the first she has not cleared; Restart, under the board, clears her numbers or takes the next board instead.
 - **No two alike.** Long and square mats cover the floor in 47,512 ways, each with its number (`floorAt`); a level walks through them
   in long steps, and its first 150 floors all differ, even turned or mirrored. A sudoku's printed numbers lie in one of five kinds of
-  pattern. Until 26 December 2026 the mats were all long, which gave only 48 floors: `way` 1 still makes those, for a board begun before.
+  pattern. A garden is laid out by lot, bed by bed. Until 26 December 2026 the mats were all long, which gave only 48 floors: `way` 1 still makes those, for a board begun before.
 - **A full board that is not right says so.** She tells what is wrong and where ("row 2 has three 4s"), its keys say "check", and the
   hint lifts a wrong number (`faults`, `stuck`). Before this a full wrong board looked like the end of the game.
 - **One answer, never a guess.** A number is only taken away while the steps of the level still finish the board
@@ -29,18 +29,29 @@ which game it shows.
 - **No score, no way to lose.** A wrong number is shown as a clash and can stay. No clock runs on the page either: how long a
   board took is told when it is finished (see The times).
 
+**The garden** differs from the other two in a few things. Its beds are not printed: `paintBeds` draws them as she finds them, a tint while
+one is growing, with a gold edge and leaves when it has its size. Some beds have no printed number at all. What counts as a full bed is read
+from what she has put down (`groups`), never from the answer. A number can be **drawn**: press on one, or choose its key, and move over
+the neighbours; the stroke ends when the bed has its size, and one Undo takes it back. Keys no bed of the level can have are laid by.
+
 ## What a board brings
 
-`clearedBoard(game, level)` in `src/core/store.js`, once for each board:
+`clearedBoard(game, level)` in `src/core/store.js`, once for each board. The measure is the thinking a board asks for, the same for all
+three games (`src/sim/puzzle-pay.js`): **a sixth of an ordinary day to the Foundation for every minute, and ten focus for six minutes.**
 
-| | Easy | Medium | Hard | Where |
-| --- | --- | --- | --- | --- |
-| To the Foundation, as a share of an ordinary day | 0.6 | 1 | 1.5 | `BOARD`, `boardGift` in `src/sim/economy.js` |
-| Focus | +6 | +10 | +15 | `GAME_FOCUS` in `src/sim/focus.js` |
+| | Easy | Medium | Hard |
+| --- | --- | --- | --- |
+| Tatami | 4.5 min: 0.75 day, +8 | 6 min: 1 day, +10 | 9 min: 1.5 days, +15 |
+| Sudoku | 7.5 min: 1.25 days, +13 | 10 min: 1.67 days, +17 | 13 min: 2.17 days, +22 |
+| Fillomino | 3.5 min: 0.58 day, +6 | 6.5 min: 1.08 days, +11 | 8 min: 1.33 days, +13 |
+
+The minutes are **an estimate, not a measurement**: `node tools/puzzle-work.mjs` solves boards with the steps of the hints and gives every
+kind of step the seconds a calm player is taken to need. Until 26 December 2026 every game gave 0.6, 1 and 1.5 days; no board gives less now.
+When there are enough real times (the journal keeps them), set `WORK` by those.
 
 Friends of the Foundation give for every board she clears, as for a sponsored walk. A good shift brings about 1.3 ordinary
 days in three minutes, so the counter stays the quicker way to build and a board is a change of air that still counts.
-With a sudoku and a tatami after every three shifts the whole Quarter takes about 140 shifts instead of 209
+With two medium boards after every three shifts, the games by turns, the whole Quarter takes about 130 shifts instead of 209
 (`node tools/journey.mjs careful 0.667`). It is counted in her journal (Record).
 
 ## The times
@@ -61,23 +72,23 @@ The small board at the top right opens a row of looks; a tap puts one on, and th
 its own. The table is `src/ui/board-skins.js`; the room, the squares and the notes for each look stand in `styles/games.css`
 (`[data-look]`); the painters are in `src/ui/games-art.js`.
 
-| Id | Sudoku | Tatami |
-| --- | --- | --- |
-| `plum` (first, as it always was) | Plum lacquer | Fresh rush |
-| `delft` | Delft tiles | Blue cloth |
-| `walnut` | Walnut drawer | Old straw |
-| `ink` | Ink | Ink |
+| Id | Sudoku | Tatami | Fillomino |
+| --- | --- | --- | --- |
+| `plum` (first, as it always was) | Plum lacquer | Fresh rush | Physic garden |
+| `delft` | Delft tiles | Blue cloth | Tiled court |
+| `walnut` | Walnut drawer | Old straw | Good soil |
+| `ink` | Ink | Ink | Ink |
 
 **Ink** has no colour but one: the number she is looking at (the square or the key she chose, or the one a hint speaks of), on the
 board, on its key and in the notes. A clash is still amber and a hint still gold and lilac, because her words name those colours.
 When the board is finished the colour comes back to every pill.
 
-A new look: an entry in the table (never rename an id), its lines in `games.css`, and a look at both games on a small phone.
+A new look: an entry in the table (never rename an id), its lines in `games.css`, and a look at all three games on a small phone.
 
 ## Where she stands
 
 Ocha stands under the board and never over it, in any outfit, hair or pose: `games` in `SCENES`, `src/ui/ocha3d.js`. Her box begins
-where the rim ends. After a change to that camera, or with a taller outfit, look at the lower left corner of both boards.
+where the rim ends. After a change to that camera, or with a taller outfit, look at the lower left corner of the boards.
 
 ## What is kept
 

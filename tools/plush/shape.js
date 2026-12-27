@@ -123,12 +123,17 @@ export const TOYS = {
     bow(t, .452, .215, 3, 1.1); t.eye(.108, .705, .042, '#93CDF3', .5).eye(-.108, .705, .042, '#93CDF3', .5); return t;
   },
   // Highland cattle: a long red coat, a fringe down to the nose, horns as wide as a door
-  hamish() {
+  'hamish-dossan'() {
     const t = sitter({ cloths: ['#C2662C', '#E2934D', '#F2C0AA', '#5A4039', '#F5E6CB', '#B5383C'], chest: 1, foot: 3, sole: 2, f: .056, fh: .05, ff: .034, hand: 0, hs: [1.08, .95, .97] });
     t.limb([0, .612, .16], [0, .578, .295], .142, .13, { c: either(0, 2, p => (p[2] - .235) + (.62 - p[1]) * .3), k: .05, f: .012, s: [1.16, .88, 1] });
     for (const s of [1, -1]) { const H = [[.15, .885, .0], [.33, .9, .03], [.485, .965, .05], [.54, 1.1, .045]].map(mirror(s)); for (let i = 0; i < 3; i++) t.limb(H[i], H[i + 1], [.058, .05, .038][i], [.05, .038, .014][i], { c: either(4, 3, p => (p[1] - 1.035) * .8), k: .012, f: .004 }); t.ball([s * .36, .92, .03, .07, .3], [s * .52, 1.03, .05, .055, .2]); }
     t.pair([.22, .775, .0], [.4, .69, .03], .062, .05, { c: either(0, 1, p => .06 - Math.abs(p[1] - .73)), s: [1, 1, .6], k: .02, f: .055 });
-    for (let i = -4; i <= 4; i++) { const a = Math.abs(i), x = i * .052, y = a === 2 ? .8 : a > 2 ? .7 - (a - 3) * .03 : .695 + a * .035; t.limb([i * .024, .965 - a * .006, .1 - a * .012], [x * .8, .87, .27 - a * .012], .05, .046, { c: i & 1 ? 1 : 0, k: .01, f: .05 }).limb([x * .8, .87, .27 - a * .012], [x * (a > 2 ? 1.14 : 1), y, a > 2 ? .27 - (a - 3) * .05 : .335], .046, .016, { c: i & 1 ? 1 : 0, k: .01, f: .05 }); }   // the fringe: long in the middle and at the sides, short over the eyes
+    // the dossan, his long fringe: wavy locks from between the horns, over the brow and down to the nose; over the eyes they stop halfway, so that he looks out from under them
+    const LOCK = [[-.262, .6, .15, 0], [-.222, .652, .235, 1], [-.172, .714, .312, 0], [-.112, .75, .36, 1], [-.062, .676, .392, 0], [-.026, .636, .412, 1], [.02, .656, .408, 0], [.06, .688, .39, 1], [.108, .752, .36, 0], [.162, .722, .322, 0], [.214, .642, .245, 1], [.258, .606, .165, 0]];
+    LOCK.forEach(([x, y, z, c], k) => {
+      const u = k - 5.5, a = Math.abs(u), w = .017 * Math.sin(k * 2.4), o = { c, k: .008, f: .05, over: 1 }, q = [x * .98 + w, (.875 - a * .008 + y) / 2, Math.max(.332 - a * a * .0056, z - .03)];
+      t.limb([u * .021, .972 - a * .005, .09 - a * .01], [u * .043 - w * .8, .885 - a * .008, .278 - a * a * .0046], .05, .043, o).limb([u * .043 - w * .8, .885 - a * .008, .278 - a * a * .0046], q, .043, .036, o).limb(q, [x - w * .5, y, z], .036, .012, o);
+    });
     t.bits.push({ x: .058, y: .612, r: .018, s: [1.1, .9, .4], col: '#8E4F4B', sink: .8 }, { x: -.058, y: .612, r: .018, s: [1.1, .9, .4], col: '#8E4F4B', sink: .8 }); t.threads.push([[-.07, .528], [-.035, .508], [0, .502], [.035, .508], [.07, .528]]); t.blush.push([.185, .655], [-.185, .655]);
     scarf(t, .452, .196, .036, i => i % 3 ? 5 : 3); t.eye(.117, .727, .037, '#3A2320', 1).eye(-.117, .727, .037, '#3A2320', 1); return t;
   },
@@ -214,7 +219,7 @@ function reach(p, l) {
 }
 // size: how fine the grid is; puff: stuffed fuller by so much all round; bare: the cloth body alone; pile: how much of the fur's length is left
 export function toy(id, { size = CELL, puff = 0, bare = false, pile = 1 } = {}) {
-  const t = TOYS[id](), L = t.L, f = p => { let d = 9; for (const l of L) { const q = reach(p, l) - (l.p || 0), k = l.k, e = Math.abs(d - q); d = Math.min(d, q); if (e < k) { const h = 1 - e / k; d -= h * h * k * .25; } } return d; };
+  const t = TOYS[id](), L = t.L, melt = list => p => { let d = 9; for (const l of list) { const q = reach(p, l) - (l.p || 0), k = l.k, e = Math.abs(d - q); d = Math.min(d, q); if (e < k) { const h = 1 - e / k; d -= h * h * k * .25; } } return d; }, f = melt(L);
   if (puff) { for (const l of L) { l.p = puff * clamp((l.ra + l.rb) / 2 / .15, .12, 1) * (l.s ? Math.min(...l.s) : 1); if (l.k > .02) l.k *= 1.4; } for (const b of t.balls) b[3] += puff * .9; } if (bare) { for (const l of L) { l.ra = Math.max(l.ra, .036); l.rb = Math.max(l.rb, .036); if (l.s) l.s = [l.s[0], l.s[1], Math.max(.95, l.s[2])]; if (Math.min(l.ra, l.rb) < .1) l.p = .02; } t.eyes = []; t.bits = []; t.threads = []; t.whisk = null; }
   const lo = [9, 9, 9], hi = [-9, -9, -9]; for (const l of L) for (const [p, r] of [[l.a, l.ra], [l.b, l.rb]]) for (let i = 0; i < 3; i++) { const w = r * Math.max(1, l.s ? l.s[i] : 1) * 1.15 + .05 + puff; lo[i] = Math.min(lo[i], p[i] - w); hi[i] = Math.max(hi[i], p[i] + w); }
   const s = size, N = lo.map((v, i) => Math.ceil((hi[i] - v) / s / 4) * 4 + 1), nx = N[0], nxy = N[0] * N[1], g = new Float32Array(nxy * N[2]).fill(1), at = (x, y, z) => x + nx * y + nxy * z;
@@ -238,7 +243,7 @@ export function toy(id, { size = CELL, puff = 0, bare = false, pile = 1 } = {}) 
   }
   // each corner: which way is out, how sheltered it is, its cloths, its pile
   const out = { p: [], n: [], w: [], soft: [], fur: [], col: [] }, pal = t.cloths.map(rgb), e = s * .5;
-  const normal = p => { const n = [0, 1, 2].map(i => { const a = p.slice(), b = p.slice(); a[i] += e; b[i] -= e; return f(a) - f(b); }), l = hyp(...n) || 1; return n.map(v => v / l); };
+  const normal = (p, g = f) => { const n = [0, 1, 2].map(i => { const a = p.slice(), b = p.slice(); a[i] += e; b[i] -= e; return g(a) - g(b); }), l = hyp(...n) || 1; return n.map(v => v / l); };
   for (const p of P) {
     if (puff) for (let i = 0; i < 3; i++) { const n = normal(p), d = clamp(f(p), -s * .4, s * .4); for (let j = 0; j < 3; j++) p[j] -= n[j] * d * .9; }   // onto the true skin: rounder on a coarse grid
     const n = normal(p), w = new Array(CLOTHS).fill(-.12); let near = 9, fur = .02, sum = 0, tot = 0;
@@ -249,11 +254,13 @@ export function toy(id, { size = CELL, puff = 0, bare = false, pile = 1 } = {}) 
     const best = w.indexOf(Math.max(...w)); out.p.push(p); out.n.push(n); out.w.push(w); out.soft.push([ao, Math.min(1, bl)]); out.fur.push(fur); out.col.push(pal[best] || pal[0]);
   }
   // on the cloth: the first skin met when looking from the front at x, y
-  const front = (x, y) => { let z = 1.2; for (let i = 0; i < 60; i++) { const d = f([x, y, z]); if (d < .001 || z < -1) break; z -= Math.max(.002, d * .8); } return [x, y, z]; };
+  const front = (x, y, g = f) => { let z = 1.2; for (let i = 0; i < 60; i++) { const d = g([x, y, z]); if (d < .001 || z < -1) break; z -= Math.max(.002, d * .8); } return [x, y, z]; };
   const hard = (p, n, c2) => { out.p.push(p); out.n.push(n); out.w.push(new Array(CLOTHS).fill(0)); out.soft.push([1, 0]); out.fur.push(-1); out.col.push(c2); };
   const ball = (m, r, sq, col, ax, S = 12, R = 8) => { const base = out.p.length; for (let j = 0; j <= R; j++) for (let i = 0; i <= S; i++) { const a = i / S * Math.PI * 2, b = j / R * Math.PI, n = [Math.sin(b) * Math.cos(a), Math.cos(b), Math.sin(b) * Math.sin(a)]; const q = [n[0] / sq[0], n[1] / sq[1], n[2] / sq[2]], l = hyp(...q); hard([m[0] + n[0] * r * sq[0], m[1] + n[1] * r * sq[1], m[2] + n[2] * r * sq[2]], q.map(v => v / l), col(n, ax)); }
     for (let j = 0; j < R; j++) for (let i = 0; i < S; i++) { const a = base + j * (S + 1) + i, b = a + S + 1; I.push(a, a + 1, b, a + 1, b + 1, b); } };
-  for (const y of t.eyes) { const m = front(y.x, y.y), n = normal(m), C = rgb(y.col), D = rgb('#1B1318'), W = rgb('#2A1C22'), ax = [n[0] * .55, n[1] * .4, 1].map((v, i, a) => v / hyp(...a)), q = add(m, n.map(v => -v * y.r * .28));
+  // hair that hangs over the face (over) does not carry the eyes: they sit on the face behind it
+  const face = L.some(l => l.over) ? melt(L.filter(l => !l.over)) : f;
+  for (const y of t.eyes) { const m = front(y.x, y.y, face), n = normal(m, face), C = rgb(y.col), D = rgb('#1B1318'), W = rgb('#2A1C22'), ax = [n[0] * .55, n[1] * .4, 1].map((v, i, a) => v / hyp(...a)), q = add(m, n.map(v => -v * y.r * .28));
     ball(add(q, ax.map(v => -v * y.r * .3)), y.r * 1.2, [1, 1, .8], () => W, ax); ball(q, y.r, [1, 1, .95], (v, a) => { const k = v[0] * a[0] + v[1] * a[1] + v[2] * a[2], u = smooth(Math.cos(y.pupil * 1.15 + .12), Math.cos(y.pupil * 1.15 - .12), k); return C.map((h, i) => h * (.75 + .5 * clamp(.5 - v[1])) * (1 - u) + D[i] * u); }, ax, 18, 14); }
   for (const b of t.bits) { const m = front(b.x, b.y), n = normal(m), C = rgb(b.col); ball(add(m, n.map(v => v * b.r * (.35 - b.sink * .5))), b.r, b.s, () => C); }
   const line = (pts, r, col) => { const Q = []; for (let i = 0; i + 1 < pts.length; i++) for (let k = 0; k < 4; k++) Q.push([pts[i][0] + (pts[i + 1][0] - pts[i][0]) * k / 4, pts[i][1] + (pts[i + 1][1] - pts[i][1]) * k / 4]); Q.push(pts.at(-1)); const M = Q.map(q => { const m = front(...q); return add(m, normal(m).map(v => v * (r * .9 + .009))); }), base = out.p.length, C = rgb(col), S = 5;
