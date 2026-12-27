@@ -9,10 +9,10 @@ const VIEWS = { front: { z: 4.8, px: 165, yaw: -.24 }, path: { z: 9.5, px: 100, 
 const both = ['front', 'path'], KINDS = {
   corgi: { v: 2.5, stand: 1, views: both }, spaniel: { v: 2.5, stand: 1, views: both }, cat: { v: .75, views: both }, ginger: { shape: 'sitcat', sit: 1, views: both }, pigeon: { v: .3, n: 10, fly: 1, views: both }, husky: { v: 2.3, views: ['front'] },
   tabby: { v: .75, views: both }, raven: { v: 1.1, n: 10, views: both }, owl: { v: 1.1, n: 10, views: both }, highland: { v: 1.7, n: 12, px: 130, views: ['front'] }, sled: { v: 2.4, views: ['front'] },
-  fox: { v: 2.2, views: ['front'] }, sheep: { v: 1.6, views: ['front'] }, goat: { v: 1.9, views: ['front'] }, pelican: { v: .5, n: 12, views: ['front'] },
-  donkey: { v: 2.2, n: 12, px: 130, views: ['front'] }, horse: { v: 2.6, n: 12, px: 116, views: ['front'] },
+  fox: { v: 2.2, views: ['front'] }, sheep: { v: 1.6, views: ['front'] }, pelican: { v: .5, n: 12, views: ['front'] },
+  llama: { v: 2.1, n: 12, px: 116, views: ['front'] }, trooper: { v: 2.6, n: 12, px: 116, views: ['front'] }, macaque: { v: 1.15, views: ['front'] },
 };
-const f = await warmFore(); for (const k of ['tabby', 'highland', 'sled', 'owl', 'fox', 'sheep', 'donkey', 'horse', 'goat', 'raven', 'pelican', 'pigeon', 'pigeonfly']) f.join(await fetch(`./shapes/${k}.bin`).then(r => r.arrayBuffer()));
+const f = await warmFore(); for (const k of ['tabby', 'highland', 'sled', 'owl', 'fox', 'sheep', 'llama', 'trooper', 'macaque', 'raven', 'pelican', 'pigeon', 'pigeonfly']) f.join(await fetch(`./shapes/${k}.bin`).then(r => r.arrayBuffer()));
 const page = (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h });
 window.sheets = {}; window.kinds = Object.keys(KINDS); const only = new URLSearchParams(location.search).get('only');   // ?only=husky,owl
 for (const [kind, K] of Object.entries(KINDS)) {

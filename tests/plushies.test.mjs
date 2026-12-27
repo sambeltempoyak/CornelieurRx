@@ -22,8 +22,8 @@ test('a toy chosen for one account comes before the others, and the rest is by l
   const any = new Set(); for (let i = 0; i < 110; i++) any.add(plushDue(['viola'], 20, () => i / 110).id); assert.equal(any.size, 11);   // for everybody else, chance
   assert.ok(plushDue([], 10, () => 0, 'no-such-toy'));
 });
-test('the three invented toys have become true animals, in the same place of a save', () => {
-  assert.deepEqual(['pudding', 'crumpet', 'foxglove'].map(id => PLUSH[id].name), ['Togo', 'Athena', 'Hamish']);
+test('a toy whose animal was changed keeps its place in a save', () => {
+  assert.deepEqual(['pudding', 'crumpet', 'foxglove', 'vida', 'willow', 'billy'].map(id => PLUSH[id].name), ['Togo', 'Athena', 'Hamish', 'Sefton', 'Winter', 'Punch']);
   for (const p of PLUSHIES) assert.ok(p.src && /^https:/.test(p.src[1]), p.name + ' has a source');
 });
 test('each toy has a body, a picture, a live animal and a story', () => {
