@@ -400,8 +400,8 @@ const WHERE = [
   ['wardrobe', 'Wardrobe', WMARK('<path d="M12 8.500V7a2 2 0 1 0-2-2"/><path d="M12 8.500L3.500 15a1 1 0 0 0 .600 1.800h15.800a1 1 0 0 0 .600-1.800z"/>')],
   ['mansion', 'Journal', WMARK('<path d="M6.500 3.500h11a1 1 0 0 1 1 1v15a1 1 0 0 1-1 1h-11a1.500 1.500 0 0 1-1.500-1.500V5a1.500 1.500 0 0 1 1.500-1.500z"/><path d="M8.500 3.500v17"/><path d="M13.500 8l1 2.100 2.200.300-1.600 1.600.400 2.200-2-1.100-2 1.100.400-2.200-1.600-1.600 2.200-.300z"/>')],
 ];
-// Games opens into its two: the ring makes room for them, and the phone's back button brings the ring again.
-const PLAY = [['games', 'Tatami', GAME_MARK.tatami, 'tatami'], ['games', 'Sudoku', GAME_MARK.sudoku, 'sudoku']];
+// Games opens into its three: the ring makes room for them, and the phone's back button brings the ring again.
+const PLAY = [['games', 'Tatami', GAME_MARK.tatami, 'tatami'], ['games', 'Sudoku', GAME_MARK.sudoku, 'sudoku'], ['games', 'Fillomino', GAME_MARK.fillomino, 'fillomino']];
 // her window seat: offered only once there is a soft toy on it
 const SEAT = ['plushies', 'Plushies', WMARK('<circle cx="6.800" cy="6.800" r="2.700"/><circle cx="17.200" cy="6.800" r="2.700"/><path d="M12 5.200a7.300 7.300 0 1 0 0 14.600 7.300 7.300 0 0 0 0-14.600z"/><path d="M9.500 11.300v.1M14.500 11.300v.1M10.300 14.800q1.700 1.500 3.400 0"/>')];
 const places = () => (plushHers().length ? [...WHERE, SEAT] : WHERE);
@@ -434,7 +434,7 @@ function where(show = !$('scr-home').classList.contains('where'), lotIx = -1, as
   sfx('tap');
   offWhere = onBack(() => { offWhere = null; where(false); });
 }
-// The two games take the ring's place, or give it back.
+// The three games take the ring's place, or give it back.
 function pair(show) {
   const el = $('homeWhere'); if (show === el.classList.contains('pair')) return;
   if (offPair) { offPair(); offPair = null; }

@@ -4,11 +4,12 @@
 //   node tools/journey.mjs [careful|money|name|even] [medium puzzle boards cleared for every shift, 0 if left out]
 // Used by tests/economy.test.mjs, so a changed price that breaks the pace is noticed.
 import { LADDER, LADDER_LEVELS, YIELD, SEEN, START_MONEY, START_PURSE, PAY, REST_OF_DAY, salary, levelsOwned, clientOrder, herPart, herDay, takings, usualDay, boardGift, heardAll, heardFrom, heardJudged, moreKnown, gbp, folk } from '../src/sim/economy.js';
+import { WORK } from '../src/sim/puzzle-pay.js';
 import { shiftPlan, DAYS, dayFor } from '../src/sim/balance.js';
 import { titlesEarned, rankOf } from '../src/sim/campus.js';
 import { OUTFITS, HAIR } from '../src/content/outfits.js';
 
-const IDS = Object.keys(LADDER);
+const IDS = Object.keys(LADDER), GAMES = Object.keys(WORK);
 // How each kind of player picks the next building.
 const by = score => lv => IDS.filter(id => lv[id] < LADDER_LEVELS).sort((a, b) => score(a, lv[a], lv) - score(b, lv[b], lv))[0];
 export const PLAYERS = {
@@ -20,7 +21,7 @@ export const PLAYERS = {
 // What the extras of a well-played shift add, measured with the bot in tools/balance.mjs.
 const EXTRA = { foundation: 0.2, thanks: 0.11, spare: 8, flair: 0.08, right: 0.7 };
 
-// `boards`: medium puzzle boards cleared for every shift (2 / 3 is a sudoku and a tatami after every three shifts).
+// `boards`: medium puzzle boards cleared for every shift, the three games by turns (2 / 3 is two boards after every three shifts).
 // The journey goes on after the last building until the last dress is bought; `shifts` is when the last building stood.
 export function journey({ player = 'careful', shop = true, max = 900, boards = 0 } = {}) {
   const lv = Object.fromEntries(IDS.map(id => [id, 0])), next = PLAYERS[player];
@@ -42,7 +43,7 @@ export function journey({ player = 'careful', shop = true, max = 900, boards = 0
     if (dilemma) people += heardJudged(lv, ['good', 'fair', 'other'][log.length % 3]);
     const mine = hers + asked + quick + salary(L, titles) + dilemma, take = takings(lv);
     const foundation = orders - hers + REST_OF_DAY + take + EXTRA.foundation * usualDay(lv) + EXTRA.thanks * orders;
-    coins += foundation + boards * boardGift(lv, 'medium'); purse += mine; earned += mine; heard = moreKnown(heard, people); n++;
+    coins += foundation + boards * GAMES.reduce((a, g) => a + boardGift(lv, g, 'medium'), 0) / GAMES.length; purse += mine; earned += mine; heard = moreKnown(heard, people); n++;
     build(); dress(); if (!built && levelAt.length >= all) built = n;
     const got = titlesEarned(lv, heard).length; while (titleAt.length < got) titleAt.push(n);
     log.push({ n, L, lv: { ...lv }, orders, hers, take, foundation, mine, heard, titles: got, dilemma });

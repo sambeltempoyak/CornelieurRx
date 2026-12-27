@@ -107,8 +107,8 @@ const THINGS = {
     return b.done();
   },
 };
-const FINE = { cat: 190, sitcat: 190, tabby: 190, moonrabbit: 190, owl: 190, highland: 85, swan: 110, llama: 80, trooper: 110, unicorn: 120, bear: 95 };   // how fine the coat is
-const HEIGHT = { books: .86, bench: .9, pub: .9, foxglove: 1.35, husky: .86, corgi: .62, spaniel: .7, cat: .5, sitcat: .4, tabby: .5, highland: 1.2, sled: .76, owl: .36, swan: 1.05, llama: 1.7, trooper: 1.72, macaque: .5, bear: .8, unicorn: 1.45, moonrabbit: .48 };
+const FINE = { cat: 190, sitcat: 190, tabby: 190, moonrabbit: 190, owl: 190, highlander: 85, swan: 110, llama: 80, trooper: 110, unicorn: 120, bear: 95 };   // how fine the coat is
+const HEIGHT = { books: .86, bench: .9, pub: .9, foxglove: 1.35, husky: .86, corgi: .62, spaniel: .7, cat: .5, sitcat: .4, tabby: .5, highlander: 1.2, sled: .76, owl: .36, swan: 1.05, llama: 1.7, trooper: 1.72, macaque: .5, bear: .8, unicorn: 1.45, moonrabbit: .48 };
 
 /* ---------- the paving ---------- */
 const paving = U => new T.ShaderMaterial({ uniforms: U, depthWrite: false, depthTest: false,
@@ -150,7 +150,7 @@ function readPets(buf) {
   return out;
 }
 // How each one goes. q(bone, x, y, z) turns a bone from where it rests; a leg turned by +z swings forward. o: { t, v, mode, seed }
-const LEGS = [9, 12, 15, 18], CATS = new Set(['cat', 'tabby']), HOPS = new Set(['owl']), ROLLS = new Set(['swan']), CALM = new Set(['llama', 'trooper', 'highland', 'bear', 'unicorn']);
+const LEGS = [9, 12, 15, 18], CATS = new Set(['cat', 'tabby']), HOPS = new Set(['owl']), ROLLS = new Set(['swan']), CALM = new Set(['llama', 'trooper', 'highlander', 'bear', 'unicorn']);
 // On two legs: the owl hops along with its wings half open, the swan rolls from foot to foot like a sailor
 function flutter(q, o, pet, t, s, look) {
   const hops = HOPS.has(pet.name), breath = .012 * Math.sin(t * 2.3 + s);
