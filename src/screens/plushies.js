@@ -26,7 +26,7 @@ let thrownLast = '';
 export function pickToy() { const ids = plushHers(), l = ids.length > 1 ? ids.filter(id => id !== thrownLast) : ids; return (thrownLast = l[Math.floor(Math.random() * l.length)] || '') || null; }
 // Fetches and unpacks what the room needs; no WebGL, nothing on the page. For the moment she sets off.
 export function fetchPlushies() { return Promise.allSettled([picture(windowPic()), picture(seatPic()[0]), import('../ui/plush-scene.js'), ...plushHers().map(toyFiles)]); }
-// How the picture of a toy (assets/plush/<id>.webp) must be drawn to look just as large as the toy in the room, upright: its size, and
+// How the picture of a toy (plushPic) must be drawn to look just as large as the toy in the room, upright: its size, and
 // the toy's middle in it, in CSS pixels.
 export function toySize(id) {
   const b = BODIES[id], u = unitFor((root || document.body).clientWidth, (root || document.body).clientHeight, Math.max(1, plushHers().length)); return { w: b.size[0] * u, h: b.size[1] * u, x: b.at[0] * u, y: b.at[1] * u };

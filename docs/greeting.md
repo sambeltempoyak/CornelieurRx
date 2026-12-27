@@ -14,5 +14,6 @@ Drive, which only approved accounts receive. Taking that file away takes the car
 - `?greeting=preview` shows it to any approved account and marks nothing.
 
 `first` is apart from the card: the id of a soft toy (`src/content/plushies.js`) that this account finds on the jog before any
-other, in every version. An account that already has some finds it next. `firstToy()` reads it, `plushDue()` obeys it, and the
+other, in every version. An account that already has some finds it next. Where it is Viola, Hamish comes
+right after her. `firstToy()` reads it, `plushDue()` obeys it, and the
 save only ever holds what she found. Nothing in this repository says whose account it is.

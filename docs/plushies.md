@@ -1,14 +1,22 @@
 # Soft toys
 
-A second secret collection, next to the statues: twelve London animals (`src/content/plushies.js`).
+A second secret collection, next to the statues: twelve true animals, most of them London's, each with
+its story and a source (`src/content/plushies.js`).
 
-- **Finding.** One more can turn up in the jog for every ten buildings in the town (10, 20 ... 120), drawn by lot from those she does not have. It sits by itself on the promenade
+- **Ids and names.** A save holds a toy's `id`, and that never changes. Three toys were invented at first; on 27 December 2026 true animals took
+  their places, so `foxglove` is Hamish, `pudding` is Togo and `crumpet` is Athena. Whoever had one of the three has the true animal in the same
+  place on the seat; no save was touched. A toy's files go by its own name (`art`), a new name for a new look: a phone keeps
+  what it once fetched under the old one.
+
+- **Finding.** One more can turn up in the jog for every ten buildings in the town (10, 20 ... 120), drawn by lot from those she does not have
+  (where Viola was chosen to come first, Hamish is second: `THEN`). It sits by itself on the promenade
   and is hers once it reaches the middle of the screen. No page says how many there are or that one is missing.
 - **The window seat** (a page of its own, `screens/rooms.js`; her menu in the town offers it from the first toy on): drag, throw and pile. `ui/plush-soft.js` moves them (soft bodies, flat;
   at rest nothing runs), `ui/plush-scene.js` draws them: a coarse body of about 2,400 triangles with a photograph of its cloth on it,
   dented where a neighbour presses. Loaded only when the room opens, let go when it closes.
 - **Where they come from.** `tools/plush/shape.js` sculpts each toy, `tools/plush/pictures.cjs` photographs them: `assets/plush/body/` (the
-  light bodies), `assets/plush/<id>.webp` (pictures for the jog and its card), `ui/plush-bodies.js` (weights).
+  light bodies), `assets/plush/<name>.webp` (pictures for the jog and its card), `ui/plush-bodies.js` (weights). One toy alone:
+  `node tools/plush/pictures.cjs http://localhost:8080 hamish`, and in the jog `node tools/jog/walk.cjs http://localhost:8080 highland`.
 - **In the jog afterwards.** The live animal of an owned toy walks by often, as flat pictures: `ui/critters.js`, `assets/walk/`, made by
   `tools/jog/pets.mjs` (shapes) and `tools/jog/walk.cjs` (photographs).
 - **Speed.** `tools/plush/compare.html` runs the furry toys of v0.15.0, the light ones and flat pictures on the phone that opens it.

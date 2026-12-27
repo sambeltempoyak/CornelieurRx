@@ -107,8 +107,8 @@ const THINGS = {
     return b.done();
   },
 };
-const FINE = { cat: 190, sitcat: 190, tabby: 190, lilac: 190, raven: 190, fox: 150, sheep: 70, donkey: 120, horse: 110 };   // how fine the coat is
-const HEIGHT = { books: .86, bench: .9, pub: .9, foxglove: 1.35, husky: .86, corgi: .62, spaniel: .7, cat: .5, sitcat: .4, tabby: .5, lilac: .5, pug: .55, fox: .72, sheep: .8, goat: .95, donkey: 1.32, horse: 1.72, raven: .42, pelican: .92 };
+const FINE = { cat: 190, sitcat: 190, tabby: 190, raven: 190, owl: 190, highland: 85, fox: 150, sheep: 70, donkey: 120, horse: 110 };   // how fine the coat is
+const HEIGHT = { books: .86, bench: .9, pub: .9, foxglove: 1.35, husky: .86, corgi: .62, spaniel: .7, cat: .5, sitcat: .4, tabby: .5, highland: 1.2, sled: .76, owl: .36, fox: .72, sheep: .8, goat: .95, donkey: 1.32, horse: 1.72, raven: .42, pelican: .92 };
 
 /* ---------- the paving ---------- */
 const paving = U => new T.ShaderMaterial({ uniforms: U, depthWrite: false, depthTest: false,
@@ -150,10 +150,10 @@ function readPets(buf) {
   return out;
 }
 // How each one goes. q(bone, x, y, z) turns a bone from where it rests; a leg turned by +z swings forward. o: { t, v, mode, seed }
-const LEGS = [9, 12, 15, 18], CATS = new Set(['cat', 'tabby', 'lilac']), CALM = new Set(['fox', 'sheep', 'goat', 'donkey', 'horse', 'pug']);
-// On two legs: the raven hops along with its wings half open, the pelican rolls from foot to foot like a sailor
+const LEGS = [9, 12, 15, 18], CATS = new Set(['cat', 'tabby']), HOPS = new Set(['raven', 'owl']), CALM = new Set(['fox', 'sheep', 'goat', 'donkey', 'horse', 'highland']);
+// On two legs: the raven and the owl hop along with its wings half open, the pelican rolls from foot to foot like a sailor
 function flutter(q, o, pet, t, s, look) {
-  const raven = pet.name === 'raven', breath = .012 * Math.sin(t * 2.3 + s);
+  const raven = HOPS.has(pet.name), breath = .012 * Math.sin(t * 2.3 + s);
   if (!o.v) { q(0, 0, 0, breath); q(2, 0, look * .3, 0); q(3, .16 * Math.sin(t * .7 + s), look * .8 + .35 * Math.sin(t * .9 + s), .1 * Math.sin(t * 1.3)); q(5, 0, 0, .06 * Math.sin(t * 1.7)); return 0; }
   if (raven) { const f = (t * 2.6 + s) % 1, air = f < .62 ? Math.sin(f / .62 * Math.PI) : 0, crouch = f >= .62 ? Math.sin((f - .62) / .38 * Math.PI) : 0; for (const b of [9, 12]) { q(b, 0, 0, .5 * air - .35 * crouch); q(b + 1, 0, 0, -.7 * air + .5 * crouch); q(b + 2, 0, 0, .1 * air); } q(0, 0, 0, .1 * air - .12 * crouch); q(7, -.75 * air - .1, 0, .2 * air); q(8, .75 * air + .1, 0, .2 * air); q(3, 0, look * .8, -.12 * air + .1 * crouch); q(4, 0, 0, -.2 * air); return air * .085 - crouch * .012; }
   const w = Math.min(11, Math.abs(o.v) / .062 * .55), f = t * w + s; for (const [b, k] of [[9, 0], [12, Math.PI]]) { const c = Math.max(0, Math.cos(f + k)); q(b, 0, 0, .5 * Math.sin(f + k) + .1 * c); q(b + 1, 0, 0, -.75 * c * c); q(b + 2, 0, 0, .5 * c * c); }
@@ -164,7 +164,7 @@ function gait(q, o, pet) {
   if (o.move === 'fly') { q(7, -.75 * Math.sin(t * TAU) - .15, 0, 0); q(8, .75 * Math.sin(t * TAU) + .15, 0, 0); q(0, 0, 0, .3); q(3, 0, look, -.2); q(9, 0, 0, -1); q(12, 0, 0, -1); return Math.sin(t * TAU + 1.2) * .03; }
   if (pet.toy) { q(0, .03 * Math.sin(t * 2.2), .05 * Math.sin(t * 1.1), 0); return 0; }
   if (pet.name === 'pigeon') { const f = t * TAU, bob = Math.sin(2 * f); for (const [b, k] of [[9, 0], [12, Math.PI]]) { const c = Math.max(0, Math.cos(f + k)); q(b, 0, 0, .55 * Math.sin(f + k)); q(b + 1, 0, 0, -.8 * c * c); q(b + 2, 0, 0, .5 * c * c); } q(0, .05 * Math.sin(f), 0, .02 * bob); q(2, 0, look * .3, .22 * bob - .06); q(3, 0, look * .8, -.22 * bob + .04); return Math.abs(Math.sin(f)) * .006; }
-  if (pet.name === 'raven' || pet.name === 'pelican') return flutter(q, o, pet, t, s, look);
+  if (HOPS.has(pet.name) || pet.name === 'pelican') return flutter(q, o, pet, t, s, look);
   if (o.v) {
     const v = Math.abs(o.v), run = !small && v > 1.2, A = run ? .52 : .4, w = Math.min(15, v / (A * leg) * (run ? .82 : 1)), f = t * w + s, off = run ? [0, Math.PI, Math.PI, 0] : [Math.PI * .5, Math.PI * 1.5, 0, Math.PI];
     LEGS.forEach((b, i) => { const p = f + off[i], sw = Math.max(0, Math.cos(p)), back = i > 1, B = run ? 1.15 : .8; q(b, 0, 0, A * Math.sin(p) * (back ? 1.05 : 1) + (back ? .16 : .1) * sw); q(b + 1, 0, 0, -B * sw * sw * (back ? .75 : 1) + (back ? .12 : 0) * (1 - sw)); q(b + 2, 0, 0, (back ? .55 : -.55) * B * sw * sw); });
@@ -191,7 +191,7 @@ function pose(pet, bones, o) {
 /* ---------- the promenade itself ---------- */
 let made = null;
 // how long one round of steps takes at this speed, so the pictures close without a jump
-export function round(pet, v) { if (pet.name === 'raven') return 1 / 2.6; if (pet.name === 'pigeon') return 1; if (pet.name === 'pelican') return TAU / Math.min(11, v / .062 * .55); const small = CATS.has(pet.name), leg = pet.joints[9][1] - pet.joints[11][1] + .04, run = !small && v > 1.2; return TAU / Math.min(15, v / ((run ? .52 : .4) * leg) * (run ? .82 : 1)); }
+export function round(pet, v) { if (HOPS.has(pet.name)) return 1 / 2.6; if (pet.name === 'pigeon') return 1; if (pet.name === 'pelican') return TAU / Math.min(11, v / .062 * .55); const small = CATS.has(pet.name), leg = pet.joints[9][1] - pet.joints[11][1] + .04, run = !small && v > 1.2; return TAU / Math.min(15, v / ((run ? .52 : .4) * leg) * (run ? .82 : 1)); }
 // Everything it needs, once; the animals' shapes come from a file of their own.
 export function warmFore() { return made ||= make().catch(e => { console.warn('promenade:', e.message); return null; }); }
 async function make() {
