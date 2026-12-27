@@ -1,11 +1,11 @@
 # Soft toys
 
-A second secret collection, next to the statues: twelve true animals, most of them London's, each with
+A second secret collection, next to the statues: twelve true animals, each with
 its story and a source (`src/content/plushies.js`).
 
-- **Ids and names.** A save holds a toy's `id`, and that never changes. Three toys were invented at first; on 27 December 2026 true animals took
-  their places, so `foxglove` is Hamish, `pudding` is Togo and `crumpet` is Athena. Whoever had one of the three has the true animal in the same
-  place on the seat; no save was touched. A toy's files go by its own name (`art`), a new name for a new look: a phone keeps
+- **Ids and names.** A save holds a toy's `id`, and that never changes. When another animal takes the place of a toy, whoever had
+  the old one has the new one in the same place on the seat, and no save is touched. On 27 December 2026 that happened to six: `foxglove` is
+  Hamish, `pudding` Togo, `crumpet` Athena (these three were invented before), `vida` Sefton, `willow` Winter and `billy` Punch. A toy's files go by its own name (`art`), a new name for a new look: a phone keeps
   what it once fetched under the old one.
 
 - **Finding.** One more can turn up in the jog for every ten buildings in the town (10, 20 ... 120), drawn by lot from those she does not have
