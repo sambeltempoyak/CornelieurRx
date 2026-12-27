@@ -1,5 +1,6 @@
 // The files of the soft toys and how much of the seat a page shows. No three.js here, so a page may fetch ahead without starting anything.
-const file = (id, end) => new URL(`../../assets/plush/body/${id}.${end}`, import.meta.url).href;
+import { PLUSH } from '../content/plushies.js';
+const file = (id, end) => new URL(`../../assets/plush/body/${PLUSH[id].art}.${end}`, import.meta.url).href;
 const got = new Map();
 const pic = async r => { const b = await r.blob(); if (globalThis.createImageBitmap) try { return await createImageBitmap(b); } catch (e) { /* the old way, then */ } const i = new Image(), u = URL.createObjectURL(b); i.src = u; await i.decode(); URL.revokeObjectURL(u); return i; };
 const ok = r => { if (!r.ok) throw new Error(`${r.status} ${r.url}`); return r; };

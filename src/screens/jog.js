@@ -572,8 +572,8 @@ function setOut() {
   run.fore.push(it, kind === 'books' ? { kind: 'corgi', pet: 1, move: 'stand', flip: true, z: zOf(172, .62), x: .95, v: 0, seed: .6 } : onBench(it));
 }
 // Dogs and cats have somewhere to be: they go the same way as she does, a little slower, so she passes them slowly.
-// Viola, a white husky, is rare: once in a jog at most, and not in every jog.
-const CATS = ['cat', 'tabby', 'lilac'], BIRDS = ['raven', 'pelican', 'pigeon'];
+// Viola, London's husky, is rare: once in a jog at most, and not in every jog.
+const CATS = ['cat', 'tabby'], BIRDS = ['raven', 'owl', 'pelican', 'pigeon'];
 function sendPet(beside) {
   if (run.fore.some(f => f.pet || f.toy) || (run.t > run.toyAt - 6 && toyNext())) return;   // a toy sits by itself, so the path is kept clear for it
   const mine = friends(), pal = mine.length && Math.random() < Math.min(.72, .42 + mine.length * .04) ? mine[Math.floor(Math.random() * mine.length)] : null;
@@ -581,9 +581,9 @@ function sendPet(beside) {
   if (!critters.has(kind)) return;
   run.lastPet = run.t; run.lastKind = kind; if (kind === 'husky') run.viola = true;
   const cat = CATS.includes(kind), bird = BIRDS.includes(kind), z = zOf(cat || bird ? 177 : 171, tall(kind)), pace = run.speed / PPM, x = edgeX(z) + .8;
-  if (beside === 'pub' && (kind === 'corgi' || kind === 'spaniel' || kind === 'pug') && Math.random() < .5) { run.fore.push({ kind, pet: 1, move: 'stand', flip: true, z, x: x + .3, v: 0, seed: Math.random() }); return; }   // waits by the table
+  if (beside === 'pub' && (kind === 'corgi' || kind === 'spaniel') && Math.random() < .5) { run.fore.push({ kind, pet: 1, move: 'stand', flip: true, z, x: x + .3, v: 0, seed: Math.random() }); return; }   // waits by the table
   if (kind === 'pigeon') { for (let i = 0; i < 3; i++) run.fore.push({ kind, pet: 1, move: 'walk', flip: i === 1, z: z + [0, .32, -.12][i], x: x + i * .42, v: i === 1 ? -.22 : .3 + i * .05, seed: Math.random() }); return; }   // never one alone
-  const v = cat ? .75 : bird ? (kind === 'raven' ? 1.1 : .5) : pace - rnd(.95, 1.25), back = cat && Math.random() < .6;
+  const v = cat ? .75 : bird ? (kind === 'raven' || kind === 'owl' ? 1.1 : .5) : pace - rnd(.95, 1.25), back = cat && Math.random() < .6;
   run.fore.push({ kind, pet: 1, move: 'walk', flip: back, z, x, v: back ? -v : v, seed: Math.random(), friend: pal && pal.kind === kind ? pal.id : null });
 }
 // The same company on the path itself: it trots along by the wall, behind her, and is never in her way.
@@ -594,7 +594,7 @@ function sendPal() {
   const viola = !pal && !run.viola && run.t > 25 && Math.random() < .07, kind = viola ? 'husky' : pal ? pal.kind : PATH_PALS[Math.floor(Math.random() * PATH_PALS.length)];
   if (!critters.has(kind)) return; if (kind === 'husky') run.viola = true;
   const cat = CATS.includes(kind), bird = BIRDS.includes(kind);
-  run.pals.push({ kind, x: W + 50, v: cat ? .8 : bird ? (kind === 'raven' ? 1.1 : .5) : run.speed / PPM - rnd(1.1, 1.5), seed: Math.random() * 3, friend: pal ? pal.id : null });
+  run.pals.push({ kind, x: W + 50, v: cat ? .8 : bird ? (kind === 'raven' || kind === 'owl' ? 1.1 : .5) : run.speed / PPM - rnd(1.1, 1.5), seed: Math.random() * 3, friend: pal ? pal.id : null });
 }
 // An animal and its shadow, which always falls to the left
 function critter(kind, x, y, m, t, o) { if (!critters.has(kind)) return; critters.shade(cx, kind, x, y, m, t, o); critters.draw(cx, kind, x, y, m, t, o); }

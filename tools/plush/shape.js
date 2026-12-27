@@ -35,14 +35,6 @@ function sitter(o) {
   }
   t.ball(...SIT.map(b => b.slice())); return t;
 }
-// lying down like a loaf of bread, seen from the side a little (yaw)
-function loaf(o) {
-  const t = new Toy(o.cloths), hr = o.hr ?? .245; t.head = [0, .47, .3]; t.hr = hr; t.yaw = o.yaw ?? .8;
-  t.limb([0, .235, -.4], [0, .25, .12], .225, .235, { c: o.back ?? 0, f: o.f, k: .07 });
-  t.limb([-.03, .47, .3], [.03, .47, .32], hr, hr, { c: o.face ?? 0, s: o.hs ?? [1.08, .94, .95], k: .05, f: o.fh ?? o.f });
-  for (const s of [1, -1]) { t.limb([s * .13, .1, .2], [s * .135, .075, .47], .085, .075, { c: o.paw ?? 0, k: .04, f: .02 }); t.limb([s * .17, .13, -.33], [s * .2, .075, -.2], .12, .075, { c: o.haunch ?? o.back ?? 0, k: .06, f: .025 }); }
-  t.ball([0, .47, .3, .25, .5], [0, .235, .1, .235, .7], [0, .235, -.18, .225, .7], [0, .235, -.42, .225, .6]); return t;
-}
 const earsUp = (t, x, y, l, r, o = {}) => { for (const s of [1, -1]) { const a = [s * x, t.head[1] + y, t.head[2] - .03], out = o.out ?? .3, b = [a[0] + s * l * out, a[1] + l, a[2] - (o.back ?? .03)]; t.limb(a, b, r, o.tip ?? .022, { s: [1, 1, .55], k: .03, f: .012, c: o.inner == null ? o.c ?? 0 : p => { const h = (p[1] - a[1]) / l, mid = a[0] + (b[0] - a[0]) * h, w = r * (1 - h * .82) * .62, v = clamp(Math.min(w - Math.abs(p[0] - mid), .012 + (p[2] - a[2]) * 2, (p[1] - a[1] + r * .4) * 1), -.05, .05), tip = o.tipc == null ? -1 : clamp((h - .55) * l, -.05, .05); return [[o.c ?? 0, Math.min(-v, tip > -1 ? -tip : .05)], [o.inner, v], ...(tip > -1 ? [[o.tipc, Math.min(tip, -v)]] : [])]; } }); t.ball([a[0] * .5 + b[0] * .5, a[1] * .45 + b[1] * .55, a[2], r * .82, .16]); } };
 // nose, mouth and cheeks, in the head's own measures; everything is laid on the cloth afterwards
 function smile(t, y, nose, o = {}) {
@@ -54,7 +46,7 @@ const muzzle = (t, y, z, r, c, o = {}) => { const h = t.head; t.pair([.042 * (o.
 const scarf = (t, y, r, th, c) => { const n = 14; for (let i = 0; i < n; i++) { const a = i / n * 6.2832, b = (i + 1) / n * 6.2832, P = u => [Math.sin(u) * r, y - Math.cos(u) * .02, Math.cos(u) * r * .92]; t.limb(P(a), P(b), th, th, { c: typeof c === 'function' ? c(i) : c, k: .012, f: .004, s: null, hard: 1 }); } };
 const bow = (t, y, z, c, m = 1) => { t.pair([.02, y, z], [.095 * m, y + .012, z - .01], .022, .048 * m, { c, k: .012, f: .004, s: [1, 1, .6] }); t.limb([0, y, z + .012], [0, y - .004, z + .012], .028, .026, { c, k: .008, f: .004 }); };
 
-/* ---------- the twelve ---------- */
+/* ---------- the toys (which of them can still be found: src/content/plushies.js) ---------- */
 export const TOYS = {
   larry() {
     const band = p => Math.sin(p[1] * 34 + Math.abs(p[0]) * 9 + 1) * .03 - .006;
@@ -67,14 +59,6 @@ export const TOYS = {
     t.ball([.45, .22, -.05, .09, .12], [.43, .45, -.05, .065, .07]); scarf(t, .475, .182, .026, 4); t.bits.push({ x: 0, y: .43, r: .034, s: [1, 1, 1], col: '#E9B84C', sink: .0 });
     t.eye(.105, .715, .041, '#B9C46A', .62).eye(-.105, .715, .041, '#B9C46A', .62); t.whisk = [.115, .64]; return t;
   },
-  pudding() {
-    const t = sitter({ cloths: ['#E8C79E', '#574846', '#F1998E', '#F6DFC2'], chest: 3, sole: 1, f: .016, fh: .014, hs: [1.13, .92, .95], face: p => { const v = clamp(.142 - hyp(p[0] * .82, (p[1] - .625) * 1.05) + (p[2] - .24) * .25, -.05, .05); return [[0, -v], [1, v]]; } });
-    t.pair([.17, .885, .1], [.262, .775, .185], .062, .07, { c: 1, s: [1, 1, .6], k: .015, f: .01 }); t.ball([.25, .81, .05, .06, .15], [-.25, .81, .05, .06, .15]);
-    muzzle(t, -.075, .19, .072, 1, { w: 1.25 }); smile(t, .665, { r: .027, col: '#2C2224', s: [1.35, .8, .7] }, { w: .07, d: .055, bx: .2 });
-    t.threads.push([[-.065, .83], [-.03, .812], [0, .82], [.03, .812], [.065, .83]], [[-.045, .795], [0, .782], [.045, .795]]);
-    const P = u => [.2 + Math.cos(u) * .062, .3 + Math.sin(u) * .062, -.2]; for (let i = 0; i < 6; i++) t.limb(P(-2.4 + i * .8), P(-2.4 + (i + 1) * .8), .042, .04, { k: .02 });
-    t.ball([.24, .3, -.15, .09, .3]); bow(t, .455, .205, 2, 1.15); t.eye(.125, .705, .05, '#4A2A20', .72).eye(-.125, .705, .05, '#4A2A20', .72); return t;
-  },
   raven() {
     const t = new Toy(['#4B4763', '#37334C', '#8A8599', '#6C6794', '#E06A5C']); t.yaw = .5; t.head = [0, .68, .07]; t.hr = .235;
     t.limb([0, .29, -.06], [0, .44, 0], .275, .2, { f: .034, c: either(0, 3, p => .13 - hyp(p[0], (p[1] - .3) * .7) + (p[2] - .12) * .4) }).limb([0, .68, .05], [0, .69, .08], .232, .228, { f: .026, s: [1.04, .97, 1] });
@@ -85,13 +69,6 @@ export const TOYS = {
     for (const [x, z, h] of [[0, .04, .1], [.035, .0, .075], [-.035, 0, .075]]) t.limb([x, .88, z], [x * 1.9, .88 + h, z - .06], .035, .012, { k: .02, f: .02 });
     t.pair([.12, .1, .06], [.12, .07, .08], .04, .04, { c: 4, k: .01, f: .004 }); t.ball([0, .69, .06, .235, .5], [0, .3, -.03, .28, .7], [0, .13, -.45, .1, .2], [0, .63, .4, .055, .3], [.13, .06, .15, .07, .5], [-.13, .06, .15, .07, .5]);
     t.eye(.112, .73, .036, '#F3E3C0', .7).eye(-.112, .73, .036, '#F3E3C0', .7); t.blush.push([.16, .66], [-.16, .66]); return t;
-  },
-  crumpet() {
-    const t = loaf({ cloths: ['#DE9250', '#FCF6EE', '#F0B2A6', '#6C98B8'], yaw: -.78, f: .03, fh: .022, paw: 1, haunch: 0, back: either(0, 1, p => p[2] * .8 - .07 + Math.max(0, .13 - p[1]) * 1.4),
-      face: p => { const h = [p[0], p[1] - .47, p[2] - .3], v = clamp(Math.max(.028 - Math.abs(h[0]) + Math.max(0, .06 - h[1]) * .25, .125 - hyp(h[0] * .85, h[1] + .1)) + (h[2] - .16) * .3, -.05, .05); return [[0, -v], [1, v]]; } });
-    earsUp(t, .15, .15, .29, .105, { inner: 2, out: .26, tip: .03 }); muzzle(t, -.06, .19, .068, 1); smile(t, .435, { r: .03, col: '#33262A' }, { w: .062, d: .06 }); t.bits.push({ x: 0, y: .333, r: .03, s: [.85, 1.15, .5], col: '#EF8F92', sink: .3 });
-    t.limb([0, .32, -.62], [0, .34, -.68], .075, .06, { c: 1, f: .034 }); t.ball([0, .3, -.62, .09, .3]); scarf(t, .33, .17, .028, 3); t.L.slice(-14).forEach(l => { for (const e of ['a', 'b']) l[e] = [l[e][0], l[e][1] + l[e][2] * -.35, l[e][2] + .2]; });
-    t.eye(.1, .505, .038, '#40281E', .85).eye(-.1, .505, .038, '#40281E', .85); return t;
   },
   pelican() {
     const t = new Toy(['#FBF3EC', '#F3B14E', '#5B5568', '#F7C9BC', '#EE8C5A']); t.yaw = .82; t.head = [0, .83, .0]; t.hr = .15;
@@ -127,12 +104,6 @@ export const TOYS = {
     t.bits.push({ x: .05, y: .635, r: .017, s: [.8, 1.1, .5], col: '#6B5A66', sink: .5 }, { x: -.05, y: .635, r: .017, s: [.8, 1.1, .5], col: '#6B5A66', sink: .5 }); t.threads.push([[-.075, .55], [-.04, .527], [0, .52], [.04, .527], [.075, .55]]); t.blush.push([.17, .66], [-.17, .66]);
     t.limb([-.1, .14, -.2], [-.36, .08, -.14], .035, .03, { k: .03 }).limb([-.36, .08, -.14], [-.44, .1, -.1], .055, .035, { c: 2, f: .04, k: .02 }); bow(t, .45, .2, 4, 1); t.eye(.115, .735, .04, '#3A2A2C', 1).eye(-.115, .735, .04, '#3A2A2C', 1); return t;
   },
-  foxglove() {
-    const pt = '#8E6F9E', t = loaf({ cloths: ['#F6E9E2', pt, '#F0B4B4', '#D8709C'], yaw: .72, f: .03, fh: .024, paw: either(0, 1, p => (p[2] - .4) * 1.2), face: p => { const h = [p[0], p[1] - .47, p[2] - .3], v = clamp(.105 - hyp(h[0] * .95, h[1] + .055) + (h[2] - .18) * .3, -.05, .05); return [[0, -v], [1, v]]; } });
-    earsUp(t, .15, .155, .17, .088, { c: 1, inner: 2 }); muzzle(t, -.065, .19, .058, 1); smile(t, .422, { r: .021, col: '#F2A0A8' }, { w: .046, d: .046, bx: .17 });
-    const c = either(0, 1, p => p[2] + .28 + Math.abs(p[0]) * .3); t.limb([.05, .1, -.6], [.3, .075, -.45], .07, .068, { c: 0 }).limb([.3, .075, -.45], [.35, .07, -.12], .068, .062, { c }).limb([.35, .07, -.12], [.27, .07, .06], .062, .045, { c: 1 }); t.ball([.32, .075, -.25, .075, .25]);
-    bow(t, .285, .47, 3, 1.05); t.eye(.098, .5, .041, '#7FB6C9', .6).eye(-.098, .5, .041, '#7FB6C9', .6); t.whisk = [.11, .405]; return t;
-  },
   vida() {
     const t = sitter({ cloths: ['#F4EDE8', '#4A4150', '#B9ACB6', '#2F4672', '#D9B45A'], foot: 1, sole: 2, f: .018, fh: .016, hs: [.98, 1, .96], hr: .235, hy: .72 });
     t.limb([0, .66, .16], [0, .575, .32], .142, .125, { c: either(0, 2, p => (p[2] - .3) + (.6 - p[1]) * .4), k: .06, f: .012, s: [1.02, .96, 1] }); earsUp(t, .12, .17, .19, .07, { inner: 2, out: .16, tip: .024 });
@@ -149,11 +120,45 @@ export const TOYS = {
     smile(t, .632, { r: .022, col: '#8A5A58', s: [1.4, .7, .6] }, { w: .045, d: .045, bx: .165 }); scarf(t, .455, .19, .036, i => 4 + (i >> 1) % 2); t.limb([.12, .43, .17], [.15, .22, .24], .042, .046, { c: p => { const m = Math.sin(p[1] * 52) * .03; return [[4, -m], [5, m]]; }, s: [1, 1, .5], k: .01, f: .004 });
     t.eye(.115, .735, .038, '#D9A640', .62).eye(-.115, .735, .038, '#D9A640', .62); return t;
   },
-  viola() {
-    const t = sitter({ cloths: ['#FFFBF6', '#C3C0D2', '#F2B7B0', '#A98BE0'], foot: 0, sole: 2, f: .046, fh: .03, ff: .028, face: p => { const h = [Math.abs(p[0]), p[1] - .69, p[2] - .05], v = clamp(h[1] - .085 - .1 * smooth(.07, 0, h[0]) * 0 + (h[0] < .035 ? -(.035 - h[0]) * 2.4 : 0) + Math.min(0, .06 - Math.abs(h[0] - .105)) * -.3 - Math.max(0, h[2]) * .12, -.05, .05); return [[0, -v], [1, v]]; } });
-    earsUp(t, .16, .165, .2, .092, { c: 1, inner: 2, out: .16 }); muzzle(t, -.06, .205, .07, 0); smile(t, .656, { r: .031, col: '#3A3038' }, { w: .064, d: .06, bx: .185 }); t.bits.push({ x: 0, y: .55, r: .032, s: [.85, 1.2, .5], col: '#F08C94', sink: .3 });
-    const c = either(0, 1, p => -.12 - p[2]); t.limb([.12, .14, -.18], [.36, .2, -.16], .075, .12, { c, f: .055 }).limb([.36, .2, -.16], [.46, .44, -.12], .12, .125, { c, f: .06 }).limb([.46, .44, -.12], [.34, .6, -.12], .125, .06, { c, f: .055 }); t.ball([.41, .27, -.05, .13, .14], [.45, .48, -.05, .115, .08]);
-    bow(t, .452, .215, 3, 1.1); t.eye(.108, .705, .042, '#7FC4F0', .5).eye(-.108, .705, .042, '#7FC4F0', .5); return t;
+  // The real one: white, a copper back and hip, copper ears, a plume of a tail, a nose the colour of tea with milk and very pale blue eyes
+  'viola-snow'() {
+    const COAT = p => { const v = clamp((.13 - p[2]) * .8 + (p[1] - .3) * .12 + (Math.abs(p[0]) - .16) * .35 - Math.max(0, p[1] - .5) * .5 + Math.sin(p[1] * 21 + p[0] * 9) * .012, -.05, .05); return [[0, -v], [1, v]]; };
+    const t = sitter({ cloths: ['#FFFBF6', '#AE6B45', '#F2B7B0', '#A98BE0', '#F1D8BE', '#C68F69'], foot: 0, sole: 2, f: .046, fh: .03, ff: .028, face: p => { const h = [Math.abs(p[0]), p[1] - .69, p[2] - .05], v = clamp(h[1] - .175 + h[0] * .32 - Math.max(0, h[2]) * .55 + Math.sin(p[0] * 40) * .008, -.05, .05); return [[0, -v], [4, v]]; } }); t.yaw = .2;
+    t.L[0].c = COAT; for (const l of t.L) if (l.ra === .078) l.c = p => { const v = clamp((.07 - p[2]) * .7 + (Math.abs(p[0]) - .19) * 1.1 + (p[1] - .31) * .5, -.05, .05); return [[0, -v], [1, v]]; };   // the back, and the backs of her shoulders
+    earsUp(t, .16, .165, .2, .092, { c: 5, inner: 2, out: .16 }); muzzle(t, -.06, .205, .07, 0); smile(t, .656, { r: .031, col: '#A9776C' }, { w: .064, d: .06, bx: .185 }); t.bits.push({ x: 0, y: .55, r: .032, s: [.85, 1.2, .5], col: '#F08C94', sink: .3 });
+    t.limb([.12, .14, -.18], [.36, .2, -.16], .08, .115, { c: 1, f: .055 }).limb([.36, .2, -.16], [.46, .44, -.12], .115, .125, { c: either(1, 0, p => (p[1] - .27) * .8), f: .06 }).limb([.46, .44, -.12], [.34, .6, -.12], .125, .06, { c: 0, f: .055 }); t.ball([.41, .27, -.05, .13, .14], [.45, .48, -.05, .115, .08]);
+    bow(t, .452, .215, 3, 1.1); t.eye(.108, .705, .042, '#93CDF3', .5).eye(-.108, .705, .042, '#93CDF3', .5); return t;
+  },
+  // Highland cattle: a long red coat, a fringe down to the nose, horns as wide as a door
+  hamish() {
+    const t = sitter({ cloths: ['#C2662C', '#E2934D', '#F2C0AA', '#5A4039', '#F5E6CB', '#B5383C'], chest: 1, foot: 3, sole: 2, f: .056, fh: .05, ff: .034, hand: 0, hs: [1.08, .95, .97] });
+    t.limb([0, .612, .16], [0, .578, .295], .142, .13, { c: either(0, 2, p => (p[2] - .235) + (.62 - p[1]) * .3), k: .05, f: .012, s: [1.16, .88, 1] });
+    for (const s of [1, -1]) { const H = [[.15, .885, .0], [.33, .9, .03], [.485, .965, .05], [.54, 1.1, .045]].map(mirror(s)); for (let i = 0; i < 3; i++) t.limb(H[i], H[i + 1], [.058, .05, .038][i], [.05, .038, .014][i], { c: either(4, 3, p => (p[1] - 1.035) * .8), k: .012, f: .004 }); t.ball([s * .36, .92, .03, .07, .3], [s * .52, 1.03, .05, .055, .2]); }
+    t.pair([.22, .775, .0], [.4, .69, .03], .062, .05, { c: either(0, 1, p => .06 - Math.abs(p[1] - .73)), s: [1, 1, .6], k: .02, f: .055 });
+    for (let i = -4; i <= 4; i++) { const a = Math.abs(i), x = i * .052, y = a === 2 ? .8 : a > 2 ? .7 - (a - 3) * .03 : .695 + a * .035; t.limb([i * .024, .965 - a * .006, .1 - a * .012], [x * .8, .87, .27 - a * .012], .05, .046, { c: i & 1 ? 1 : 0, k: .01, f: .05 }).limb([x * .8, .87, .27 - a * .012], [x * (a > 2 ? 1.14 : 1), y, a > 2 ? .27 - (a - 3) * .05 : .335], .046, .016, { c: i & 1 ? 1 : 0, k: .01, f: .05 }); }   // the fringe: long in the middle and at the sides, short over the eyes
+    t.bits.push({ x: .058, y: .612, r: .018, s: [1.1, .9, .4], col: '#8E4F4B', sink: .8 }, { x: -.058, y: .612, r: .018, s: [1.1, .9, .4], col: '#8E4F4B', sink: .8 }); t.threads.push([[-.07, .528], [-.035, .508], [0, .502], [.035, .508], [.07, .528]]); t.blush.push([.185, .655], [-.185, .655]);
+    scarf(t, .452, .196, .036, i => i % 3 ? 5 : 3); t.eye(.117, .727, .037, '#3A2320', 1).eye(-.117, .727, .037, '#3A2320', 1); return t;
+  },
+  // A small sled dog: dark brown, with cream, black and grey, in his harness
+  togo() {
+    const t = sitter({ cloths: ['#614C43', '#F3E6D2', '#A79D99', '#EDB3AC', '#2E6393', '#3A2E2F'], chest: 1, foot: 1, sole: 3, f: .044, fh: .03, ff: .026, hr: .258,
+      face: p => { const h = [Math.abs(p[0]), p[1] - .69, p[2] - .05], v = clamp(Math.max((-h[1] - .02) * .8 + (h[0] - .06) * .34 + .022, .03 - hyp((h[0] - .098) * .8, h[1] - .098)), -.05, .05), k = clamp(.03 - h[0] * .8 + (h[1] - .02) * .5, -.05, .05); return [[0, Math.min(-v, -k)], [1, v], [5, Math.min(k, -v)]]; } });
+    earsUp(t, .155, .16, .185, .088, { c: 5, inner: 3, out: .2 }); muzzle(t, -.062, .205, .066, 1); smile(t, .654, { r: .03, col: '#2B2224' }, { w: .058, d: .056, bx: .175 });
+    const c = either(0, 2, p => (p[1] - .42) * .8); t.limb([-.12, .14, -.18], [-.34, .19, -.16], .07, .1, { c, f: .05 }).limb([-.34, .19, -.16], [-.43, .41, -.12], .1, .108, { c, f: .055 }).limb([-.43, .41, -.12], [-.33, .56, -.12], .108, .05, { c, f: .05 }); t.ball([-.39, .26, -.05, .12, .14], [-.42, .45, -.05, .1, .08]);
+    scarf(t, .458, .186, .027, 4); t.pair([.075, .43, .15], [.175, .235, .2], .027, .027, { c: 4, k: .008, f: .004, hard: 1 }); t.bits.push({ x: 0, y: .415, r: .031, s: [1, 1, .8], col: '#E9B84C', sink: 0 });
+    t.eye(.103, .708, .038, '#7A4A26', .8).eye(-.103, .708, .038, '#7A4A26', .8); return t;
+  },
+  // A little owl: a flat round head, white brows over yellow eyes, a brown back full of white drops
+  athena() {
+    const drops = (a, b, f = 30) => p => { const m = .03 - hyp(((p[0] * f + p[2] * f * .6) % 2 + 2) % 2 - 1, ((p[1] * f * 1.1 + Math.floor((p[0] * f + p[2] * f * .6) / 2) % 2) % 2 + 2) % 2 - 1) * .062; return [[a, -m], [b, clamp(m, -.05, .05)]]; };
+    const t = new Toy(['#8C694D', '#FBF3E6', '#6B4E3A', '#E9AE46', '#DDC4A2']); t.yaw = .3; t.head = [0, .66, .04]; t.hr = .25; const back = drops(0, 1);
+    t.limb([0, .28, -.04], [0, .44, 0], .265, .215, { f: .036, c: p => { const v = clamp(.17 - hyp(p[0], (p[1] - .3) * .62) + (p[2] - .12) * .4, -.05, .05), st = Math.sin(p[0] * 74 + Math.floor(p[1] * 9.5) * 3.14) * .62 + Math.sin(p[1] * 59.7 - .8) * .38, q = clamp((st - .42) * .07, -.05, .05), b = back(p); return [[0, Math.min(-v, b[0][1])], [1, Math.max(Math.min(v, -q), Math.min(-v, b[1][1]))], [2, Math.min(v, q)]]; } });
+    t.limb([-.05, .665, .03], [.05, .665, .05], .238, .238, { s: [1.13, .88, .95], f: .024, c: p => { const x = Math.abs(p[0]), y = p[1] - .665, disc = clamp(Math.max(.105 - hyp(x - .1, y), Math.min(.06 - x, .02 - y, y + .16)) + (p[2] - .2) * .4, -.05, .05), brow = clamp(Math.min(.024 - Math.abs(y - .108 - (x - .1) * .42), .2 - x) + Math.min(0, p[2] - .12) * .5, -.05, .05), b = back(p); return [[4, Math.min(disc, -brow)], [1, Math.max(brow, Math.min(-disc, b[1][1]))], [0, Math.min(-disc, b[0][1], -brow)]]; } });
+    t.limb([0, .65, .268], [0, .572, .345], .046, .017, { c: () => [[3, .03]], s: [.85, 1, 1], k: .006, f: .004 });
+    t.pair([.225, .44, -.01], [.285, .18, -.1], .105, .055, { c: drops(2, 1, 26), s: [.5, 1, 1.05], k: .02, f: .024 }); t.limb([0, .17, -.26], [0, .1, -.38], .11, .08, { c: 2, s: [1.05, .5, 1], k: .04, f: .02 });
+    for (const s of [1, -1]) { t.limb([s * .11, .12, .1], [s * .11, .06, .13], .075, .062, { c: 1, k: .03, f: .03 }); for (const a of [-.42, .06, .5]) t.limb([s * .11, .034, .14], [s * .11 + Math.sin(a) * .1, .03, .14 + Math.cos(a) * .13], .034, .028, { c: 3, k: .014, f: .004 }); }
+    t.ball([0, .665, .04, .245, .5], [0, .3, -.02, .275, .7], [.12, .06, .17, .07, .5], [-.12, .06, .17, .07, .5], [0, .12, -.32, .09, .2]);
+    t.eye(.105, .668, .054, '#F6CB3C', .6).eye(-.105, .668, .054, '#F6CB3C', .6); t.blush.push([.19, .6], [-.19, .6]); return t;
   },
 };
 function smooth(a, b, v) { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); }

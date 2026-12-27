@@ -16,19 +16,26 @@ test('twelve soft toys, one more for every ten buildings, by lot', () => {
 test('a toy chosen for one account comes before the others, and the rest is by lot as ever', () => {
   for (let i = 0; i < 40; i++) { assert.equal(plushDue([], 10, () => i / 40, 'viola').id, 'viola'); assert.equal(plushDue(['larry'], 20, () => i / 40, 'viola').id, 'viola'); }
   assert.equal(plushDue([], 9, Math.random, 'viola'), null); assert.equal(plushDue(['larry'], 19, Math.random, 'viola'), null);
-  const seen = new Set(); for (let i = 0; i < 110; i++) seen.add(plushDue(['viola'], 20, () => i / 110, 'viola').id); assert.equal(seen.size, 11);
+  // after Viola, Hamish (his id in a save is the one of the toy he replaced); and he is the next one for an account that has others already
+  for (let i = 0; i < 40; i++) { assert.equal(PLUSH[plushDue(['viola'], 20, () => i / 40, 'viola').id].name, 'Hamish'); assert.equal(plushDue(['viola', 'larry', 'pudding'], 40, () => i / 40, 'viola').id, 'foxglove'); }
+  const seen = new Set(); for (let i = 0; i < 100; i++) seen.add(plushDue(['viola', 'foxglove'], 30, () => i / 100, 'viola').id); assert.equal(seen.size, 10);
+  const any = new Set(); for (let i = 0; i < 110; i++) any.add(plushDue(['viola'], 20, () => i / 110).id); assert.equal(any.size, 11);   // for everybody else, chance
   assert.ok(plushDue([], 10, () => 0, 'no-such-toy'));
+});
+test('the three invented toys have become true animals, in the same place of a save', () => {
+  assert.deepEqual(['pudding', 'crumpet', 'foxglove'].map(id => PLUSH[id].name), ['Togo', 'Athena', 'Hamish']);
+  for (const p of PLUSHIES) assert.ok(p.src && /^https:/.test(p.src[1]), p.name + ' has a source');
 });
 test('each toy has a body, a picture, a live animal and a story', () => {
   const heavy = f => statSync(new URL(f, import.meta.url)).size; let all = 0;
   for (const p of PLUSHIES) {
     assert.ok(BODIES[p.id].balls.length <= 8 && PLUSH[p.id] === p && p.name && p.what && p.say, p.id);
-    const kb = heavy(`../assets/plush/${p.id}.webp`) / 1024; all += kb; assert.ok(kb < 40, p.id + ' picture is light');
+    const kb = heavy(`../assets/plush/${p.art}.webp`) / 1024; all += kb; assert.ok(kb < 40, p.id + ' picture is light');
     assert.ok(SHEETS[p.kind]?.front.walk, p.id + ' animal'); assert.ok(heavy(`../assets/walk/${p.kind}.webp`) < 90 * 1024, p.kind + ' is light');
   }
   assert.ok(all < 400);
   // the light bodies: her phone draws her own 3D figure as well
-  let weight = 0; for (const p of PLUSHIES) { const b = readFileSync(new URL(`../assets/plush/body/${p.id}.bin`, import.meta.url)), n = b.readUInt16LE(0), m = b.readUInt16LE(2); assert.equal(b.length, 4 + n * 22 + m * 2); assert.ok(m / 3 < 3000, p.id + ' is a coarse body'); weight += b.length + heavy(`../assets/plush/body/${p.id}.webp`); } assert.ok(weight < 750 * 1024);
+  let weight = 0; for (const p of PLUSHIES) { const b = readFileSync(new URL(`../assets/plush/body/${p.art}.bin`, import.meta.url)), n = b.readUInt16LE(0), m = b.readUInt16LE(2); assert.equal(b.length, 4 + n * 22 + m * 2); assert.ok(m / 3 < 3000, p.id + ' is a coarse body'); weight += b.length + heavy(`../assets/plush/body/${p.art}.webp`); } assert.ok(weight < 750 * 1024);
 });
 test('the heap comes to rest, and again after one toy has been pulled out', () => {
   const pile = new Pile(2.9), body = PLUSHIES.map((p, i) => pile.add(p.id, BODIES[p.id].balls, Math.sin(i * 7) * .9, .6 + i * .8, 0));

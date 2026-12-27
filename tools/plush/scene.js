@@ -6,7 +6,8 @@
 import * as T from '../../vendor/three/three.module.min.js';
 import { Pile } from '../../src/ui/plush-soft.js';
 import { toy } from './shape.js';
-let cut = {}, plain = 0; const sewn = async id => toy(id, cut);
+import { PLUSH } from '../../src/content/plushies.js';
+let cut = {}, plain = 0; const sewn = async id => toy(PLUSH[id] ? PLUSH[id].art : id, cut);   // by its id in a save, or by its own name
 export const dress = (o, flat = 0) => { cut = o; plain = flat; };   // how the toys are cut, and whether they are seen in plain light (for the skins)
 
 const SHELLS = 10, BALLS = 8, STAND = 30, FOV = 20, LOOK = .115;   // LOOK: how much we look down on the seat
