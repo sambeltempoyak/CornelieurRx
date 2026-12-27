@@ -84,7 +84,7 @@ export function dropPlushies({ first, x, y = -1, vy = 320, a = 0 } = {}) {
 const thud = v => { const now = performance.now(); if (v < 2.4 || now - lastHit < 70) return; lastHit = now; sfx('plush', { v: Math.min(1, v / 7) }); };
 function tag(id) {
   const p = PLUSH[id], el = root && root.querySelector('.pltag'); if (!p || !el) return; clearTimeout(away);
-  if (told !== id) el.innerHTML = `<h2>${esc(p.name)}</h2><span class="of">${esc(p.what)}</span><p>${esc(p.say)}</p>${p.src ? `<a href="${esc(p.src[1])}" target="_blank" rel="noopener">Source: ${esc(p.src[0])}</a>` : ''}`;
+  if (told !== id) el.innerHTML = `<h2>${esc(p.name)}</h2><span class="of">${esc(p.what)}</span><p>${esc(p.say)}</p>${[0, 2].map(i => p.src[i] ? `<a href="${esc(p.src[i + 1])}" target="_blank" rel="noopener">${i ? '' : 'Source: '}${esc(p.src[i])}</a>` : '').join(' ')}`;
   told = id; el.classList.remove('on'); void el.offsetWidth; el.classList.add('on'); away = setTimeout(hush, 9000);
 }
 function hush() { clearTimeout(away); const el = root && root.querySelector('.pltag'); if (el) el.classList.remove('on'); }

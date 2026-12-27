@@ -23,8 +23,8 @@ test('a toy chosen for one account comes before the others, and the rest is by l
   assert.ok(plushDue([], 10, () => 0, 'no-such-toy'));
 });
 test('a toy whose animal was changed keeps its place in a save', () => {
-  assert.deepEqual(['pudding', 'crumpet', 'foxglove', 'vida', 'willow', 'billy'].map(id => PLUSH[id].name), ['Togo', 'Athena', 'Hamish', 'Sefton', 'Winter', 'Punch']);
-  for (const p of PLUSHIES) assert.ok(p.src && /^https:/.test(p.src[1]), p.name + ' has a source');
+  assert.deepEqual(['pudding', 'crumpet', 'foxglove', 'vida', 'willow', 'billy', 'sheep'].map(id => PLUSH[id].name), ['Togo', 'Athena', 'Hamish', 'Sefton', 'Winter', 'Punch', 'Wallace']);
+  for (const p of PLUSHIES) assert.ok(p.src.length % 2 === 0 && p.src.every((s, i) => s && (i % 2 === 0 || /^https:/.test(s))), p.name + ' has a source');
 });
 test('each toy has a body, a picture, a live animal and a story', () => {
   const heavy = f => statSync(new URL(f, import.meta.url)).size; let all = 0;

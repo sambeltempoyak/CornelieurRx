@@ -573,7 +573,7 @@ function setOut() {
 }
 // Dogs and cats have somewhere to be: they go the same way as she does, a little slower, so she passes them slowly.
 // Viola, London's husky, is rare: once in a jog at most, and not in every jog.
-const CATS = ['cat', 'tabby'], BIRDS = ['raven', 'owl', 'pelican', 'pigeon'];
+const CATS = ['cat', 'tabby'], BIRDS = ['raven', 'owl', 'pelican', 'swan', 'pigeon'];
 function sendPet(beside) {
   if (run.fore.some(f => f.pet || f.toy) || (run.t > run.toyAt - 6 && toyNext())) return;   // a toy sits by itself, so the path is kept clear for it
   const mine = friends(), pal = mine.length && Math.random() < Math.min(.72, .42 + mine.length * .04) ? mine[Math.floor(Math.random() * mine.length)] : null;
