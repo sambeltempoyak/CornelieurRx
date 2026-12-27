@@ -30,3 +30,5 @@ Players get `index.html`, `dist/` and `sw.js`. All three are written by `npm run
 - A merge conflict in `dist/`, `index.html` or `sw.js`: take either side, run `npm run build`, commit.
 - The offline worker deletes only its own stores. Read the first comment of `tools/sw.src.js` and `docs/build.md` before
   changing what a phone keeps or removes.
+- `src/` and `vendor/` stay published beside the packed game: the career app Cornelieur draws its coach with them. Before renaming or
+  removing anything of `src/ui/ocha3d.js`, `src/content/outfits.js` or the server's actions, read `docs/shared-figure.md`.
