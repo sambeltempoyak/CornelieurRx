@@ -41,7 +41,9 @@ export function mountPlushies(body, { empty = false, without = '' } = {}) {
   leavePlushies(); const me = ++turn, ids = plushHers(); mode = empty && ids.length ? 'empty' : ids.includes(without) ? 'without' : '';
   body.innerHTML = `<div class="plbay"><img class="prroom" src="${windowPic()}" alt="" draggable="false"><i class="plseat"></i><canvas class="plcv" aria-label="Her soft toys on the window seat. Drag one and the others tumble along; tap one to read its name tag."></canvas>
     <div class="pltag" role="status" aria-live="polite"></div><div class="pllist">${ids.map(id => `<button data-plush="${id}">${esc(PLUSH[id].name)}</button>`).join('')}</div></div>`;
-  root = body.querySelector('.plbay'); told = null; const shown = Promise.all([root.querySelector('.prroom').decode().catch(() => {}), picture(seatPic()[0])]);
+  root = body.querySelector('.plbay'); told = null; readNotes();
+  root.querySelector('.pltag').onclick = e => { if (!e.target.closest('a')) turnTag(); }; root.querySelector('.plcv').addEventListener('pointerdown', hush);
+  const shown = Promise.all([root.querySelector('.prroom').decode().catch(() => {}), picture(seatPic()[0])]);
   const u = unitFor(root.clientWidth, root.clientHeight, Math.max(1, ids.length)), [src, w, h] = seatPic(); Object.assign(root.querySelector('.plseat').style, { height: `${h * u}px`, backgroundImage: `url(${src})`, backgroundSize: `${w * u}px ${h * u}px` });
   root.querySelector('.pllist').onclick = e => { const b = e.target.closest('[data-plush]'); if (b && seat) { seat.poke(b.dataset.plush); tag(b.dataset.plush); } };
   if (mode) late = setTimeout(() => dropPlushies({ first: without }), 8000);   // whatever happens on the way, she gets her toys
@@ -82,10 +84,25 @@ export function dropPlushies({ first, x, y = -1, vy = 320, a = 0 } = {}) {
   })().catch(fail);
 }
 const thud = v => { const now = performance.now(); if (v < 2.4 || now - lastHit < 70) return; lastHit = now; sfx('plush', { v: Math.min(1, v / 7) }); };
+// The tag has two sides: the story in front, and on the back what its animal has to do with medicine, with London and with an old tale.
+// A tap turns it over. The back takes a while to read, so it stays until she takes up a toy or touches the room.
+let NOTES = {}, back = false;
+const readNotes = () => import('../content/plushie-notes.js').then(m => { NOTES = m.NOTES; }).catch(() => {});   // without them a tag has one side
+const link = (name, url, first = '') => `<a href="${esc(url)}" target="_blank" rel="noopener">${first}${esc(name)}</a>`;
+function side(p) {
+  const more = NOTES[p.art], turned = back && more;
+  return (turned ? `<h2>${esc(p.name)}</h2><dl>${more.map(([what, say, name, url]) => `<dt>${esc(what)}</dt><dd>${esc(say)} ${link(name, url)}</dd>`).join('')}</dl>`
+    : `<h2>${esc(p.name)}</h2><span class="of">${esc(p.what)}</span><p>${esc(p.say)}</p>${[0, 2].map(i => p.src[i] ? link(p.src[i], p.src[i + 1], i ? '' : 'Source: ') : '').join(' ')}`)
+    + (more ? `<button class="plturn">${turned ? 'Back to the front' : 'Turn it over'}</button>` : '');
+}
 function tag(id) {
   const p = PLUSH[id], el = root && root.querySelector('.pltag'); if (!p || !el) return; clearTimeout(away);
-  if (told !== id) el.innerHTML = `<h2>${esc(p.name)}</h2><span class="of">${esc(p.what)}</span><p>${esc(p.say)}</p>${[0, 2].map(i => p.src[i] ? `<a href="${esc(p.src[i + 1])}" target="_blank" rel="noopener">${i ? '' : 'Source: '}${esc(p.src[i])}</a>` : '').join(' ')}`;
-  told = id; el.classList.remove('on'); void el.offsetWidth; el.classList.add('on'); away = setTimeout(hush, 9000);
+  told = id; back = false; el.innerHTML = side(p); el.classList.remove('on', 'turned'); void el.offsetWidth; el.classList.add('on'); away = setTimeout(hush, 12000);
+}
+async function turnTag() {
+  const el = root && root.querySelector('.pltag'), p = PLUSH[told], me = turn; if (!el || !p || !NOTES[p.art] || !el.classList.contains('on') || el.dataset.turning) return; clearTimeout(away); sfx('page'); back = !back;
+  const calm = reducedMotion(), half = (from, to, easing) => calm || !el.animate ? null : el.animate([{ transform: `perspective(900px) rotateY(${from}deg)` }, { transform: `perspective(900px) rotateY(${to}deg)` }], { duration: 170, easing }).finished.catch(() => {});
+  el.dataset.turning = 1; await half(0, 90, 'ease-in'); if (me === turn && told === p.id) { const held = el.contains(document.activeElement); el.innerHTML = side(p); el.classList.toggle('turned', back); if (held) el.querySelector('.plturn').focus({ preventScroll: true }); } half(-90, 0, 'ease-out'); delete el.dataset.turning; if (!back) away = setTimeout(hush, 12000);
 }
 function hush() { clearTimeout(away); const el = root && root.querySelector('.pltag'); if (el) el.classList.remove('on'); }
 // No WebGL here, or the toys did not come: their names, at least.

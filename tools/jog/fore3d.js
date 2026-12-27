@@ -107,8 +107,8 @@ const THINGS = {
     return b.done();
   },
 };
-const FINE = { cat: 190, sitcat: 190, tabby: 190, raven: 190, owl: 190, highland: 85, fox: 150, swan: 110, llama: 80, trooper: 110 };   // how fine the coat is
-const HEIGHT = { books: .86, bench: .9, pub: .9, foxglove: 1.35, husky: .86, corgi: .62, spaniel: .7, cat: .5, sitcat: .4, tabby: .5, highland: 1.2, sled: .76, owl: .36, fox: .72, swan: 1.05, llama: 1.7, trooper: 1.72, macaque: .5, raven: .42, pelican: .92 };
+const FINE = { cat: 190, sitcat: 190, tabby: 190, moonrabbit: 190, owl: 190, highland: 85, fox: 150, swan: 110, llama: 80, trooper: 110, unicorn: 120, bear: 95 };   // how fine the coat is
+const HEIGHT = { books: .86, bench: .9, pub: .9, foxglove: 1.35, husky: .86, corgi: .62, spaniel: .7, cat: .5, sitcat: .4, tabby: .5, highland: 1.2, sled: .76, owl: .36, fox: .72, swan: 1.05, llama: 1.7, trooper: 1.72, macaque: .5, bear: .8, unicorn: 1.45, moonrabbit: .48 };
 
 /* ---------- the paving ---------- */
 const paving = U => new T.ShaderMaterial({ uniforms: U, depthWrite: false, depthTest: false,
@@ -150,12 +150,12 @@ function readPets(buf) {
   return out;
 }
 // How each one goes. q(bone, x, y, z) turns a bone from where it rests; a leg turned by +z swings forward. o: { t, v, mode, seed }
-const LEGS = [9, 12, 15, 18], CATS = new Set(['cat', 'tabby']), HOPS = new Set(['raven', 'owl']), ROLLS = new Set(['pelican', 'swan']), CALM = new Set(['fox', 'llama', 'trooper', 'highland']);
-// On two legs: the raven and the owl hop along with its wings half open, the pelican and the swan roll from foot to foot like sailors
+const LEGS = [9, 12, 15, 18], CATS = new Set(['cat', 'tabby']), HOPS = new Set(['owl']), ROLLS = new Set(['swan']), CALM = new Set(['fox', 'llama', 'trooper', 'highland', 'bear', 'unicorn']);
+// On two legs: the owl hops along with its wings half open, the swan rolls from foot to foot like a sailor
 function flutter(q, o, pet, t, s, look) {
-  const raven = HOPS.has(pet.name), breath = .012 * Math.sin(t * 2.3 + s);
+  const hops = HOPS.has(pet.name), breath = .012 * Math.sin(t * 2.3 + s);
   if (!o.v) { q(0, 0, 0, breath); q(2, 0, look * .3, 0); q(3, .16 * Math.sin(t * .7 + s), look * .8 + .35 * Math.sin(t * .9 + s), .1 * Math.sin(t * 1.3)); q(5, 0, 0, .06 * Math.sin(t * 1.7)); return 0; }
-  if (raven) { const f = (t * 2.6 + s) % 1, air = f < .62 ? Math.sin(f / .62 * Math.PI) : 0, crouch = f >= .62 ? Math.sin((f - .62) / .38 * Math.PI) : 0; for (const b of [9, 12]) { q(b, 0, 0, .5 * air - .35 * crouch); q(b + 1, 0, 0, -.7 * air + .5 * crouch); q(b + 2, 0, 0, .1 * air); } q(0, 0, 0, .1 * air - .12 * crouch); q(7, -.75 * air - .1, 0, .2 * air); q(8, .75 * air + .1, 0, .2 * air); q(3, 0, look * .8, -.12 * air + .1 * crouch); q(4, 0, 0, -.2 * air); return air * .085 - crouch * .012; }
+  if (hops) { const f = (t * 2.6 + s) % 1, air = f < .62 ? Math.sin(f / .62 * Math.PI) : 0, crouch = f >= .62 ? Math.sin((f - .62) / .38 * Math.PI) : 0; for (const b of [9, 12]) { q(b, 0, 0, .5 * air - .35 * crouch); q(b + 1, 0, 0, -.7 * air + .5 * crouch); q(b + 2, 0, 0, .1 * air); } q(0, 0, 0, .1 * air - .12 * crouch); q(7, -.75 * air - .1, 0, .2 * air); q(8, .75 * air + .1, 0, .2 * air); q(3, 0, look * .8, -.12 * air + .1 * crouch); q(4, 0, 0, -.2 * air); return air * .085 - crouch * .012; }
   const w = Math.min(11, Math.abs(o.v) / .062 * .55), f = t * w + s; for (const [b, k] of [[9, 0], [12, Math.PI]]) { const c = Math.max(0, Math.cos(f + k)); q(b, 0, 0, .5 * Math.sin(f + k) + .1 * c); q(b + 1, 0, 0, -.75 * c * c); q(b + 2, 0, 0, .5 * c * c); }
   q(0, .1 * Math.sin(f), .08 * Math.sin(f), 0); q(2, -.07 * Math.sin(f), look * .3, .05 * Math.sin(2 * f)); q(3, -.04 * Math.sin(f), look * .8, -.05 * Math.sin(2 * f)); q(7, -.05 - .06 * Math.abs(Math.sin(f)), 0, 0); q(8, .05 + .06 * Math.abs(Math.sin(f)), 0, 0); return Math.abs(Math.sin(f)) * .012;
 }
@@ -165,6 +165,9 @@ function gait(q, o, pet) {
   if (pet.toy) { q(0, .03 * Math.sin(t * 2.2), .05 * Math.sin(t * 1.1), 0); return 0; }
   if (pet.name === 'pigeon') { const f = t * TAU, bob = Math.sin(2 * f); for (const [b, k] of [[9, 0], [12, Math.PI]]) { const c = Math.max(0, Math.cos(f + k)); q(b, 0, 0, .55 * Math.sin(f + k)); q(b + 1, 0, 0, -.8 * c * c); q(b + 2, 0, 0, .5 * c * c); } q(0, .05 * Math.sin(f), 0, .02 * bob); q(2, 0, look * .3, .22 * bob - .06); q(3, 0, look * .8, -.22 * bob + .04); return Math.abs(Math.sin(f)) * .006; }
   if (HOPS.has(pet.name) || ROLLS.has(pet.name)) return flutter(q, o, pet, t, s, look);
+  // A rabbit goes by leaps: the hind legs push both at once, the forelegs reach out, the ears lie back in the air
+  if (pet.name === 'moonrabbit' && o.v) { const f = (t * 2.2 + s) % 1, air = f < .6 ? Math.sin(f / .6 * Math.PI) : 0, rise = f < .6 ? Math.cos(f / .6 * Math.PI) : 0, crouch = f >= .6 ? Math.sin((f - .6) / .4 * Math.PI) : 0; for (const b of [9, 12]) { q(b, 0, 0, .75 * air - .2 * crouch + (b === 9 ? .08 : 0)); q(b + 1, 0, 0, -.5 * air); q(b + 2, 0, 0, .1 * air); } for (const b of [15, 18]) { q(b, 0, 0, -.75 * rise * (f < .6) + .55 * crouch); q(b + 1, 0, 0, -.5 * crouch + .15 * air); q(b + 2, 0, 0, .45 * crouch - .5 * air * (rise > 0)); }
+    q(0, 0, 0, .3 * rise * (f < .6) - .04 * crouch); q(2, 0, look * .3, -.1 * rise * (f < .6)); q(3, 0, look * .7, -.14 * rise * (f < .6) + .05 * crouch); q(7, 0, 0, .55 * air + .1); q(8, 0, 0, .45 * air + .05); q(4, 0, 0, .2 * air); return air * .1 - crouch * .012; }
   if (o.v) {
     const v = Math.abs(o.v), run = !small && v > 1.2, A = run ? .52 : .4, w = Math.min(15, v / (A * leg) * (run ? .82 : 1)), f = t * w + s, off = run ? [0, Math.PI, Math.PI, 0] : [Math.PI * .5, Math.PI * 1.5, 0, Math.PI];
     LEGS.forEach((b, i) => { const p = f + off[i], sw = Math.max(0, Math.cos(p)), back = i > 1, B = run ? 1.15 : .8; q(b, 0, 0, A * Math.sin(p) * (back ? 1.05 : 1) + (back ? .16 : .1) * sw); q(b + 1, 0, 0, -B * sw * sw * (back ? .75 : 1) + (back ? .12 : 0) * (1 - sw)); q(b + 2, 0, 0, (back ? .55 : -.55) * B * sw * sw); });
@@ -191,7 +194,7 @@ function pose(pet, bones, o) {
 /* ---------- the promenade itself ---------- */
 let made = null;
 // how long one round of steps takes at this speed, so the pictures close without a jump
-export function round(pet, v) { if (HOPS.has(pet.name)) return 1 / 2.6; if (pet.name === 'pigeon') return 1; if (ROLLS.has(pet.name)) return TAU / Math.min(11, v / .062 * .55); const small = CATS.has(pet.name), leg = pet.joints[9][1] - pet.joints[11][1] + .04, run = !small && v > 1.2; return TAU / Math.min(15, v / ((run ? .52 : .4) * leg) * (run ? .82 : 1)); }
+export function round(pet, v) { if (HOPS.has(pet.name)) return 1 / 2.6; if (pet.name === 'moonrabbit') return 1 / 2.2; if (pet.name === 'pigeon') return 1; if (ROLLS.has(pet.name)) return TAU / Math.min(11, v / .062 * .55); const small = CATS.has(pet.name), leg = pet.joints[9][1] - pet.joints[11][1] + .04, run = !small && v > 1.2; return TAU / Math.min(15, v / ((run ? .52 : .4) * leg) * (run ? .82 : 1)); }
 // Everything it needs, once; the animals' shapes come from a file of their own.
 export function warmFore() { return made ||= make().catch(e => { console.warn('promenade:', e.message); return null; }); }
 async function make() {

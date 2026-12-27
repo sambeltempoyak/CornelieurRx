@@ -1,13 +1,16 @@
 # Soft toys
 
-A second secret collection, next to the statues: twelve true animals, each with
+A second secret collection, next to the statues: twelve animals, eleven true ones and a legend of the pharmacy (the tag says so), each with
 its story and a source (`src/content/plushies.js`).
 
 - **Ids and names.** A save holds a toy's `id`, and that never changes. When another animal takes the place of a toy, whoever had
-  the old one has the new one in the same place on the seat, and no save is touched. On 27 December 2026 that happened to seven: `foxglove` is
-  Hamish, `pudding` Togo, `crumpet` Athena (these three were invented before), `vida` Sefton, `willow` Winter, `billy` Punch and `sheep` Wallace the swan. A toy's files go by its own name (`art`), a new name for a new look: a phone keeps
+  the old one has the new one in the same place on the seat, and no save is touched. On 27 December 2026 that happened to nine: `foxglove` is
+  Hamish, `pudding` Togo, `crumpet` Athena (these three were invented before), `vida` Sefton, `willow` Winter, `billy` Punch, `sheep` Wallace the swan, `pelican` Winnie the bear and `raven` the
+  apothecaries’ unicorn. A toy's files go by its own name (`art`), a new name for a new look: a phone keeps
   what it once fetched under the old one.
 
+- **The tag has two sides** (`tag`, `turnTag` in `screens/plushies.js`): the story in front, and on the back what the animal has to do with medicine, London and old tales
+  (`src/content/plushie-notes.js`, by `art`; loaded when the room opens). A line stands there only when it was read at its source and is true of that animal or its kind.
 - **Finding.** One more can turn up in the jog for every ten buildings in the town (10, 20 ... 120), drawn by lot from those she does not have
   (where Viola was chosen to come first, Hamish is second: `THEN`). It sits by itself on the promenade
   and is hers once it reaches the middle of the screen. No page says how many there are or that one is missing.

@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, statSync } from 'node:fs';
 import { PLUSHIES, PLUSH, plushDue } from '../src/content/plushies.js';
+import { NOTES } from '../src/content/plushie-notes.js';
 import { BODIES } from '../src/ui/plush-bodies.js';
 import { SHEETS } from '../src/ui/critter-sheets.js';
 import { Pile } from '../src/ui/plush-soft.js';
@@ -23,7 +24,7 @@ test('a toy chosen for one account comes before the others, and the rest is by l
   assert.ok(plushDue([], 10, () => 0, 'no-such-toy'));
 });
 test('a toy whose animal was changed keeps its place in a save', () => {
-  assert.deepEqual(['pudding', 'crumpet', 'foxglove', 'vida', 'willow', 'billy', 'sheep'].map(id => PLUSH[id].name), ['Togo', 'Athena', 'Hamish', 'Sefton', 'Winter', 'Punch', 'Wallace']);
+  assert.deepEqual(['pudding', 'crumpet', 'foxglove', 'vida', 'willow', 'billy', 'sheep', 'pelican', 'raven'].map(id => PLUSH[id].name), ['Togo', 'Athena', 'Hamish', 'Sefton', 'Winter', 'Punch', 'Wallace', 'Winnie', 'The unicorn']);
   for (const p of PLUSHIES) assert.ok(p.src.length % 2 === 0 && p.src.every((s, i) => s && (i % 2 === 0 || /^https:/.test(s))), p.name + ' has a source');
 });
 test('each toy has a body, a picture, a live animal and a story', () => {
@@ -43,6 +44,14 @@ test('the heap comes to rest, and again after one toy has been pulled out', () =
   assert.ok(rest() < 1500); for (const b of body) assert.ok(Number.isFinite(b.x + b.y) && Math.abs(b.x) < 1.7 && b.y > 0, b.id);
   pile.hold(body[0], body[0].x, body[0].y); for (let i = 0; i < 60; i++) { pile.move(body[0], 0, i * .05); pile.step(1 / 60); } pile.drop(body[0]);
   assert.ok(rest() < 1500); assert.ok(body.every(b => Math.abs(b.x) < 1.7 && b.y > 0));
+});
+test('the back of every tag: medicine first, each line with its source, short enough for a small phone', () => {
+  for (const p of PLUSHIES) {
+    const n = NOTES[p.art]; assert.ok(n && n.length >= 2 && n.length <= 3, p.name); assert.ok(p.id === 'larry' || n[0][0] === 'Medicine', p.name + ' and medicine');
+    for (const [what, say, name, url] of n) assert.ok(what && say && name && /^https:/.test(url), p.name + ': ' + what); assert.ok(n.reduce((a, l) => a + l[1].length, 0) <= 410, p.name + ' fits');
+  }
+  // what is a tale says so in front
+  for (const p of PLUSHIES.filter(p => ['unicorn', 'jade-rabbit'].includes(p.art))) assert.match(p.what, /legend/i);
 });
 test('the page never says how many toys there are', () => {
   const src = readFileSync(new URL('../src/screens/plushies.js', import.meta.url), 'utf8');
