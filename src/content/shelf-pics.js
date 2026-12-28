@@ -1,0 +1,15 @@
+// The finished pictures of her shelf: every statue and every healing plant, assets/shelf/<id>-<mark of its drawing>.webp.
+// The names below are written by tools/shelf/pictures.cjs.
+const NAMES = {
+  statue: { nightingale: '1twfpmi', hodge: 'qf1ci1', eros: 'mxkub0', paddington: '1aqytvj', snow: '41bn5u', meeting: '6vdbv6', boadicea: '1kmaim8', seacole: 'okatp4', holmes: '2a19zf', lion: '1adv4ig', newton: '1squ7ys', peterpan: '4ueb1z', jenner: '1tftakc', nelson: '1f05844', banksy: 'dog2pl', fawcett: 'vp3m3t', needle: '13iksbj', cavell: '9kqwhp', betjeman: 'aauy28', allies: '5giqjt', victoria: '11r10yl', lister: 'l2vnit', templebar: '1rdkbo8', energy: '1wld9cz', burghers: '8p2hj4', arch: '126k8w7', trafficlight: 'nirv57', albert: 'q39fuq', keats: 'g7sp6d', sloane: '108donc' },
+  herb: { ginger: 'w6grux', cranberry: '1ckppft', chestnut: 'mvd913', clove: '4xzibl', peppermint: 'cvf2po', stjohn: 'vg8zmw', birch: 'p68ef2', pineapple: '5j9yn7', dragon: '1dzghga', tea: 'n9tj03', ispaghula: 'wjq80f', goldenrain: 'qewsqr', snowdrop: '14hg25n', chilli: '9n9vkq', staranise: 'zrx6he', coffee: 'xsfkj2', corkwood: '1oj6scw', calabar: '137iyys', jaborandi: 'kodgzx', senna: '1i3bmbc', khella: 'k5o5d', rauvolfia: '1u80qnh', crocus: '9mx6r1', ephedra: '1kriwh7', mayapple: '15cp8po', happytree: 'qpqbcv', clover: '1cb8ok', coca: '1csirmc', curare: '8xcaho', belladonna: 'p22pwf', lemon: '169ikwf', goatsrue: 'jbqxue', yam: 'z1jnob', periwinkle: '27mvq2', yew: '4lw2k5', foxglove: '1kqlth0', willow: '1elpmlz', wormwood: '1w1fneq', cinchona: 'jy48eb', poppy: '18lchle' },
+  bed: { ginger: '1iswduy', cranberry: 'yh9ctm', chestnut: 'q8hb6s', clove: '1mz4kmm', peppermint: 'tjgvod', stjohn: 'v55tzp', birch: '1ad8gx7', pineapple: '6dbtlc', dragon: '14a38g7', tea: 'n0vxuc', ispaghula: 'ostfjp', goldenrain: 'blcmpt', snowdrop: '1jwpx21', chilli: 'yerdx6', staranise: '18yiuyq', coffee: '1oxsxme', corkwood: '6kni8k', calabar: '9g7in4', jaborandi: '7cn4hj', senna: '1wauvz0', khella: 'r2bvj6', rauvolfia: 'b8r6xw', crocus: '188rnim', ephedra: '1yswlxo', mayapple: '14i21jn', happytree: 'k6kg0w', clover: '1n4ia23', coca: '1iflk1h', curare: '5w4ywt', belladonna: 'hez0nq', lemon: 'qczc0q', goatsrue: '1fo7di9', yam: 'vknnyi', periwinkle: 't5nguh', yew: 'a0j4ys', foxglove: 'xa7rcv', willow: '1orsffq', wormwood: 'fk8f4d', cinchona: '1vk1sni', poppy: '5uktq9' },
+  hall: { night: '1a0v0y9' },
+};
+// a short mark of a drawing
+export function mark(svg) { let h = 7; for (let i = 0; i < svg.length; i++) h = (Math.imul(h, 31) + svg.charCodeAt(i)) | 0; return (h >>> 0).toString(36); }
+// kind: 'statue', 'herb', or 'bed': a plant without its pot, for the planter boxes of the jog
+export const shelfPic = (kind, id) => `assets/shelf/${kind === 'bed' ? 'bed-' : ''}${id}-${NAMES[kind][id]}.webp`;
+export const allPics = () => ['statue', 'herb'].flatMap(kind => Object.keys(NAMES[kind]).map(id => shelfPic(kind, id)));
+export const hallPic = () => `assets/hall-night-${NAMES.hall.night}.webp`;      // the hall behind the pharmacy's counter
+export { NAMES as PICS };

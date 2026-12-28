@@ -152,7 +152,7 @@ function make(k, l, { no, way = GAMES[k].rules.WAY }) {
   const it = GAMES[k].rules.making(l, no, way);
   const p = new Promise(done => {
     const turn = () => { const t = performance.now(); for (;;) { const r = it.next(); if (r.done) { made.set(id, r.value); return done(r.value); } if (performance.now() - t > 5) break; } setTimeout(turn, 0); };
-    turn();
+    setTimeout(turn, 0);
   });
   if (made.size > 12) made.delete(made.keys().next().value);
   made.set(id, p); return p;

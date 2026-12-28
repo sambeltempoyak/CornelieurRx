@@ -10,21 +10,21 @@
 // Never her private files (her-kit-…, core/kit.js), the painted town (crx-town) or anything else:
 // a player's game is not in any of these, it is in the phone's storage and on the server.
 const FILES = {
- "index.html": "241c75a9c9",
- "dist/app-2BCEDE0C.css": "2bcede0c0c",
- "dist/c/award-KL7LOA46.js": "039a720adc",
+ "index.html": "53afd7bc14",
+ "dist/app-DECFFD7D.css": "decffd7dd8",
+ "dist/c/award-UZEOLUOG.js": "b0a1a0b499",
  "dist/c/chunk-3SU7WSKA.js": "3d0f9348fd",
  "dist/c/chunk-3XU6QLIM.js": "9d899b56a4",
  "dist/c/chunk-55Q5A5SQ.js": "1dd9edd1f6",
- "dist/c/chunk-6RCX3LUJ.js": "3d7ab895ef",
  "dist/c/chunk-AZN3FZTN.js": "1b9c500b33",
+ "dist/c/chunk-CJOGBYFJ.js": "516b7e2d71",
+ "dist/c/chunk-GE6QAITD.js": "29d74ee96f",
  "dist/c/chunk-JQVBK3GC.js": "be38140320",
  "dist/c/chunk-LJBARVLB.js": "a0778bae71",
- "dist/c/chunk-MWZHXTL2.js": "b3d8c21a00",
+ "dist/c/chunk-P2HUJUHQ.js": "9cc65e0cb9",
  "dist/c/chunk-PQ422TMR.js": "2317731e9d",
  "dist/c/chunk-Q53AENPK.js": "d2b5c5beac",
- "dist/c/chunk-QIIVU7EF.js": "275712c873",
- "dist/c/chunk-RL75TXNJ.js": "8f31eb01a1",
+ "dist/c/chunk-QDN7GG6U.js": "1442c4747b",
  "dist/c/chunk-SZ5NUCK6.js": "df650090b9",
  "dist/c/chunk-VYQVEXBS.js": "5dfcd384cf",
  "dist/c/chunk-WOT6VMZA.js": "ff9e0dca43",
@@ -37,10 +37,10 @@ const FILES = {
  "dist/c/herb-notes-ZFAX4DV3.js": "de121122f1",
  "dist/c/herb-parts-6ULRGH2E.js": "6d165c0817",
  "dist/c/herb-photos-QSGSMQLI.js": "f755e17a3f",
- "dist/c/main-ZAAB2625.js": "f7fa336c5a",
+ "dist/c/main-ZU4YO756.js": "fe7b7e5976",
  "dist/c/medicine-stories-CPRXA2IA.js": "36a96afcc6",
- "dist/c/moves-compare-YK3JRZWA.js": "10e6e6997d",
- "dist/c/ocha3d-OYUXV6VS.js": "4671388e78",
+ "dist/c/moves-compare-7XUH6PZG.js": "354faa0928",
+ "dist/c/ocha3d-5D72OK35.js": "1a37d00911",
  "dist/c/plush-scene-XRSMQPDP.js": "ef8c31b772",
  "dist/c/plush-toy-LIFKT3VD.js": "83523bc791",
  "dist/c/plushie-notes-BCWEBYYH.js": "b687e606e0",
@@ -56,6 +56,7 @@ const FILES = {
  "assets/room/dressing.webp": "76cd73cd73",
  "assets/games/pills.webp": "99c1e489c4",
  "assets/games/pills-ink.webp": "9d57197119",
+ "assets/hall-night-1a0v0y9.webp": "e8d11a988c",
  "assets/walk/corgi.webp": "10c3833d0a",
  "assets/walk/spaniel.webp": "ba0b98a6ff",
  "assets/walk/cat.webp": "33e4012e06",
@@ -132,7 +133,7 @@ self.addEventListener('activate', e => {
 
 const kept = async p => (await (await caches.open(SHELL)).match(keyOf(p))) || fresh(p);
 async function keptLater(req) {
-  const c = await caches.open(LATER), hit = await c.match(req.url);
+  const c = await caches.open(LATER), hit = await c.match(req.url); if (hit && /\/assets\/shelf\//.test(req.url)) return hit;      // named by its own drawing: it never changes (tools/shelf/pictures.cjs)
   const net = fetch(req).then(r => { if (r.ok && r.status === 200) c.put(req.url, r.clone()); return r; });
   if (hit) { net.catch(() => {}); return hit; }
   return net;

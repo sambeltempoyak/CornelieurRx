@@ -12,6 +12,7 @@
 //   new Body(root, was)         her joints as she stands at rest
 //   body.keep(clip)             the same clip, by human joints; worked out once for a clip, thirty places a second
 import { Vector3 as V, Quaternion as Q, Matrix4, QuaternionKeyframeTrack } from '../../vendor/three/three.module.min.js';
+import { whole } from './quiet.js';
 
 // Degrees. Forearm and elbow: women of 20 to 44, Soucie et al. 2010 (CDC Normal Joint Range of Motion Study). Upper arm (raised to the side), neck and back:
 // Luttgens & Hamilton 1997. Wrist: AAOS values; ulnar 35, fingers: C. Eaton, Electronic Textbook of Hand Surgery. `ease`: what people differ by.
@@ -89,9 +90,10 @@ const SPARE = Object.assign([0, 0, 0], { r: new V(), n: new V() }), up = u => cu
 
 // how far her elbow swings aside at every moment of a clip: as little as takes the strain off, and calmly
 const GRID = Array.from({ length: 13 }, (_, i) => (i - 6) * 15 * DEG), STEP = 3;
-function yielding(arm, M) {
-  const at = []; for (let i = 0; i < M.length; i += STEP) at.push(i); if (at[at.length - 1] !== M.length - 1) at.push(M.length - 1); const own = at.map(i => arm.strain(M[i], 0)), out = new Float64Array(M.length); if (own.every(s => s[0] < 0.04)) return out;
-  const E = at.map((i, k) => GRID.map(p => arm.strain(M[i], p, own[k][1]))), way = [], tie = (a, b) => ((a - b) * 0.7) ** 2; let A = E[0].slice();
+function* yielding(arm, M) {
+  const at = []; for (let i = 0; i < M.length; i += STEP) at.push(i); if (at[at.length - 1] !== M.length - 1) at.push(M.length - 1); const own = [], out = new Float64Array(M.length); for (const i of at) { own.push(arm.strain(M[i], 0)); yield; } if (own.every(s => s[0] < 0.04)) return out;
+  const E = []; for (const [k, i] of at.entries()) { E.push(GRID.map(p => arm.strain(M[i], p, own[k][1]))); yield; }
+  const way = [], tie = (a, b) => ((a - b) * 0.7) ** 2; let A = E[0].slice();
   for (let k = 1; k < at.length; k++) { const from = [], B = GRID.map((_, j) => { let b = 1e9, w = 0; for (let i = 0; i < A.length; i++) { const c = A[i] + tie(i, j); if (c < b) { b = c; w = i; } } from.push(w); return b + E[k][j]; }); way.push(from); A = B; }
   let j = A.indexOf(Math.min(...A)); let p = [j]; for (let k = way.length - 1; k >= 0; k--) p.unshift(j = way[k][j]);
   p = p.map((g, k) => { if (g === 0 || g === GRID.length - 1) return GRID[g]; const [a, b, c] = [-1, 0, 1].map(x => E[k][g + x] + (k ? tie(p[k - 1], g + x) : 0) + (k < p.length - 1 ? tie(p[k + 1], g + x) : 0)), w = a + c - 2 * b; return GRID[g] + (w > 1e-9 ? cut((a - c) / (2 * w), -0.5, 0.5) : 0) * 15 * DEG; });
@@ -145,7 +147,7 @@ export class Body {
     this.lines = [[['Neck', 'Head'], 'neck'], [['Spine', 'Spine1', 'Spine2'], 'back']].filter(([l]) => has(l)).map(([l, limit]) => ({ limit: HUMAN[limit], names: l, rest: l.map(n => b[n].quaternion.clone()), w: l.map(n => turned(b[n])), root: turned(b[l[0]].parent) }));
   }
   // a line of bones (neck and head, or the back) that together turn, nod or lean too far: each gives back its share
-  line({ limit, names, rest, w, root }, track, n, at) {
+  *line({ limit, names, rest, w, root }, track, n, at) {
     const T = names.map(b => track(b)); if (T.every(t => !t)) return; const read = T.map(t => t && t.createInterpolant()), out = names.map(() => new Float32Array(n * 4)), e = HUMAN.ease, B = w.map(q => q.clone().invert()), k = 1 / names.length; let any = false;
     const own = names.map(() => new Q()), R = (x, r) => (over(x, r) > 0 ? soft(x, [r[0], r[1]]) - x : 0), first = root.clone().invert();
     for (let i = 0; i < n; i++) {
@@ -153,25 +155,28 @@ export class Body {
       const { x, y, z, w: c } = all, nod = Math.asin(cut(-2 * (y * z - x * c), -1, 1)), turn = Math.atan2(2 * (x * z + y * c), 1 - 2 * (x * x + y * y)), lean = Math.atan2(2 * (x * y + z * c), 1 - 2 * (x * x + z * z));
       const dt = R(turn, [-limit.turn - e, limit.turn + e]), dn = R(nod, [limit.nod[0] - e, limit.nod[1] + e]), dl = R(lean, [-limit.lean - e, limit.lean + e]);
       if (dt || dn || dl) { any = true; let W = root.clone(); own.forEach((q, j) => { const N = W.clone().multiply(q); W = q1.setFromAxisAngle(v1.set(0, 1, 0), dt * k).multiply(q2.setFromAxisAngle(v1.set(1, 0, 0), dn * k)).multiply(new Q().setFromAxisAngle(v1.set(0, 0, 1), dl * k)).multiply(N).clone(); own[j] = N; own[j].turned = W; }); let P = first; own.forEach((q, j) => { const t = q.turned.clone(); own[j] = P.clone().multiply(t); P = t.invert(); }); }
-      own.forEach((q, j) => { if (i && q.dot(q1.fromArray(out[j], 4 * i - 4)) < 0) q.set(-q.x, -q.y, -q.z, -q.w); q.toArray(out[j], 4 * i); });
+      own.forEach((q, j) => { if (i && q.dot(q1.fromArray(out[j], 4 * i - 4)) < 0) q.set(-q.x, -q.y, -q.z, -q.w); q.toArray(out[j], 4 * i); }); yield;
     }
     return any ? out : null;
   }
-  keep(clip) {
+  keep(clip) { return whole(this.keepBy(clip)); }
+  // the same a little at a time: every yield is a place where it can be laid down (ui/quiet.js)
+  *keepBy(clip) {
     const n = Math.max(2, Math.round(clip.duration * FPS) + 1), at = i => i * clip.duration / (n - 1), track = b => clip.tracks.find(t => t.name === 'mixamorig' + b + '.quaternion' || t.name === b + '.quaternion' || t.name === 'mixamorig:' + b + '.quaternion'), times = Float32Array.from({ length: n }, (_, i) => at(i)), fresh = new Map();
     const put = (b, values) => { const t = track(b); fresh.set(b, new QuaternionKeyframeTrack(t ? t.name : 'mixamorig' + b + '.quaternion', times, values)); };
-    for (const l of this.lines) { const out = this.line(l, track, n, at); if (out) l.names.forEach((b, j) => put(b, out[j])); }
+    for (const l of this.lines) { const out = yield* this.line(l, track, n, at); if (out) l.names.forEach((b, j) => put(b, out[j])); }
     for (const arm of this.arms) {
-      const T = ARM.map(b => track(arm.s + b)); if (!T.slice(1).some(Boolean)) continue; const read = T.map(t => t && t.createInterpolant()), M = []; for (let i = 0; i < n; i++) M.push(arm.see(read.map((r, j) => (r ? new Q().fromArray(r.evaluate(at(i))).normalize() : arm.rest[j]))));
-      for (const m of M) arm.swing(m, 0); yielding(arm, M).forEach((p, i) => arm.swing(M[i], p)); shoulders(arm, M); const look = creases(arm, M), out = [0, 1, 2].map(() => new Float32Array(n * 4)), lay = Object.assign([0, 0, 0], { r: new V(), n: new V() });
+      const T = ARM.map(b => track(arm.s + b)); if (!T.slice(1).some(Boolean)) continue; const read = T.map(t => t && t.createInterpolant()), M = []; for (let i = 0; i < n; i++) { M.push(arm.see(read.map((r, j) => (r ? new Q().fromArray(r.evaluate(at(i))).normalize() : arm.rest[j])))); yield; }
+      for (const m of M) arm.swing(m, 0); (yield* yielding(arm, M)).forEach((p, i) => arm.swing(M[i], p)); yield; shoulders(arm, M); yield; const look = creases(arm, M), out = [0, 1, 2].map(() => new Float32Array(n * 4)), lay = Object.assign([0, 0, 0], { r: new V(), n: new V() });
       const palm = inRange(M.map((m, i) => arm.lie(m, look[i].clone().applyQuaternion(arc(m.u, m.f)), lay)[0]), HUMAN.palm);
-      M.forEach((m, i) => {
+      yield; for (const [i, m] of M.entries()) {
         const to = arc(m.u, m.f), c = look[i], U = frame(m.u, c).multiply(arm.from), F = to.clone().multiply(U).multiply(arm.bent); arm.lie(m, c.clone().applyQuaternion(to), lay); const H = m.T.clone(), dp = wrap(palm[i] - lay[0]), bk = soft(lay[1], HUMAN.wrist), sd = soft(lay[2], HUMAN.side);
         if (Math.abs(dp) + Math.abs(bk - lay[1]) + Math.abs(sd - lay[2]) > 1e-4) {      // what is still too much, taken from her hand: laid along the forearm, turned, and bent again as far as it may
           const r = lay.r.applyAxisAngle(m.f, dp * arm.sg), b = v2.crossVectors(r, m.f).multiplyScalar(arm.sg), hd = new V().addScaledVector(m.f, Math.cos(sd) * Math.cos(bk)).addScaledVector(b, Math.cos(sd) * Math.sin(bk)).addScaledVector(r, -Math.sin(sd)).normalize(); H.premultiply(arc(m.hd, m.f)).premultiply(q1.setFromAxisAngle(m.f, dp * arm.sg)).premultiply(arc(m.f, hd));
         }
         const A = U.multiply(arm.w[1]), E = F.multiply(arm.w[2]); H.multiply(arm.w[3]); [m.S.invert().multiply(A), A.clone().invert().multiply(E), E.clone().invert().multiply(H)].forEach((q, j) => { if (i && q.dot(q1.fromArray(out[j], 4 * i - 4)) < 0) q.set(-q.x, -q.y, -q.z, -q.w); q.toArray(out[j], 4 * i); });
-      });
+        yield;
+      }
       out.forEach((v, j) => put(arm.s + ARM[j + 1], v));
     }
     clip.tracks = clip.tracks.filter(t => ![...fresh.values()].some(f => f.name === t.name)).concat([...fresh.values()]); return clip;

@@ -82,11 +82,14 @@ function plantCase() {
   return CASE[S.caseNow];
 }
 function askers() {
-  const sv = $('homeScene'); if (!sv) return; sv.querySelectorAll('.asker').forEach(e => e.remove());
+  const sv = $('homeScene'); if (!sv) return; sv.querySelectorAll('.asker').forEach(e => e.remove()); $('homeTown').querySelectorAll('.askmark').forEach(e => e.remove());
   const c = plantCase(), pill = $('homeAsk'); if (pill) pill.hidden = !c; $('homePost').hidden = !postDue();
   if (!c) return;
-  over('asker', S.caseAt, `<ellipse cx="150" cy="204" rx="15" ry="5" fill="rgba(60,30,90,.35)"/><path d="M142 204l2-26h12l2 26z" fill="#7654BE"/><path d="M140 180q10-12 20 0l-2 14h-16z" fill="#C24A78"/><circle cx="150" cy="166" r="8.500" fill="#F3C9A8"/><path d="M141.500 164q8-12 17 0q-8-5-17 0z" fill="#4A3A5C"/>
-    <g class="q"><path d="M150 146l-7-10h-9a7 7 0 0 1-7-7v-22a7 7 0 0 1 7-7h32a7 7 0 0 1 7 7v22a7 7 0 0 1-7 7h-9z" fill="#FFF6EE" stroke="#C24A78" stroke-width="3"/><text x="150" y="128" text-anchor="middle" font-family="Georgia, serif" font-weight="700" font-size="28" fill="#C24A78">?</text></g>`);
+  over('asker', S.caseAt, `<ellipse cx="150" cy="204" rx="15" ry="5" fill="rgba(60,30,90,.35)"/><path d="M142 204l2-26h12l2 26z" fill="#7654BE"/><path d="M140 180q10-12 20 0l-2 14h-16z" fill="#C24A78"/><circle cx="150" cy="166" r="8.500" fill="#F3C9A8"/><path d="M141.500 164q8-12 17 0q-8-5-17 0z" fill="#4A3A5C"/>`);
+  // her question mark bobs on a layer of its own: inside the town's drawing every hop had the whole drawing made anew (docs/speed.md)
+  const q = CITY.plots[S.caseAt], b = document.createElement('div'), px = n => `${(n * scale).toFixed(1)}px`; b.className = 'askmark'; b.setAttribute('aria-hidden', 'true');
+  Object.assign(b.style, { left: px(q.x - CITY.tile / 2 + 108 * K), top: px(q.y - 170 * K + 82 * K), width: px(84 * K), height: px(66 * K) });
+  b.innerHTML = `<svg viewBox="108 82 84 66"><path d="M150 146l-7-10h-9a7 7 0 0 1-7-7v-22a7 7 0 0 1 7-7h32a7 7 0 0 1 7 7v22a7 7 0 0 1-7 7h-9z" fill="#FFF6EE" stroke="#C24A78" stroke-width="3"/><text x="150" y="128" text-anchor="middle" font-family="Georgia, serif" font-weight="700" font-size="28" fill="#C24A78">?</text></svg>`; $('homeTown').appendChild(b);
 }
 function goToAsker() { const c = plantCase(); if (!c) return; centreOn(S.caseAt); hush(false); const g = over('plot found', S.caseAt, '<polygon class="halo" points="0,170 100,120 200,170 100,220"/><polygon class="halo h2" points="0,170 100,120 200,170 100,220"/>'); setTimeout(() => g.remove(), 3600); }
 function caseMenu(c) {
@@ -511,8 +514,8 @@ export function initHome(navigate) {
       showOcha($('homeOcha'), { scene: 'home' });
       if (to) comeTo(...to);
       const back = Date.now() - lastSeen > 30 * 60e3; lastSeen = Date.now();
-      // she waits for a sheet to close before she speaks
-      const hello = () => { if (!$('scr-home').classList.contains('on')) return; if ($('scrim').classList.contains('on')) return void setTimeout(hello, 700); say(pickLine(why || (back ? 'back' : undefined))); };
+      // she waits until the page stands, and for a sheet to close, before she speaks
+      const hello = () => { if (!$('scr-home').classList.contains('on')) return; if (flowing()) return void setTimeout(hello, 160); if ($('scrim').classList.contains('on')) return void setTimeout(hello, 700); say(pickLine(why || (back ? 'back' : undefined))); };
       if (why === 'ask') setTimeout(goToAsker, 900); else if (!to) hello();
       if (!tellPurses() && !to) announce();
     },

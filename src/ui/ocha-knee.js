@@ -6,6 +6,7 @@
 //   fitLegs(clip, from, to)                                  the steps of a clip, made on `from`, walked by another pair of legs and shoes, within what an ankle and toes can do
 import { Vector3 as V, Quaternion as Q, Matrix4, QuaternionKeyframeTrack, VectorKeyframeTrack } from '../../vendor/three/three.module.min.js';
 import { HUMAN, soft } from './ocha-bones.js';
+import { whole } from './quiet.js';
 
 const DEG = Math.PI / 180, STRAIGHT = 3 * DEG, FRONT = new V(0, 0, 1), SIDE = new V(1, 0, 0), m = new Matrix4(), [s1, s2, s3, s4, s5, s6] = Array.from({ length: 6 }, () => new V()), [r1, r2, r3, r4] = Array.from({ length: 4 }, () => new Q());
 const KNEEL = [0.13, 0.2];      // a knee this low is on the floor, one this high is not: metres, the joint itself
@@ -70,7 +71,8 @@ function under({ sole: p, ball }, F, toe) {
    Ankle and toes go no further than HUMAN.foot, counted from the shoe: on a high heel the foot is pointed and the toes are bent before she
    moves, so her heel comes up less than in the clip; in flat shoes it comes up sooner when her knee goes far forward. The ball of her foot
    stays where it is, and knee and hips follow. Worked out once for a clip, thirty places a second; replaces its leg tracks. */
-export function fitLegs(clip, from, to) {
+export const fitLegs = (clip, from, to) => whole(fitLegsBy(clip, from, to));      // By: a little at a time (ui/quiet.js)
+export function* fitLegsBy(clip, from, to) {
   const n = Math.max(2, Math.round(clip.duration * 30) + 1), at = i => i * clip.duration / (n - 1), k = to.hips.y / from.hips.y, names = ['Left', 'Right'].map(s => ['UpLeg', 'Leg', 'Foot', 'ToeBase'].map(b => s + b + '.quaternion'));
   const find = e => clip.tracks.find(t => t.name.endsWith(e)), hp = find('Hips.position'), hq = find('Hips.quaternion'), ts = names.map(l => l.map(find)); if (!hp || !hq || ts.some(l => l.slice(0, 3).some(t => !t))) return clip;
   const read = [hp, hq, ...ts.flat()].map(t => t && t.createInterpolant()), hipP = new V(), L = [new Q(), new Q(), new Q()], toe = new Q(), F = new Q(), yaw = new Q(), v = new V(), off = new V(), shift = new Float32Array(n), up = new Float32Array(n), all = [];
@@ -89,7 +91,7 @@ export function fitLegs(clip, from, to) {
       f.ball = leg.ball.clone().applyQuaternion(f.F).add(f.p).sub(from.hips).multiplyScalar(k).add(to.hips).add(off.copy(stands[s]).applyQuaternion(yaw)); f.a.copy(me.up).applyQuaternion(g.q).add(hipP);
       g.feet.push(f);
     });
-    all.push(g);
+    all.push(g); yield;
   }
   // up on her toes no higher than toes can bend; a foot that comes down or goes up begins with it a little before
   all.forEach((g, i) => g.feet.forEach((f, s) => {
@@ -101,10 +103,10 @@ export function fitLegs(clip, from, to) {
     F.copy(f.F).multiply(r4.setFromAxisAngle(me.across, f.give)); const bend = f.bent === null ? Math.max(0, heelUp(F)) * f.near : f.bent + f.give * f.near; toe.copy(F).multiply(r4.setFromAxisAngle(me.across, -Math.min(bend, toes * DEG - me.slope)));
     f.p.copy(f.ball).sub(off.copy(me.ball).applyQuaternion(F).lerp(v.copy(me.ball).applyQuaternion(f.F), 1 - f.near)); const u = -under(me, F, toe); f.p.y = f.low * k + u; if (f.high === undefined) f.high = f.p.y; f.p.y = Math.max(u, f.high + (f.p.y - f.high) * f.near); f.q.copy(F).multiply(me.w0[2]);
   };
-  all.forEach(g => g.feet.forEach((f, s) => { const x = f.give; f.give = 0; put(f, to.legs[s]); f.give = x; }));      // high: her ankle in the air stays as high as if nothing had been given
+  for (const g of all) { g.feet.forEach((f, s) => { const x = f.give; f.give = 0; put(f, to.legs[s]); f.give = x; }); yield; }      // high: her ankle in the air stays as high as if nothing had been given
   const R = 4;
   for (let round = 0; ; round++) {
-    all.forEach((g, i) => {      // how high her hips have to be for a leg to be as straight as it is in the clip, and how high they may be. The leg that stands straightest decides
+    for (const [i, g] of all.entries()) {      // how high her hips have to be for a leg to be as straight as it is in the clip, and how high they may be. The leg that stands straightest decides
       let sum = 0, share = 0, lift = 1, most = 1;
       g.feet.forEach((f, s) => {
         const me = to.legs[s]; put(f, me); const long = me.most - f.spare, d = off.copy(f.a).sub(f.p), flat = d.x * d.x + d.z * d.z, w = Math.exp(-(3 * f.low + f.spare) / 0.008) + 1e-9, high = l => Math.sqrt(Math.max(1e-4, l * l - flat)) - d.y;
@@ -112,10 +114,11 @@ export function fitLegs(clip, from, to) {
       });
       shift[i] = Math.min(sum / share * Math.max(0, Math.min(1, (0.065 - lift) / 0.05)), most);
       if (g.knee < KNEEL[1]) { const x = Math.max(0, Math.min(1, (KNEEL[1] - g.knee) / (KNEEL[1] - KNEEL[0]))); shift[i] += (g.want - shift[i]) * x * x * (3 - 2 * x); }      // on her knees it is they that carry her, not the tips of her shoes
-    });
+      yield;
+    }
     for (let i = 0; i < n; i++) { let x = 0, w = 0; for (let j = -R; j <= R; j++) { const c = R + 1 - Math.abs(j); x += c * shift[Math.max(0, Math.min(n - 1, i + j))]; w += c; } up[i] = x / w; }      // she sinks and rises softly
     if (round === 8) break; let off_ = 0, low = [];
-    all.forEach((g, i) => { low[i] = 9; g.feet.forEach((f, s) => {      // what her ankle would have to do for it, and what it can
+    for (const [i, g] of all.entries()) { low[i] = 9; g.feet.forEach((f, s) => {      // what her ankle would have to do for it, and what it can
       const me = to.legs[s], a = v.copy(f.a); a.y += up[i]; F.copy(f.q).multiply(me.back[2]); me.solve(a, g.q, f, L); const knee = off.copy(me.shin).applyQuaternion(L[0].premultiply(g.q)).add(a); low[i] = Math.min(low[i], knee.y);
       // each is counted from where it would be if nothing had been given yet, so that every round comes to the same place
       const x = me.points(F, knee, f.p), more = soft(x - f.gave, [-(air + (UP - air) * Math.max(0, Math.min(1, (0.3 - f.low) / 0.25))), point]) - x, step = more / (f.step ? Math.max(0.5, Math.min(3, (x - f.was) / f.step)) : 1);      // high in the air the ankle bends her foot up less than her weight does
@@ -126,14 +129,14 @@ export function fitLegs(clip, from, to) {
       const out = s3.copy(me.across).applyQuaternion(F), z = Math.asin(Math.max(-1, Math.min(1, out.dot(u)))) * me.side, roll = soft(z - f.roll, side) - z; f.by += by; f.roll += roll;
       if (roll) f.F.premultiply(r1.setFromAxisAngle(s4.crossVectors(u, out).normalize(), -roll * me.side)); if (by) f.F.premultiply(r1.setFromAxisAngle(u, by * me.side));
       off_ = Math.max(off_, Math.abs(by), Math.abs(roll));
-    }); if (g.knee < KNEEL[1]) { const x = up[i] + g.knee - low[i]; if (g.knee < KNEEL[0]) off_ = Math.max(off_, Math.abs(x - g.want)); g.want = x; } });
+    }); if (g.knee < KNEEL[1]) { const x = up[i] + g.knee - low[i]; if (g.knee < KNEEL[0]) off_ = Math.max(off_, Math.abs(x - g.want)); g.want = x; } yield; }
     if (off_ < 0.3 * DEG) break;
   }
   const times = new Float32Array(n), place = new Float32Array(n * 3), turns = names.map(l => l.map(() => new Float32Array(n * 4))), last = turns.map(l => l.map(() => new Q()));
-  all.forEach((g, i) => {
+  for (const [i, g] of all.entries()) {
     times[i] = at(i); g.h.y += up[i] / k; g.h.toArray(place, 3 * i);
-    g.feet.forEach((f, s) => { const me = to.legs[s]; put(f, me); f.a.y += up[i]; me.solve(f.a, g.q, f, L); [...L, r2.copy(f.q).invert().multiply(toe).multiply(me.w0[3])].forEach((q, b) => { const o = last[s][b]; if (i && q.dot(o) < 0) q.set(-q.x, -q.y, -q.z, -q.w); o.copy(q).toArray(turns[s][b], 4 * i); }); });
-  });
+    g.feet.forEach((f, s) => { const me = to.legs[s]; put(f, me); f.a.y += up[i]; me.solve(f.a, g.q, f, L); [...L, r2.copy(f.q).invert().multiply(toe).multiply(me.w0[3])].forEach((q, b) => { const o = last[s][b]; if (i && q.dot(o) < 0) q.set(-q.x, -q.y, -q.z, -q.w); o.copy(q).toArray(turns[s][b], 4 * i); }); }); yield;
+  }
   const mine = new Map([[hp, new VectorKeyframeTrack(hp.name, times, place)]]); ts.forEach((l, s) => l.forEach((t, b) => t && mine.set(t, new QuaternionKeyframeTrack(t.name, times, turns[s][b]))));
   clip.tracks = clip.tracks.map(t => mine.get(t) || t); return clip;
 }

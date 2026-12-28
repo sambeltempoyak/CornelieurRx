@@ -49,6 +49,7 @@ export function bringOcha(onProgress = () => {}) {
     const m = await import('./ocha3d.js');
     three = await m.openKit(kitUrl(), kit, { outfit: S.wear, hair: S.hair }); if (world) three.world(world);
     if (host) put(host);
+    if (soonWorld) ochaWarm(...soonWorld);
     return true;
   })().finally(() => { trying = null; });
 }
@@ -110,6 +111,8 @@ export function ochaFail(kind) { try { return (three && three.fail && three.fail
 // She was tapped: a small pleased start, where she has one. Answers its length in milliseconds (0 = face only).
 export function ochaTap() { try { return (three && three.tap && three.tap()) || 0; } catch (e) { return 0; } }
 // Oxford Street gives her a world of its own to stand in (ui/street3d.js), where her drawing offers it.
+let soonWorld = null;      // a place she may go to and the size of its page: made ready while she is somewhere else
+export function ochaWarm(w, page) { soonWorld = [w, page]; if (three && three.warm) three.warm(w, page).catch(e => console.warn('not made ready:', e.message)); }
 export function ochaWorld(w) { world = w; if (three && three.world) three.world(w); }
 // Something to celebrate: she dances for a few seconds. Answers its length in milliseconds (0 = none).
 export function ochaDance() { try { return (three && three.dance && three.dance()) || 0; } catch (e) { return 0; } }

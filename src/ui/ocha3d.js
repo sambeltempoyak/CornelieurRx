@@ -9,12 +9,13 @@ import { MeshoptDecoder } from '../../vendor/three/meshopt_decoder.module.js';
 import { softLight, addNormals, lightOn } from './ocha-light.js';
 import { dyeable } from './ocha-dye.js';
 import { legGuard } from './ocha-legs.js';
-import { standOf, fitLegs } from './ocha-knee.js';
+import { standOf, fitLegsBy } from './ocha-knee.js';
 import { SHOES, placeFeet, soled, bendShoes } from './ocha-shoes.js';
 import { hairBody, liveHair } from './ocha-hair.js';
 import { liveCloth } from './ocha-cloth.js';
 import { roundArms } from './ocha-arm.js';
 import { Body, placeElbows, ELBOWS } from './ocha-bones.js';
+import { whole, quietly, paused } from './quiet.js';
 import { openMoves, openFit, turnArm } from './moves-pack.js';
 import { award, GROUP } from './ocha-award.js';
 import { repaint } from './award-things.js';
@@ -163,7 +164,7 @@ export async function openKit(base, from = null, first = {}) {
     for (const x of later) try {
       const l = await movesIn(x.clips); x.here = true;      // a hairstyle asked for from now on brings its sway for these too
       await Promise.all(Object.entries(hairs).map(async ([id, p]) => { const f = (x.sway || {})[id], h = await p.catch(() => null); if (h && f) (await movesIn(f).catch(() => [])).forEach(a => { h.sway[a.name] = a; }); }));
-      game.clips.push(...l); index();
+      game.clips.push(...l); index(); ahead();
     } catch (e) { console.warn('later:', x.clips, e.message); }
   }
   if (later.length) setTimeout(theRest, 9000);      // after the parcels of ocha.js follow() have set out
@@ -240,17 +241,32 @@ export async function openKit(base, from = null, first = {}) {
     if ((colours[id] || null) === hex) b.dyes.forEach(x => x.set(hex, map, d.soft || 1));
   };
   // a game clip fitted to this outfit's skeleton: hips height, her legs and shoes (ocha-knee.js), the shorter neck, soles on the floor, hair sway, human joints (ocha-bones.js)
-  const clipFor = (b, a) => b.clips[a.name + '|' + (hairOn && hairOn.sway[a.name] ? hairOn.id : '')] ||= (() => {
-    const c = a.clone(), sw = hairOn && hairOn.sway[a.name]; if (sw) c.tracks.push(...sw.tracks);
-    if (b.stand) fitLegs(c, madeOn, b.stand);
+  const clipKey = a => a.name + '|' + (hairOn && hairOn.sway[a.name] ? hairOn.id : '');
+  const clipFor = (b, a) => { const k = clipKey(a), half = b.half && b.half.k === k ? b.half.work : null; if (half) b.half = null; return b.clips[k] ||= whole(half || clipBySteps(b, a, hairOn)); };
+  function* clipBySteps(b, a, hair) {
+    const c = a.clone(), sw = hair && hair.sway[a.name]; if (sw) c.tracks.push(...sw.tracks); yield;
+    if (b.stand) yield* fitLegsBy(c, madeOn, b.stand);
     const lift = -((b.f.floor_mm || {})[a.name]?.[0] || 0) / 1000, k = b.hips.y / game.rest[1], old = game.rest, fit = ((game.fit && game.fit.outfits[b.f.id]) || {})[a.name.split(' ')[0]];
     for (const t of c.tracks) {
       if (/Hips\.position$/.test(t.name)) { const v = t.values; for (let i = 0; i < v.length; i += 3) { v[i] = b.hips.x + (v[i] - old[0]) * k; v[i + 1] = b.hips.y + (v[i + 1] - old[1]) * k + lift; v[i + 2] = b.hips.z + (v[i + 2] - old[2]) * k; } }
       else if (fit && /(Left|Right)Arm\.quaternion$/.test(t.name) && fit[/LeftArm/.test(t.name) ? 'L' : 'R']) c.tracks[c.tracks.indexOf(t)] = turnArm(t, fit[/LeftArm/.test(t.name) ? 'L' : 'R'], game.fit.fps);
       else if (game.head && /Head\.position$/.test(t.name)) { const v = t.values, h = b.hb.userData.rest; for (let i = 0; i < v.length; i += 3) { v[i] += h.x - game.head[0]; v[i + 1] += h.y - game.head[1]; v[i + 2] += h.z - game.head[2]; } }
     }
-    return b.human.keep(c);      // and all of it within what a body can do
-  })();
+    return yield* b.human.keepBy(c);      // and all of it within what a body can do
+  }
+  /* Working out a move takes a phone up to a tenth of a second, and that used to fall on the very moment a page changed or she began to speak. So what she may be asked for
+     next is worked out before, in the pauses (ui/quiet.js, docs/speed.md). */
+  const soon = () => [...new Set([...Object.values(GO).flat(), ...Object.values(GO_ELSE), 'E080', ...poses.idle.map(p => 'E080' + p), ...Object.values(poses.loops || {}).flat(), ...poses.talk.flatMap(p => ['E081' + p, 'E080' + p]), ...Object.values(poses.steps), ...Object.values(moves.arrive || {}),
+    ...(moves.talk || []).map(r => r[0]), ...Object.values(moves.react || {}).map(r => r[0]), ...[SCENES.home, SCENES.counter, SCENES.wardrobe, SCENES.games, SCENES.street].flatMap(s => s.rest.map(r => r[0])), SCENES.jog.loop, ...DANCE.map(d => d[0])].map(exact).filter(Boolean))];
+  function* rehearse() {
+    for (;;) {
+      const b = body; if (!b) return; if (!b.half) { const a = soon().find(a => !b.clips[clipKey(a)]); if (!a) return; b.half = { k: clipKey(a), work: clipBySteps(b, a, hairOn) }; }
+      const h = b.half, q = h.work.next(); if (q.done) { b.clips[h.k] = q.value; b.half = null; } yield;
+    }
+  }
+  const taken = () => !!(host && (air || !on || on.mirror) || given);      // a page in motion, a jog and an award want every picture
+  let busy = false; const over = () => { busy = false; }, ahead = () => { if (!busy) { busy = true; quietly(rehearse(), { done: over, wait: () => taken() || !!(host && on.turn), fail: () => { over(); if (body) body.half = null; } }); } };      // nor where she tries things on: only what she goes out in
+
 
   /* playing: one stance for the scene, and now and then a small gesture that melts back into it */
   let hold = false, st = '', gesture = 0, tone = '', arriving = '', reacted = 0, moving = false, after = null, nod = 0, turnTo = 0, nextStep = 60, chain = 0, lastRest = '', talkLeft = 0, saying = false, shown = [], on = null, act = null, loopCode = 'E080', once = null, face = null, nextRest = 9, sinceGesture = 99, want = { outfit: null, hair: null }, raf = 0, last = 0, yaw = 0, host = null, ro = null;
@@ -495,9 +511,30 @@ export async function openKit(base, from = null, first = {}) {
   const here = () => (world && on && on.world ? world : null);
   function draw(dt = 0) { if (body) for (const a of body.arms) a(); const w = air ? null : here(); if (world) world.group.visible = !!w; if (w) { w.frame(R, scene, cam, figure, dt); if (w.ratio < ratio) fit(); } R.render(scene, cam); }
   function still(el, W, H) {
-    const c = el.querySelector('.ocha-still') || document.createElement('canvas'), dpr = R.getPixelRatio(); c.className = 'ocha-still'; c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); Object.assign(c.style, { position: 'absolute', inset: 0, width: '100%', height: '100%' });
-    R.setSize(W, H, false); figure.visible = shadow.visible = false; world.group.visible = true; world.fit(cam, W, H); world.frame(R, scene, cam, null, 0); R.render(scene, cam); c.getContext('2d').drawImage(cv, 0, 0, c.width, c.height);
-    figure.visible = shadow.visible = true; world.group.visible = false; el.prepend(c);
+    const ready = world.picture, c = ready && ready.W === W && ready.H === H && ready.of === R.getPixelRatio() && !el.querySelector('.ocha-still') ? ready.c : pictureOf(world, W, H, el.querySelector('.ocha-still')); world.picture = null;
+    c.className = 'ocha-still'; Object.assign(c.style, { position: 'absolute', inset: 0, width: '100%', height: '100%' }); world.group.visible = false; el.prepend(c);
+  }
+  function pictureOf(w, W, H, c) {
+    const dpr = R.getPixelRatio(); c ||= document.createElement('canvas'); c.width = Math.round(W * dpr); c.height = Math.round(H * dpr);
+    R.setSize(W, H, false); figure.visible = shadow.visible = false; w.group.visible = true; w.fit(cam, W, H); w.frame(R, scene, cam, null, 0); R.render(scene, cam); c.getContext('2d').drawImage(cv, 0, 0, c.width, c.height);
+    figure.visible = shadow.visible = true; w.group.visible = false; return c;
+  }
+  /* The place she may go to next (Oxford Street) is made ready while she is somewhere else, so that the phone has nothing to wait for at the moment the page changes: first
+     its programs, those for the picture and those for the mirror in the wet road, one at a time, each waited for without holding anything up; then the still that stands on
+     the page until she has arrived. page(): how large that page is. */
+  let readied = null; onWake(() => { if (readied && readied[0].picture) { readied[0].picture = null; warm(...readied); } });      // a phone may have emptied the still in the background (docs/wake.md)
+  async function warm(w, page) {
+    if (w.flat || w.warming) return; w.warming = true; readied = [w, page]; const nap = ms => new Promise(ok => setTimeout(ok, ms)), calm = async () => { for (;;) { await paused(); if (world) return false; if (!taken()) return true; await nap(700); } };
+    try {
+      const todo = [], add = (root, ...to) => root.traverse(o => { if (o.material) for (const t of to) todo.push([o, t]); }), met = new Set(); add(w.group, null, w.mirror); add(figure, w.mirror); add(shadow, null, w.mirror);
+      for (const [o, to] of todo) {
+        const key = [o.material.uuid, o.type, !!to].join(); if (met.has(key)) continue; met.add(key); if (!await calm()) return;
+        const was = R.getRenderTarget(); R.setRenderTarget(to); let made; try { made = R.compile(o, cam, scene); } finally { R.setRenderTarget(was); }
+        for (const m of made) { const p = R.properties.get(m).currentProgram; if (!p) continue; for (let n = 0; n < 250 && !p.isReady(); n++) await nap(40); if (!await calm()) return; const told = R.debug.onShaderError; R.debug.onShaderError = () => { w.bad = true; }; p.getUniforms(); p.getAttributes(); R.debug.onShaderError = told; }
+      }
+      await nap(1500); if (w.bad || !await calm()) return; const [W, H] = page(); if (!W || !H) return;
+      const at = cam.clone(); w.open(); scene.add(w.group); w.picture = { W, H, of: R.getPixelRatio(), c: pictureOf(w, W, H) }; scene.remove(w.group); w.rest(); cam.copy(at); if (host) { fit(); draw(); }
+    } finally { w.warming = false; }
   }
   // Her box on a page says how big she is and where; the picture itself reaches past it (`room`: how much of the box's width on each
   // side and of its height above), so an arm held out or a head of hair is never cut off at the edge of the box.
@@ -549,7 +586,7 @@ export async function openKit(base, from = null, first = {}) {
     if (body !== b) { if (body) { body.mix.stopAllAction(); figure.remove(body.r); } body = b; figure.add(b.r); b.inv.decompose(headRig.position, headRig.quaternion, headRig.scale); b.hb.add(headRig); }
     if (hr.live) hr.live.wear(b.round);
     restPose(); const a = start(loopCode, { fade: 0 }); if (a) a.time = t;
-    keepFew();
+    keepFew(); ahead();
   }
   function aimCam([x, y, z, ty]) {
     cam.position.set(x, y, z); cam.lookAt(0, ty, 0); lookY = ty; nod = on.mirror ? 0 : Math.atan2(1.6 - y, Math.hypot(x, z)); turnTo = on.mirror ? 0 : 0.6 * Math.atan2(x, z);
@@ -568,7 +605,8 @@ export async function openKit(base, from = null, first = {}) {
     back = 0; near = false; cv.style.translate = ''; aimCam(on.cam); if (given) { given = null; gift.end(); }
     yaw = 0; yawTo = null; figure.visible = true; figure.rotation.y = 0; if (!air) figure.scale.x = on.mirror ? -1 : 1;
     shadow.visible = !on.mirror;
-    if (body && !(air && once && !on.mirror)) start(loopCode, { fade: 0.4 });   // a move begun on the old page is finished on the new one
+    const unseen = !air && !raf && act; if (unseen) { body.mix.stopAllAction(); if (body.legs) body.legs.stop(); act = null; }      // coming from a page without her: nobody sees a blend, and working it out takes a moment just as the page comes
+    if (body && !(air && once && !on.mirror)) start(loopCode, { fade: unseen ? 0 : 0.4 });   // a move begun on the old page is finished on the new one
   }
   // drag to turn her, in the wardrobe
   let dragX = null, yawTo = null;
@@ -585,6 +623,7 @@ export async function openKit(base, from = null, first = {}) {
       if (!air) setScene(name); fit();
       if (outfit !== want.outfit || hair !== want.hair) dress(outfit, hair);
       if (!raf) { last = performance.now(); raf = requestAnimationFrame(frame); }
+      ahead();
     },
     unmount() { endTrip(); air = null; host = null; cancelAnimationFrame(raf); raf = 0; if (ro) ro.disconnect(); cv.remove(); },
     dress,
@@ -672,7 +711,8 @@ export async function openKit(base, from = null, first = {}) {
     coast(by = 0) { const to = yaw + by, front = Math.round(to / (2 * Math.PI)) * 2 * Math.PI; yawTo = Math.abs(to - front) < 0.3 ? front : to; },
     has: id => sheet.outfits.some(o => o.id === id) || sheet.hair.some(h => h.id === id),
     // the place around her, for scenes that have one (null takes it away)
-    world(w) { if (world === w) return; if (world) { scene.remove(world.group); world.rest(); } world = w; R.debug.onShaderError = w && !w.flat ? () => w.fail('shader') : null; if (w) { scene.add(w.group); w.group.visible = !!(on && on.world); } fit(); },
+    world(w) { if (world === w) return; if (world) { scene.remove(world.group); world.rest(); } world = w; R.debug.onShaderError = w && !w.flat ? () => w.fail('shader') : null; if (w && w.bad) w.fail('shader'); if (w) { scene.add(w.group); w.group.visible = !!(on && on.world); } fit(); },
+    warm,
     // for checks: put a clip at a time and draw one picture
     shot(code, t = 0, lookName) { st = ''; saying = false; if (body) restPose(); const a = start(code, { fade: 0 }); if (a) { a.timeScale = 1; unaim(); body.mix.setTime(t); aim(); if (hairOn.live) hairOn.live.settle(breeze()); if (body.cloth) body.cloth.settle(breeze()); if (lookName) { look = LOOKS[lookName] || JSON.parse(lookName); lookFor = 9; } faceTick(); } fit(); draw(0); },
     // for checks: move her own clock on by dt seconds and draw (the page's clock is not used)

@@ -15,7 +15,7 @@ export function toolShelf(all) {
   const next = have.length < TOOLS.length ? ` The next comes after ${count(EVERY - boardsOf(S.cleared) % EVERY)}.` : '';
   return `<div class="shelfhead finds"><span class="eyebrow">From the puzzle room</span><h2>Tools of the trade</h2>
       <p class="muted">One for every ten boards she clears, whatever the game, in the order in which people came to have them.${next}</p></div>
-    <div class="shelf toolshelf">${rows.map(r => `<div class="board toolrow">${r.map(t => `<button class="find got" data-tool="${t.id}" aria-label="${esc(t.name)}"><img src="${toolUrl(t.id)}" alt="" loading="lazy" draggable="false"><em>${esc(t.name)}</em></button>`).join('')}</div>`).join('')}</div>`;
+    <div class="shelf toolshelf">${rows.map(r => `<div class="board toolrow">${r.map(t => `<button class="find got" data-tool="${t.id}" aria-label="${esc(t.name)}"><img src="${toolUrl(t.id)}" alt="" loading="lazy" decoding="async" draggable="false"><em>${esc(t.name)}</em></button>`).join('')}</div>`).join('')}</div>`;
 }
 
 export async function openTool(id, all) {

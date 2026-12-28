@@ -13,6 +13,7 @@ import { GAP, LEAD, landmark, drawFromBag } from '../content/thames.js';
 import { STATUE, STATUES, statueDue, statueNext } from '../content/statues.js';
 import { PLUSH, plushDue, plushPic } from '../content/plushies.js';
 import { HERB, HERBS, herbDue, herbNext, bedsFor, forWhat } from '../content/herbs.js';
+import { shelfPic } from '../content/shelf-pics.js';
 import * as critters from '../ui/critters.js';
 import { PPM, RISE, DEPTH, PIECES, loadPieces, pieceReady, drawPiece, drawJoints, drawShades, drawHearts, paintGround, paintShade, SHADE } from '../ui/promenade.js';
 import { statuePic, statueUrl } from '../ui/statue-art.js';
@@ -524,11 +525,13 @@ function callHerbs() {
   (art ? Promise.resolve() : import('../ui/herb-art.js').then(m => { art = m; })).then(() => {
     if (run !== own) return; const next = herbWaits();
     if (next) art.herbPic(next.id).decode().then(() => { if (open && run === own) findLayer({ herb: next.id, fresh: true }); }, () => {});
-    own.beds.forEach(id => art.herbPic(id, true).decode().then(() => { if (open && run === own) bedLayer(id); }, () => {}));
+    own.beds.forEach(id => bedPic(id).decode().then(() => { if (open && run === own) bedLayer(id); }, () => {}));
   }, () => {});
 }
 const BW = 112, BED = 1.31;   // units and metres across a plant's drawing (120 x 150, its foot at 118)
-function bedLayer(id) { const im = art && art.herbPic(id, true); return im && im.complete && im.naturalWidth ? (cache.beds ||= {})[id] ||= layer(BW, BW * 1.25, () => cx.drawImage(im, 0, 0, BW, BW * 1.25)) : null; }
+// its finished picture (tools/shelf/pictures.cjs); without a signal, and never seen before, the drawing itself
+const beds = {}, bedPic = id => { let im = beds[id]; if (!im) { im = beds[id] = new Image(); im.onerror = () => { im.onerror = null; if (art) beds[id] = art.herbPic(id, true); }; im.src = shelfPic('bed', id); } return im; };
+function bedLayer(id) { const im = art && bedPic(id); return im && im.complete && im.naturalWidth ? (cache.beds ||= {})[id] ||= layer(BW, BW * 1.25, () => cx.drawImage(im, 0, 0, BW, BW * 1.25)) : null; }
 function drawBed(id, x, y, m) { const l = bedLayer(id), w = BED * m, h = w * 1.25; if (l) cx.drawImage(l.c, x - w / 2, y - PIECES.planter.soil * m - h * art.FOOT, w, h); }
 // What stands on the promenade. x in metres from the middle of the screen, z metres away; dy: how far below the edge its foot is seen.
 // Only one or two are in sight at a time, large and low, so she, the coins and what she must jump over stay clear.
@@ -915,10 +918,12 @@ function slowDown(best) {
 
 function reset() { if (!ochaRun('warm')) ochaPlay('E040', { loop: true }); run = fresh(); setOut(); if (open) { callAnimals(); fetchToy(); callHerbs(); } STATUES.filter(x => !(S.statues || []).includes(x.id)).slice(0, 3).forEach(x => statuePic(x.id)); makeClouds(); draw(); renderPanel(); }
 
-function size() {
+// same: only if the page has another size than last time
+let sized = '';
+function size(same) {
   if (!cv || !open) return;
   const cw = cv.clientWidth, ch = cv.clientHeight;
-  if (!cw || !ch) return;
+  if (!cw || !ch) return; const now = `${cw}x${ch}`; if (same === true && now === sized) return; sized = now;
   // Ocha stays a readable size: at least 260 units wide, at least 240 tall,
   // and never blown up past 2.4x on a big screen (more London shows instead).
   scale = Math.min(cw / 260, ch / 240, 2.4);
@@ -944,7 +949,10 @@ function openRun() {
   document.body.classList.add('jogging');
   if (run.state === 'over') { $('jogOver').hidden = true; reset(); }
   showOcha($('jogOcha'), { scene: 'jog' });
-  callAnimals(); callHerbs(); fetchToy(); askFirst().then(() => { if (open) fetchToy(); }); size(); requestAnimationFrame(size);
+  callAnimals(); callHerbs(); fetchToy(); askFirst().then(() => { if (open) fetchToy(); });
+  // while the page is still out of sight the river is painted one picture later, not in the same long moment
+  sized = ''; if (document.body.dataset.flow !== 'jog') size(); requestAnimationFrame(() => size(true));
+  if (!ochaIs3d()) { const come = () => { if (!open || run.state !== 'ready') return; if (ochaIs3d()) draw(); else setTimeout(come, 300); }; come(); }      // she came later than the page: she is put on the path, and the drawn one goes
 }
 // Leaving mid-run banks the run first and shows what she gained.
 function bank() {

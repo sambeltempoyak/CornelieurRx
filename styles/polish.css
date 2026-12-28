@@ -156,7 +156,6 @@ main, .sheet, .shstreet, .mbody { overscroll-behavior: contain; }
 @keyframes foundHalo { from { transform: scale(.7); opacity: 1; } to { transform: scale(1.7); opacity: 0; } }
 @keyframes foundHop { 40% { transform: translateY(-16px) scale(1.06, .96); } }
 @keyframes foundPin { from { transform: translateY(22px); } to { transform: translateY(12px); } }
-.shelfhead.finds { margin-top: 22px; }
 .board.five { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; margin-bottom: 34px; }
 .find { border: 0; background: none; padding: 0; display: flex; flex-direction: column; align-items: center; min-width: 0; position: relative; }
 .find img { width: 100%; max-width: 76px; aspect-ratio: 4 / 5; display: block; margin-bottom: -5px; filter: brightness(0) opacity(.34); }
@@ -181,7 +180,8 @@ main, .sheet, .shstreet, .mbody { overscroll-behavior: contain; }
 .jogkm { font-size: 11.5px; }
 
 /* ---------- v0.8: a dilemma in the town. Someone waits with a question; her answers stand round her head ---------- */
-.scene .asker .q { transform-box: fill-box; transform-origin: 50% 100%; animation: askBob 1.4s ease-in-out infinite; }
+.askmark { position: absolute; pointer-events: none; transform-origin: 50% 97%; will-change: transform; animation: askHop 1.4s ease-in-out infinite; } .askmark svg { display: block; width: 100%; height: 100%; overflow: visible; }
+@keyframes askHop { 50% { transform: translateY(-10.6%) scale(1.06); } }
 @keyframes askBob { 50% { transform: translateY(-7px) scale(1.06); } }
 .askpill { position: absolute; z-index: 1; right: 12px; bottom: calc(max(18px, env(safe-area-inset-bottom)) + 62px); border: 0; height: 40px; padding: 0 14px 0 5px; border-radius: 20px; display: flex; align-items: center; gap: 7px;
   background: linear-gradient(135deg, rgba(255,246,240,.97), rgba(244,228,246,.97)); color: #4A3A5C; font: 650 13px var(--body); box-shadow: 0 4px 14px rgba(60,20,90,.35); }

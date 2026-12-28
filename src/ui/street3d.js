@@ -7,6 +7,7 @@
 // Four shops can be tapped (SHOPS in ui/shop-art.js, in the order of UNITS below); setLit(i) brings one up.
 import * as T from '../../vendor/three/three.module.min.js';
 import { LETTERS } from './street-letters.js';
+import { whole, quietly } from './quiet.js';
 import { HALF, TAU, GOLD, V, col, mixc, letter, glyphShape, plate, LAMP, signOf } from './street-signs.js';
 
 const KERB = 5.1, EYE = 1.6, DIST = 2.65, HORIZON = 462 / 860, LENS = 520 / 860;   // the camera: her eye height, so every head meets the horizon
@@ -46,9 +47,10 @@ export class Build {
       this.i.push(at, at + 1, at + 2, at, at + 2, at + 3); this.n += 4;
     }
   }
-  mesh(mat) {
-    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(this.p, 3)); g.setAttribute('color', new T.Float32BufferAttribute(this.c, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(this.nn, 3)); g.setAttribute('kind', new T.Float32BufferAttribute(this.k, 2)); g.setAttribute('uv', new T.Float32BufferAttribute(this.u, 2)); g.setIndex(this.i);
-    const m = new T.Mesh(g, mat); m.frustumCulled = false; return m;
+  mesh(mat) { return whole(this.meshBy(mat)); }
+  *meshBy(mat) {
+    const g = new T.BufferGeometry(); for (const [name, list, n] of [['position', this.p, 3], ['color', this.c, 3], ['normal', this.nn, 3], ['kind', this.k, 2], ['uv', this.u, 2]]) { g.setAttribute(name, new T.Float32BufferAttribute(list, n)); yield; }
+    g.setIndex(this.i); const m = new T.Mesh(g, mat); m.frustumCulled = false; return m;
   }
 }
 
@@ -185,20 +187,20 @@ function ground(B, G, L, stone, lod, r, shop, cols, soon) {
 }
 
 // style 0: giant order. 1: arched and rusticated. 2: warm brick with stone bands
-function front(B, G, s, z, L, style, seed, { shop = null, cols = ['#C8324A', '#E9A98C', '#5B7FB8', '#F0D08A'], soon = false, lod = 1, index = 0 } = {}) {
+function* front(B, G, s, z, L, style, seed, { shop = null, cols = ['#C8324A', '#E9A98C', '#5B7FB8', '#F0D08A'], soon = false, lod = 1, index = 0 } = {}) {
   B.s = s; B.z = z; B.shop = index; const r = dice(seed), stone = mixc(STONE, ['#F1DCC4', '#D8C8C6', '#EBCDB8'][seed % 3], .6), brick = style === 2 ? mixc('#A85A48', '#C77C5E', r()) : stone;
-  let v = ground(B, G, L, stone, lod, r, shop, cols, soon); B.shop = 0;
+  let v = ground(B, G, L, stone, lod, r, shop, cols, soon); B.shop = 0; yield;
   const n = Math.max(2, Math.round(L / (style === 1 ? 3.4 : 3.1))), w = L / n, fl = [3.5, 3.3, 3], base = v, id = seed * 13;
   B.face(0, v, L, v + fl[0] + fl[1] + fl[2] + .8, 0, brick, { stone: 1 }); B.box(0, L, v, v + .55, 0, .18, stone);
   if (style === 0) {
     const top = v + .55 + fl[0] + fl[1] + fl[2] - .3; for (let i = 0; i <= n; i++) if (lod || i % 2 === 0) column(B, Math.min(L - .5, Math.max(.5, w * i)), v + .55, top, .22, .43, stone, lod ? 12 : 6);
-    let y = v + .55; fl.forEach((h, k) => { for (let i = 0; i < n; i++) { const m = w * (i + .5); windowIn(B, m - .72, m + .72, y + .5, y + h - .5, .06, [id + i, k + seed], stone, k === 0 ? 'pediment' : 'flat', 1); if (k < 2 && lod) B.box(m - .9, m + .9, y + h - .24, y + h + .06, 0, .2, BRONZE); } y += h; }); v = top;
+    yield; let y = v + .55; for (const [k, h] of fl.entries()) { for (let i = 0; i < n; i++) { const m = w * (i + .5); windowIn(B, m - .72, m + .72, y + .5, y + h - .5, .06, [id + i, k + seed], stone, k === 0 ? 'pediment' : 'flat', 1); if (k < 2 && lod) B.box(m - .9, m + .9, y + h - .24, y + h + .06, 0, .2, BRONZE); } y += h; yield; } v = top;
   } else {
-    let y = v + .55; fl.forEach((h, k) => { for (let i = 0; i < n; i++) { const m = w * (i + .5), hw = style === 1 ? .95 : .7; windowIn(B, m - hw, m + hw, y + .45, y + h - .42, .05, [id + i, k + seed], stone, (style === 1 && k === 1) || (style === 2 && k === 0) ? 'arch' : k === 0 ? 'pediment' : 'flat', style === 1 ? 2 : 1); }
-      if (style === 2) for (const q of [.12, .5, .86]) B.box(0, L, y + h * q, y + h * q + .16, 0, .05, stone); B.box(0, L, y + h - .16, y + h + .06, 0, .22, stone); y += h; });
+    let y = v + .55; for (const [k, h] of fl.entries()) { for (let i = 0; i < n; i++) { const m = w * (i + .5), hw = style === 1 ? .95 : .7; windowIn(B, m - hw, m + hw, y + .45, y + h - .42, .05, [id + i, k + seed], stone, (style === 1 && k === 1) || (style === 2 && k === 0) ? 'arch' : k === 0 ? 'pediment' : 'flat', style === 1 ? 2 : 1); }
+      if (style === 2) for (const q of [.12, .5, .86]) B.box(0, L, y + h * q, y + h * q + .16, 0, .05, stone); B.box(0, L, y + h - .16, y + h + .06, 0, .22, stone); y += h; yield; }
     for (let i = 0; i <= n; i++) { const u = Math.min(L - .36, Math.max(.36, w * i)); if (style === 1) { for (let q = v + .55; q < y - .3; q += .62) B.box(u - .36, u + .36, q, q + .5, 0, .2, stone); } else B.box(u - .22, u + .22, v + .55, y, 0, .16, stone); } v = y;
   }
-  cornice(B, L, v, style === 0 ? 1.25 : .95, stone, lod); G.string(B.at(.1, v + 1.06, style === 0 ? 1.22 : .92), B.at(L - .1, v + 1.06, style === 0 ? 1.22 : .92), Math.round(L * 2), .0, .13, WARM); v += 1.02;
+  cornice(B, L, v, style === 0 ? 1.25 : .95, stone, lod); G.string(B.at(.1, v + 1.06, style === 0 ? 1.22 : .92), B.at(L - .1, v + 1.06, style === 0 ? 1.22 : .92), Math.round(L * 2), .0, .13, WARM); v += 1.02; yield;
   if (style === 2) { const m = L / 2, g = Math.min(3.4, L * .3); B.box(m - g, m + g, v, v + 2.2, -.5, .05, brick); B.tri([B.at(m - g, v + 2.2, .06), B.at(m + g, v + 2.2, .06), B.at(m, v + 4.6, .06)], [[0, 1, 2]], brick, B.nrm(0, 0, 1)); for (const q of [-1, 1]) B.quad(B.at(m + q * (g + .2), v + 2.1, .2), B.at(m, v + 4.8, .2), B.at(m, v + 4.8, -1.4), B.at(m + q * (g + .2), v + 2.1, -1.4), stone, { n: B.nrm(q * .6, .7, .1) }); windowIn(B, m - .7, m + .7, v + .5, v + 2.4, .06, [id + 7, 30], stone, 'arch', 1); urn(B, m, v + 4.7, -.2, stone); }
   balustrade(B, L, v, lod, stone); if (lod) for (const u of [.4, L - .4]) urn(B, u, v + 1.12, -.14, stone); roof(B, L, v + .1, lod, stone, r);
   if (lod) { wreath(B, G, w * Math.round(n / 2), base + .1 + 3.5 + .35, style === 0 ? .72 : .3, .62); }
@@ -282,6 +284,19 @@ const lookout = () => ({ W: 1, H: 1, F: 520, hung: UNITS.map(q => signOf(q.id)),
       for (const s of [-1, 1]) { const t = (s * HALF - o.x) / d.x; if (t <= 0 || t > near) continue; const z = -(o.z + d.z * t), y1 = o.y + d.y * t; if (y1 < -.5 || y1 > 13) continue; const i = UNITS.findIndex(q => q.s === s && z >= q.z && z < q.z + q.L); if (i >= 0) { best = i; near = t; } else if (z > 1 && z < 12.2) { best = 4; near = t; } } return best; },
 });
 
+/* ---------- the mirror's programs ---------- */
+/* Everything here is drawn twice for each picture, the first time for the mirror in the wet road, and three.js has a program for each of the two. At every turn it looks the
+   right one up by its whole description, which was a third of the street's work. This remembers both. A material that has changed in the meantime is left to three.js.
+   (vendor/three is r160; these are the things its setProgram() compares. Look here again if that file is ever replaced.) */
+const both = new WeakMap();
+function turn(R, scene, to) {
+  scene.traverseVisible(o => {
+    const p = o.material && o.material.isMaterial && R.properties.get(o.material); if (!p || !p.currentProgram || p.outputColorSpace === to) return;
+    let k = both.get(p); if (!k) both.set(p, k = {}); k[p.outputColorSpace] = [p.currentProgram, p.uniformsList, p.__version, p.uniforms];
+    const q = k[to]; if (q && q[2] === p.__version && q[3] === p.uniforms) { [p.currentProgram, p.uniformsList] = q; p.outputColorSpace = to; }
+  });
+}
+
 /* ---------- the whole street ---------- */
 // a sign with its lights, turning about the line where it meets the wall
 function hinged(g, s, shop, city, glow) {
@@ -300,37 +315,38 @@ const LOOK = {
 // Built once and kept. street() finishes it at once; warmStreet() builds it a front at a time while the page has nothing else to do.
 let kept = null, making = null;
 export function street(shops, colsOf, signs) { if (kept) return kept; making ||= makeSteps(shops, colsOf, signs); let q; do q = making.next(); while (!q.done); making = null; return (kept = q.value); }
-export function warmStreet(shops, colsOf, signs) {
-  if (kept || making) return; making = makeSteps(shops, colsOf, signs); const idle = window.requestIdleCallback || (f => setTimeout(f, 60));
-  const step = () => { if (kept || !making) return; let q; try { q = making.next(); } catch (e) { making = null; return; } if (q.done) { kept = q.value; making = null; } else idle(step); }; idle(step);
+// ready(street) is told when it stands.
+export function warmStreet(shops, colsOf, signs, ready = () => {}) {
+  if (kept || making) return; making = makeSteps(shops, colsOf, signs);
+  const mine = making; quietly(mine, { done: w => { kept = w; making = null; ready(w); }, fail: () => { making = null; }, wait: () => (kept || making !== mine ? null : false) });      // she went there before it was done: street() has finished it
 }
 export const makeStreet = (shops, colsOf, signs) => { const g = makeSteps(shops, colsOf, signs); let q; do q = g.next(); while (!q.done); return q.value; };
 function* makeSteps(shops, colsOf, signs) {
   const group = new T.Group(), U = { time: { value: 0 }, lit: { value: new T.Vector4() }, eye: { value: V(0, EYE, DIST) }, px: { value: 800 } }, B = new Build(), G = new Lights(), city = cityMat(U);
   // the four, and the blocks around them
-  for (const [i, sh] of shops.entries()) { const q = UNITS[i], K = LOOK[sh.id]; front(B, G, q.s, q.z, q.L, q.style, q.seed, { shop: K, cols: colsOf(sh), index: i + 1 }); yield; }
-  for (const s of [-1, 1]) { front(B, G, s, 1.2, 10.8, s < 0 ? 1 : 2, s < 0 ? 21 : 15, { soon: true, cols: [] }); let z = 38.2, k = 0; while (z < 150) { const L = 11 + (k * 37 % 5); front(B, G, s, z, L, (k + (s > 0 ? 1 : 2)) % 3, 30 + k * 3 + s, { lod: k < 1 ? 1 : 0 }); if (k % 3 === 1) tower(B, G, s, z, 17.4); z += L + (k % 3 === 0 ? 1.2 : 0); k++; yield; } }
-  shops.forEach((sh, i) => fascia(B, UNITS[i], i + 1));
+  for (const [i, sh] of shops.entries()) { const q = UNITS[i], K = LOOK[sh.id]; yield* front(B, G, q.s, q.z, q.L, q.style, q.seed, { shop: K, cols: colsOf(sh), index: i + 1 }); yield; }
+  for (const s of [-1, 1]) { yield* front(B, G, s, 1.2, 10.8, s < 0 ? 1 : 2, s < 0 ? 21 : 15, { soon: true, cols: [] }); let z = 38.2, k = 0; while (z < 150) { const L = 11 + (k * 37 % 5); yield* front(B, G, s, z, L, (k + (s > 0 ? 1 : 2)) % 3, 30 + k * 3 + s, { lod: k < 1 ? 1 : 0 }); if (k % 3 === 1) tower(B, G, s, z, 17.4); z += L + (k % 3 === 0 ? 1.2 : 0); k++; yield; } }
+  for (const i of shops.keys()) { fascia(B, UNITS[i], i + 1); yield; }
   // where the street ends: Marble Arch, floodlit
   { const Z = -128, k = 1.35, S = '#FFDCA8', o = q => ({ own: q * .75, kind: 0, n: V(0, 0, 1) }), F = (x0, x1, y0, y1, c, q, z = Z) => B.quad(V(x0 * k, y0 * k, z), V(x1 * k, y0 * k, z), V(x1 * k, y1 * k, z), V(x0 * k, y1 * k, z), c, o(q)); B.shop = 0;
     const holes = [[0, 1.55, 4.9], [-4.3, .85, 3.2], [4.3, .85, 3.2]]; F(-6.6, 6.6, 7.2, 8.1, S, 1.5); F(-7, 7, 8.1, 8.6, S, 1.9); F(-6.4, 6.4, 8.6, 9.9, S, 1.25); F(-6.6, 6.6, 9.9, 10.3, S, 1.7);
     const edges = [-6.4, ...holes.map(h => h).sort((a, b) => a[0] - b[0]).flatMap(h => [h[0] - h[1], h[0] + h[1]]), 6.4]; for (let i = 0; i < edges.length; i += 2) F(edges[i], edges[i + 1], 0, 7.2, S, 1.5);
     for (const [x, r, y] of holes) for (let i = 0; i < 10; i++) { const a = Math.PI * i / 10, b = Math.PI * (i + 1) / 10, X = t => x - Math.cos(t) * r, Y = t => y + Math.sin(t) * r; B.quad(V(X(a) * k, Y(a) * k, Z), V(X(b) * k, Y(b) * k, Z), V(X(b) * k, 7.2 * k, Z), V(X(a) * k, 7.2 * k, Z), S, o(1.5)); } for (const x of [-5.9, -2.5, 2.5, 5.9]) F(x - .26, x + .26, 0, 7.2, '#FFF3DC', 2.1, Z + .1); }
   // whitewashed words on the shops to come
-  for (const s of [-1, 1]) { B.s = s; B.z = 1.2; const wd = (w, y, cap) => { let u = 0; const n = LETTERS[w].reduce((a, g) => a + g[0], 0) / 100 * cap, c0 = 6.3; for (const g of LETTERS[w]) { for (const sh of glyphShape(g[1], cap / 100)) { const geo = new T.ShapeGeometry(sh, 4), p = geo.attributes.position, pts = []; for (let i = 0; i < p.count; i++) { const x = u + p.getX(i) - n / 2; pts.push(B.at(s < 0 ? c0 + x : c0 - x, y + p.getY(i), .36)); } const ix = geo.index.array, t = []; for (let i = 0; i < ix.length; i += 3) t.push([ix[i], ix[i + 1], ix[i + 2]]); B.tri(pts, t, '#FFE3AE', B.nrm(0, 0, 1), { own: .95, kind: 2 }); } u += g[0] / 100 * cap; } }; B.box(.4, 10.4, 0, 4.72, 0, .3, '#3B2A63'); B.box(.4, 10.4, 4.62, 4.8, 0, .42, GOLD); B.box(.4, 10.4, .35, .43, 0, .33, GOLD); for (const u of [.4, 3.35, 9.25, 10.4]) B.box(u - .05, u + .05, .4, 4.7, 0, .34, '#C79A4C'); G.string(B.at(.5, 4.5, .4), B.at(10.3, 4.5, .4), 30, .0, .13, WARM); wd('Opening', 2.75, .8); wd('one day', 1.5, .8); }
+  for (const s of [-1, 1]) { B.s = s; B.z = 1.2; const wd = (w, y, cap) => { let u = 0; const n = LETTERS[w].reduce((a, g) => a + g[0], 0) / 100 * cap, c0 = 6.3; for (const g of LETTERS[w]) { for (const sh of glyphShape(g[1], cap / 100)) { const geo = new T.ShapeGeometry(sh, 4), p = geo.attributes.position, pts = []; for (let i = 0; i < p.count; i++) { const x = u + p.getX(i) - n / 2; pts.push(B.at(s < 0 ? c0 + x : c0 - x, y + p.getY(i), .36)); } const ix = geo.index.array, t = []; for (let i = 0; i < ix.length; i += 3) t.push([ix[i], ix[i + 1], ix[i + 2]]); B.tri(pts, t, '#FFE3AE', B.nrm(0, 0, 1), { own: .95, kind: 2 }); } u += g[0] / 100 * cap; } }; B.box(.4, 10.4, 0, 4.72, 0, .3, '#3B2A63'); B.box(.4, 10.4, 4.62, 4.8, 0, .42, GOLD); B.box(.4, 10.4, .35, .43, 0, .33, GOLD); for (const u of [.4, 3.35, 9.25, 10.4]) B.box(u - .05, u + .05, .4, 4.7, 0, .34, '#C79A4C'); G.string(B.at(.5, 4.5, .4), B.at(10.3, 4.5, .4), 30, .0, .13, WARM); yield; wd('Opening', 2.75, .8); yield; wd('one day', 1.5, .8); yield; }
   // lamp posts, with wreaths
-  B.shop = 0; for (const s of [-1, 1]) for (const z of [9.5, 20, 31, 43, 57, 73]) { B.s = s; B.z = z; const w = HALF - KERB - .55; B.turn(0, w, [[.2, 0], [.16, .5], [.07, .8], [.055, 4.6]], '#2B2342', { seg: 7, half: false }); B.box(-.05, .05, 4.55, 4.65, w - .7, w + .7, '#2B2342'); for (const q of [-.66, .66]) { B.turn(0, w + q, [[.1, 4.62], [.2, 4.75], [.22, 5.1], [.05, 5.35]], '#FFE8BE', { seg: 7, half: false, own: 1 }); const p = B.at(0, 4.95, w + q); G.add(p.x, p.y, p.z, 2.6, '#8A5A34'); G.add(p.x, p.y, p.z, .9, '#FFD79A'); } wreath(B, G, 0, 3.4, w + .08, .42); }
+  B.shop = 0; for (const s of [-1, 1]) for (const z of [9.5, 20, 31, 43, 57, 73]) { B.s = s; B.z = z; const w = HALF - KERB - .55; B.turn(0, w, [[.2, 0], [.16, .5], [.07, .8], [.055, 4.6]], '#2B2342', { seg: 7, half: false }); B.box(-.05, .05, 4.55, 4.65, w - .7, w + .7, '#2B2342'); for (const q of [-.66, .66]) { B.turn(0, w + q, [[.1, 4.62], [.2, 4.75], [.22, 5.1], [.05, 5.35]], '#FFE8BE', { seg: 7, half: false, own: 1 }); const p = B.at(0, 4.95, w + q); G.add(p.x, p.y, p.z, 2.6, '#8A5A34'); G.add(p.x, p.y, p.z, .9, '#FFD79A'); } wreath(B, G, 0, 3.4, w + .08, .42); yield; }
   // Christmas lights: curtains of light hung across the road, longest at the sides and in the middle, a star at each foot
-  let near = 0; for (let k = 0; k < 9; k++) { if (k === 4) near = G.p.length / 3; const z = -(15.5 + k * 11.2 + k * k * .3), y = 13.2, a = V(-HALF + .6, y, z), b = V(HALF - .6, y, z), n = 26; G.string(a, b, 60, .9, .13, WARM); for (let i = 1; i < n; i++) { const t = i / n, x = a.x + (b.x - a.x) * t, top = y - .9 * 4 * t * (1 - t), len = 1.1 + 1.7 * Math.pow(Math.abs(Math.cos(t * TAU)), 1.5) + (i % 2) * .5, m = Math.round(len / .3); for (let j = 1; j < m; j++) G.add(x, top - j * .3, z, .095, j % 4 ? '#FFCF80' : '#FFEBC0'); G.add(x, top - len, z, i % 2 ? .95 : .62, i % 4 === 1 ? '#FFE9C8' : '#FFC765', 1); } }
-  yield; const glow = lightMat(U), lights = G.points(glow); group.add(B.mesh(city), lights); yield;
+  let near = 0; for (let k = 0; k < 9; k++) { if (k === 4) near = G.p.length / 3; const z = -(15.5 + k * 11.2 + k * k * .3), y = 13.2, a = V(-HALF + .6, y, z), b = V(HALF - .6, y, z), n = 26; G.string(a, b, 60, .9, .13, WARM); for (let i = 1; i < n; i++) { const t = i / n, x = a.x + (b.x - a.x) * t, top = y - .9 * 4 * t * (1 - t), len = 1.1 + 1.7 * Math.pow(Math.abs(Math.cos(t * TAU)), 1.5) + (i % 2) * .5, m = Math.round(len / .3); for (let j = 1; j < m; j++) G.add(x, top - j * .3, z, .095, j % 4 ? '#FFCF80' : '#FFEBC0'); G.add(x, top - len, z, i % 2 ? .95 : .62, i % 4 === 1 ? '#FFE9C8' : '#FFC765', 1); } yield; }
+  const glow = lightMat(U), lights = G.points(glow); yield; group.add(yield* B.meshBy(city), lights); yield;
   // the signs: each its own piece, hinged at the wall, so another can swing out in its place. made keeps the ones built so far.
   const made = {}, sign = (i, g) => made[g.id + i] ||= hinged(g, UNITS[i].s, i + 1, city, glow), hung = UNITS.map(q => signOf(q.id, signs)), swing = [null, null, null, null];
   for (const [i, g] of hung.entries()) { group.add(sign(i, g)); yield; }
   // traffic
-  const busM = busGeo(), bus = [busM.mesh(city), null], bus2 = new T.Mesh(bus[0].geometry, city), cab = cabGeo().mesh(city), cab2 = new T.Mesh(cab.geometry, city), cab3 = new T.Mesh(cab.geometry, city); bus2.frustumCulled = cab2.frustumCulled = cab3.frustumCulled = false; group.add(bus[0], bus2, cab, cab2, cab3);
+  const busM = busGeo(); yield; const bus = [yield* busM.meshBy(city), null], bus2 = new T.Mesh(bus[0].geometry, city), cab = yield* cabGeo().meshBy(city), cab2 = new T.Mesh(cab.geometry, city), cab3 = new T.Mesh(cab.geometry, city); bus2.frustumCulled = cab2.frustumCulled = cab3.frustumCulled = false; group.add(bus[0], bus2, cab, cab2, cab3);
   const lm = glow, HL = new Lights(); for (const [x, y, c, s] of [[-.95, .72, '#FFE9C4', 1.5], [.95, .72, '#FFE9C4', 1.5]]) HL.add(x, y, .06, s, c); const HC = new Lights(); for (const x of [-.56, .56]) HC.add(x, .74, .06, 1, '#FFE9C4'); const TL = new Lights(); for (const x of [-.7, .7]) TL.add(x * .8, .73, -4.6, .7, '#FF4A40');
   bus[0].add(HL.points(lm)); bus2.add(HL.points(lm)); cab.add(HC.points(lm)); cab2.add(TL.points(lm)); cab3.add(TL.points(lm));
-  const walkers = people(U, 44, 9); group.add(walkers);
+  yield; const walkers = people(U, 44, 9); group.add(walkers); yield;
   // snow, a little, falling through the lights
   const sn = new T.BufferGeometry(), sp = [], sr = dice(3); for (let i = 0; i < 420; i++) sp.push(sr(), sr(), sr()); sn.setAttribute('position', new T.Float32BufferAttribute(sp, 3)); const snow = new T.Points(sn, new T.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false, vertexShader: 'uniform float time, px; varying float vA; void main(){ vec3 q = position; float s = .5 + q.x * .5; vec3 w = vec3((q.x - .5) * 18. + sin(time * .6 * s + q.z * 30.) * .4, mod(q.y * 14. - time * .62 * s, 14.), -.6 - q.z * 26.); vec4 m = viewMatrix * vec4(w, 1.); gl_Position = projectionMatrix * m; float d = -m.z; vA = smoothstep(.5, 2.5, d) * (1. - smoothstep(18., 28., d)); gl_PointSize = clamp((.018 + .02 * q.x) * px / max(d, .4), 1.2, 9.); }', fragmentShader: `varying float vA; void main(){ float r = length(gl_PointCoord - .5); gl_FragColor = vec4(1., .95, .92, vA * .8 * smoothstep(.5, .15, r)); ${OUT} }` })); snow.frustumCulled = false; snow.renderOrder = 5; group.add(snow);
   // the sky: indigo above, rose and apricot where the street ends, a few stars and the moon
@@ -360,7 +376,7 @@ function* makeSteps(shops, colsOf, signs) {
   const w = {
     ...lookout(), ratio: 2, group, unit: UNITS, limit: LIM, hung,
     // another sign on shop i. ready() builds it beforehand; hang() closes the old one against the wall and opens the new one, or just changes them
-    ready(i, g) { sign(i, g); }, hang(i, g, quick = still) { if (hung[i] === g) return; const old = sign(i, hung[i]); hung[i] = g; if (swing[i]) group.remove(swing[i].old); if (quick) { group.remove(old); sign(i, g).rotation.y = 0; group.add(sign(i, g)); swing[i] = null; } else swing[i] = { old, t: 0 }; },
+    ready(i, g) { sign(i, g); }, hang(i, g, quick = still) { if (hung[i] === g) return; w.picture = null; const old = sign(i, hung[i]); hung[i] = g; if (swing[i]) group.remove(swing[i].old); if (quick) { group.remove(old); sign(i, g).rotation.y = 0; group.add(sign(i, g)); swing[i] = null; } else swing[i] = { old, t: 0 }; },
     get yaw() { return yaw; },
     // drag: radians to add; let go with the speed it had
     drag(d) { if (!held) { yaw = goal = Math.atan2(P0.x, P0.z); since = 9; } held = true; ease = 7; goal = Math.max(-LIM * 1.08, Math.min(LIM * 1.08, goal + d)); }, drop(v) { held = false; if (!still) vel = Math.max(-2.4, Math.min(2.4, v)); }, turnTo(y) { ease = 7; held = false; vel = 0; goal = Math.max(-LIM, Math.min(LIM, y)); },
@@ -385,12 +401,14 @@ function* makeSteps(shops, colsOf, signs) {
       // the mirror
       mc.projectionMatrix.copy(cam.projectionMatrix); mc.projectionMatrixInverse.copy(cam.projectionMatrixInverse); mc.position.set(P0.x, -P0.y, P0.z); mc.rotation.copy(cam.rotation); mc.updateMatrixWorld(); const rw = Math.max(128, Math.round(w.W * (level ? .45 : .7))), rh = Math.max(128, Math.round(w.H * (level ? .45 : .7))); if (rt.width !== rw || rt.height !== rh) rt.setSize(rw, rh);
       if (level && (skip = 1 - skip)) return;   // the matrix is set with the picture it belongs to
-      gm.visible = snow.visible = false; const was = R.getRenderTarget(), px = U.px.value; U.px.value = w.F * .7; R.setRenderTarget(rt); R.clear(); R.render(scene, mc); R.setRenderTarget(was); U.px.value = px; gm.visible = true; snow.visible = !snow.userData.off; ground2.uniforms.rm.value.multiplyMatrices(BIAS, mc.projectionMatrix).multiply(mc.matrixWorldInverse);
+      gm.visible = snow.visible = false; const was = R.getRenderTarget(), px = U.px.value; U.px.value = w.F * .7; R.setRenderTarget(rt); R.clear(); turn(R, scene, T.LinearSRGBColorSpace); R.render(scene, mc); R.setRenderTarget(was); turn(R, scene, R.outputColorSpace); U.px.value = px; gm.visible = true; snow.visible = !snow.userData.off; ground2.uniforms.rm.value.multiplyMatrices(BIAS, mc.projectionMatrix).multiply(mc.matrixWorldInverse);
     },
     // something went wrong: the page puts the still picture in its place
     onfail: null, fail(why) { const f = w.onfail; w.onfail = null; if (f) f(why); },
-    // she has left: the graphics memory is given back; the shapes stay, and are sent again on the next visit
-    rest() { rt.dispose(); group.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); },
+    mirror: rt,      // the small picture for the wet road: drawn with programs of its own
+    picture: null,   // a still of the first moment, made ready while she is somewhere else (ocha3d.js warm())
+    // she has left: the graphics memory is given back; the shapes stay, and are sent again on the next visit. The programs stay too: they are small, and making them is what takes long
+    rest() { rt.dispose(); group.traverse(o => { if (o.geometry) o.geometry.dispose(); }); },
   };
   try { const n = +localStorage.getItem(KEY) || 0; if (n > 1) step(Math.min(3, n) - 1); } catch (e) { /* private window */ }   // one step better than last time, in case that was a bad moment
   return w;
