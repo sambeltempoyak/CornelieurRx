@@ -6,6 +6,8 @@ import { HERBS, HERB, EVERY, BEDS, herbDue, herbNext, bedsFor, forWhat } from '.
 import { NOTES, PAPERS, KIND, WHO_LIST } from '../src/content/herb-notes.js';
 import { herbSvg } from '../src/ui/herb-art.js';
 import { partSvg } from '../src/ui/herb-parts.js';
+import { PHOTO, LICENCE, licenceUrl } from '../src/content/herb-photos.js';
+import { readdirSync, statSync } from 'node:fs';
 import { TOTAL_LEVELS } from '../src/content/pillars.js';
 import { migrate, S, replaceState, jogged } from '../src/core/store.js';
 import { covers } from '../src/core/autosave.js';
@@ -32,6 +34,14 @@ test('every plant is drawn, in its pot and bare, and so is its part', () => {
   for (const h of HERBS) for (const svg of [herbSvg(h.id), herbSvg(h.id, true), partSvg(h.id)]) {
     assert.match(svg, /^<svg [^>]+viewBox="0 0 \d+ \d+"/, h.id); assert.doesNotMatch(svg, /NaN|undefined|null|Infinity/, h.id);
     assert.equal((svg.match(/<g[ >]/g) || []).length, (svg.match(/<\/g>/g) || []).length, h.id); assert.ok(!seen.has(svg), h.id); seen.add(svg);
+  }
+});
+test('every card has its photograph, with who made it, on which terms, and where that is written', () => {
+  const at = new URL('../assets/herbs/', import.meta.url), ids = HERBS.map(h => h.id).sort();
+  assert.deepEqual(Object.keys(PHOTO).sort(), ids); assert.deepEqual(readdirSync(at).sort(), ids.map(id => id + '.webp'));
+  for (const id of ids) {
+    const [what, by, licence, page] = PHOTO[id]; assert.ok(what.length > 6 && by, id); assert.ok(LICENCE[licence], id); assert.match(licenceUrl(licence), /^https:\/\/creativecommons\.org\/[a-z-]+\/[a-z-]+\/([\d.]+\/)?$/, id);
+    assert.match(page, /^https:\/\/(commons\.wikimedia\.org\/wiki\/File:|www\.inaturalist\.org\/)/, id); assert.ok(statSync(new URL(id + '.webp', at)).size < 160000, id);
   }
 });
 test('they come in their order, when the town is large enough', () => {
