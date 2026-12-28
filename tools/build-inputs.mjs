@@ -4,6 +4,7 @@
 import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
+import { hallPic } from '../src/content/shelf-pics.js';
 
 // Kept on the phone from the first visit, besides the packed code. Anything else under assets/ (music, soft
 // toys, the rarer animals) is kept the first time it is used.
@@ -12,6 +13,7 @@ export const ASSETS = [
   'assets/icon.svg', 'assets/pill3-192.png',
   'assets/fonts/fraunces.woff2', 'assets/fonts/inter.woff2',
   'assets/street.webp', 'assets/room/dressing.webp', 'assets/games/pills.webp', 'assets/games/pills-ink.webp',
+  hallPic(),
   ...['corgi', 'spaniel', 'cat', 'ginger', 'pigeon', 'husky'].map(n => `assets/walk/${n}.webp`),
   ...['books', 'bench', 'pub', 'foxglove', 'planter'].map(n => `assets/jog/${n}.webp`),
 ];

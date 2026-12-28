@@ -1,7 +1,7 @@
 # The healing plants (28 Dec 2026)
 
 Forty plants that medicine still leans on. She finds one on her jog for every three buildings in her town, always in the same order, and it
-stands on her shelf below the statues. Those she has also grow in the lead planter boxes along the river.
+stands on her shelf, in a room of its own. Those she has also grow in the lead planter boxes along the river.
 
 ## Where things are
 | What | Where |

@@ -1,8 +1,8 @@
 # The tools of the trade (28 Dec 2026)
 
 Thirty tools that made pharmacy, from the mortar to the cryo-electron microscope. She is given one for every ten puzzle boards she clears,
-all games together, and it stands on her shelf below the healing plants. Only what is hers is shown: no dark shape, no empty place, and
-nothing that says how many there are. With none yet, her shelf has no such part.
+all games together, and it stands on her shelf, in a room of its own. Only what is hers is shown: no dark shape, no empty place, and
+nothing that says how many there are. With none yet, her shelf has no such room.
 
 ## Where things are
 | What | Where |

@@ -15,7 +15,7 @@ import { gbp, change, herShift } from '../sim/economy.js';
 import { $, esc, toast } from '../ui/dom.js';
 import { ICON } from '../ui/icons.js';
 import { onBack } from '../ui/back.js';
-import { showOcha, hideOcha, ochaPlay, ochaTry, ochaHas, ochaIs3d, ochaTurn, ochaDye, ochaCloth, ochaWorld, ochaShow, ochaLift, ochaLand } from '../ui/ocha.js';
+import { showOcha, hideOcha, ochaPlay, ochaTry, ochaHas, ochaIs3d, ochaTurn, ochaDye, ochaCloth, ochaWorld, ochaWarm, ochaShow, ochaLift, ochaLand } from '../ui/ocha.js';
 import { tailor } from '../ui/tailor.js';
 import { NEEDLE } from '../ui/hues.js';
 import { turntable, tableKey, turnHint } from '../ui/turntable.js';
@@ -42,6 +42,7 @@ const colsOf = s => (s.kind === 'hair' ? ['#F2A2B4', '#B79AE0', '#F6E7D3'] : sto
 const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 // She stands on the crossing in the middle of the road and the street is built round her, so one camera sees both. A finger drawn across the
 // page swings it; a shop is entered by its front or its sign. The buttons are the same four doors for a keyboard or a screen reader.
+const pageSize = () => { const a = document.getElementById('app'); return [a.clientWidth, a.clientHeight]; };
 let town = null, going = false, broken = '';   // broken: why this phone gets the still picture instead
 function street() {
   inside = null; going = false;
@@ -268,13 +269,13 @@ export function initShops(navigate) {
   turntable(scr, '.rm-foot', next);
   window.addEventListener('keydown', e => { if (inside && scr.classList.contains('on')) tableKey(e, next); });
   on(what => { if (what === 'tick' || !scr.classList.contains('on')) return; const p = scr.querySelector('#shPurse'); if (p) p.textContent = change(S.purse); });
-  setTimeout(() => { try { warmStreet(SHOPS, colsOf, S.signs); } catch (e) { broken = e.message; } }, 6000);   // built little by little while she is at home, so the street opens at once
+  setTimeout(() => { try { warmStreet(SHOPS, colsOf, S.signs, w => { SHOPS.forEach((s, i) => w.hang(i, signOf(s.id, S.signs), true)); ochaWarm(w, pageSize); }); } catch (e) { broken = e.message; } }, 6000);   // built little by little while she is at home, so the street opens at once
   return {
     // id: a shop to go straight into, or { tailor: outfit }: to the tailor of the shop it came from
     show(id) {
       if (id && id.tailor) { const o = OUTFITS.find(x => x.id === id.tailor), s = SHOPS.find(x => x.kind === 'fit' && o && x.tiers.includes(o.tier)) || SHOPS.find(x => x.kind === 'fit'); enter(s.id, id.tailor); }
       else if (id && SHOPS.some(s => s.id === id)) enter(id); else street();
     },
-    hide() { if (inside) { if (inside.table && inside.table.off) inside.table.off(); if (offIn) { offIn(); offIn = null; } hideOcha(scr.querySelector('#shOcha')); ochaTry(S.wear, S.hair); inside = null; } else { const h = scr.querySelector('#shOcha'); if (h) hideOcha(h); } ochaWorld(null); going = false; scr.innerHTML = ''; },
+    hide() { if (inside) { if (inside.table && inside.table.off) inside.table.off(); if (offIn) { offIn(); offIn = null; } hideOcha(scr.querySelector('#shOcha')); ochaTry(S.wear, S.hair); inside = null; } else { const h = scr.querySelector('#shOcha'); if (h) hideOcha(h); } ochaWorld(null); if (town && !town.flat) ochaWarm(town, pageSize); going = false; scr.innerHTML = ''; },
   };
 }

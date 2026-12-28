@@ -3,6 +3,7 @@
 import { S } from '../core/store.js';
 import { HERBS, HERB, herbNext, forWhat, EVERY } from '../content/herbs.js';
 import { stagesBuilt } from '../sim/campus.js';
+import { shelfPic } from '../content/shelf-pics.js';
 import { esc, sheet } from '../ui/dom.js';
 
 // The drawings and the cards are fetched when they are first wanted, and kept
@@ -13,21 +14,15 @@ const cards = () => words ||= Promise.all([import('../content/herb-notes.js'), i
 export function herbShelf(all) {
   const have = S.herbs || [], built = stagesBuilt(S.levels), next = all ? null : herbNext(have), waits = HERBS.filter(h => h.at <= built && !have.includes(h.id)).length;
   const piece = h => { const got = all || have.includes(h.id);
-    return `<button class="find ${got ? 'got' : ''}" data-herb="${h.id}" aria-label="${got ? esc(h.name) : 'Not found yet'}"><img data-plant="${h.id}" alt="" draggable="false"><em>${got ? esc(h.name) : '?'}</em></button>`; };
+    return `<button class="find ${got ? 'got' : ''}" data-herb="${h.id}" aria-label="${got ? esc(h.name) : 'Not found yet'}"><img src="${shelfPic('herb', h.id)}" data-pic="herb:${h.id}" alt="" loading="lazy" decoding="async" draggable="false"><em>${got ? esc(h.name) : '?'}</em></button>`; };
   const rows = []; for (let i = 0; i < HERBS.length; i += 5) rows.push(HERBS.slice(i, i + 5));
   const line = !next ? 'She has found them all.' : waits > 1 ? `There are ${waits} waiting along the river, and they come by one at a time.` : waits ? 'One is waiting along the river, on her next jog.' : `One more for every ${EVERY} buildings in her town, the greatest last. The next one grows when there are ${next.at}.`;
   return `<div class="shelfhead finds"><span class="eyebrow">${all ? HERBS.length : have.length} of ${HERBS.length} found on her jogs</span><h2>Healing plants</h2>
       <p class="muted">Medicine still leans on every one of these. ${line}</p></div>
     <div class="shelf herbs">${rows.map(r => `<div class="board five">${r.map(piece).join('')}</div>`).join('')}</div>`;
 }
-// The plants are drawn board by board, as each comes near the screen
-let eye = null;
-export function drawHerbs(root) {
-  if (eye) eye.disconnect(); eye = null;
-  const boards = root.querySelectorAll('.shelf.herbs .board'); if (!boards.length) return;
-  eye = new IntersectionObserver(seen => seen.filter(e => e.isIntersecting).forEach(e => { eye.unobserve(e.target); drawings().then(m => m && e.target.querySelectorAll('[data-plant]').forEach(i => { i.src = m.herbUrl(i.dataset.plant); })); }), { root, rootMargin: '700px 0px' });
-  boards.forEach(b => eye.observe(b));
-}
+// The drawing itself, where its picture cannot be had (no signal, and never seen before)
+export const herbDrawing = id => drawings().then(m => m && m.herbUrl(id));
 
 const cap = s => s[0].toUpperCase() + s.slice(1);
 // the photograph, and under it whose it is and on which terms; without a connection the first time the card does without it

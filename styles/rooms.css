@@ -7,7 +7,16 @@
 .mbody.den { padding: 4px 0 0; gap: 0; }
 /* shelf: the wall itself, not a cupboard on a page */
 .den .shelfhead { padding: 8px 20px 12px; }
-.den .shelfhead.finds { margin-top: 0; padding-top: 26px; }
+.den .shelfhead.finds { margin-top: 0; }
+/* the ledge over her shelf: the newest thing of each room stands on it, and the lamp hangs over the one she looks at */
+.ledge { display: flex; justify-content: space-evenly; padding: 0 14px 24px; position: relative; flex: none; } .ledge[hidden] { display: none; }
+.ledge::after { content: ""; position: absolute; left: 0; right: 0; bottom: 20px; height: 7px; background: linear-gradient(180deg, #E9C9A6 0%, #C99B77 45%, #8E6450 100%); box-shadow: 0 5px 8px rgba(30,16,36,.4); }
+.ledge button { flex: 0 1 25%; height: 82px; border: 0; background: none; padding: 0 0 6px; position: relative; display: flex; align-items: flex-end; justify-content: center; }
+.ledge button > img, .ledge button > svg { position: relative; width: auto; height: 58px; opacity: .5; transform-origin: 50% 100%; transition: opacity .25s, transform .25s cubic-bezier(.3,1.5,.5,1); } .ledge button > .sil { filter: brightness(0); opacity: .34; }
+.ledge button::before { content: ""; position: absolute; left: 50%; width: 78px; margin-left: -39px; top: -6px; bottom: 6px; background: linear-gradient(180deg, rgba(255,222,160,0), rgba(255,214,150,.42)); clip-path: polygon(38% 0, 62% 0, 100% 100%, 0 100%); opacity: 0; transition: opacity .25s; }
+.ledge button.on::before { opacity: 1; } .ledge button.on > img, .ledge button.on > svg { opacity: 1; transform: scale(1.1); } .ledge button.on > .sil { opacity: .5; }
+.ledge span { position: absolute; left: 0; right: 0; bottom: -21px; text-align: center; font: 600 12px/1 var(--body); color: #E9C6CB; } .ledge button.on span { color: #FFEBDD; font-weight: 700; }
+@media (max-height: 700px) { .ledge button { height: 60px; } .ledge button > img, .ledge button > svg { height: 40px; } }
 .den .shelfhead h2 { font-size: 28px; line-height: 1.08; background: linear-gradient(100deg, #FFE3C4, #FFB9BE); -webkit-background-clip: text; background-clip: text; color: transparent; padding-bottom: 2px; }
 .den .shelfhead .eyebrow, .den .shelfhead .muted { color: #F3D3D6; }
 .den .shelf { border-radius: 0; background: none; box-shadow: none; padding: 6px 14px 14px; }
@@ -127,7 +136,7 @@
 .den .shelf .piece:not(.got) em { bottom: -26px; height: auto; font: 600 11.5px/1 var(--body); color: #E9C6CB; }
 .den .own { display: flex; justify-content: center; align-items: flex-end; min-width: 0; position: relative; z-index: 1; }
 .den .own svg { width: 100%; max-width: 88px; height: auto; display: block; overflow: visible; filter: drop-shadow(-4px 3px 3px rgba(30,16,36,.4)); }
-.den .shelf .board { margin-bottom: 40px; }
+.den .shelf .board { margin-bottom: 40px; } .den .board em { z-index: 1; }      /* a name is never under the shadow of its board */
 #cardsRoom { flex: 1 0 auto; display: flex; flex-direction: column; }
 
 /* her record: a page of the journal itself, bound on the left, with a ribbon to mark the place */

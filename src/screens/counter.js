@@ -21,6 +21,7 @@ import { macaron, giftBox, letterStyle, seal, SKINS, flower, leaf, butterfly, bo
 import { stampArt } from '../content/events.js';
 import { STORIES, CONDITIONS, CLIENTS } from '../content/text.js';
 import { hallUrl } from '../ui/hall-art.js';
+import { hallPic } from '../content/shelf-pics.js';
 import { sfx } from '../ui/sound.js';
 import { ochaDance, ochaReact } from '../ui/ocha.js';
 import { bakePill, canBake, forgetPills, wakePills } from '../ui/pill-bake.js';
@@ -568,7 +569,8 @@ const buzz = ms => { try { if (!reducedMotion() && navigator.vibrate) navigator.
 function renderAll() { renderBar(); renderTools(); renderDesk(); renderEvent(); }
 
 /* ---------- drawing ---------- */
-function size() {
+// inTurn: the page is still out of sight, so its papers and its jars come one picture after the other instead of all in one long moment.
+function size(inTurn) {
   const wrap = cv && $('boardWrap');
   if (!wrap || !wrap.clientWidth) return;
   // The counter fills the screen without scrolling: the shelf takes whatever
@@ -580,7 +582,8 @@ function size() {
   cv.style.width = CELL * COLS + 'px'; cv.style.height = CELL * ROWS + 'px';
   cx.setTransform(dpr, 0, 0, dpr, 0, 0);
   if (bakedAt !== CELL * dpr) { bakedAt = CELL * dpr; sprites.clear(); }
-  dressPapers(); bakeGround(dpr); fxSize(); jars.forEach(j => { if (j && j.cv.isConnected && (j.cv.clientWidth !== j.w || j.cv.clientHeight !== j.h)) { j.size(); j.draw(); } }); draw();
+  bakeGround(dpr); fxSize(); const glass = () => { jars.forEach(j => { if (j && j.cv.isConnected && (j.cv.clientWidth !== j.w || j.cv.clientHeight !== j.h)) { j.size(); j.draw(); } }); draw(); };
+  if (inTurn === true) requestAnimationFrame(() => { dressPapers(); requestAnimationFrame(glass); }); else { dressPapers(); glass(); }
 }
 // The tray (ui/tray.js) is painted on its own canvas behind the pills. Gaps are left clear, so the hall and its tree show through.
 let trayKey = '';
@@ -704,7 +707,7 @@ function armHint() {
   clearTimeout(hintTimer); hint = null;
   if (!shift || !shift.band.hintDelay) return; // too tired for hints
   hintTimer = setTimeout(() => {
-    if (busy || !shift || shift.over) return;
+    if (busy || !shift || shift.over || !$('scr-counter').classList.contains('on')) return;
     hint = findWanted(); if (hint && !reducedMotion()) ochaReact('point');
     const loop = () => { if (!hint) return; draw(); requestAnimationFrame(loop); };
     if (hint && !reducedMotion()) loop(); else draw();
@@ -885,10 +888,11 @@ function wireBoard() {
 export const debugMove = () => (busy || !grid ? null : findMove(grid));
 export const debugSize = () => [ROWS, COLS];
 
-// 'day' or 'night' (drawn), or the address of a picture.
+// 'day' or 'night' (drawn), or the address of a picture. The night has a finished picture, for the drawing took a phone a tenth of a second at every way in
+// (docs/speed.md, tools/shelf/pictures.cjs); without it the drawing itself comes.
 export function setHall(what) {
   const drawn = what === 'day' || what === 'night';
-  $('hall').src = drawn ? hallUrl(what) : what;
+  const im = $('hall'); im.onerror = () => { im.onerror = null; im.src = hallUrl(what); }; im.src = what === 'night' ? hallPic() : drawn ? hallUrl(what) : what;
   $('scr-counter').dataset.hall = drawn ? what : 'photo';
 }
 
@@ -953,5 +957,6 @@ export function initCounter(navigate) {
     else if ((what === 'upgrade' || what === 'rank') && shift && shift.movesLeft === shift.moves && !busy) newShift();
   });
   if (!wakeShift()) newShift();
-  return { show: () => { size(); renderTools(); armHint(); } };
+  // she leaves: a hint that was showing no longer moves, or the board would go on being drawn with nobody there
+  return { show: () => { size(!!document.body.dataset.flow); renderTools(); armHint(); }, hide() { clearTimeout(hintTimer); if (hint) { hint = null; draw(); } } };
 }

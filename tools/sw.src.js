@@ -39,7 +39,7 @@ self.addEventListener('activate', e => {
 
 const kept = async p => (await (await caches.open(SHELL)).match(keyOf(p))) || fresh(p);
 async function keptLater(req) {
-  const c = await caches.open(LATER), hit = await c.match(req.url);
+  const c = await caches.open(LATER), hit = await c.match(req.url); if (hit && /\/assets\/shelf\//.test(req.url)) return hit;      // named by its own drawing: it never changes (tools/shelf/pictures.cjs)
   const net = fetch(req).then(r => { if (r.ok && r.status === 200) c.put(req.url, r.clone()); return r; });
   if (hit) { net.catch(() => {}); return hit; }
   return net;

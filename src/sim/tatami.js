@@ -96,17 +96,17 @@ export function blocked(floor, val, i, n) {
 export const pencil = (floor, val, i) => (val[i] ? 0 : NUMS.reduce((m, n) => (blocked(floor, val, i, n) ? m : m | 1 << (n - 1)), 0));
 
 // A full floor that keeps all three rules. most: after so many steps it is quicker to begin again.
-function fill(floor, rnd, most) {
+function* fill(floor, rnd, most) {
   const val = new Array(ALL).fill(0); let tries = 0;
-  const go = () => {
-    if (++tries > most) return false;
+  const go = function* () {
+    if (++tries > most) return false; if (tries % 4 === 0) yield;
     let best = -1, opts = null;
     for (let i = 0; i < ALL; i++) if (!val[i]) { const o = NUMS.filter(n => !blocked(floor, val, i, n)); if (!opts || o.length < opts.length) { best = i; opts = o; if (o.length < 2) break; } }
     if (best < 0) return true;
-    for (const n of mix(opts, rnd)) { val[best] = n; if (go()) return true; val[best] = 0; }
+    for (const n of mix(opts, rnd)) { val[best] = n; if (yield* go()) return true; val[best] = 0; }
     return false;
   };
-  return go() ? val : null;
+  return (yield* go()) ? val : null;
 }
 
 // The next certain square, using only what an eye can see, plainest first.
@@ -154,7 +154,7 @@ export const WAY = 2;
 export function* making(level, no, way = WAY) {
   const L = LEVELS[level] || LEVELS.easy, rnd = dice((no >>> 0) * 7919 + 17 + 104729 * Object.keys(LEVELS).indexOf(level));
   for (let round = 0; ; round++) {
-    const floor = way === 1 ? layLong(rnd) : layMats(level, no, round), answer = fill(floor, rnd, way === 1 ? 20000 : 600); yield;
+    const floor = way === 1 ? layLong(rnd) : layMats(level, no, round), answer = yield* fill(floor, rnd, way === 1 ? 20000 : 600); yield;
     if (!answer) continue;
     const printed = answer.slice(); let left = ALL;
     for (const i of mix([...answer.keys()], rnd)) { if (left <= L.printed) break; const n = printed[i]; printed[i] = 0; if (opens(floor, printed, L.deep)) left--; else printed[i] = n; yield; }
