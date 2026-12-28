@@ -14,7 +14,8 @@ copy, made by one script.
 They are committed, because the site is served straight from the branch. `tests/build.test.mjs` fails when the source
 is newer than the packed copy.
 
-What is packed apart, and fetched only when wanted: her 3D figure's code, the window seat with the soft toys.
+What is packed apart, and fetched only when wanted: her 3D figure's code, the window seat with the soft toys, the drawings and
+cards of the healing plants.
 
 ## What a phone keeps, and when it changes
 - First visit: the page and the packed files come from the site. The worker then keeps them, with the two typefaces,

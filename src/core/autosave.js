@@ -52,7 +52,7 @@ export function covers(a, b) {
   a = withKept(a); b = withKept(b);
   return ['shifts', 'jogs', 'jogTotal', 'health', 'known'].every(k => n(a[k]) >= n(b[k]) - 1e-6)
     && Object.entries(b.levels || {}).every(([id, lv]) => n((a.levels || {})[id]) >= n(lv))
-    && ['owned', 'hairs', 'statues', 'plushies'].every(k => has(a[k], b[k]))
+    && ['owned', 'hairs', 'statues', 'plushies', 'herbs'].every(k => has(a[k], b[k]))
     && coloursIn(a, b)
     && Object.entries(b.cleared || {}).every(([k, v]) => n((a.cleared || {})[k]) >= n(v))
     && Object.entries(b.times || {}).every(([k, t]) => n(((a.times || {})[k] || {}).n) >= n(t && t.n))

@@ -61,7 +61,7 @@ these rules:
 
 1. **Every earlier save opens, with nothing missing.** `tests/saves/` holds games written by earlier versions;
    `tests/saves.test.mjs` opens each one. Never edit or delete them, never weaken that test to get a change through.
-2. **Add, do not rename or remove.** Ids (pillars, outfits, hair, statues, plushies, the puzzle games and their levels in `cleared`), fields of the save, the order of the
+2. **Add, do not rename or remove.** Ids (pillars, outfits, hair, statues, plushies, healing plants, the puzzle games and their levels in `cleared`), fields of the save, the order of the
    plots and the storage key `crx-save-05` are promises. If one must change, translate the old one in `migrate()`
    (`src/core/store.js`), raise `VERSION`, and first add a save made by the version before to `tests/saves/`.
 3. **New fields and ids** go into the list with `node tools/save_shape.mjs`. The tests fail until they are in it, and the
@@ -81,6 +81,8 @@ What catches a mistake anyway:
   remembers those she gave away. Paid colours count when two games are compared (`covers`).
 - `signs` holds the shop signs she has changed on Oxford Street ([shops.md](shops.md)). Nothing depends on it, so two games are not compared by it.
 - `times` holds how long the puzzle boards took, with the ten best of each game and level ([minigames.md](minigames.md)). Two games are compared by how many were timed.
+- `herbs` holds the healing plants she has found on the jog ([plants.md](plants.md)); an older save opens with none and is owed all its town has grown
+  far enough for. Compared like the statues. The server keeps it with the save as it is; the owner's sheet does not list them.
 - `looks` holds how each puzzle board looks ([minigames.md](minigames.md)). Nothing depends on it either.
 - A damaged field falls back alone. A damaged save on a phone is set aside and the cloud's is fetched.
 - The server keeps spare copies in `60 PLAYERS/backups` before it replaces a save: one per weekday, the last one before a

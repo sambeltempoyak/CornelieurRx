@@ -7,6 +7,7 @@ import { PILLARS, MAX_LEVEL } from '../src/content/pillars.js';
 import { OUTFITS, HAIR } from '../src/content/outfits.js';
 import { STATUES } from '../src/content/statues.js';
 import { PLUSHIES } from '../src/content/plushies.js';
+import { HERBS } from '../src/content/herbs.js';
 
 export const FILE = new URL('../tests/saves/shape.json', import.meta.url);
 const kind = v => (v === null ? 'empty' : Array.isArray(v) ? 'list' : typeof v);
@@ -14,7 +15,7 @@ const ids = l => l.map(x => x.id);
 export function shapeNow() {
   const s = migrate(null);
   return { version: VERSION, fields: Object.fromEntries(Object.keys(s).map(k => [k, kind(s[k])])), plots: s.lots.length, levels: MAX_LEVEL,
-    ids: { pillars: ids(PILLARS), outfits: ids(OUTFITS), hair: ids(HAIR), statues: ids(STATUES), plushies: ids(PLUSHIES) } };
+    ids: { pillars: ids(PILLARS), outfits: ids(OUTFITS), hair: ids(HAIR), statues: ids(STATUES), plushies: ids(PLUSHIES), herbs: ids(HERBS) } };
 }
 // What the game has lost since it was written down, and what is new and not written down yet.
 export function compare(was, now) {
