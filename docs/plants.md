@@ -9,6 +9,7 @@ stands on her shelf below the statues. Those she has also grow in the lead plant
 | The list and its order, when one is due, which stand in the boxes | `src/content/herbs.js` |
 | The words on the cards, the papers, the WHO list | `src/content/herb-notes.js` |
 | The plants, in a pot or bare; the part that heals | `src/ui/herb-art.js`, `src/ui/herb-parts.js` (SVG, drawn in code, lit from the right) |
+| The photographs on the cards, whose they are | `assets/herbs/<id>.webp`, `src/content/herb-photos.js` |
 | Shelf and card | `src/screens/herbs.js` |
 | The find and the planter boxes | `src/screens/jog.js` (`callHerbs`, `stepFore`, `drawBed`), empty box `assets/jog/planter.webp` from `tools/jog/pieces.cjs` |
 | In the save | `herbs`, a list of ids. Never rename or remove one. |
@@ -36,6 +37,15 @@ could be weighed.
   take turns. A town that had grown before this existed is owed several; they come one after the other.
 - Each jog picks four of her plants (`bedsFor`); the four of the jog before wait. A box comes at least every third thing on the promenade,
   each plant in its turn, and the first time its name and what it is for are written above. Until she has one, the box with foxgloves goes by.
+
+## The photographs
+One real photograph a card (Ejak, 28 Dec 2026), 800 by 600, 21 to 145 KB, fetched when a card is first opened and kept on the phone after that.
+- All but one come from Wikimedia Commons, the leaf of the curare vine from iNaturalist. Author and licence were read on each file's own page. Both stand under
+  the picture with a link; "cropped" is said too, since the licences ask for it. A cropped picture keeps the licence it came with.
+- The Calabar bean shows a plate of 1887 (Köhler): no photograph of it with clear, free terms was found. The one on Commons is put together from
+  other people's pages.
+- **If the game is ever sold**, the picture of the curare vine must go: its licence is for non-commercial use.
+- A new picture needs a new file name (phones keep the old one by its address): let `screens/herbs.js` take the name from the list then.
 
 ## Changing a card
 Every sentence rests on a passage read in the paper or its abstract on 28 Dec 2026. A new sentence needs a passage too.
