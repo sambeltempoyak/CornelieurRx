@@ -50,7 +50,8 @@ const SCENES = {
   counter: { room: [0.6, 0.12], cam: [0.25, 1.44, 2.05, 1.265], wide: [0.5, 1.42, 4.2, 0.93], aside: 42, loop: 'E080', rest: BOARD, faces: ['cool', 'hmm', 'soft', 'curious'], gap: [3, 3.5] },
   // in the puzzle room she is the same half body under the board, thinking along: a little smaller and lower than at the match-3, so that not even
   // her hair in her highest heels covers a square; the camera steps back when a board is finished and she dances
-  games: { room: [0.6, 0.12], cam: [0.236, 1.588, 2.2, 1.4], wide: [0.5, 1.42, 4.2, 0.93], aside: 30, loop: 'E080', rest: BOARD, faces: ['hmm', 'soft', 'curious', 'cool'], gap: [3, 3.5] },
+  // `gift`: where it goes when she is given a tool (screens/games.js): far enough for what floats over her hair
+  games: { room: [0.6, 0.12], cam: [0.236, 1.588, 2.2, 1.4], wide: [0.5, 1.42, 4.2, 0.93], gift: [0.3, 1.62, 3.05, 1.64], aside: 30, loop: 'E080', rest: BOARD, faces: ['hmm', 'soft', 'curious', 'cool'], gap: [3, 3.5] },
   // she is given an award: all of her, with room over her head for what she lifts and under her feet for the name of the title; `wide` (here: nearer) is for when the card has come up
   award: { cam: [0.14, 1.30, 5.7, 0.865], wide: [0.12, 1.34, 5.2, 0.745], loop: 'E080', rest: [], faces: ['soft', 'smile', 'soft', 'shy', 'beam'] },
   jog: { air: { gust: 0.012 }, cam: [-5.4, 1.0, 0, 1.0], loop: 'E040', rest: [], faces: [], mirror: true },
@@ -291,7 +292,7 @@ export async function openKit(base, from = null, first = {}) {
   const dusk = () => { const h = new Date().getHours(); return h >= 17 || h < 7; };      // some moves belong to a cold evening
   // into one of the poses she talks in, unless she already stands in one
   function talk(sec) {
-    if (!body || !on || on.mirror || !on.rest.length) return; talkLeft = Math.min(sec, TALK); if (saying) return; saying = true; gesture = 0.5;
+    if (!body || !on || on.mirror || !on.rest.length || given) return; talkLeft = Math.min(sec, TALK); if (saying) return; saying = true; gesture = 0.5;
     if (poses.talk.includes(st)) { if (!once) start(loopCode, { fade: 0.8 }); nextStep = Math.max(nextStep, talkLeft); } else change(pick(poses.talk.filter(stepTo)));
   }
   // Her head is keyed level. A page's camera sits below her face (most on the city page, where she is close), which reads as chin up;
@@ -382,7 +383,7 @@ export async function openKit(base, from = null, first = {}) {
   // A dance, straight from whatever pose she is in, not one of the last few. Asked for again while she is still at it, she adds one more when it ends.
   let dancing = false, encore = false; const danced = [];
   function dance() {
-    if (!body || !on || on.mirror) return 0;
+    if (!body || !on || on.mirror || given) return 0;
     if (dancing && once) { encore = true; return 0; }
     const l = DANCE.filter(d => exact(d[0])), m = l.filter(d => !danced.includes(d[0])), d = pick(m.length ? m : l); if (!d) return 0;
     danced.push(d[0]); if (danced.length > Math.min(5, l.length - 1)) danced.shift();
@@ -392,7 +393,7 @@ export async function openKit(base, from = null, first = {}) {
   }
   // A small answer to the match-3: what = 'yes', 'clap', 'drop' or 'point'. Never over a dance or another move, and not twice in five seconds.
   function react(what) {
-    const r = (moves.react || {})[what], t = performance.now(); if (!r || !exact(r[0]) || !body || !on || on.mirror || dancing || air || (once && !moving) || t - reacted < 5000) return 0;
+    const r = (moves.react || {})[what], t = performance.now(); if (!r || !exact(r[0]) || !body || !on || on.mirror || dancing || given || air || (once && !moving) || t - reacted < 5000) return 0;
     reacted = t; saying = false; talkLeft = 0; after = null; const a = start(r[0], { loop: false, fade: st || once ? 0.4 : 0.25 }); if (!a) return 0;
     moving = false; if (st) stand(''); setLook(r[1], 3); nextRest = Math.max(nextRest, 3); return Math.round((a.getClip().duration - a.time) * 1000);
   }
@@ -443,7 +444,7 @@ export async function openKit(base, from = null, first = {}) {
   const gift = award({ scene, body: () => body, palm, tall: () => body.hips.y / game.rest[1] }); let given = null; onWake(() => { if (given) repaint(); });
   function giftTick(dt) {
     if (!given) return; if (!gift.on || !body || !on) { given = null; return gift.end(); }
-    const t = act && act === given.act ? act.time : given.held ? 99 : -1; if (act && act === given.act && !act.isRunning()) given.held = true; gift.tick(t < 0 ? 0 : t, dt);
+    const t = act && act === given.act ? act.time : given.held ? 99 : -1; if (act && act === given.act && !act.isRunning()) given.held = true; gift.tick(t < 0 ? 0 : t, dt); if (given.gone) return;
     for (const [n, at] of given.next) if (t >= at) { given.next.delete(n); given.tell(n); }
     const m = given.row.marks, see = (a, b) => t > a && t < b;      // where her eyes go, and what crosses her face
     if (see(0.3, m.give - 0.15)) { glanceGoal = [2, 12]; glanceFor = 0.1; } else if (see(m.give - 0.1, m.heart ? (m.show || m.leave) - 0.35 : m.bow)) { glanceGoal = [0, -15]; glanceFor = 0.1; } else if (m.high && see(m.leave + 0.3, m.down - 0.2)) { glanceGoal = [0, 12]; glanceFor = 0.1; }
@@ -458,7 +459,8 @@ export async function openKit(base, from = null, first = {}) {
     const rest = () => { const l = on.rest.filter(r => (r[2] === '*' || r[2] === st) && String(r[4]) !== 'buy' && clipBy(r[0]) && (r[5] !== 'evening' || dusk())), m = l.filter(r => r[0] !== lastRest), r = pick(m.length ? m : l); if (!r) return false; lastRest = r[0]; if (start(r[0], { loop: false, fade: r[2] === '*' ? 0.7 : 0.3, settle: r[2] === st })) { setLook(r[1], 4); after = r[4] && typeof r[4][1] === 'number' ? [...r[4]] : null; moving = true; if (r[3] !== undefined && r[3] !== st) stand(r[3]); } return true; };
     if (once && act && !act.isRunning() && !hold) {
       const again = dancing && encore; dancing = false;
-      if (again) dance();
+      if (given) start(loopCode, { fade: 0.8 });      // she stands there with it
+      else if (again) dance();
       else if (arriving && !air && arrive()) chain = 0;
       else if (on && on.rest.length && nextStep < 0 && !saying && change(fresh(idles().filter(stepTo)))) chain = 0;   // she has stood in this one long enough: straight on into another
       else if (on && on.rest.length && moving && chain < 2 && !saying && Math.random() < 0.4 && on.rest.some(r => r[2] === '*' || r[2] === st)) { chain++; rest(); }   // now and then one move flows into another
@@ -468,7 +470,7 @@ export async function openKit(base, from = null, first = {}) {
       const l = (moves.talk || []).filter(r => r[2] === st && exact(r[0])), m = l.filter(r => (r[3] || []).includes(tone)), g = pick(m.length ? m : l); gesture = 0;
       if (g && start(g[0], { loop: false, fade: 0.35 })) moving = false;
     }
-    else if (!once && on) {
+    else if (!once && on && !given) {
       if (saying && talkLeft <= 0) { saying = false; start(loopCode, { fade: 0.8 }); nextStep = Math.min(nextStep, rnd(2, 2)); }   // she has said it: soon into another pose
       else if (!saying && on.rest.length && nextStep < 0) { change(fresh(idles().filter(stepTo))); nextRest = Math.max(nextRest, 2.5); }
       else if (on.rest.length && (nextRest -= dt) < 0 && !saying) { nextRest = rnd(...(on.gap || GAP)); if (!rest()) nextStep = Math.min(nextStep, 0.5); }   // no move starts here: change the pose instead
@@ -554,11 +556,12 @@ export async function openKit(base, from = null, first = {}) {
   }
   // A scene with a `wide` view: the camera steps back for a dance, so all of her shows, and comes close again when it ends. 0 close, 1 back.
   // `aside`: how many pixels she moves in from the edge of the screen meanwhile, so an arm held out stays on it.
-  let back = 0, near = false;
+  let back = 0, near = false, far = null;
   function stepBack(dt) {
-    if (!on || !on.wide || air) return; const to = dancing || near ? 1 : 0; if (back === to) return;
+    if (!on || !on.wide || air) return; const to = dancing || near || (given && on.gift) ? 1 : 0; if (back === to) return;
+    if (!back) far = given && on.gift && !dancing ? on.gift : on.wide;
     back = to ? Math.min(1, back + dt / (near ? 1.1 : 0.55)) : Math.max(0, back - dt / 0.9);
-    const k = back * back * (3 - 2 * back); aimCam(on.cam.map((v, i) => v + (on.wide[i] - v) * k)); cv.style.translate = k && on.aside ? `${(on.aside * k).toFixed(1)}px` : '';
+    const k = back * back * (3 - 2 * back); aimCam(on.cam.map((v, i) => v + (far[i] - v) * k)); cv.style.translate = k && on.aside && far === on.wide ? `${(on.aside * k).toFixed(1)}px` : '';
   }
   function setScene(name) {
     on = SCENES[name] || SCENES.home; loopCode = on.mirror && exact('E380') ? RUN.warm[0] : on.loop; cue = null; chain = 0; talkLeft = 0; saying = false; if (!on.mirror && !(air && air.stay)) stand(air && once && WHOLE.includes(once.slice(0, 4)) ? '' : fresh(idles())); nextRest = rnd(2.5, 2.5); nextLook = rnd(2, 3); look = LOOKS.rest;
@@ -628,6 +631,8 @@ export async function openKit(base, from = null, first = {}) {
       gift.begin(honour, name, row); blinkAt = Math.max(blinkAt, 1.2); return done ? 0 : Math.round(a.getClip().duration * 1000 / a.timeScale);
     },
     closer(v = true) { near = v; },
+    // the same page goes on after it: what she holds goes up to her shelf, and she stands as she did before
+    letGo() { if (!given || given.gone) return; given.gone = true; gift.away(); st = ''; loopCode = on.loop; start(loopCode, { fade: 0.8 }); nextStep = stay(); nextRest = rnd(2.5, 2.5); },
     // has her kit the move for this kind of award? 'yes'; 'soon': it is on its way (it comes a few seconds after she does); 'no': an older kit
     canGive: kind => { const r = (sheet.game.award || {})[GROUP[kind] || 'lift']; return !r ? 'no' : exact(r.clip) && exact(r.then) ? 'yes' : 'soon'; },
     // where her palms are in the picture just drawn: [left, right], in CSS pixels of the canvas's own box

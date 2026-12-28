@@ -1,0 +1,27 @@
+<!doctype html><meta charset="utf-8"><title>The pharmacy's tools</title>
+<style>@font-face{font-family:Fraunces;src:url(../../assets/fonts/fraunces.woff2);font-weight:100 900}@font-face{font-family:Inter;src:url(../../assets/fonts/inter.woff2);font-weight:100 900}
+body{margin:0;background:#F4EAF0;font:13px Inter}#all{display:grid;grid-template-columns:repeat(6,1fr);gap:4px}figure{margin:0;text-align:center}img{width:100%;display:block}</style><div id="all"></div>
+<script type="module">
+// Every tool of src/ui/tool-things.js photographed for the shelf and the card: 480 by 480, clear behind, one light from the right as in her
+// hands. Each is turned a little and seen a little from above, and fills its picture; what it stands on is the shelf's own.
+import * as T from '../../vendor/three/three.module.min.js';
+import { TOOL, TOOL_IDS, inHand } from '../../src/ui/tool-things.js';
+import { thing, repaint } from '../../src/ui/award-things.js';
+const Q = new URLSearchParams(location.search); if (Q.has('dark')) document.body.style.cssText = 'background:#4A3158;color:#fff'; const only = (Q.get('only') || '').split(',').filter(Boolean), N = +(Q.get('n') || 480), BIG = 2, turnAll = Q.get('turn');
+await Promise.all(['600 20px Fraunces', '700 20px Inter'].map(f => document.fonts.load(f)));
+const TURN = { balance: -.12, pilltile: -.42, microscope: .1, thermometer: -.3, syringe: -.25, cryoem: -.55, electron: -.45, phmeter: -.4, chromatograph: -.45, massspec: -.4, robot: -.5, thermocycler: -.45, dissolution: -.35, tabletpress: -.15, inhaler: -.35, xray: -.45, fermenter: -.35, drugjar: -.2, poisonbottle: -.35, percolator: -.3, freezedryer: -.35, weights: -.42, pillmachine: -.5, capsules: -.4, autoclave: -.3, ampoules: -.3, petridish: -.25, mortar: -.3, waterbath: -.3, alembic: -.12 };
+const r = new T.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true, premultipliedAlpha: true }); r.setSize(N * BIG, N * BIG, false); r.outputColorSpace = T.LinearSRGBColorSpace; r.setClearColor(0, 0);
+const pictures = {}, sizes = {};
+for (const id of (only.length ? only : TOOL_IDS)) {
+  const t = thing(inHand(id)); repaint(); const s = new T.Scene(); s.add(t.mesh); t.mesh.rotation.y = turnAll != null ? +turnAll : (TURN[id] ?? -.35); s.updateMatrixWorld(true);
+  const cam = new T.PerspectiveCamera(16, 1, .1, 20), look = new T.Vector3(0, .30, 1).normalize(), b = new T.Box3().setFromObject(t.mesh), mid = b.getCenter(new T.Vector3()); sizes[id] = b.getSize(new T.Vector3()).toArray().map(v => +(v * 100).toFixed(1));
+  // near enough to fill the picture: every corner of every part is asked
+  const pts = []; t.mesh.traverse(o => { if (!o.isMesh) return; const p = o.geometry.attributes.position, v = new T.Vector3(); for (let i = 0; i < p.count; i += Math.max(1, p.count / 400 | 0)) pts.push(v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld).clone()); });
+  let at = mid.clone(), d = 1.2; for (let k = 0; k < 14; k++) { cam.position.copy(at).addScaledVector(look, d); cam.lookAt(at); cam.updateMatrixWorld(true); let a = [9, 9, -9, -9]; for (const p of pts) { const q = p.clone().project(cam); a = [Math.min(a[0], q.x), Math.min(a[1], q.y), Math.max(a[2], q.x), Math.max(a[3], q.y)]; }
+    const half = Math.tan(8 * Math.PI / 180) * d, right = new T.Vector3().setFromMatrixColumn(cam.matrixWorld, 0), up = new T.Vector3().setFromMatrixColumn(cam.matrixWorld, 1); at.addScaledVector(right, (a[0] + a[2]) / 2 * half).addScaledVector(up, (a[1] + a[3]) / 2 * half); d *= Math.max(a[2] - a[0], a[3] - a[1]) / 2 / .94; }
+  cam.position.copy(at).addScaledVector(look, d); cam.lookAt(at); r.render(s, cam);
+  const c = document.createElement('canvas'); c.width = c.height = N; const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(r.domElement, 0, 0, N, N); pictures[id] = c.toDataURL('image/webp', .86);
+  const f = document.createElement('figure'), i = new Image(); i.src = pictures[id]; f.append(i, id); document.getElementById('all').append(f); t.free && t.free();
+}
+window.sizes = sizes; window.pictures = pictures;
+</script>

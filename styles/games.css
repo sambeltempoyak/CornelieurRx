@@ -171,6 +171,15 @@
 .gside .gtime, .gside .gnext, .gside .gtold, .done .gnums, .done .gtools { display: none; }
 .done .gside .gtime:not([hidden]) { display: flex; } .done .gtime, .done .gtold { padding-left: 6px; }
 .done .gside .gnext, .done .gside .gtold:not(:empty) { display: block; }
+/* a tool she was given with this board (every tenth): its picture and name, a tap opens its card; and the light and gold dust round her while it comes */
+.gtool { border: 0; padding: 3px 14px 3px 6px; min-height: 58px; display: flex; align-items: center; gap: 8px; align-self: flex-start; max-width: 100%; text-align: left; border-radius: 16px 16px 16px 4px; background: linear-gradient(100deg, #FFF6E4, #FBE4EC); transform-origin: 0 100%; box-shadow: 0 0 0 1.5px rgba(200,150,80,.55), 0 4px 12px rgba(120,70,120,.22); color: #4A2E4C; animation: gTool .7s cubic-bezier(.2,1.3,.4,1); }
+.gtool[hidden] { display: none; } .gave .gsaybox { position: absolute; opacity: 0; pointer-events: none; }
+.gtool img { flex: none; width: 52px; height: 52px; }
+.gtool span { font: 500 11.5px/1.3 var(--body); color: #7A5470; min-width: 0; } .gtool b { display: block; font: 700 16px/1.15 var(--display); color: #4A2E4C; }
+@keyframes gTool { from { opacity: 0; transform: translateY(10px) scale(.9); } }
+.gdust { position: absolute; left: 0; bottom: 0; width: 46%; height: 128%; pointer-events: none; z-index: 1; opacity: 0; transition: opacity .8s; }
+.gdesk::before { content: ''; position: absolute; left: -14%; bottom: 0; width: 64%; height: 124%; pointer-events: none; opacity: 0; transition: opacity .8s; background: radial-gradient(closest-side, rgba(255,226,160,.85), rgba(255,206,150,.35) 55%, rgba(255,206,150,0)); }
+.ggold .gdust, .ggold .gdesk::before { opacity: 1; }
 
 /* a narrow phone: her words a little smaller, so the first ones stay off the board */
 @media (max-width: 380px) { .gsay:not(.long) { font-size: 12.5px; padding: 7px 11px 8px; } }

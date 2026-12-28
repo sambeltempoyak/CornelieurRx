@@ -17,6 +17,8 @@ import { PAPERS as BUILT, HISTORY } from './paper-links.js';
 import { HERBS } from './herbs.js';
 import { NOTES, PAPERS, KIND, WHO_LIST } from './herb-notes.js';
 import { PAPERS as MED_PAPERS, STORIES, paperUrl } from './medicine-stories.js';
+import { TOOLS } from './tools.js';
+import { TOOL_NOTES, SOURCES as TOOL_SOURCES } from './tool-notes.js';
 
 const at = id => (/^http/.test(id) ? id : /^PMC/.test(id) ? `https://pmc.ncbi.nlm.nih.gov/articles/${id}/` : `https://pubmed.ncbi.nlm.nih.gov/${id}/`);
 const W = 'https://en.wikipedia.org/wiki/';
@@ -341,7 +343,8 @@ const once = list => { const seen = new Set(); return list.filter(x => !seen.has
 const cap = s => s[0].toUpperCase() + s.slice(1);
 
 // The shelves, each { id, name, line, groups: [{ name, items: [{ label, cite, url, rec }] }] }.
-export function shelves() {
+// tools: the ones she has, so the list never names one she has not been given yet.
+export function shelves(tools = TOOLS) {
   const own = rows => rows.map(([name, keys, more]) => ({ name, items: once([...keys.map(key), ...more.map(paper)]) }));
   return [
     { id: 'medicines', name: 'The medicines', line: 'What the story of each medicine in her drawers was written from.',
@@ -356,6 +359,8 @@ export function shelves() {
     { id: 'past', name: 'Pharmacy’s past', line: 'Apothecaries, quinine, dyes, healers and the first fair tests.', groups: own(PAST) },
     { id: 'plants', name: 'The healing plants', line: 'The papers behind the forty plants she finds on her jogs.',
       groups: [{ name: 'The list they were held against', items: [{ cite: WHO_LIST[0], url: WHO_LIST[1] }] }, ...Object.entries(KIND).map(([k, name]) => ({ name, items: HERBS.filter(h => NOTES[h.id][0] === k).flatMap(h => NOTES[h.id][4].map(p => ({ label: h.name, cite: PAPERS[p][0], url: PAPERS[p][1] }))) }))] },
+    ...(tools.length ? [{ id: 'tools', name: 'Tools of the trade', line: 'What the stories of her tools from the puzzle room were written from.',
+      groups: [{ name: 'The tools on her shelf', items: tools.flatMap(t => TOOL_NOTES[t.id][1].map(k => ({ label: t.name, cite: TOOL_SOURCES[k][0], url: TOOL_SOURCES[k][1] }))) }] }] : []),
     { id: 'access', name: 'Who gets the medicine', line: 'Prices, supply, safety, and fairness between countries.', groups: own(ACCESS) },
     { id: 'london', name: 'London', line: 'Its landmarks and streets, statues, animals, shops, and what a run and a hug do.',
       groups: [...LOTS.map(([kind, name]) => ({ name, items: once(CITY.fixed.filter(f => f.kind === kind).flatMap(f => cited(CITY_STORIES[f.id]).map(([cite, url]) => ({ label: f.name, cite, url })))) })),
