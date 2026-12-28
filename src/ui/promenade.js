@@ -1,5 +1,5 @@
 // The promenade nearer to us than the running path, in pictures: big flat pieces that go by in front (books, bench, a pub's
-// table, foxgloves), and paving that runs away to one point. Nothing here is three-dimensional while the game runs: every
+// table, foxgloves, a planter box), and paving that runs away to one point. Nothing here is three-dimensional while the game runs: every
 // piece was painted once, with its shadow (tools/jog/pieces.cjs), and is laid down with a single drawImage. All of them stand side-on,
 // their long edge along the path: a picture that slides past cannot turn, so it must not show an edge that runs into the depth.
 export const PPM = 44, RISE = 175, DEPTH = 9;   // units in a metre on the path; how far the horizon lies above the promenade's far edge; how many metres away that edge is
@@ -11,6 +11,7 @@ export const PIECES = {
   bench: { tall: 0.95, dy: 124, looks: [['bench', 475, 246, 303, 208]] },
   pub: { tall: 0.9, dy: 136, looks: [['pub', 454, 280, 290, 192]] },
   foxglove: { tall: 1.35, dy: 150, looks: [['foxglove', 359, 358, 266, 308]] },
+  planter: { tall: 1.75, dy: 150, soil: .47, looks: [['planter', 273, 154, 174, 120]] },   // empty: a healing plant she has found stands in it, its foot soil metres up
 };
 const pics = {};
 // Unpacked away from the main thread and kept, so nothing is decoded in the middle of a run.

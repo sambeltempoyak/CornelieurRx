@@ -26,6 +26,7 @@ function fresh() {
     jogTotal: 0,            // metres jogged in all
     statues: [],            // ids of the London statues she has come upon while jogging
     plushies: [],           // ids of the soft toys she has found there (content/plushies.js); nobody is told how many exist
+    herbs: [],              // ids of the healing plants she has found there, one for every three buildings (content/herbs.js)
     jogBag: [], jogLast: null, // landmarks still to come on the Thames jog, and the last one seen
     cleared: {},            // puzzle boards she has finished, by game and level: 'tatami:easy' -> how many (screens/games.js)
     times: {},              // how long the boards took, by the same names, with the ten best of each (sim/times.js); older boards have no time
@@ -214,7 +215,7 @@ export function tire(n = FOCUS_PER_SHIFT) {
 }
 
 // A finished jog: what she picked up is her own, and focus from the time she ran.
-export function jogged({ purse, seconds, metres, bag, last, found, toys }) {
+export function jogged({ purse, seconds, metres, bag, last, found, toys, herbs }) {
   const before = S.focus;
   S.focus = clampFocus(S.focus + jogFocus(seconds));
   S.purse += purse;
@@ -224,6 +225,7 @@ export function jogged({ purse, seconds, metres, bag, last, found, toys }) {
   if (!Array.isArray(S.statues)) S.statues = [];
   for (const id of found || []) if (!S.statues.includes(id)) S.statues.push(id);
   for (const id of toys || []) if (!S.plushies.includes(id)) S.plushies.push(id);
+  for (const id of herbs || []) if (!S.herbs.includes(id)) S.herbs.push(id);
   if (Array.isArray(bag)) { S.jogBag = bag; S.jogLast = last || null; }
   save(); emit('gain');
   return S.focus - before;

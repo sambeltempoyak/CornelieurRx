@@ -12,6 +12,7 @@ import { OUTFITS } from '../content/outfits.js';
 import { GAP, LEAD, landmark, drawFromBag } from '../content/thames.js';
 import { STATUE, STATUES, statueDue, statueNext } from '../content/statues.js';
 import { PLUSH, plushDue, plushPic } from '../content/plushies.js';
+import { HERB, HERBS, herbDue, herbNext, bedsFor, forWhat } from '../content/herbs.js';
 import * as critters from '../ui/critters.js';
 import { PPM, RISE, DEPTH, PIECES, loadPieces, pieceReady, drawPiece, drawJoints, drawShades, drawHearts, paintGround, paintShade, SHADE } from '../ui/promenade.js';
 import { statuePic, statueUrl } from '../ui/statue-art.js';
@@ -53,7 +54,7 @@ const OBSTACLES = [
 const inPocket = () => run.got * PAY.jogCoin;
 
 function fresh() {
-  return { state: 'ready', t: 0, speed: 160, dist: 0, y: 0, vy: 0, obs: [], coins: [], fore: [], nextFore: 2.4, lastStatue: '', lastPet: -20, pals: [], nextPal: rnd(7, 12), viola: false, toys: [], toyAt: rnd(9, 19), told: [], found: [], lastFind: -9, got: 0, start: 0, tiredAt: 55, slow: false, nextObs: 1.4, nextCoin: 0.8, step: 0, scroll: 0,
+  return { state: 'ready', t: 0, speed: 160, dist: 0, y: 0, vy: 0, obs: [], coins: [], fore: [], nextFore: 2.4, lastStatue: '', lastPet: -20, pals: [], nextPal: rnd(7, 12), viola: false, toys: [], toyAt: rnd(9, 19), told: [], found: [], herbs: [], beds: [], bed: 0, sinceBox: 1, lastFind: -9, lastWas: '', got: 0, start: 0, tiredAt: 55, slow: false, nextObs: 1.4, nextCoin: 0.8, step: 0, scroll: 0,
     marks: [], nextX: LEAD, bag: Array.isArray(S.jogBag) ? S.jogBag.slice() : [], lastId: S.jogLast || null, seen: [] };
 }
 // How far the far bank has slid by, in skyline units.
@@ -496,26 +497,42 @@ function drawPaving() {
 
 /* ---------- the promenade nearer to us: things that go by in front ---------- */
 // Statues are rare and never the same twice running; each wears a small plate.
-// A statue: its drawing (made once into a picture) over a small name plate. A new find wears a ribbon.
+// A find, a statue or a healing plant: its drawing (made once into a picture) over a small name plate. A new one wears a ribbon.
 const SW = 170, SH = 160;
-function statueLayer(id, fresh) {
-  const im = statuePic(id); if (!im.complete || !im.naturalWidth) return null;
-  const key = id + (fresh ? '+' : '');
-  return (cache.statue ||= {})[key] ||= layer(SW, SH, () => {
-    const st = STATUE[id];
-    cx.drawImage(im, SW / 2 - 50, SH - 24 - 116.7, 100, 125);
-    cx.textAlign = 'center'; cx.font = '650 6px Inter, system-ui, sans-serif'; const sub = `${st.by.split(',')[0]} · ${st.year}`;
-    const w = Math.min(SW - 4, Math.max(cx.measureText(st.name).width, cx.measureText(sub).width * 0.8) + 12);
+function plate(key, im, name, sub, ribbon, up = 0) {   // up: how far its foot stands above the usual, so the ribbon leaves a small one free
+  if (!im || !im.complete || !im.naturalWidth) return null;
+  return (cache.finds ||= {})[key + (ribbon ? '+' : '')] ||= layer(SW, SH, () => {
+    cx.drawImage(im, SW / 2 - 50, SH - 24 - 116.7 - up, 100, 125);
+    cx.textAlign = 'center'; cx.font = '650 6px Inter, system-ui, sans-serif';
+    const w = Math.min(SW - 4, Math.max(cx.measureText(name).width, cx.measureText(sub).width * 0.8) + 12);
     cx.fillStyle = 'rgba(255,250,246,.95)'; cx.beginPath(); cx.roundRect(SW / 2 - w / 2, SH - 21, w, 15, 3); cx.fill();
-    cx.fillStyle = '#4A3A5C'; cx.fillText(st.name, SW / 2, SH - 14.4, w - 6); cx.font = '500 4.8px Inter, system-ui, sans-serif'; cx.fillStyle = '#6A5C80'; cx.fillText(sub, SW / 2, SH - 8.6, w - 6);
-    if (fresh) { const g = cx.createLinearGradient(SW / 2 - 34, 0, SW / 2 + 34, 0); g.addColorStop(0, '#C4552F'); g.addColorStop(0.5, '#C24A78'); g.addColorStop(1, '#7654BE');
+    cx.fillStyle = '#4A3A5C'; cx.fillText(name, SW / 2, SH - 14.4, w - 6); cx.font = '500 4.8px Inter, system-ui, sans-serif'; cx.fillStyle = '#6A5C80'; cx.fillText(sub, SW / 2, SH - 8.6, w - 6);
+    if (ribbon) { const g = cx.createLinearGradient(SW / 2 - 34, 0, SW / 2 + 34, 0); g.addColorStop(0, '#C4552F'); g.addColorStop(0.5, '#C24A78'); g.addColorStop(1, '#7654BE');
       cx.fillStyle = g; cx.beginPath(); cx.roundRect(SW / 2 - 36, SH - 35, 72, 11, 5.5); cx.fill();
-      cx.fillStyle = '#fff'; cx.font = '700 5.6px Inter, system-ui, sans-serif'; cx.fillText('NEW · FOR HER SHELF', SW / 2, SH - 27.4); }
+      cx.fillStyle = '#fff'; cx.font = '700 5.6px Inter, system-ui, sans-serif'; cx.fillText(ribbon, SW / 2, SH - 27.4); }
   });
 }
+const findLayer = f => { if (f.herb) { const h = HERB[f.herb]; return art && plate(h.id, art.herbPic(h.id), h.name, h.latin, f.fresh && 'NEW · A HEALING PLANT', f.fresh ? 11 : 0); }
+  const st = STATUE[f.statue]; return plate(st.id, statuePic(st.id), st.name, `${st.by.split(',')[0]} · ${st.year}`, f.fresh && 'NEW · FOR HER SHELF'); };
+// The healing plants (content/herbs.js), drawn by ui/herb-art.js, which is fetched when she first goes out. One is due for every three
+// buildings in her town; those she has grow in the lead planter boxes: a few of them in each jog, others the next time.
+let art = null;
+const herbsHers = () => [...(S.herbs || []), ...run.herbs], herbWaits = () => herbDue(herbsHers(), stagesBuilt(S.levels));
+const lastBeds = () => { try { return JSON.parse(localStorage.getItem('crx-beds')) || []; } catch (e) { return []; } };
+function callHerbs() {
+  const own = run; own.beds = bedsFor(S.herbs || [], lastBeds());
+  (art ? Promise.resolve() : import('../ui/herb-art.js').then(m => { art = m; })).then(() => {
+    if (run !== own) return; const next = herbWaits();
+    if (next) art.herbPic(next.id).decode().then(() => { if (open && run === own) findLayer({ herb: next.id, fresh: true }); }, () => {});
+    own.beds.forEach(id => art.herbPic(id, true).decode().then(() => { if (open && run === own) bedLayer(id); }, () => {}));
+  }, () => {});
+}
+const BW = 112, BED = 1.31;   // units and metres across a plant's drawing (120 x 150, its foot at 118)
+function bedLayer(id) { const im = art && art.herbPic(id, true); return im && im.complete && im.naturalWidth ? (cache.beds ||= {})[id] ||= layer(BW, BW * 1.25, () => cx.drawImage(im, 0, 0, BW, BW * 1.25)) : null; }
+function drawBed(id, x, y, m) { const l = bedLayer(id), w = BED * m, h = w * 1.25; if (l) cx.drawImage(l.c, x - w / 2, y - PIECES.planter.soil * m - h * art.FOOT, w, h); }
 // What stands on the promenade. x in metres from the middle of the screen, z metres away; dy: how far below the edge its foot is seen.
 // Only one or two are in sight at a time, large and low, so she, the coins and what she must jump over stay clear.
-const KINDS = Object.keys(PIECES);
+const KINDS = Object.keys(PIECES).filter(k => k !== 'planter');   // the planter comes by its own rule, below
 const PETS = ['corgi', 'pigeon', 'spaniel', 'cat', 'corgi', 'pigeon', 'spaniel'];
 const PATH_PALS = ['spaniel', 'cat', 'corgi'];
 const tall = kind => critters.size(kind).h;
@@ -524,22 +541,29 @@ const mAt = z => PPM * DEPTH / z;   // units in a metre there
 const xOnScreen = f => W / 2 + f.x * PPM * DEPTH / f.z;
 const edgeX = z => (W / 2) * z / (PPM * DEPTH);   // half the width of the picture there, in metres
 // Statues are finds. One she has run far enough for (kilometres in all, this jog counted) comes by once and is hers
-// when it reaches the middle of the screen; now and then one she already has goes by again.
+// when it reaches the middle of the screen; now and then one she already has goes by again. The healing plants come the same way,
+// by the size of her town; when both wait they take turns.
 function stepFore(dx) {
-  run.fore.forEach(f => { f.x -= dx; if (f.fresh && !f.got && f.x < 0) { f.got = true; run.found.push(f.statue); sfx('title'); } if (f.toy && !f.got && f.x < edgeX(f.z) * .12) { f.got = true; f.up = 0; run.toys.push(f.toy); sfx('title'); } });
+  run.fore.forEach(f => { f.x -= dx; if (f.fresh && !f.got && f.x < 0) { f.got = true; (f.herb ? run.herbs : run.found).push(f.herb || f.statue); sfx('title'); } if (f.toy && !f.got && f.x < edgeX(f.z) * .12) { f.got = true; f.up = 0; run.toys.push(f.toy); sfx('title'); } });
   run.pals.forEach(p => { p.x -= dx * PPM; });
   run.nextFore -= dx;
   if (run.nextFore > 0) return;
   if (sendToy()) return;
-  const have = [...(S.statues || []), ...run.found], coming = run.fore.some(f => f.fresh);
-  const due = !coming && run.t > 5 && run.t - run.lastFind > 14 ? statueDue(have, (S.jogTotal || 0) + run.dist) : null;
-  let statue = null, isNew = false;
-  if (due && statuePic(due.id).complete) { statue = due.id; isNew = true; run.lastFind = run.t; }
+  const have = [...(S.statues || []), ...run.found], coming = run.fore.some(f => f.fresh), since = run.t - run.lastFind, free = !coming && run.t > 5;
+  const plant = free && since > 10 && art ? herbWaits() : null, due = free && since > 14 ? statueDue(have, (S.jogTotal || 0) + run.dist) : null;
+  let statue = null, herb = null, isNew = false;
+  if (plant && !(due && run.lastWas === 'herb') && art.herbPic(plant.id).complete) { herb = plant.id; const after = herbDue([...herbsHers(), herb], stagesBuilt(S.levels)); if (after) art.herbPic(after.id); }
+  else if (due && statuePic(due.id).complete) statue = due.id;
+  if (herb || statue) { isNew = true; run.lastFind = run.t; run.lastWas = herb ? 'herb' : 'statue'; }
   else if (run.t > 12 && have.length > 1 && Math.random() < 0.09) { const pool = have.filter(k => k !== run.lastStatue); statue = run.lastStatue = pool[Math.floor(Math.random() * pool.length)]; statuePic(statue); }
   run.nextFore = rnd(5.5, 9);
-  if (statue) { const z = zOf(128); run.fore.push({ statue, fresh: isNew, z, x: edgeX(z) + 1.2 }); return; }
-  const names = KINDS.filter(k => k !== run.lastFore && pieceReady(k)); if (!names.length) return;
-  const kind = names[Math.floor(Math.random() * names.length)], p = PIECES[kind], z = zOf(p.dy + rnd(-8, 8), p.tall), look = Math.floor(Math.random() * p.looks.length), it = { kind, z, look, x: edgeX(z) + 1.7 }; run.lastFore = kind;
+  if (herb || statue) { const z = zOf(128); run.fore.push({ statue, herb, fresh: isNew, z, x: edgeX(z) + 1.2 }); return; }
+  // a box with one of her plants at least every third time, each of this jog's plants in its turn; it stands where the foxgloves did
+  const bed = run.beds.length && run.lastFore !== 'planter' && pieceReady('planter') ? run.beds[run.bed % run.beds.length] : null, grown = bed && bedLayer(bed);
+  const names = KINDS.filter(k => k !== run.lastFore && !(k === 'foxglove' && run.lastFore === 'planter') && pieceReady(k)); if (!names.length) return;
+  let kind = names[Math.floor(Math.random() * names.length)]; const box = grown && (kind === 'foxglove' || ++run.sinceBox > 1);
+  if (box) { kind = 'planter'; run.sinceBox = 0; run.bed++; }
+  const p = PIECES[kind], z = zOf(p.dy + rnd(-8, 8), p.tall), look = Math.floor(Math.random() * p.looks.length), it = { kind, z, look, x: edgeX(z) + 1.7 }; run.lastFore = kind; if (box) it.bed = bed;
   run.fore.push(it);
   if (kind === 'bench' && Math.random() < .5) run.fore.push(onBench(it));   // the bench is taken
   if (run.t - run.lastPet > 4) sendPet(kind);
@@ -626,8 +650,9 @@ function drawFore(top) {
   for (const f of run.fore) {
     const x = xOnScreen(f), y = top + RISE * (DEPTH / f.z - 1), m = mAt(f.z);
     if (x < -m * 2.2 || x > W + m * 2.2) continue;
-    if (f.statue) { const l = statueLayer(f.statue, f.fresh), k = Math.min(1.16, (y - top + 8) / 118); if (l) cx.drawImage(l.c, x - SW * k / 2, y - (SH - 24) * k, SW * k, SH * k); continue; }
+    if (f.statue || f.herb) { const l = findLayer(f), k = Math.min(1.16, (y - top + 8) / 118); if (l) cx.drawImage(l.c, x - SW * k / 2, y - (SH - 24) * k, SW * k, SH * k); continue; }
     if (f.toy) { drawToy(f, x, y, m); continue; }
+    if (f.bed) { const low = Math.min(y, H - 5), k = low < y ? Math.min(m, (low - top + 22) / PIECES.planter.tall) : m; drawPiece(cx, f.kind, f.look, x, low, k); drawBed(f.bed, x, low, k); continue; }   // on a wide, low screen the whole box is shown, smaller
     if (PIECES[f.kind]) { drawPiece(cx, f.kind, f.look, x, y, m); continue; }
     const o = { move: f.move, view: 'front', flip: f.flip, speed: Math.abs(f.v || 0) }, up = f.seat ? .565 * m : 0;
     if (f.seat) critters.draw(cx, f.kind, x, y - up, m, clock + f.seed * 3, o); else critter(f.kind, x, y, m, clock + f.seed * 3, o);
@@ -682,6 +707,7 @@ function caption() {
   const toy = run.fore.find(f => f.toy); if (toy && toy.got) { const a = Math.min(1, toy.up * 4) * Math.min(1, (toy.x + edgeX(toy.z) + 1.2) * 2.5); if (a > 0) { const p = PLUSH[toy.toy]; return { l: { id: 'toy-' + p.id, name: p.name, place: 'A soft toy', note: 'for her window seat' }, a }; } }
   const about = [...run.fore, ...run.pals], inside = f => f.z ? (edgeX(f.z) + .1 - Math.abs(f.x)) * 2.5 : (W / 2 + 4 - Math.abs(f.x - W / 2)) / 18;
   const pal = about.find(f => f.friend && f.kind !== 'husky' && (!run.told.includes(f.friend) || f.telling)); if (pal) { const a = Math.min(1, inside(pal)); if (a > 0) { if (!pal.telling) { pal.telling = true; run.told.push(pal.friend); } const p = PLUSH[pal.friend]; return { l: { id: 'pal-' + p.id, name: p.name, place: p.what, note: 'out for some air' }, a }; } }
+  const plant = run.fore.find(f => f.bed && (!run.told.includes(f.bed) || f.telling)); if (plant) { const a = Math.min(1, inside(plant)); if (a > 0) { if (!plant.telling) { plant.telling = true; run.told.push(plant.bed); } const h = HERB[plant.bed]; return { l: { id: 'herb-' + h.id, name: h.name, place: h.latin, note: forWhat(h) }, a }; } }
   const v = about.find(f => f.kind === 'husky'); if (v) { const a = Math.min(1, inside(v)); if (a > 0) return { l: { id: 'viola', name: 'Viola', place: 'Husky', note: 'London knows her' }, a }; }
   const { FAR } = L(), k = landK(FAR), o = along();
   let best = null, bd = Infinity;
@@ -838,8 +864,9 @@ function finish(fell) {
   draw();
   const money = inPocket(), seconds = run.t, metres = run.dist;
   const best = metres > S.jogBest;
-  const gained = jogged({ purse: money, seconds, metres, bag: run.bag, last: run.lastId, found: run.found, toys: run.toys });
-  const finds = run.found.map(id => STATUE[id].name), nextFind = statueNext(S.statues), km = S.jogTotal / 1000;
+  const gained = jogged({ purse: money, seconds, metres, bag: run.bag, last: run.lastId, found: run.found, toys: run.toys, herbs: run.herbs });
+  try { if (run.beds.length) localStorage.setItem('crx-beds', JSON.stringify(run.beds)); } catch (e) { /* storage may be blocked: any four then */ }
+  const finds = run.found.map(id => STATUE[id].name), nextFind = statueNext(S.statues), nextHerb = herbNext(S.herbs), km = S.jogTotal / 1000;
   const seen = run.seen, list = seen.length > 1 ? `${seen.slice(0, -1).join(', ')} and ${seen.at(-1)}` : seen[0];
   const list2 = run.viola ? ' Viola trotted along for a while.' : '';
   const where = seen.length ? `She ran past ${list}.` : 'Not past a landmark yet.';
@@ -850,8 +877,9 @@ function finish(fell) {
     <h2>${seconds < 8 ? 'A short one.' : seconds < 40 ? 'A good jog.' : 'What a run.'}</h2>
     <p class="muted">${esc(where)}${list2}</p>
     ${finds.length ? `<div class="jogfind"><span class="eyebrow">New for her shelf</span>${run.found.map(id => `<span><img src="${statueUrl(id)}" alt=""><b>${esc(STATUE[id].name)}</b></span>`).join('')}</div>` : ''}
+    ${run.herbs.length && art ? `<div class="jogfind"><span class="eyebrow">New ${run.herbs.length > 1 ? 'healing plants' : 'healing plant'}</span>${run.herbs.map(id => `<span><img src="${art.herbUrl(id)}" alt=""><b>${esc(HERB[id].name)}</b></span>`).join('')}</div>` : ''}
     ${run.toys.length ? `<div class="jogfind"><span class="eyebrow">New on her window seat</span>${run.toys.map(id => `<span><img src="${plushPic(id)}" alt=""><b>${esc(PLUSH[id].name)}</b></span>`).join('')}</div>` : ''}
-    <p class="muted jogkm">${km < 10 ? km.toFixed(2) : km.toFixed(1)} km jogged in all · ${S.statues.length} of ${STATUES.length} statues found${nextFind ? ` · the next waits at about ${nextFind.km} km` : ''}</p>
+    <p class="muted jogkm">${km < 10 ? km.toFixed(2) : km.toFixed(1)} km jogged in all · ${S.statues.length} of ${STATUES.length} statues${nextFind ? `, the next at about ${nextFind.km} km` : ''} · ${S.herbs.length} of ${HERBS.length} healing plants${nextHerb ? (nextHerb.at > stagesBuilt(S.levels) ? `, the next when the town has ${nextHerb.at} buildings` : ', and another is waiting') : ''}</p>
     <div class="perday">
       <div><b class="num">+${Math.round(gained)}</b>focus, now ${Math.round(S.focus)}</div>
       <div><b class="num">+${change(money)}</b>for her purse</div>
@@ -885,7 +913,7 @@ function slowDown(best) {
   raf = requestAnimationFrame(f); return true;
 }
 
-function reset() { if (!ochaRun('warm')) ochaPlay('E040', { loop: true }); run = fresh(); setOut(); if (open) { callAnimals(); fetchToy(); } STATUES.filter(x => !(S.statues || []).includes(x.id)).slice(0, 3).forEach(x => statuePic(x.id)); makeClouds(); draw(); renderPanel(); }
+function reset() { if (!ochaRun('warm')) ochaPlay('E040', { loop: true }); run = fresh(); setOut(); if (open) { callAnimals(); fetchToy(); callHerbs(); } STATUES.filter(x => !(S.statues || []).includes(x.id)).slice(0, 3).forEach(x => statuePic(x.id)); makeClouds(); draw(); renderPanel(); }
 
 function size() {
   if (!cv || !open) return;
@@ -916,7 +944,7 @@ function openRun() {
   document.body.classList.add('jogging');
   if (run.state === 'over') { $('jogOver').hidden = true; reset(); }
   showOcha($('jogOcha'), { scene: 'jog' });
-  callAnimals(); fetchToy(); askFirst().then(() => { if (open) fetchToy(); }); size(); requestAnimationFrame(size);
+  callAnimals(); callHerbs(); fetchToy(); askFirst().then(() => { if (open) fetchToy(); }); size(); requestAnimationFrame(size);
 }
 // Leaving mid-run banks the run first and shows what she gained.
 function bank() {

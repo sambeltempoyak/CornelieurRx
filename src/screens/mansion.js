@@ -18,6 +18,7 @@ import { honourSvg } from '../ui/shelf-art.js';
 import { THINGS, thingSvg } from '../ui/shelf-things.js';
 import { STATUES, STATUE, statueNext } from '../content/statues.js';
 import { statueUrl } from '../ui/statue-art.js';
+import { herbShelf, drawHerbs, openHerb } from './herbs.js';
 
 const SHOW_ALL = (() => { try { return new URLSearchParams(location.search).get('shelf') === 'all'; } catch (e) { return false; } })(); // ?shelf=all shows the full shelf, to judge the design
 const TABS = [['titles', 'Shelf'], ['cards', 'Letters'], ['study', 'Study'], ['record', 'Record']];
@@ -39,7 +40,7 @@ function titles() {
   return `<div class="shelfhead"><h2>${esc(now ? now.name : 'A shelf with room on it')}</h2>
       <p class="muted">Popularity ${folk(S.known)}${like ? `, more than ${like}` : ''}. ${next ? `The next honour waits for ${wait.join(', and ')}.` : 'Every place is filled.'}</p></div>
     <svg width="0" height="0" style="position:absolute"><defs><radialGradient id="thGlow"><stop offset="0" stop-color="#FFD58A" stop-opacity=".75"/><stop offset="1" stop-color="#FFB070" stop-opacity="0"/></radialGradient></defs></svg>
-    <div class="shelf">${boards.join('')}</div>${finds()}`;
+    <div class="shelf">${boards.join('')}</div>${finds()}${herbShelf(all)}`;
 }
 // What she has come upon while jogging: thirty statues of London. Only an outline until she finds one.
 function finds() {
@@ -76,6 +77,7 @@ function render() {
   if (bare) body.innerHTML = tab === 'titles' ? `<div class="shelfhead"></div><div class="shelf">${'<div class="board"></div>'.repeat(OWN.length)}</div>` : '';
   else if (tab === 'cards') { body.innerHTML = '<div id="cardsRoom" class="cards"></div>'; renderCards(); }
   else body.innerHTML = tab === 'titles' ? titles() : tab === 'record' ? recordRoom() : studyRoom();
+  if (!bare && tab === 'titles') drawHerbs(body);
   body.scrollTop = 0;
 }
 // The empty room stands: what is hers takes its place, board after board.
@@ -94,6 +96,7 @@ export function initMansion(navigate) {
   scr.addEventListener('click', e => {
     const hb = e.target.closest('[data-honour]'); if (hb) { openHonour(+hb.dataset.honour); return; }
     const sb = e.target.closest('[data-statue]'); if (sb) { openStatue(sb.dataset.statue); return; }
+    const pl = e.target.closest('[data-herb]'); if (pl) { openHerb(pl.dataset.herb, SHOW_ALL); return; }
     const t = e.target.closest('[data-mtab]'); if (t) { bare = false; tab = t.dataset.mtab; render(); return; }
     if (studyTap(e.target) || recordTap(e)) return;
     if (e.target.closest('[data-ask]')) nav('home', 'ask');

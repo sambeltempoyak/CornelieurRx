@@ -14,6 +14,8 @@ import { SHOPS } from '../ui/shop-art.js';
 import { CITY } from '../ui/buildings/city.js';
 import { CITY_STORIES } from './city-stories.js';
 import { PAPERS as BUILT, HISTORY } from './paper-links.js';
+import { HERBS } from './herbs.js';
+import { NOTES, PAPERS, KIND, WHO_LIST } from './herb-notes.js';
 import { PAPERS as MED_PAPERS, STORIES, paperUrl } from './medicine-stories.js';
 
 const at = id => (/^http/.test(id) ? id : /^PMC/.test(id) ? `https://pmc.ncbi.nlm.nih.gov/articles/${id}/` : `https://pubmed.ncbi.nlm.nih.gov/${id}/`);
@@ -352,6 +354,8 @@ export function shelves() {
     { id: 'counter', name: 'The counter', line: 'The seasons that bring people in, and what happened in them.',
       groups: SHEET.storylines.filter(s => SEASONS[s.id]).map(s => ({ name: s.name || s.title, items: [...SEASONS[s.id].map(page), ...(SEASONS_MORE[s.id] || []).map(paper)] })) },
     { id: 'past', name: 'Pharmacy’s past', line: 'Apothecaries, quinine, dyes, healers and the first fair tests.', groups: own(PAST) },
+    { id: 'plants', name: 'The healing plants', line: 'The papers behind the forty plants she finds on her jogs.',
+      groups: [{ name: 'The list they were held against', items: [{ cite: WHO_LIST[0], url: WHO_LIST[1] }] }, ...Object.entries(KIND).map(([k, name]) => ({ name, items: HERBS.filter(h => NOTES[h.id][0] === k).flatMap(h => NOTES[h.id][4].map(p => ({ label: h.name, cite: PAPERS[p][0], url: PAPERS[p][1] }))) }))] },
     { id: 'access', name: 'Who gets the medicine', line: 'Prices, supply, safety, and fairness between countries.', groups: own(ACCESS) },
     { id: 'london', name: 'London', line: 'Its landmarks and streets, statues, animals, shops, and what a run and a hug do.',
       groups: [...LOTS.map(([kind, name]) => ({ name, items: once(CITY.fixed.filter(f => f.kind === kind).flatMap(f => cited(CITY_STORIES[f.id]).map(([cite, url]) => ({ label: f.name, cite, url })))) })),

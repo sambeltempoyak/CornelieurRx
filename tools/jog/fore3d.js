@@ -95,6 +95,14 @@ const THINGS = {
     for (const [x, z, f] of [[-.2, .08, .62], [.16, .2, .86]]) { const y = .771, H = .15; b.kind = 2; b.at(x, y, z).turn([[0, .002, '#C98324'], [.03, .002, '#D8922E'], [.034, H * f * .6, '#EBA93E'], [.038, H * f, '#F3BE58']], 14, 1.1); b.kind = 3; b.turn([[.038, H * f, '#FFF6E2'], [.0385, H * f + .018, '#FFFAF0'], [.03, H * f + .024, '#FFF6E2'], [0, H * f + .024, '#FFFAF0']], 14, 1.1); if (f < .8) b.turn([[.0385, H * f + .018, '#E9E4EC'], [.04, H + .02, '#F6F2F6'], [.037, H + .02, '#DCD6E2']], 14, 1); }
     b.kind = 0; b.at(-.02, .772, -.12, 0, .5).box(-.075, .075, 0, .02, -.05, .05, '#8A5CC0', { top: '#A98BE0', ao: 1 }); b.at(.42, .772, 0, 0, -.3).box(-.05, .05, 0, .004, -.05, .05, '#F6E7D6', { ao: 1 }); return b.done();
   },
+  // the same lead planter, a little longer and with bare soil: the healing plants she has found stand in this one (src/ui/herb-art.js)
+  planter() {
+    const b = new Build(), P = '#7C8894', P2 = '#94A0AA'; b.kind = 2;
+    b.at(0, 0, 0).box(-.46, .46, .04, .42, -.24, .24, P); b.box(-.48, .48, 0, .06, -.26, .26, '#6B7682'); for (let i = 0; i < 5; i++) b.at(-.352 + i * .176, .1, .24).box(-.066, .066, 0, .24, 0, .012, P2);
+    b.at().box(-.49, .49, .4, .46, .225, .27, P2); b.box(-.49, .49, .4, .46, -.27, -.225, P2); for (const s of [-1, 1]) b.box(s < 0 ? -.49 : .445, s < 0 ? -.445 : .49, .4, .46, -.225, .225, P2);
+    b.kind = 0; b.at().box(-.445, .445, .4, .44, -.225, .225, '#5A4238', { ao: 1 });
+    return b.done();
+  },
   // foxgloves in a lead planter: digitalis, before it was a tablet
   foxglove() {
     const b = new Build(), r = dice(5), P = '#7C8894', P2 = '#94A0AA'; b.kind = 2;
@@ -108,7 +116,7 @@ const THINGS = {
   },
 };
 const FINE = { cat: 190, sitcat: 190, tabby: 190, moonrabbit: 190, owl: 190, highlander: 85, swan: 110, llama: 80, trooper: 110, unicorn: 120, bear: 95 };   // how fine the coat is
-const HEIGHT = { books: .86, bench: .9, pub: .9, foxglove: 1.35, husky: .86, corgi: .62, spaniel: .7, cat: .5, sitcat: .4, tabby: .5, highlander: 1.2, sled: .76, owl: .36, swan: 1.05, llama: 1.7, trooper: 1.72, macaque: .5, bear: .8, unicorn: 1.45, moonrabbit: .48 };
+const HEIGHT = { books: .86, bench: .9, pub: .9, foxglove: 1.35, planter: 1.35, husky: .86, corgi: .62, spaniel: .7, cat: .5, sitcat: .4, tabby: .5, highlander: 1.2, sled: .76, owl: .36, swan: 1.05, llama: 1.7, trooper: 1.72, macaque: .5, bear: .8, unicorn: 1.45, moonrabbit: .48 };
 
 /* ---------- the paving ---------- */
 const paving = U => new T.ShaderMaterial({ uniforms: U, depthWrite: false, depthTest: false,

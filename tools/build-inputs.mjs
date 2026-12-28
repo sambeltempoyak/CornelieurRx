@@ -13,7 +13,7 @@ export const ASSETS = [
   'assets/fonts/fraunces.woff2', 'assets/fonts/inter.woff2',
   'assets/street.webp', 'assets/room/dressing.webp', 'assets/games/pills.webp', 'assets/games/pills-ink.webp',
   ...['corgi', 'spaniel', 'cat', 'ginger', 'pigeon', 'husky'].map(n => `assets/walk/${n}.webp`),
-  ...['books', 'bench', 'pub', 'foxglove'].map(n => `assets/jog/${n}.webp`),
+  ...['books', 'bench', 'pub', 'foxglove', 'planter'].map(n => `assets/jog/${n}.webp`),
 ];
 export const titleFonts = root => readdirSync(join(root, 'assets/titles')).filter(f => f.endsWith('.woff2')).sort().map(f => 'assets/titles/' + f);
 
