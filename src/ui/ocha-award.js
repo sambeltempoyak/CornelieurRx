@@ -44,26 +44,30 @@ export function award(k) {
   return {
     // honour: { kind, tint, word, … } of content/honours.js; row: the kit's own times for this move. Its clip must have been started
     begin(honour, name, row) {
-      end(); const t = thing(honour, name); t.mesh.visible = false; k.scene.add(t.mesh); g = { t, row, m: row.marks, sw: 0, drop: new T.Box3().setFromObject(t.mesh).max.y, low: -new T.Box3().setFromObject(t.mesh).min.y };
+      end(); const t = thing(honour, name); t.mesh.visible = false; k.scene.add(t.mesh); g = { t, row, m: row.marks, grow: honour.grow, sw: 0, drop: new T.Box3().setFromObject(t.mesh).max.y, low: -new T.Box3().setFromObject(t.mesh).min.y };
       if (t.neck) { g.c = chest(k.body()); g.b = k.body(); g.rib = ribbon(g.c, t.ribbon); g.rib.visible = false; k.scene.add(g.rib); g.rib.matrixAutoUpdate = false; }
     },
     end, get on() { return g; },
     // after her bones have moved, before the picture. `time`: seconds into the clip; 99 once she stands with it
     tick(time, dt) {
-      if (!g) return; const { t, m } = g, s = k.tall(), fall = soft((time - FROM) / (m.give - FROM)), left = 1 - fall; t.mesh.visible = time > FROM; const show = cut((time - FROM) / 0.25);
+      if (!g) return; if (g.gone !== undefined) return leave(dt); const { t, m } = g, s = k.tall(), fall = soft((time - FROM) / (m.give - FROM)), left = 1 - fall; t.mesh.visible = time > FROM; const show = cut((time - FROM) / 0.25);
       if (t.neck) return neck(time, dt, fall, show);
       k.palm('Left', L); k.palm('Right', R); const gap = L.distanceTo(R), lean = Math.atan2(L.y - R.y, Math.max(0.03, L.x - R.x)), near = soft((time - m.give) / 0.3), heart = m.heart ? soft((time - m.heart + 0.6) / 0.6) * (1 - soft((time - m.leave) / 0.5)) : 0;
       P.addVectors(L, R).multiplyScalar(0.5); P.y += (t.up || 0) * s + left * FALL * (0.55 + 0.45 * left); P.z += (t.paper ? 0.004 : 0.012) * s;
       // her arms reach only to her brow, so a thing she lifts leaves her hands there: it floats over her hair, turns once in the light and comes back into them
-      const fly = m.high ? soft((time - m.high + 0.10) / 0.85) * (1 - soft((time - m.down + 1.05) / 0.90)) : 0; if (fly) { g.head ||= bone(k.body().r, 'Head'); g.head.getWorldPosition(S); P.lerp(S.set(S.x * 0.6 + P.x * 0.4, S.y + (OVER + 0.012 * Math.sin(time * 2.6)) * s + g.low * s, P.z - 0.05 * s), fly); P.z += 0.05 * s * Math.sin(Math.PI * fly); }
+      // (`grow`: how much larger it is up there, where she is drawn small)
+      const fly = m.high ? soft((time - m.high + 0.10) / 0.85) * (1 - soft((time - m.down + 1.05) / 0.90)) : 0, big = 1 + (g.grow || 0) * fly; if (fly) { g.head ||= bone(k.body().r, 'Head'); g.head.getWorldPosition(S); P.lerp(S.set(S.x * 0.6 + P.x * 0.4, S.y + (OVER + 0.012 * Math.sin(time * 2.6)) * s + g.low * big * s, P.z - 0.05 * s), fly); P.z += 0.05 * s * Math.sin(Math.PI * fly); }
       if (t.paper) {
         // it floats down with its written side to you, turns to her for the reading, and she turns it round at the end
         const read = soft((time - m.give + 0.75) / 0.85), show_ = soft((time - m.leave - 0.10) / 0.70), turn = Math.PI * (read - show_) , tilt = near * (1 - heart) * (1 - show_);
         e.set(-0.62 * tilt - 0.06 * heart + 0.16 * show_ * near * -1 + left * 0.16 * Math.sin(time * 5), -turn + left * 0.35 * Math.sin(time * 3.1), cut(lean, -0.5, 0.5) * 0.8 * near + left * 0.12 * Math.sin(time * 4.2)); P.x += left * 0.07 * Math.sin(time * 3.4); P.z += 0.018 * s * heart; P.y += (0.072 * show_ - 0.010 * heart) * s;
       } else e.set((t.tip || 0) * (1 - 0.5 * heart) - 0.05 * heart, left * 2.6 * Math.PI * left + 2 * Math.PI * (m.high ? soft((time - m.high) / (m.down - m.high - 0.35)) : 0), cut(lean, -0.5, 0.5) * 0.8 * near);      // a thing turns slowly as it comes, so the light runs over it
-      t.mesh.position.copy(P); t.mesh.quaternion.setFromEuler(e); const w = near ? 1 + (cut(gap / (t.w * s), 0.94, 1.06) - 1) * near : 1; t.mesh.scale.setScalar(s * w * (0.6 + 0.4 * show));
+      t.mesh.position.copy(P); t.mesh.quaternion.setFromEuler(e); const w = near ? 1 + (cut(gap / (t.w * s), 0.94, 1.06) - 1) * near : 1; t.mesh.scale.setScalar(s * w * big * (0.6 + 0.4 * show));
     },
+    away() { if (g) g.gone = 0; },
   };
+  // it goes up to her shelf, smaller and smaller
+  function leave(dt) { const was = g.gone; g.gone += dt / 0.5; if (g.gone >= 1) return end(); const f = (1 - soft(g.gone)) / (1 - soft(was)); g.t.mesh.scale.multiplyScalar(f); g.t.mesh.position.y += dt * 0.9 * soft(g.gone * 1.5); }
   function neck(time, dt, fall, show) {
     const { t, c, rib } = g; c.bone.updateWorldMatrix(true, false); const left = 1 - fall, wide = 1 + 1.15 * soft(left * 2.4);      // wide enough for her head and hair on its way down
     C.multiplyMatrices(c.bone.matrixWorld, c.back); rib.matrix.copy(C).multiply(new T.Matrix4().makeTranslation(c.n.x, c.n.y + left * 0.95, c.n.z + left * 0.03)).multiply(new T.Matrix4().makeScale(wide * show, show, wide * show)); rib.matrixWorldNeedsUpdate = true; rib.visible = time > FROM;

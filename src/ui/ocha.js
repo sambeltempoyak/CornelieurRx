@@ -121,6 +121,8 @@ export const ochaCanGive = kind => { try { return three ? (three.canGive ? three
 export function ochaGive(honour, name, opts) { try { return three && three.give ? three.give(honour, name, opts) : null; } catch (e) { console.warn(e); return null; } }
 // The view comes nearer, to her face and what she holds.
 export function ochaCloser(v = true) { if (three && three.closer) three.closer(v); }
+// The page goes on after it (the puzzle room): she lets go of it, and it goes to her shelf.
+export function ochaLetGo() { if (three && three.letGo) three.letGo(); }
 // Another page lies over the game and borrows her: the door for a hello, the page of her awards. The answer puts her back where the game had her.
 export function greetOcha(el, scene = 'home') {
   if (!three) return () => {};

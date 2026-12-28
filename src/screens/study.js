@@ -10,6 +10,7 @@ import { serverCard, openServer } from './server.js';
 import { signedIn, ACC } from '../core/account.js';
 import { openAccount } from './account.js';
 import { soundToggles } from '../ui/sound.js';
+import { toolsFrom } from '../content/tools.js';
 
 const inClass = id => MEDS.filter(m => m.cls === id), met = m => !!S.seenMeds[m.id];
 
@@ -92,7 +93,7 @@ async function openBooks() {
   const lib = await import('../content/reading.js').catch(() => null); if (!el.isConnected) return;
   const line = el.querySelector('.bk-head p'), pile = el.querySelector('.bk-pile'), open = el.querySelector('.bk-open'), box = el.querySelector('.bk');
   if (!lib) { line.textContent = 'The books could not be fetched just now. They will be here when there is a signal.'; return; }
-  const list = lib.shelves(), many = s => s.groups.reduce((n, g) => n + g.items.length, 0);
+  const list = lib.shelves(toolsFrom(S.cleared)), many = s => s.groups.reduce((n, g) => n + g.items.length, 0);
   line.textContent = `${lib.readings(list)} pages and papers stand behind the game. Take a book from the pile.`;
   pile.innerHTML = list.map((s, i) => `<button data-book="${s.id}" style="--c:${CLOTH[i % 9]};margin:0 ${PILE[i % 9][1]}% 0 ${PILE[i % 9][0]}%"><b>${esc(s.name)}</b><em>${many(s)}</em></button>`).join('') + '<i></i>';
   const shut = () => { if (off) off(); off = null; box.classList.remove('read'); open.hidden = true; el.scrollTop = 0; const b = pile.querySelector(`[data-book="${on}"]`); if (b) b.focus({ preventScroll: true }); };

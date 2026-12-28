@@ -15,7 +15,7 @@ import { gbp, boardGift } from '../sim/economy.js';
 import { $, sheet, closeSheet, reducedMotion } from '../ui/dom.js';
 import { ICON } from '../ui/icons.js';
 import { sfx } from '../ui/sound.js';
-import { showOcha, ochaSay, ochaDance, ochaReact } from '../ui/ocha.js';
+import { showOcha, ochaSay, ochaDance, ochaReact, ochaIs3d, ochaCanGive, ochaGive, ochaLetGo } from '../ui/ocha.js';
 import { flowing } from '../ui/flow.js';
 import { roomSvg, MOON, TOOL, paintFloor, paintTray, paintGarden, paintBeds, paintBed, paintPiece, paintStamp } from '../ui/games-art.js';
 import { LOOKS, lookOf } from '../ui/board-skins.js';
@@ -23,6 +23,9 @@ import { openTimes, placeWords } from '../ui/puzzle-times.js';
 import { clock, spoken } from '../sim/times.js';
 import { onBack } from '../ui/back.js';
 import { onWake } from '../ui/wake.js';
+import { goldDust } from '../ui/award-art.js';
+import { newTools, aTool, toolsFrom, toolUrl } from '../content/tools.js';
+import { openTool } from './tools.js';
 
 const cap = s => s[0].toUpperCase() + s.slice(1);
 const count = n => ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen'][n] || String(n);
@@ -229,7 +232,7 @@ function build() {
 // Open the board that is due on this level: the one she left, or the next new one.
 async function enter(fresh) {
   const turn = ++turnNo, st = $('gStage');
-  board = null; hint = null; sel = -1; arm = 0; won = false; past = []; clearTimeout(backTimer);
+  board = null; hint = null; sel = -1; arm = 0; won = false; past = []; clearTimeout(backTimer); putAway();
   st.classList.remove('done'); st.classList.add('making'); $('gShine').innerHTML = ''; $('gTold').textContent = ''; $('gTime').hidden = true;
   for (const b of $('gLevels').children) { const is = b.dataset.level === level; b.classList.toggle('on', is); b.setAttribute('aria-pressed', is); }
   for (const b of cells().children) { b.className = ''; b.innerHTML = ''; } shown.fill('');
@@ -363,18 +366,52 @@ function drawOver(el) {
 }
 // counted: she finished it just now (not a finished board met again)
 function win(counted) {
-  tick(); won = true; sel = -1; arm = 0; hint = null; draw();
+  tick(); won = true; sel = -1; arm = 0; hint = null; draw(); const before = S.cleared;
   const got = counted ? clearedBoard(kind, level, spent === null ? null : { ms: spent, hints: helped, no: board.no }) : null; keep();
   $('gStage').classList.add('done'); sfx('solved');
   say(G.won, 'cheer');
   $('gTold').textContent = got ? `Friends of the Foundation give ${gbp(got.coins)}${got.focus >= 1 ? `. Focus +${Math.round(got.focus)}` : ''}.${spent === null ? ' No time for this board: it was begun before the watch came.' : ''}` : '';
   const t = $('gTime'); t.hidden = !got || spent === null;
   if (!t.hidden) { t.innerHTML = `<b class="num">${clock(spent)}</b><span>${placeWords(kind, level, got.place, helped)}</span>`; t.setAttribute('aria-label', `Finished in ${spoken(spent)}. ${placeWords(kind, level, got.place, helped)}. Open the times.`); }
+  const tools = counted ? newTools(before, S.cleared, toolsTold()) : [];
+  if (tools.length) handOver(tools);
   if (reducedMotion()) return;
-  ochaDance();
+  if (!tools.length) ochaDance();
   $('gShine').insertAdjacentHTML('beforeend', Array.from({ length: 26 }, () => `<u style="left:${Math.random() * 100}%;animation-delay:${(Math.random() * 1.6).toFixed(2)}s;--x:${Math.round(Math.random() * 120 - 80)}px"></u>`).join(''));
   backTimer = setTimeout(() => $('gShine').querySelectorAll('u').forEach(u => u.remove()), 5400);
 }
+
+/* ---------- every tenth board: a tool of the trade (content/tools.js) ---------- */
+// It is given to her where she stands, at the lower left, with the move of her awards (screens/award.js): it comes down into her hands, she
+// holds it, lifts it over her head, and keeps it until the next board. What this phone has told of already is kept on it (TOOLS_TOLD), so tools from
+// boards of before, or from another phone, are told once here too, all in one moment. Without her figure or its move only the words and the picture come.
+const TOOLS_TOLD = 'crx-tools-told';
+const toolsTold = () => { try { return Math.max(0, +localStorage.getItem(TOOLS_TOLD) || 0); } catch (e) { return 0; } };
+let gold = null, giftTimer = 0;
+function handOver(news) {
+  const t = news.at(-1), turn = turnNo, still = reducedMotion(), here = () => turn === turnNo && won; let told = false;
+  const tell = () => {
+    if (told || !here()) return; told = true;
+    try { localStorage.setItem(TOOLS_TOLD, toolsFrom(S.cleared).length); } catch (e) { /* no storage here */ }
+    const b = $('gTool'), more = news.length - 1, first = more ? 'All those boards brought' : 'Ten more boards brought', then = more ? `and ${count(more)} more on my shelf` : '';
+    b.innerHTML = `<img src="${toolUrl(t.id)}" alt=""><span>${first}<b>${cap(aTool(t))}</b>${then}</span>`; b.dataset.tool = t.id; b.hidden = false; $('gStage').classList.add('gave'); sfx('title');
+    say(`${first} ${aTool(t)}${then ? ', ' + then : ''}.`, 'cheer');      // heard, not seen: the picture with its name stands in place of her bubble
+  };
+  const plain = () => { if (!here()) return; tell(); if (!still) ochaDance(); };
+  new Image().src = toolUrl(t.id);      // on its way before her bubble shows it
+  if (still || !ochaIs3d() || ochaCanGive('mortar') !== 'yes') { giftTimer = setTimeout(plain, still ? 0 : 900); return; }
+  const things = import('../ui/tool-things.js').catch(() => null);
+  giftTimer = setTimeout(async () => {
+    const m = await things; if (!here()) return;
+    const cv = $('gDust'), her = $('gHer'), spark = (n, up) => { if (gold && here()) gold.burst(n, her.offsetLeft + her.offsetWidth / 2, cv.clientHeight - her.offsetHeight * up); };
+    const ms = m && ochaGive(m.inHand(t.id), t.name, { tell: mark => { if (mark === 'give') { tell(); spark(12, .45); } else if (mark === 'high') spark(26, .85); else if (mark === 'end') hushGold(); } });
+    if (!ms) return plain();
+    $('gStage').classList.add('ggold'); gold = goldDust(cv, '#F0B9C8');
+    giftTimer = setTimeout(tell, ms + 4000);      // a phone that draws very slowly still tells
+  }, 700);
+}
+function hushGold() { $('gStage').classList.remove('ggold'); const g = gold; gold = null; if (g) setTimeout(g.stop, 900); }
+function putAway() { clearTimeout(giftTimer); hushGold(); $('gTool').hidden = true; $('gStage').classList.remove('gave'); ochaLetGo(); }
 
 /* ---------- a hint: first why, then the number ---------- */
 function askHint() {
@@ -398,7 +435,7 @@ function openRules() {
     <ol class="gthree">${G.three.map(r => { const c = Math.min(w / r.w, 36); return `<li><div class="gpic" style="width:${c * r.w}px;height:${c * r.h}px;--c:${c}px"><canvas></canvas>${kind === 'fillomino' ? '<canvas></canvas>' : ''}${r.pills.map((n, i) => (n ? `<b class="gp" data-n="${n}" style="left:${(i % r.w) * c}px;top:${Math.floor(i / r.w) * c}px"></b>` : '')).join('')}${r.odd ? `<i class="godd" style="left:${r.odd[0] * c}px;top:${r.odd[1] * c}px;width:${r.odd[2] * c}px;height:${r.odd[3] * c}px"></i>` : ''}</div><span>${r.text}</span></li>`; }).join('')}</ol>
     <p class="gtip">You never have to guess. Ask what cannot stand on a square, and when one number is left, it belongs there. A hint always says why before it places anything.</p>
     <dl class="glv">${Object.entries(R.LEVELS).map(([id, l]) => `<div><dt>${l.name}</dt><dd>${G.levels[id]} <small>${gbp(boardGift(S.levels, kind, id))} for the Foundation.</small></dd></div>`).join('')}</dl>
-    <p class="gtip">No clock runs while you think. How long it took is told when the board is finished, and the small watch beside the levels keeps the ten best. Every board is a sponsored one: when it is cleared, friends of the Foundation give towards the next building. It is written in her journal, and it clears her head, so a little of her focus comes back.</p>
+    <p class="gtip">No clock runs while you think. How long it took is told when the board is finished, and the small watch beside the levels keeps the ten best. Every board is a sponsored one: when it is cleared, friends of the Foundation give towards the next building. It is written in her journal, and it clears her head, so a little of her focus comes back. Every tenth board, whatever the game, brings something old or new of her trade for her shelf.</p>
     <button class="btn" id="gPlay">Back to the ${G.place}</button>
     <div class="gends"><button id="gPencil"${won || !board ? ' disabled' : ''}>Fill in notes</button></div>`);
   pieces(el, w);
@@ -432,7 +469,7 @@ export function initGames(navigate) {
       <div class="gmoon" aria-hidden="true">${MOON}</div>
       <div class="gbox"><canvas id="gFloor"></canvas><canvas id="gBeds"></canvas><div class="gcells" id="gCells" role="group"></div><div class="gshine" id="gShine" aria-hidden="true"></div></div>
       <section class="gdesk">
-        <div class="gher" id="gHer" aria-hidden="true"></div>
+        <div class="gher" id="gHer" aria-hidden="true"></div><canvas class="gdust" id="gDust" aria-hidden="true"></canvas>
         <div class="gside">
           <div class="gsaybox"><p class="gsay" id="gSay" role="status"></p></div>
           <div class="gnums" id="gNums" role="group" aria-label="Numbers"></div>
@@ -442,6 +479,7 @@ export function initGames(navigate) {
             <button id="gRestart">${TOOL.again}<span>Restart</span></button>
             <button id="gHint">${TOOL.hint}<span>Hint</span></button>
           </div>
+          <button class="gtool" id="gTool" hidden></button>
           <button class="gtime" id="gTime" hidden></button>
           <p class="gtold" id="gTold"></p>
           <button class="gnext" id="gNext">Next board</button>
@@ -474,6 +512,7 @@ export function initGames(navigate) {
   $('gNote').onclick = () => { if (won || !board) return; writing = !writing; dropHint(); sfx('tap'); draw(); say(writing ? 'Small numbers now, for squares you are not sure of.' : 'Back to placing.'); };
   $('gUndo').onclick = () => { const p = !won && board && past.pop(); if (!p) return; hint = null; ({ val, notes } = p); laid = whole(); sfx('lift'); say('One step back.'); draw(); keep(); };
   $('gHint').onclick = askHint; $('gRestart').onclick = () => { closeLooks(); openAgain(); };
+  $('gTool').onclick = e => { sfx('tap'); openTool(e.currentTarget.dataset.tool); };
   $('gNext').onclick = () => { if (!board) return; sfx('page'); enter(); };
   document.addEventListener('keydown', e => {
     if (!scr.classList.contains('on') || $('scrim').classList.contains('on') || won || !board || e.ctrlKey || e.metaKey || e.altKey) return;
@@ -497,6 +536,6 @@ export function initGames(navigate) {
       kind = which in GAMES ? which : kept.at; G = GAMES[kind]; R = G.rules; level = levelOf(kind); writing = false;
       build(); wear(); showOcha($('gHer'), { scene: 'games' }); clearInterval(ticker); ticker = setInterval(tick, LOOK); enter();
     },
-    hide() { closeLooks(); turnNo++; clearTimeout(backTimer); clearInterval(ticker); if (board) tick(); keep(); board = null; $('gShine').innerHTML = ''; },
+    hide() { closeLooks(); turnNo++; putAway(); clearTimeout(backTimer); clearInterval(ticker); if (board) tick(); keep(); board = null; $('gShine').innerHTML = ''; },
   };
 }

@@ -69,6 +69,9 @@ const face = (x, w) => relief(x, c => { x.fillStyle = c; x.beginPath(); x.moveTo
 const larger = (k, ...l) => { const g = group(...l); g.scale.setScalar(k); return group(g); };
 const openCase = (outside, inside, metal, paint) => { const m = stuff(outside), v = stuff(inside), g = group(put(board(.205, .150, .030, .008), m, 0, 0, 0), put(board(.182, .128, .006, .005, .002), v, 0, 0, .014), put(board(.205, .150, .014, .008), m, 0, .142, -.040, -.42), put(board(.180, .126, .004, .005, .0015), stuff('#EFE2CC'), 0, .141, -.0315, -.42), put(new T.PlaneGeometry(.170, .116), stuff('#ffffff', { map: page(340, 232, (x, w, h) => { paper(x, w, h, '#FBF1DF', '#DCC9AC'); mortar(x, w / 2, 92, 26, '#A98345'); words(x, 'CORNELIEUR', w / 2, 160, 24, '#8A6A3A', { track: 5 }); }) }), 0, .1412, -.0288, -.42)); const d = disc(.050, .007, gold(metal), struck(metal, paint)); d.position.z = .020; g.add(d); g.rotation.x = -.34; const o = group(g); return o; };
 
+// the pharmacy's tools (ui/tool-things.js) are built from the same shapes and stuffs
+export const kitOf = { T, stuff, put, turned, edged, wire, rounded, slab, board, group, page, words, GOLD, SILVER };
+
 const THING = {
   /* papers */
   card: o => ({ paper: 1, w: .215, mesh: sheet(.215, .250, page(430, 500, (x, w, h) => { paper(x, w, h, '#FFFBF4', '#F7E7DC'); const R = (cx, cy, r, c) => { x.fillStyle = c; x.beginPath(); for (let i = 0; i < 6; i++) { const u = i / 6 * 2 * PI; x.moveTo(cx, cy); x.ellipse(cx + r * .52 * Math.cos(u), cy + r * .52 * Math.sin(u), r * .5, r * .34, u, 0, 2 * PI); } x.fill(); x.fillStyle = '#F6D88C'; x.beginPath(); x.arc(cx, cy, r * .24, 0, 2 * PI); x.fill(); };
@@ -105,8 +108,9 @@ const THING = {
   cross: o => { const arm = new T.Shape(); arm.moveTo(.004, .006); arm.quadraticCurveTo(.008, .022, .017, .036); arm.lineTo(0, .031); arm.lineTo(-.017, .036); arm.quadraticCurveTo(-.008, .022, -.004, .006); const a = slab(arm, .005, .0012), r = stuff('#B8323A', { metal: .35 }); return { neck: 1, ribbon: ['#2F4C93', '#B8323A'], mesh: group(...[0, 1, 2, 3].map(i => put(a, r, 0, 0, 0, 0, 0, i * PI / 2)), put(new T.TorusGeometry(.0135, .0026, 10, 32), stuff('#4F8A5E', { metal: .3 }), 0, 0, .002), put(edged([[0, .004], [.012, .004], [.012, -.002], [0, -.002]], 32), stuff('#2F4C93', { metal: .4 }), 0, 0, .001, PI / 2), put(turned([[0, 0], [.009, 0], [.011, .006], [.006, .011], [0, .013]], 20), gold(), 0, .037, 0), put(new T.TorusGeometry(.0055, .0014, 8, 20), gold(), 0, .054, 0)) }; },
 };
 // { mesh, w, up (how much higher than her palms its middle sits), tip (leaning to the player), paper, neck, free() }
+// h.make: a thing that is built elsewhere, in the same way (ui/tool-things.js)
 export function thing(h, name = '') {
-  drawn = []; const t = (THING[h.kind] || THING.cup)({ ...h, name }); t.mesh.traverse(o => { o.frustumCulled = false; });
+  drawn = []; const t = (h.make || THING[h.kind] || THING.cup)({ ...h, name }); t.mesh.traverse(o => { o.frustumCulled = false; });
   t.free = () => { t.mesh.removeFromParent(); t.mesh.traverse(o => { if (o.isMesh) { o.geometry.dispose(); const m = o.material.uniforms.map.value; if (m !== NONE) m.dispose(); } if (o.isLine) o.geometry.dispose(); if (o.material) o.material.dispose(); }); drawn = []; }; return t;
 }
 export const KINDS = Object.keys(THING);
