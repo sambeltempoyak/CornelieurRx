@@ -14,12 +14,14 @@
 // The music stays in C major and the match notes are C pentatonic, so whatever
 // the shelf plays sits inside the tune.
 
+import { every, onRest } from './rest.js';
+
 const KEY = 'crx-sound';
 const prefs = { sfx: true, music: true };
 try { Object.assign(prefs, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { /* no storage here */ }
 const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(prefs)); } catch (e) { /* fine */ } };
 
-let ac = null, master = null, sfxBus = null, musicBus = null, bandBus = null, tuneBus = null, band = null, mood = null, pump = 0;
+let ac = null, master = null, sfxBus = null, musicBus = null, bandBus = null, tuneBus = null, band = null, mood = null, pump = null, atRest = false;
 // Recorded pieces for the calm screens (authors and licences: docs/sound.md).
 // Nothing is fetched before her first touch, and then only one piece at a time:
 // each plays twice through, the next is fetched near the end and the two cross
@@ -379,7 +381,8 @@ function ensure() {
   musicBus = ac.createGain(); musicBus.gain.value = 0; musicBus.connect(master);
   bandBus = ac.createGain(); bandBus.gain.value = 0; bandBus.connect(musicBus);
   tuneBus = ac.createGain(); tuneBus.gain.value = 1.5; tuneBus.connect(musicBus);
-  setInterval(turn, 1000);
+  every(1000, turn);
+  ac.addEventListener('statechange', mind);
   return ac;
 }
 function musicLevel() { return prefs.music && mood && MOODS[mood] ? 0.75 * MOODS[mood].level : 0; }
@@ -399,7 +402,7 @@ function startTrack(t, when, fade) {
   try { localStorage.setItem(TUNE_KEY, t.url); } catch (e) { /* fine */ }
   if (t.code) { // written as it goes; a pause starts it afresh
     const b = t.src = t.code.make(ac, t.g, when + 0.1); t.t0 = when; b.fill(when + 1);
-    t.pump = setInterval(() => { if (t.src === b && ac.state === 'running') b.fill(ac.currentTime + 1); }, 200);
+    t.pump = every(200, () => { if (t.src === b && ac.state === 'running') b.fill(ac.currentTime + 1); });
     return;
   }
   t.src = ac.createBufferSource(); t.src.buffer = t.buf; t.src.loop = true; t.src.connect(t.g);
@@ -408,7 +411,7 @@ function startTrack(t, when, fade) {
 function stopTrack(t, fade) {
   if (!t.src) return;
   const now = ac.currentTime, s = t.src, g = t.g;
-  if (t.code) clearInterval(t.pump);
+  if (t.code) t.pump();
   t.played = t.code ? 0 : now - t.t0; t.src = null; // a recording picks up where it left off
   g.gain.cancelScheduledValues(now); g.gain.setTargetAtTime(0, now, fade / 3);
   setTimeout(() => { try { s.stop(); g.disconnect(); } catch (e) { /* gone */ } }, fade * 1000 + 400);
@@ -417,7 +420,7 @@ function stopTrack(t, fade) {
 function turn() {
   if (!ac || ac.state !== 'running' || !cur || !cur.src || TRACKS.length < 2) return;
   const played = ac.currentTime - cur.t0, total = cur.dur;
-  if (!nxt && (skip || played > total - 45)) nxt = loadTrack(nextIndex());
+  if (!nxt && (skip || played > total - 45)) { let i = nextIndex(); for (let k = 0; k < 3 && atRest && CODE[TRACKS[i]]; k++) i = nextIndex(); nxt = loadTrack(i); }      // written as it plays costs a phone seven times a recording: not for an empty room
   if (nxt && nxt.state === 'failed') { nxt = null; skip = false; cur.t0 += cur.buf ? cur.buf.duration : 60; return; } // no signal: once more round, then ask again
   if (nxt && nxt.state === 'ready' && (skip || played >= total - 3.5)) {
     // the old piece is in its own closing fade; the new one rises under it
@@ -434,9 +437,9 @@ function syncMusic() {
   const useBand = on && !useTune && !wait;
   musicBus.gain.cancelScheduledValues(t); musicBus.gain.setTargetAtTime(musicLevel(), t, on ? 0.25 : 0.12);
   bandBus.gain.cancelScheduledValues(t); bandBus.gain.setTargetAtTime(useBand ? 0.6 : 0, t, useBand ? 0.5 : 0.15);
-  if (useBand && !band) { band = new Lofi(ac, bandBus, t + 0.15); pump = setInterval(() => { if (band && ac.state === 'running') band.fill(ac.currentTime + 0.6); }, 150); }
+  if (useBand && !band) { band = new Lofi(ac, bandBus, t + 0.15); pump = every(150, () => { if (band && ac.state === 'running') band.fill(ac.currentTime + 0.6); }); }
   if (useBand) { band.setMood(mood); band.fill(t + 0.6); }
-  if (!useBand && band) { const old = band; band = null; clearInterval(pump); setTimeout(() => old.stop(), 800); }
+  if (!useBand && band) { const old = band; band = null; pump(); setTimeout(() => old.stop(), 800); }
   if (useTune && !cur.src) startTrack(cur, t + 0.05, 1.5);
   if (!useTune && cur && cur.src) stopTrack(cur, 0.5);
 }
@@ -447,6 +450,14 @@ export function setTracks(urls) {
 }
 // Move on to the next piece now, with the usual cross-over (the listening page uses it).
 export function nextTrack() { skip = true; }
+// The engine runs only while the game is seen and there is something to hear. It costs a phone something even when it is silent.
+// Once told to stop is not enough: when the game is left while the engine is still starting, the start comes through last and it would run on in the
+// background. So it is looked at again each time its state changes, and brought to what is wanted now.
+const heard = () => !document.hidden && (prefs.sfx || prefs.music) && !(atRest && !musicLevel());
+function mind() {
+  if (!ac || ac.state === 'closed') return;
+  if (!heard()) { if (ac.state === 'running') ac.suspend().catch(() => {}); } else if (ac.state !== 'running') ac.resume().then(syncMusic).catch(() => { /* the next tap will try again */ });
+}
 function wake() {
   if (!prefs.sfx && !prefs.music) return;
   if (!ensure()) return;
@@ -475,7 +486,7 @@ export function music(name) { mood = name && MOODS[name] ? name : null; syncMusi
 export const soundPrefs = () => ({ ...prefs });
 export function setSound(p) {
   Object.assign(prefs, p); keep();
-  if (prefs.sfx || prefs.music) wake(); else syncMusic();
+  if (prefs.sfx || prefs.music) wake(); else { syncMusic(); setTimeout(mind, 900); }      // the music fades, then the engine stops
   listeners.forEach(fn => fn());
 }
 
@@ -520,8 +531,9 @@ export function initSound() {
   document.addEventListener('keydown', first, true);
   document.addEventListener('visibilitychange', () => {
     if (!ac) return;
-    if (document.hidden) ac.suspend().catch(() => {}); else if (prefs.sfx || prefs.music) ac.resume().then(syncMusic).catch(() => {});
+    if (document.hidden) ac.suspend().catch(() => {}); else mind();
   });
+  onRest(is => { atRest = is; mind(); });      // nobody there and no music: it need not wait for the next tap
   const scrim = document.getElementById('scrim');
   if (scrim && globalThis.MutationObserver) {
     let was = scrim.classList.contains('on');

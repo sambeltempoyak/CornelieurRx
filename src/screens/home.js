@@ -32,6 +32,7 @@ import { CASE, WHO, caseDue, drawCase, answerCase } from './committee.js';
 import { GAME_MARK } from '../ui/games-art.js';
 import { warmGames } from './games.js';
 import { onWake } from '../ui/wake.js';
+import { later, whenShown } from '../ui/rest.js';
 
 // The two ways to play. Three looks are kept so one can be chosen by eye:
 // capsule (one medicine capsule, two halves), signs (enamel street plates),
@@ -260,7 +261,7 @@ function hush(closed) {
   ochaTalk(false);
   clearTimeout(hideTimer); clearTimeout(lineTimer);
   if (closed) quiet++;
-  lineTimer = setTimeout(() => { if ($('scr-home').classList.contains('on')) say(pickLine()); }, idleGap());
+  lineTimer = setTimeout(() => { if (document.hidden) return whenShown(() => hush(false)); if ($('scr-home').classList.contains('on')) say(pickLine()); }, idleGap());      // she does not talk to an empty room: her pause starts anew when the game is back
 }
 function say(line, ms) {
   const el = $('homeSay'); if (!el || !line) return;
@@ -515,7 +516,7 @@ export function initHome(navigate) {
       if (to) comeTo(...to);
       const back = Date.now() - lastSeen > 30 * 60e3; lastSeen = Date.now();
       // she waits until the page stands, and for a sheet to close, before she speaks
-      const hello = () => { if (!$('scr-home').classList.contains('on')) return; if (flowing()) return void setTimeout(hello, 160); if ($('scrim').classList.contains('on')) return void setTimeout(hello, 700); say(pickLine(why || (back ? 'back' : undefined))); };
+      const hello = () => { if (!$('scr-home').classList.contains('on')) return; if (flowing()) return void setTimeout(hello, 160); if ($('scrim').classList.contains('on')) return void later(hello, 700); say(pickLine(why || (back ? 'back' : undefined))); };
       if (why === 'ask') setTimeout(goToAsker, 900); else if (!to) hello();
       if (!tellPurses() && !to) announce();
     },
@@ -531,7 +532,7 @@ function announce(tries = 0) {
   clearTimeout(calling);
   const all = newTitles(), t = all.length > 3 ? all.at(-1) : all[0], here = () => $('scr-home').classList.contains('on') || $('scr-ledger').classList.contains('on');
   if (!t || !here() || awarding) return;
-  if (flowing() || document.querySelector('.award') || $('scrim').classList.contains('on') || (tries < 16 && ochaCanGive(HONOURS[t.at].kind) === 'soon')) { calling = setTimeout(announce, 600, tries + 1); return; }
+  if (flowing() || document.querySelector('.award') || $('scrim').classList.contains('on') || (tries < 16 && ochaCanGive(HONOURS[t.at].kind) === 'soon')) { calling = later(() => announce(tries + 1), 600); return; }
   awarding = true;
   import('./award.js').then(m => {
     awarding = false; if (!here()) return;

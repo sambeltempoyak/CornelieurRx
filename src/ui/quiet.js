@@ -3,6 +3,8 @@
  * A phone draws a picture sixty times a second. Whatever keeps it longer than that is seen as a stop, and a stop at the moment a page changes is what makes a game feel
  * heavy. So what will be needed soon (her moves, Oxford Street) is worked out beforehand, a few thousandths of a second at a time, and never while a page is in motion or
  * a finger is on the screen. The work is a generator: every `yield` is a place where it may be laid down. */
+import { whenShown } from './rest.js';
+
 // The same work in one go.
 export const whole = work => { for (;;) { const q = work.next(); if (q.done) return q.value; } };
 
@@ -15,7 +17,7 @@ export const atEase = () => !document.hidden && !document.body.dataset.flow && p
 
 // The next pause. A phone that has its hands full never reports one (and Safari cannot), so after a twentieth of a second the work goes on all the same, in a small bite.
 const idle = page && page.requestIdleCallback ? f => page.requestIdleCallback(f, { timeout: 50 }) : f => setTimeout(() => f({ timeRemaining: () => 4 }), 50);
-export const pause = f => idle(d => (atEase() ? f(d) : setTimeout(() => pause(f), 300)));
+export const pause = f => idle(d => (atEase() ? f(d) : document.hidden ? whenShown(() => pause(f)) : setTimeout(() => pause(f), 300)));      // in the background it is not even asked
 export const paused = () => new Promise(ok => pause(ok));
 
 // Work through a generator like that. wait(): true for as long as it must rest for a reason of its own; null gives it up. fail: it went wrong.

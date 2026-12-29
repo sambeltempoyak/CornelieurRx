@@ -46,6 +46,8 @@ laying out and handing over a full new page.
 7. **Two programs for each thing in the street.** It is drawn twice, once for the mirror in the wet road. `turn()` in `street3d.js` remembers both programs; it leans on the inside of three.js
    r160, so look there again if `vendor/three` is ever replaced.
 
+What the game costs while nobody touches it or looks at it: [battery.md](battery.md).
+
 ## Measuring again
 Compare two versions side by side, one browser at a time: two at once disturb each other. Leave the town alone for ten seconds first, or the preparing is measured too. A browser without
 a graphics chip never reports a pause to `requestIdleCallback`, and a busy phone does the same; that is why `quiet.js` goes on after a twentieth of a second.

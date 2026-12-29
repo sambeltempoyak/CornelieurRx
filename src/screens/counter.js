@@ -26,6 +26,7 @@ import { sfx } from '../ui/sound.js';
 import { ochaDance, ochaReact } from '../ui/ocha.js';
 import { bakePill, canBake, forgetPills, wakePills } from '../ui/pill-bake.js';
 import { onWake } from '../ui/wake.js';
+import { every, gap, nextPicture } from '../ui/rest.js';
 import { paintTray, RIM as RIM1 } from '../ui/tray.js';
 import { Jar } from '../ui/jar.js';
 import { paperSvg, headOf, fitWords, fitLine, soft } from '../ui/papers.js';
@@ -709,8 +710,8 @@ function armHint() {
   hintTimer = setTimeout(() => {
     if (busy || !shift || shift.over || !$('scr-counter').classList.contains('on')) return;
     hint = findWanted(); if (hint && !reducedMotion()) ochaReact('point');
-    const loop = () => { if (!hint) return; draw(); requestAnimationFrame(loop); };
-    if (hint && !reducedMotion()) loop(); else draw();
+    let seen = 0; const loop = t => { if (!hint) return; const wait = gap(30, 80), left = wait - (t - seen); if (left <= 0) { seen = t; draw(); } nextPicture(loop, left > 0 ? left : wait); };      // it may wait for her answer a long time: no more pictures than Ocha herself
+    if (hint && !reducedMotion()) nextPicture(loop); else draw();
   }, shift.band.hintDelay);
 }
 async function slide(a, b) {
@@ -929,7 +930,7 @@ export function initCounter(navigate) {
   // The letters are written in Fraunces; bake them again once it has arrived.
   if (document.fonts) document.fonts.load('650 40px Fraunces').then(() => { sprites.clear(); shots.clear(); forgetPills(); renderDesk(); draw(); }).catch(() => { /* Georgia will do */ });
   cv = $('board'); cx = cv.getContext('2d');
-  wireBoard(); fxMount($('fx'), $('scr-counter')); setInterval(shimmer, 7000);
+  wireBoard(); fxMount($('fx'), $('scr-counter')); every(7000, shimmer);
   $('tips').onclick = guide;
   $('m3card').onclick = nextCard;
   $('leave').onclick = leave;

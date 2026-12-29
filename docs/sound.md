@@ -6,7 +6,7 @@ Everything heard in the game is in `src/ui/sound.js`, made with the Web Audio AP
 
 | Call | What it does |
 | --- | --- |
-| `initSound()` | Once at boot (done by `wireSound()` in `src/ui/sound-wire.js`). Audio wakes on the first touch, sleeps when the game is hidden. |
+| `initSound()` | Once at boot (done by `wireSound()` in `src/ui/sound-wire.js`). Audio wakes on the first touch, sleeps when the game is hidden and when nothing is to be heard ([battery.md](battery.md)). |
 | `sfx(name, opt)` | Plays an effect. Names are the keys of `FX`. `sfx('match', { n })` climbs a pentatonic scale with the cascade. |
 | `music(name)` | `home`, `mansion`, `counter`, `jog`, or `null` for silence. Called from `go()` on every change of screen. |
 | `soundButton()` | A round on/off button (home, top right). |

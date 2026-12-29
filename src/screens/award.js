@@ -17,6 +17,7 @@ import { esc, reducedMotion } from '../ui/dom.js';
 import { onBack } from '../ui/back.js';
 import { sfx } from '../ui/sound.js';
 import { rosette, flourish, seal, goldDust } from '../ui/award-art.js';
+import { stir } from '../ui/rest.js';
 
 let open = null;
 export const awardOpen = () => !!open;
@@ -55,7 +56,7 @@ export function award(t, { again = false, shelf = () => {}, done = () => {} } = 
     ${can === 'yes' ? '' : `<div class="aw-thing" aria-hidden="true"><svg viewBox="0 0 60 72">${honourSvg(h)}</svg></div>`}
     <canvas class="aw-dust" aria-hidden="true"></canvas>
     <div class="aw-name" aria-hidden="true"><span>${again ? 'Once more' : 'A new title'}</span><b>${esc(t.name)}</b><em>Tap to go on</em></div>${card(t, again)}`;
-  document.body.appendChild(el);
+  document.body.appendChild(el); stir();
 
   const paper = el.querySelector('.aw-card'), dust = goldDust(el.querySelector('.aw-dust'), h.tint, still), timers = [];
   let shown = false, over = false, home = () => {};

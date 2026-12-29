@@ -21,6 +21,7 @@ import { award, GROUP } from './ocha-award.js';
 import { repaint } from './award-things.js';
 import { jewels } from './ocha-jewels.js';
 import { onWake } from './wake.js';
+import { gap, nextPicture, noPicture } from './rest.js';
 
 // camera [x, y, z, look-at height], field of view 28; +x is her left, the side the light falls on.
 // loop = the stance she holds; rest = small things she does now and then, each with the face that goes with it;
@@ -525,8 +526,9 @@ export async function openKit(base, from = null, first = {}) {
     faceTick(dt);
   }
   function frame(now) {
-    raf = requestAnimationFrame(frame);
-    if (!host || document.hidden || now - last < (air ? 12 : 30)) return;   // about thirty pictures a second is plenty for her; while the page moves with her she keeps its pace
+    // about thirty pictures a second is plenty for her, and twelve when nobody has touched the game for a minute (ui/rest.js); while the page moves with her she keeps its pace
+    const wait = air ? 12 : gap(30, 80), left = wait - (now - last), no = !host || document.hidden || left > 0;
+    raf = nextPicture(frame, no ? left : wait); if (no) return;
     const dt = Math.min(0.1, (now - last) / 1000); last = now;   // a late picture moves her on by the time that really passed
     tick(dt);
     if (yawTo !== null) { yaw += (yawTo - yaw) * Math.min(1, dt * 2.4); if (Math.abs(yawTo - yaw) < 0.004) { yaw = yawTo; yawTo = null; } figure.rotation.y = yaw; }   // a slow turn asked for by a button
@@ -652,10 +654,10 @@ export async function openKit(base, from = null, first = {}) {
       cv.style.touchAction = (SCENES[name] || {}).turn ? 'pan-y' : ''; cv.style.pointerEvents = (SCENES[name] || {}).turn ? 'auto' : 'none';
       if (!air) setScene(name); fit();
       if (outfit !== want.outfit || hair !== want.hair) dress(outfit, hair);
-      if (!raf) { last = performance.now(); raf = requestAnimationFrame(frame); }
+      if (!raf) { last = performance.now(); raf = nextPicture(frame); }
       ahead();
     },
-    unmount() { endTrip(); air = null; host = null; cancelAnimationFrame(raf); raf = 0; if (ro) ro.disconnect(); cv.remove(); },
+    unmount() { endTrip(); air = null; host = null; noPicture(raf); raf = 0; if (ro) ro.disconnect(); cv.remove(); },
     dress,
     // the main cloth of each outfit in a colour of the player's own ({ id: '#rrggbb' }; none = as it was made)
     dye(all) { colours = { ...all }; return body ? paint(body) : Promise.resolve(); },

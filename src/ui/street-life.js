@@ -6,6 +6,7 @@
 // The city's streets form a diamond lattice: a corner every (dx, dy), where
 // u + v is odd, and a street from each corner to its four diagonal neighbours.
 import { CITY } from './buildings/art.js';
+import { calm, gap, nextPicture, noPicture } from './rest.js';
 
 const G = CITY.grid || { x0: 312, y0: 285, dx: 150, dy: 75, uMin: 0, uMax: 51, vMin: -1, vMax: 3, road: 536, prom: 522, river: [566, 622] };
 const NS = 'http://www.w3.org/2000/svg';
@@ -79,9 +80,9 @@ const CSS = `.sl{transition:opacity .5s;pointer-events:none}.sl.in{opacity:0}`;
 /* -------------------------------- the life -------------------------------- */
 export function streetLife({ box, layer, scale, lively = 0 }) {
   if (!box || !layer) return { stop() {}, set() {} };
-  let capN = 99, alive = true, raf = 0, last = 0, since = 0, lastLeft = box.scrollLeft, rushed = 9, sc = scale, busy = lively, firstFill = true;
+  let capN = 99, alive = true, raf = 0, last = 0, since = 0, lastLeft = box.scrollLeft, rushed = 9, hushed = false, sc = scale, busy = lively, firstFill = true;
   const style = document.createElementNS(NS, 'style'); style.textContent = CSS; layer.appendChild(style);
-  const all = [];
+  const all = [], fast = n => WHEELED.has(n.kind) || n.kind === 'bike' || n.lane === 'road';
   // the river's drifting wave layers (drawn by the city) are stepped here too, instead of by a CSS animation
   const water = [...(layer.ownerSVGElement || layer).querySelectorAll('.cq-flow')].map(el => ({ el, p: parseFloat(el.style.getPropertyValue('--p')) || 500, d: parseFloat(el.style.getPropertyValue('--d')) || 40 }));
   const view = m => [(box.scrollLeft) / sc - m, (box.scrollLeft + box.clientWidth) / sc + m];
@@ -102,7 +103,7 @@ export function streetLife({ box, layer, scale, lively = 0 }) {
     let r = Math.random() * opts.reduce((s, o) => s + o[2], 0); for (const o of opts) { r -= o[2]; if (r <= 0) return o; } return opts[0];
   };
   function street(inView) {
-    const [a, b] = view(inView ? 40 : 0), k = kindOf();
+    const [a, b] = view(inView ? 40 : 0), k = kindOf(); if (hushed && fast({ kind: k[0] })) return;
     let u, v, du, dv, tries = 0;
     do {
       if (inView) { u = Math.round((rnd(a, b) - G.x0) / G.dx); du = pick([1, -1]); }
@@ -149,28 +150,29 @@ export function streetLife({ box, layer, scale, lively = 0 }) {
     n.g = el(`<g${dir < 0 ? ' transform="scale(-1 1)"' : ''}>${draw()}</g>`, n.x, n.y, inView); place(n); all.push(n);
   }
   function frame(t) {
-    if (!alive) return; raf = requestAnimationFrame(frame);
+    if (!alive) return; const rest = calm(), wait = rest < 1 ? gap(40, 125) : 300, left = wait - (t - last); raf = nextPicture(frame, left > 0 ? left : wait);
     // The whole city is one drawing, so anything that moves in it has it drawn again. So: everything that moves
-    // is moved here, in one step, about twenty-four times a second, and not at all while the street slides fast.
+    // is moved here, in one step, about twenty-four times a second and not at all while the street slides fast.
+    // When nobody touches the game (ui/rest.js) the cars and bicycles drive off and no new ones come; then three steps a second are enough for who walks and sails on.
     const slid = Math.abs(box.scrollLeft - lastLeft) / sc; lastLeft = box.scrollLeft;
     if (slid > 5) { rushed = 0; last = t; return; }
-    if (t - last < 40) return;
-    const dt = Math.min(0.12, (t - last) / 1000 || 0); last = t; rushed += dt;
+    if (left > 0) return;
+    const dt = Math.min(0.35, (t - last) / 1000 || 0); last = t; rushed += dt;
     if (!box.offsetParent || document.hidden || document.body.dataset.flow || box.dataset.held) return;   // nor while a page is changing (ui/flow.js) or she looks at one building (ui/spot.js)
     for (const w of water) w.el.setAttribute('transform', `translate(${((t / 1000 * w.p / w.d) % w.p).toFixed(1)} 0)`);
-    const [a, b] = view(330);
+    const [a, b] = view(330); hushed = rest > 0.3;
     for (let i = all.length - 1; i >= 0; i--) { const n = all[i]; move(n, dt);
-      if (n.x < a || n.x > b) { n.g.remove(); all.splice(i, 1); continue; }
+      if (n.x < a || n.x > b || (hushed && fast(n) && (n.x < a + 280 || n.x > b - 280))) { n.g.remove(); all.splice(i, 1); continue; }
       if (!n.lane && (n.tick += dt) > 0.7 && rushed > 0.12) { n.tick = 0; place(n); } }
     since += dt; if (since < 0.16 || rushed < 0.12) return; since = 0; // nobody is born while the street is sliding fast
-    const want = Math.min(capN, Math.round(14 + busy * 18)), streetN = all.filter(n => !n.lane).length, fill = firstFill || rushed < 1.2;
+    const want = Math.min(capN, hushed ? 14 : Math.round(14 + busy * 18)), streetN = all.filter(n => !n.lane).length, fill = firstFill || rushed < 1.2;
     if (streetN < want) for (let i = 0; i < (fill ? 3 : 1); i++) street(fill);
-    for (const L of LANES) if (capN > 0 && all.filter(n => n.lane === L[0]).length < L[1]) lane(L, fill);
+    for (const L of LANES) if (capN > 0 && !(hushed && L[0] === 'road') && all.filter(n => n.lane === L[0]).length < L[1]) lane(L, fill);
     if (firstFill && streetN >= want - 2) firstFill = false;
   }
-  raf = requestAnimationFrame(frame);
+  raf = nextPicture(frame);
   return {
-    stop() { alive = false; cancelAnimationFrame(raf); for (const n of all) n.g.remove(); all.length = 0; style.remove(); },
+    stop() { alive = false; noPicture(raf); for (const n of all) n.g.remove(); all.length = 0; style.remove(); },
     set(o) { if (o.scale) sc = o.scale; if (o.lively !== undefined) busy = o.lively; },
     count: () => all.length, cap(n) { capN = n; },
   };
