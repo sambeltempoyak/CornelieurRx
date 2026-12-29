@@ -15,7 +15,7 @@ let three = null, trying = null, host = null, hostOpts = null, world = null, fil
 export const kitUrl = () => (globalThis.CRX_KIT || CFG.kit || '').replace(/\/?$/, m => (m ? m : '/')).replace(/^\/$/, '');
 
 // the colours of her clothes and her jewels, before she is shown
-const dressed = (dyes = S.dyes, jewels = S.adorn) => { three.dye(dyes); if (three.adorn) three.adorn(jewels); };
+const dressed = (dyes = S.dyes, jewels = S.adorn) => { three.dye(dyes); if (three.adorn) three.adorn(jewels, S.perch); };
 const put = el => { el.innerHTML = ''; dressed(); three.mount(el, { ...hostOpts, outfit: S.wear, hair: S.hair }); };
 
 // The rest of her wardrobe, one parcel at a time. A lost connection only means it is tried again later;
@@ -78,8 +78,8 @@ export function dressOcha() { if (three && host) { dressed(); if (inWear !== S.w
 export function ochaTry(outfit = S.wear, hair = S.hair, dyes = S.dyes, jewels = S.adorn) { if (!three || !host) return Promise.resolve(); dressed(dyes, jewels); inWear = outfit + hair; return Promise.resolve(three.dress(outfit, hair)).catch(e => { console.warn('not here yet:', e.message); toast('That one is still on its way. Try it again in a moment.'); }); }
 // Show the main cloth in other colours, { outfit id: '#rrggbb' }, without anything being saved.
 export function ochaDye(dyes = S.dyes) { return three ? three.dye(dyes) : Promise.resolve(); }
-// Glasses and jewellery alone, over what she wears.
-export function ochaAdorn(jewels = S.adorn) { if (three && three.adorn) three.adorn(jewels); }
+// Glasses and jewellery alone, over what she wears. perch: how low each pair of glasses sits, while she is still moving them.
+export function ochaAdorn(jewels = S.adorn, perch = S.perch) { if (three && three.adorn) three.adorn(jewels, perch); }
 // Does a jewel show at this place ('eyes', 'ears', 'neck', 'wrist', 'finger') in these clothes? '' yes, a word of COVERED (content/jewels.js) when something hides it, null when her kit does not know the place.
 export const ochaUnder = (slot, outfit = S.wear) => (three && three.under ? three.under(slot, outfit) : null);
 // The view comes close to that place and stays with it, and for her hand she holds it out; nothing: back to where the page has her. long: a chain down to her waist.

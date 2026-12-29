@@ -53,6 +53,7 @@ function fresh() {
     hairs: [HAIR[0].id], hair: HAIR[0].id,
     jewels: [],             // glasses and jewellery she owns (content/jewels.js), and what she has on: place -> id, one of each kind at a time
     adorn: {},
+    perch: {},              // how low she wears a pair of glasses: id -> up over her brows (-1) to low on her nose (1); none = where they rest
     seenMeds: {},
     intro: false,
     last: Date.now(),
@@ -147,6 +148,7 @@ export function migrate(raw) {
   s.cleared = counts(s.cleared);
   s.times = cleanTimes(s.times);
   s.signs = Object.fromEntries(Object.entries(s.signs).filter(([, g]) => typeof g === 'string' && g.length < 30));   // a sign this game does not know stays written down
+  s.perch = Object.fromEntries(Object.entries(s.perch).filter(([id, v]) => id.length < 30 && typeof v === 'number' && v >= -1 && v <= 1));
   s.looks = Object.fromEntries(Object.entries(s.looks).filter(([, g]) => typeof g === 'string' && g.length < 30));
   const got = titlesEarned(s.levels, s.known).map(t => t.at);
   s.told = Array.isArray(raw.told) ? got.filter(at => raw.told.includes(at)) : got.slice(0, Math.max(0, s.titles)); s.titles = s.told.length;
@@ -305,6 +307,12 @@ export function wearJewel(slot, id) {
   const { [slot]: was, ...rest } = S.adorn; S.adorn = id ? { ...rest, [slot]: id } : rest;
   save(); emit('wardrobe');
   return true;
+}
+
+// Her glasses, moved up or down her nose. She sees it while it happens, so nobody has to be told: it is only written down.
+export function setPerch(id, v) {
+  if (!S.jewels.includes(id)) return; const { [id]: was, ...rest } = S.perch, to = Math.round(Math.max(-1, Math.min(1, +v || 0)) * 100) / 100;
+  S.perch = to ? { ...rest, [id]: to } : rest; save();
 }
 
 export function buyOutfit(o) {

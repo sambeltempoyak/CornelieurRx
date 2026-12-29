@@ -55,7 +55,9 @@ export class Heap {
     const l = g.index ? g.index.array : [...Array(p.count).keys()]; for (let i = 0; i < l.length; i += 3) flip ? this.I.push(base + l[i], base + l[i + 2], base + l[i + 1]) : this.I.push(base + l[i], base + l[i + 1], base + l[i + 2]);
     g.dispose(); return this;
   }
+  copy() { const h = new Heap(); for (const k of ['P', 'N', 'C', 'K', 'A', 'I', 'at']) h[k] = this[k].slice(); return h; }
   get empty() { return !this.P.length; }
+  move(m) { const v = V(), n = new T.Matrix3().getNormalMatrix(m); for (const [l, f] of [[this.P, () => v.applyMatrix4(m)], [this.N, () => v.applyMatrix3(n).normalize()]]) for (let i = 0; i < l.length; i += 3) { v.fromArray(l, i); f(); v.toArray(l, i); } }
   geometry() { const g = new T.BufferGeometry(), s = (n, l, k) => g.setAttribute(n, new T.Float32BufferAttribute(l, k)); s('position', this.P, 3); s('normal', this.N, 3); s('col', this.C, 3); s('kind', this.K, 1); s('see', this.A, 1); g.setIndex(this.I); return g; }
   mesh(what = '') { const m = new T.Mesh(this.geometry(), matter(what)); m.frustumCulled = false; return m; }
 }
@@ -88,8 +90,8 @@ const mirror = l => l.map(([x, y]) => [-x, y]).reverse(), front = l => l.map(([x
 const wider = (l, by) => l.map(([x, y], i) => { const a = l[(i + l.length - 1) % l.length], b = l[(i + 1) % l.length], tx = b[0] - a[0], ty = b[1] - a[1], k = Math.hypot(tx, ty) || 1, w = typeof by === 'function' ? by(x - EYE[0], y - EYE[1]) : by; return [x + ty / k * w, y - tx / k * w]; });
 // the arms: straight from the corner of the front past her temples and over her ears; the last bit goes down behind them, where nobody sees it
 const TEMPLE = [[.140, .1290], [.120, .1410], [.100, .1495], [.080, .1580], [.060, .1665], [.040, .1750], [.020, .1820], [0, .1880], [-.018, .1915]];
-function arms(h, col, kind, [x, y], r, flat = 1) {
-  const z = BEND(x, y) - .003, l = [[x, y, z], [Math.max(x + .0060, .1375), y + .0004, z - .013]]; for (const [d, w] of TEMPLE) if (d < z - .030) l.push([Math.max(w, x + .0060), y + (1.6655 - y) * (z - d) / (z + .018), d]); l.push([.1900, 1.6640, -.0360], [.1790, 1.6480, -.0560], [.1690, 1.6250, -.0660]);
+function arms(h, F, col, kind, [cx, cy], r, flat = 1) {
+  const { x, y, z } = V(cx, cy, BEND(cx, cy) - .003).applyMatrix4(F), rise = d => y + (1.6655 - y) * (z - d) / (z + .018), out = d => x + .0025 + (.1880 - x) * (z - d) / z, l = [[x, y, z], [out(z - .009), rise(z - .009), z - .009]]; for (const [d, w] of TEMPLE) if (d < z - .022) l.push([Math.max(w, d > 0 ? out(d) : w), rise(d), d]); l.push([.1900, 1.6640, -.0360], [.1790, 1.6480, -.0560], [.1690, 1.6250, -.0660]);
   for (const s of [1, -1]) { const c = new T.CatmullRomCurve3(l.map(([a, b, d]) => V(s * a, b, d)), false, 'centripetal'), g = new T.TubeGeometry(c, 54, r, 10); if (flat !== 1) { const p = g.attributes.position; for (let i = 0; i <= 54; i++) { const m = c.getPointAt(i / 54); for (let j = 0; j <= 10; j++) { const k = i * 11 + j; p.setY(k, m.y + (p.getY(k) - m.y) * flat); } } g.computeVertexNormals(); } h.add(g, col, kind); }
 }
 const pads = (h, col) => { for (const s of [1, -1]) { h.add(wire([[s * .0165, 1.6330, BEND(.0165, 1.633)], [s * .0155, 1.6250, .1905], [s * .0190, 1.6170, .1850]], .0009, { seg: 12, sides: 6 }), col, METAL); h.add(ball(.0050, 12), '#F6E3D6', GLOSS, at(s * .0190, 1.6150, .1835, 0, s * .7, s * -.25, [.55, 1.15, .8])); } };
@@ -103,25 +105,25 @@ const EYEWEAR = {
     for (const o of [l, mirror(l)]) h.add(wire(front(o), .0021, { seg: 110, closed: true, sides: 8 }), GOLD, METAL);
     const hex = r => [...Array(6)].map((_, i) => [r * Math.cos(i * PI / 3) * 1.12, r * Math.sin(i * PI / 3) * 1.03]), H = hex(.0425); for (const s of [1, -1]) for (const i of s > 0 ? [0, 2, 4] : [1, 3, 5].map(i => (8 - i) % 6)) { const a = H[i], b = H[(i + 1) % 6], q = (u, v) => V(s * (EYE[0] + a[0] + (b[0] - a[0]) * u), EYE[1] + a[1] + (b[1] - a[1]) * u, 0); const A = q(.16), B = q(.84); A.z = BEND(A.x, A.y); B.z = BEND(B.x, B.y); h.add(stick(A, B, 0.0013, 6), GOLD, METAL); }
     h.add(wire([[-.0135, 1.6300, BEND(.0135, 1.63)], [-.0070, 1.6370, .1985], [.0070, 1.6370, .1985], [.0135, 1.6300, BEND(.0135, 1.63)]], .0020, { seg: 16 }), GOLD, METAL);
-    pads(h, GOLD); arms(h, GOLD, METAL, [.1290, 1.6245], .0019); pane(g, l, '#EAF3FF', .05);
+    pads(h, GOLD); pane(g, l, '#EAF3FF', .05); return [GOLD, METAL, [.1290, 1.6245], .0019];
   },
   // large and round in honey acetate, with the brown of a medicine bottle for glass
   D202(h, g) {
-    const l = lens((c, s) => { const [x, y] = sup(c, s, 2.35); return [x * .0535, y * .0500 + .0005]; });
-    rims(h, l, (x, y) => .0068 + .0016 * Math.max(0, y / .05), .0074, '#8E4A20', GLOSS); h.add(bent(slab(outline([[-.0165, 1.6335], [-.0100, 1.6300], [.0100, 1.6300], [.0165, 1.6335], [.0175, 1.6460], [.0085, 1.6430], [-.0085, 1.6430], [-.0175, 1.6460]]), .0072, .0016, 1)), '#8E4A20', GLOSS);
-    for (const s of [1, -1]) h.add(ball(.0021, 10), GOLD, METAL, at(s * .1265, 1.6480, BEND(.1265, 1.648) + .0036, 0, 0, 0, [1.5, 1, .6])); arms(h, '#8E4A20', GLOSS, [.1290, 1.6440], .0030, 1.6); pane(g, l, '#5B2A0E', y => .86 - .34 * Math.max(0, Math.min(1, (.025 - y) / .07)));
+    const l = lens((c, s) => { const [x, y] = sup(c, s, 2.35); return [x * .0512, y * .0455 + .0005]; });
+    rims(h, l, (x, y) => .0068 + .0016 * Math.max(0, y / .0455), .0074, '#8E4A20', GLOSS); h.add(bent(slab(outline([[-.0165, 1.6335], [-.0100, 1.6300], [.0100, 1.6300], [.0165, 1.6335], [.0175, 1.6460], [.0085, 1.6430], [-.0085, 1.6430], [-.0175, 1.6460]]), .0072, .0016, 1)), '#8E4A20', GLOSS);
+    for (const s of [1, -1]) h.add(ball(.0021, 10), GOLD, METAL, at(s * .1243, 1.6470, BEND(.1243, 1.647) + .0036, 0, 0, 0, [1.5, 1, .6])); pane(g, l, '#5B2A0E', y => .86 - .34 * Math.max(0, Math.min(1, (.025 - y) / .07))); return ['#8E4A20', GLOSS, [.1268, 1.6430], .0030, 1.6];
   },
   // the pharmacist's own: tortoiseshell acetate, wider above than below, a keyhole over the nose
   D203(h, g) {
-    const l = lens((c, s) => { const [x, y] = sup(c, s, 2.5), t = y > 0 ? 1 : 1 - .16 * -y; return [x * .0520 * t + .0008 * y, y * (y > 0 ? .0430 : .0470)]; });
-    rims(h, l, (x, y) => .0056 + .0024 * Math.max(0, y / .043), .0068, '#7A4622', TORTOISE); h.add(bent(slab(outline([[-.0190, 1.6350], [-.0110, 1.6345], [-.0060, 1.6390], [.0060, 1.6390], [.0110, 1.6345], [.0190, 1.6350], [.0195, 1.6480], [.0095, 1.6475], [-.0095, 1.6475], [-.0195, 1.6480]]), .0066, .0015, 1)), '#7A4622', TORTOISE);
-    for (const s of [1, -1]) h.add(ball(.0019, 10), GOLD, METAL, at(s * .1268, 1.6500, BEND(.1268, 1.65) + .0034, 0, 0, 0, [1, 1.7, .6])); arms(h, '#7A4622', TORTOISE, [.1275, 1.6470], .0027, 1.6); pane(g, l, '#F2F6FF', .05);
+    const l = lens((c, s) => { const [x, y] = sup(c, s, 2.5), t = y > 0 ? 1 : 1 - .16 * -y; return [x * .0520 * t + .0008 * y, y * (y > 0 ? .0420 : .0440)]; });
+    rims(h, l, (x, y) => .0056 + .0024 * Math.max(0, y / .042), .0068, '#7A4622', TORTOISE); h.add(bent(slab(outline([[-.0190, 1.6350], [-.0110, 1.6345], [-.0060, 1.6390], [.0060, 1.6390], [.0110, 1.6345], [.0190, 1.6350], [.0195, 1.6480], [.0095, 1.6475], [-.0095, 1.6475], [-.0195, 1.6480]]), .0066, .0015, 1)), '#7A4622', TORTOISE);
+    for (const s of [1, -1]) h.add(ball(.0019, 10), GOLD, METAL, at(s * .1268, 1.6500, BEND(.1268, 1.65) + .0034, 0, 0, 0, [1, 1.7, .6])); pane(g, l, '#F2F6FF', .05); return ['#7A4622', TORTOISE, [.1275, 1.6470], .0027, 1.6];
   },
   // drawn up to a point at the corners, black plum, with gold at the tips; the glass goes from deep mauve to nearly clear
   D204(h, g) {
     const l = lens((c, s) => { const [x, y] = sup(c, s, 2.15), up = Math.max(0, x) ** 1.6 * Math.max(0, y * .5 + .5) ** 2; return [x * .0530 + up * .0130, y * (y > 0 ? .0310 : .0410) + up * .0330 - Math.max(0, -x) * .0030 - .0020]; });
     rims(h, l, (x, y) => .0054 + .0062 * Math.max(0, Math.min(1, (x + .005) / .055)) * Math.max(0, Math.min(1, (y + .004) / .035)), .0076, '#3B1A33', GLOSS); h.add(bent(slab(outline([[-.0180, 1.6270], [-.0090, 1.6300], [.0090, 1.6300], [.0180, 1.6270], [.0200, 1.6385], [.0090, 1.6390], [-.0090, 1.6390], [-.0200, 1.6385]]), .0072, .0016, 1)), '#3B1A33', GLOSS);
-    for (const s of [1, -1]) for (let i = 0; i < 3; i++) { const x = .1372 - i * .0066, y = 1.6688 - i * .0010; h.add(ball(.0024 - i * .0004, 9), GOLD, METAL, at(s * x, y, BEND(x, y) + .0037, 0, 0, 0, [1, 1, .6])); } arms(h, '#3B1A33', GLOSS, [.1375, 1.6640], .0029, 1.7); pane(g, l, '#5E2A6B', y => Math.max(.16, Math.min(.84, .52 + y * 9)));
+    for (const s of [1, -1]) for (let i = 0; i < 3; i++) { const x = .1372 - i * .0066, y = 1.6688 - i * .0010; h.add(ball(.0024 - i * .0004, 9), GOLD, METAL, at(s * x, y, BEND(x, y) + .0037, 0, 0, 0, [1, 1, .6])); } pane(g, l, '#5E2A6B', y => Math.max(.16, Math.min(.84, .52 + y * 9))); return ['#3B1A33', GLOSS, [.1375, 1.6640], .0029, 1.7];
   },
 };
 
@@ -217,7 +219,24 @@ const RINGS = {
 export const SLOTS = ['eyes', 'ears', 'neck', 'wrist', 'finger'];
 export const slotOf = id => { const n = +id.slice(1); return n < 200 ? 'ears' : n < 300 ? 'eyes' : n < 400 ? 'neck' : n < 450 ? 'wrist' : 'finger'; };
 export const has = id => !!(EYEWEAR[id] || EARRINGS[id] || NECKLACES[id] || BRACELETS[id] || RINGS[id]);
-export function eyewear(id) { const h = new Heap(), g = new Heap(); EYEWEAR[id](h, g); return { frame: h, glass: g }; }
+/* Where a pair sits. It was drawn at the height of her pupils; worn there, it hides her brows. SEAT, in metres below that: where it rests (its upper edge just under her brows), how low
+   it can go (she looks over it), and how far ahead, in millimetres at every 5 mm down, it has to come to lie on her nose and not in it, with her widest smile too (tools/jewels/seat.cjs). */
+const SEAT = {
+  D201: [.026, .052, [0, 0, 0, 0, 0, 2.5, 5.2, 7.9, 11.1, 14.3, 18.7, 25.8, 29]],
+  D202: [.031, .058, [1.5, 0, 0, 1.6, 4, 7.4, 12.3, 17.5, 21.6, 24.5, 26.4, 27.2, 27.4]],
+  D203: [.028, .055, [1.1, 0, 0, 0, 0.4, 3.9, 6.7, 11.6, 16.6, 20.2, 22.9, 24.6, 25.1]],
+  D204: [.018, .046, [0, 0, 0, 1.4, 4.2, 7.6, 12.2, 18.1, 22.5, 25.1, 27, 27.9, 28.4]],
+};
+// a pair so far below the height it was drawn at, and so far ahead; its top leans forward as it goes down, the arms still lie on her ears. The front is drawn once, for she may be sliding it
+const fronts = {};
+export function seated(id, down, ahead) {
+  const f = fronts[id] ||= (() => { const h = new Heap(), g = new Heap(); return { a: EYEWEAR[id](h, g), h, g }; })(), h = f.h.copy(), g = f.g.copy(), F = M().makeTranslation(0, EYE[1] - down, .186 + ahead).multiply(M().makeRotationX(down * 1.6)).multiply(M().makeTranslation(0, -EYE[1], -.186));
+  h.move(F); g.move(F); arms(h, F, ...f.a); return { frame: h, glass: g };
+}
+// perch: where she has put them. 0 where they rest, down to 1 low on her nose (she looks over them), up to -1 over her brows
+export function eyewear(id, perch = 0) {
+  const [rest, low, ahead] = SEAT[id], p = Math.max(-1, Math.min(1, +perch || 0)), down = rest + p * (p > 0 ? low - rest : rest), k = Math.min(down / .005, ahead.length - 1.001), i = Math.floor(k); return seated(id, down, (ahead[i] + (ahead[i + 1] - ahead[i]) * (k - i)) / 1000);
+}
 export function earring(id) { const stud = new Heap(), drop = new Heap(); EARRINGS[id](stud, drop); return { stud, drop }; }
 export const necklace = id => NECKLACES[id];
 export function bracelet(id, round, size) { const h = new Heap(), hands = { hour: new Heap(), minute: new Heap(), second: new Heap(), frame: null }; BRACELETS[id](h, round, { size, hands }); return { body: h, hands: hands.frame ? hands : null }; }

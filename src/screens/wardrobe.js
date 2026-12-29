@@ -3,15 +3,16 @@
 // Under the name are the colours that piece has. No lists and no panels: one piece at a time, on her.
 // New colours are ordered from the tailor, who works in the shops.
 // What she does not own yet is in the shops in town (screens/shops.js).
-import { S, wear, wearHair, wearJewel, wearColour, dropColour, coloursOf } from '../core/store.js';
+import { S, wear, wearHair, wearJewel, setPerch, wearColour, dropColour, coloursOf } from '../core/store.js';
 import { OUTFITS, HAIR, dyed } from '../content/outfits.js';
 import { JEWELS, JEWEL, SLOTS, COVERED, tale } from '../content/jewels.js';
 import { change } from '../sim/economy.js';
 import { esc } from '../ui/dom.js';
 import { ICON } from '../ui/icons.js';
-import { showOcha, bringOcha, ochaShow, ochaTry, ochaHas, ochaTurn, ochaCloth, ochaNear, ochaUnder } from '../ui/ocha.js';
+import { showOcha, bringOcha, ochaShow, ochaTry, ochaHas, ochaTurn, ochaCloth, ochaNear, ochaUnder, ochaAdorn, ochaIs3d } from '../ui/ocha.js';
 import { hues, farewell, showNow, NEEDLE, BIN } from '../ui/hues.js';
 import { turntable, tableKey, turnHint } from '../ui/turntable.js';
+import { rail, perching } from '../ui/perch.js';
 import { hangings } from '../ui/room-art.js';
 
 const outfit = id => OUTFITS.find(o => o.id === id);
@@ -69,6 +70,8 @@ function jewelPlate() {
     <div class="gem-row" role="group" aria-label="Where she wears it">${SLOTS.map(x => `<button class="gem ${x.id === place ? 'on' : ''} ${S.adorn[x.id] ? 'worn' : ''} ${gems(x.id).length ? '' : 'none'}" data-place="${x.id}" aria-pressed="${x.id === place}" aria-label="${x.name}">${MARK[x.id]}</button>`).join('')}</div>`;
 }
 const many = () => (drawer === 'jewel' ? gems(place).length > 0 : mine(drawer).length > 1);
+// Beside her glasses is a rail to move them with, where her figure can show it.
+const sliding = () => (drawer === 'jewel' && place === 'eyes' && ochaIs3d() && S.adorn.eyes ? rail(S.perch[S.adorn.eyes] || 0, MARK.eyes) : '');
 // The view goes to the place, and back to all of her for the rest.
 function near() { const p = drawer === 'jewel' ? place : '', j = JEWEL[S.adorn[p]]; root.dataset.near = p; ochaNear(p || null, !!(j && j.long)); }
 // The colours of what she wears: as it was made, those the tailor made, and the way to him for another.
@@ -84,6 +87,7 @@ function room() {
       <div class="rm-side"><div class="rm-purse" aria-label="Her purse">${ICON.purse}<b class="num" id="wrPurse">${change(S.purse)}</b></div>
         <button class="rm-pill" data-shop="1" aria-label="Go to the shops">${MARK.shop}<span>Shops</span>${n ? `<i class="num">${n}</i>` : ''}</button></div>
       <span id="wrArrows">${arrows(many())}</span>
+      <span id="wrRail">${sliding()}</span>
       <div class="shstory" id="wrStory" hidden></div>
       <div id="wrHint">${turnHint()}</div>
       <div class="rm-foot bare" id="wrPlate">${plate()}</div></div>
@@ -101,6 +105,7 @@ export function mountWardrobe(body, shops) {
   body.innerHTML = room(); root = body.querySelector('#wr');
   root.addEventListener('click', onClick);
   turntable(root, '.rm-foot', wearNext);
+  perching(root, { read: () => S.perch[S.adorn.eyes] || 0, show: v => ochaAdorn(S.adorn, { ...S.perch, [S.adorn.eyes]: v }), keep: v => setPerch(S.adorn.eyes, v) });
   root.addEventListener('keydown', e => { if (tableKey(e, wearNext)) e.preventDefault(); });
   showOcha(root.querySelector('#wardOcha'), { scene: 'wardrobe' }); near();
   bringOcha().then(() => { if (root && root.isConnected) { near(); refreshWardrobe(); root.querySelector('#wrHint').innerHTML = turnHint(); } }, () => {});   // she may still be on her way
@@ -112,6 +117,7 @@ export function refreshWardrobe() {
   root.querySelector('#wrPlate').innerHTML = plate(); showNow(root.querySelector('#wrPlate'));
   root.querySelector('#wrKinds').innerHTML = kinds(drawer, { fit: 1, hair: 1, jewel: 1 });
   root.querySelector('#wrArrows').innerHTML = arrows(many());
+  root.querySelector('#wrRail').innerHTML = sliding();
   root.querySelector('#wrPurse').textContent = change(S.purse);
   root.querySelector('#wrArt').innerHTML = hangings(ownedCols());
 }
