@@ -294,7 +294,7 @@ export function wearHair(id) {
   S.hair = id; save(); emit('wardrobe');
 }
 
-// Glasses and jewellery: bought from the glass case of a shop, one of each kind worn at a time. She puts on what she buys.
+// Glasses and jewellery: bought at the jeweller's, one of each kind worn at a time. She puts on what she buys.
 export function buyJewel(id) {
   const j = JEWEL[id]; if (!j || S.jewels.includes(id) || S.purse < j.price) return false;
   S.purse -= j.price; S.jewels.push(id); S.adorn = { ...S.adorn, [j.slot]: id };

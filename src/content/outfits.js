@@ -45,6 +45,15 @@ export const OUTFITS = [
   fit('C010', 'Glam black', 5, 45000, 'dress', '#1E1F22', null, '#B2ABB4'),
   fit('C004', 'Fur coat', 5, 70000, 'coat', '#7E1F2B', '#E9D3BE', '#571019'),
 ];
+// Which shop sells what goes by what she wears it for, not by its tier: Jacob Bell casual and sporty, Dorothy's for the office, Mauveine for dates,
+// dinners and events, Hygieia the couture she reaches last. Every outfit with a price is in one list; the shops are in ui/shop-art.js.
+const RAILS = {
+  bell: ['C014', 'C007', 'C008', 'C006', 'C025', 'C002', 'C020', 'C012', 'C017', 'C018', 'C026'],
+  dorothy: ['C011', 'C027', 'C015', 'C013', 'C016', 'C019', 'C003', 'C024'],
+  mauveine: ['C009', 'C022', 'C023', 'C005', 'C010', 'C004'],
+  hygieia: ['C021'],
+};
+export const SOLD_AT = Object.fromEntries(Object.entries(RAILS).flatMap(([shop, ids]) => ids.map(id => [id, shop])));
 // The cloth the tailor can dye: the trousers, skirt or shorts of these, everything on those, the upper piece of the rest.
 const DYE_BOT = ['C008', 'C014', 'C019', 'C024', 'C027'], DYE_ALL = ['C001', 'C002', 'C005', 'C007', 'C009', 'C010', 'C013', 'C018', 'C026'];
 // the same outfit in a dyed colour, for the drawings on its hanger

@@ -1,20 +1,20 @@
 # Glasses and jewellery
 
-Twenty pieces, four for each of five places on her, sold in the glass cases of the three clothes shops and kept in the "Jewels" drawer of her wardrobe.
+Twenty-one pieces for five places on her, all sold at Sapphire Prescription on Oxford Street and kept in the "Jewels" drawer of her wardrobe.
 One of each kind is worn at a time. Each was drawn after something true from the history of medicine, told on the page with its source
 (`src/content/jewels.js`), and each name has lettering of its own (`tools/titles.py`).
 
-| Place | Dorothy's | Jacob Bell | Mauveine |
-|---|---|---|---|
-| Glasses | Benzene rings £160, Amber bottle £240 | Dispensing specs £365 | Mauve measles £540 |
-| Earrings | Little capsules £45 | Sugared pills £220, Lunar silver £150 | Foxglove bells £1,900 |
-| Necklace | One more coffee £95 | A scruple or two £320 | Pearl cordial £3,400, The pomander £5,200 |
-| Bracelet | Read by touch £110, Only a bangle £18 | Pulse watch £680 | Perfectly sober £4,600 |
-| Ring | Insulin crystal £130 | Take this £1,500, Cramp rings £390 | Crystal violet £6,800 |
+| Place | Pieces, cheapest first, as the shop shows them |
+|---|---|
+| Glasses | Benzene rings £160, Amber bottle £240, Dispensing specs £365, Mauve measles £540 |
+| Earrings | Little capsules £45, Lunar silver £150, Sugared pills £220, Foxglove bells £1,900 |
+| Necklaces | One more coffee £95, A scruple or two £320, Pearl cordial £3,400, The pomander £5,200 |
+| Bracelets | Only a bangle £18, Read by touch £110, Pulse watch £680, Perfectly sober £4,600 |
+| Rings | Insulin crystal £130, Cramp rings £390, Take this £1,500, Crystal violet £6,800, Repeat prescription £9,400 |
 
 Prices follow what such things cost in London in December 2026, read on the sellers' own pages: acetate round glasses £325 to £410 (Cutler and Gross), a gold-plated
 silver necklace £148 (Astley Clarke), charm drops £190 (Dinny Hall), a twisted copper cuff £12.50 (Folksy), a gold line of amethysts £595 (Robert Gatward), a gold signet
-£1,595 to £5,750 (Cassandra Goad, Garrard), a chain with eighteen pearls £1,600 (Mikimoto).
+£1,595 to £5,750 (Cassandra Goad, Garrard), a chain with eighteen pearls £1,600 (Mikimoto). The sapphire's price is an estimate: the jewellers' pages read for it show none.
 
 ## Where each part is
 - `src/ui/jewel-things.js` draws a piece from its id, in metres, and shades it: gold, silver, pearl, enamel, glass, all in one small shader with no picture. A piece is 900 to 18,000
@@ -22,7 +22,7 @@ silver necklace £148 (Astley Clarke), charm drops £190 (Dinny Hall), a twisted
 - `src/ui/ocha-jewels.js` puts it on her, takes it off, turns the bracelet with the skin of her wrist, lets the earrings swing and sets the watch to the phone's clock.
 - `src/ui/ocha3d.js`: `adorn({ eyes, ears, neck, wrist, finger }, perch)`, `under(slot, outfit)` and `regard(slot, long)`, the camera that comes close. For her hand she holds it out
   in a still of one of her own moves; no clip and no bone was changed for the jewels.
-- `src/screens/shops.js` (the glass case: `openCase`, `wearGem`) and `src/screens/wardrobe.js` (`jewelPlate`, `gemNext`, `near`).
+- `src/screens/shops.js` (the jeweller: `places`, `wearGem`) and `src/screens/wardrobe.js` (`jewelPlate`, `gemNext`, `near`).
 
 ## The places on her
 Glasses and earrings belong to her head, which is the same with every outfit and haircut: the lobes are numbers in `ocha-jewels.js`, the glasses in `SEAT` of `jewel-things.js`.

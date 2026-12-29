@@ -12,15 +12,15 @@ const old = more => ({ ...JSON.parse(text('tests/saves/v0.20.0.json')), purse: 2
 const live = async () => (await import('../src/core/store.js')).S;
 
 // Written out on purpose: these ids are in players' games. Add at the end, never take one away.
-const IDS = 'D201 D202 D203 D204 D101 D102 D103 D104 D301 D302 D303 D304 D401 D402 D403 D404 D451 D452 D453 D454'.split(' ');
+const IDS = 'D201 D202 D203 D204 D101 D102 D103 D104 D301 D302 D303 D304 D401 D402 D403 D404 D451 D452 D453 D454 D455'.split(' ');
 
 test('no piece was renamed or removed, and each place has at least three', () => {
   assert.deepEqual(IDS.filter(id => !JEWEL[id]), []); assert.equal(new Set(JEWELS.map(j => j.id)).size, JEWELS.length);
   for (const p of SLOTS) assert.ok(JEWELS.filter(j => j.slot === p.id).length >= 3, p.id);
   assert.deepEqual(SLOTS.map(p => p.id), ['eyes', 'ears', 'neck', 'wrist', 'finger']);
 });
-test('each has a shop with clothes, a price, a story with its source, and lettering of its own', () => {
-  const css = text('styles/titles.css'), houses = SHOPS.filter(s => s.kind === 'fit').map(s => s.id);
+test('each has a shop that can sell it, a price, a story with its source, and lettering of its own', () => {
+  const css = text('styles/titles.css'), houses = SHOPS.filter(s => s.kind === 'gem').map(s => s.id);
   for (const j of JEWELS) {
     assert.ok(houses.includes(j.shop) && j.price > 0 && Number.isInteger(j.price), j.id); assert.ok(j.say.length <= 40, `${j.id}: too long for one line`);
     assert.ok(j.story.length > 80 && j.story.length < 260, `${j.id}: ${j.story.length}`); assert.ok(j.src.length && j.src.every(([by, u]) => by && /^https:\/\//.test(u)), j.id);

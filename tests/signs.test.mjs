@@ -28,3 +28,9 @@ test('her signs stay in her game, also one from a later version; a damaged one f
   const s = migrate({ v: 5, signs: { bell: 'carboy', barber: 'later', dorothy: 4 } }); assert.deepEqual(s.signs, { bell: 'carboy', barber: 'later' });
   assert.deepEqual(migrate({ v: 5, signs: 'no' }).signs, {});
 });
+test('every outfit with a price hangs in one shop with clothes, and no shop is empty', async () => {
+  const { OUTFITS, SOLD_AT } = await import('../src/content/outfits.js'), { JEWELS } = await import('../src/content/jewels.js'), fits = SHOPS.filter(s => s.kind === 'fit');
+  for (const [id, shop] of Object.entries(SOLD_AT)) { assert.ok(OUTFITS.some(o => o.id === id), id); assert.ok(fits.some(s => s.id === shop), shop); }
+  assert.deepEqual(OUTFITS.filter(o => o.price && !SOLD_AT[o.id]), []); assert.ok(!SOLD_AT.C001);
+  for (const s of SHOPS) { assert.ok(s.kind === 'hair' || (s.kind === 'gem' ? JEWELS.some(j => j.shop === s.id) : Object.values(SOLD_AT).includes(s.id)), `${s.id} has nothing to sell`); assert.ok(s.story.length < 260 && (s.src || [[s.by, s.link]]).every(([by, u]) => by && /^https:/.test(u)), s.id); }
+});

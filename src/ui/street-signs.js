@@ -1,4 +1,4 @@
-// The signs of the four houses on Oxford Street (docs/shops.md). Each house has more than one: a finger held on a sign changes it (screens/shops.js),
+// The signs of the six houses on Oxford Street (docs/shops.md). Each house has more than one: a finger held on a sign changes it (screens/shops.js),
 // and what she chose is kept in her game (S.signs). The first in each list hangs there until she chooses. A sign is built in the street's own metres
 // from flat pieces (B, a Build of ui/street3d.js) and lights (G). s: which side of the road, -1 left, 1 right.
 import * as T from '../../vendor/three/three.module.min.js';
@@ -285,6 +285,84 @@ function blade(B, G, s, shop, { z: d, w, y0, y1 }) {
   G.add(m, y1 + .4, z + .1, 1.5, '#FFE9B8', 1, shop); B.shop = 0;
 }
 
+const clamp01 = x => Math.min(1, Math.max(0, x)), BLUES = ['#0A2272', '#1238B4', '#2A62F6', '#74A8FF', '#E3EEFF'];
+// a tube through points in space (an arm, a snake): r(t) its thickness, tone(angle, t) its colour
+function tube(B, pts, r, tone, n = 30, m = 8, own = 1) { const c = new T.CatmullRomCurve3(pts.map(p => V(...p))); skin(B, n, m, (t, u) => { const p = c.getPoint(t), g = c.getTangent(t), L = Math.hypot(g.x, g.y) || 1, a = -Math.PI / 2 + Math.PI * u, k = r(t); return [V(p.x - g.y / L * Math.sin(a) * k, p.y + g.x / L * Math.sin(a) * k, p.z + Math.cos(a) * k), tone(a, t)]; }, own); }
+// her snake: soft green, a gold line along its back, a small head at the end of the points
+function snake(B, pts, r, n) { tube(B, pts, t => r * (t < .3 ? .25 + .75 * t / .3 : t > .93 ? 1.25 - (t - .93) * 9 : 1), (a, t) => (Math.abs(a - .1) < .3 ? col('#F6E7A0') : mix3('#1D4A3A', '#5FA878', '#D3F0B8', clamp01(.5 + .45 * Math.cos(a - .7) - .25 * Math.abs(a) + .14 * Math.sin(t * 90)))), n, 9, 1.05); }
+// Sapphire Prescription: one sapphire, cut as a drop and hung from the wall like an earring from an ear. A gold belt round it carries the name in two lines, as a label does on a bottle.
+function drop(B, G, s, shop, { z: d, w, y0, y1, gap = .45 }) {
+  B.shop = shop; const z = -d, [x0, x1] = reach(s, gap, w), cx = (x0 + x1) / 2, R = w / 2, H = y1 - y0, dp = .8;
+  const f = prof([[.02, 0], [.34, .035], [.72, .14], [.94, .28], [1, .40], [.93, .54], [.74, .70], [.48, .85], [.24, .96], [.10, 1]].map(([a, b]) => [a * R * .97, y0 + b * H]));
+  const rad = y => { let lo = 0, hi = 1; for (let i = 0; i < 22; i++) { const m = (lo + hi) / 2; if (f(m)[1] < y) lo = m; else hi = m; } return f(lo)[0]; }, on = (a, y, dz) => { const r = rad(y) + dz; return V(cx + Math.sin(a) * r, y, z + Math.cos(a) * r * dp); };
+  // the facets: rows of kites, each with a light of its own; brighter on the side of the lamps
+  const RW = 11, N = 11, P = (i, j) => on(Math.max(-1.571, Math.min(1.571, (-.5 + (j + (i % 2) / 2) / N) * Math.PI)), y0 + H * (.005 + .99 * i / RW), 0), rnd = (i, j) => { const q = Math.sin(i * 12.9 + j * 78.2) * 43758.5; return q - Math.floor(q); };
+  for (let i = 0; i < RW; i++) for (let j = -1; j <= N; j++) { const o = i % 2, tris = [[P(i, j), P(i, j + 1), P(i + 1, j + o)], [P(i + 1, j), P(i + 1, j + 1), P(i, j + 1 - o)]]; tris.forEach((t, k) => { const a = (-.5 + (j + .5) / N) * Math.PI, l = .16 + .42 * Math.max(0, Math.cos(a - .55)) + .18 * Math.max(0, Math.cos(a + 1)) + .52 * (rnd(i * 2 + k, j) - .4), c = clamp01(l) * 3.99, q = Math.floor(c); B.tri(t, [[0, 1, 2]], col(BLUES[q]).lerp(col(BLUES[q + 1]), c - q), V(0, 0, 1), { own: 1.05, kind: 2 }); }); }
+  // four gold claws from the cap down
+  for (const a of [-1.15, -.4, .4, 1.15]) for (let k = 0; k < 16; k++) { const y = h => y0 + H * (1 - .16 * h), p = (h, q) => on(a + q * .05 / Math.max(.25, rad(y(h))), y(h), .04), h0 = k / 16, h1 = (k + 1) / 16; B.quad(p(h0, -1), p(h0, 1), p(h1, 1), p(h1, -1), '#F6CF7A', { n: V(0, 0, 1), own: .8 + .3 * Math.max(0, Math.cos(a - .5)), kind: 2 }); }
+  // the belt and the name
+  const by = y0 + .43 * H, bh = .285 * H, belt = (h, out, tone) => body(B, cx, prof([[rad(by - h / 2) + out * .4, by - h / 2], [rad(by - h * .3) + out, by - h * .3], [rad(by) + out, by], [rad(by + h * .3) + out, by + h * .3], [rad(by + h / 2) + out * .4, by + h / 2]]), z, tone, { rows: 8, cols: 26, deep: dp });
+  belt(bh * 1.17, .07, BRASS()); belt(bh, .11, metal('#040E34', '#0E2470', '#2F5CC8', .3));
+  for (const [text, most, share, dy] of [['SAPPHIRE', 1.74, .46, .03], ['PRESCRIPTION', 1.76, .30, -.38]]) { const cap = Math.min(bh * share, most * R / wide(text, 1)), W = wide(text, cap), base = by + dy * bh, put = (x, y, dz) => { const yy = base + y; return on((x - W / 2) / (rad(yy) + .13) - s * .40, yy, .13 + dz); }; word(B, text, (x, y) => put(x + cap * .05, y - cap * .05, 0), cap, '#020824', .7); word(B, text, (x, y) => put(x, y, .03), cap, '#FFE9B4', 1.2); }
+  // its cap, the pearl under it, and the arm
+  body(B, cx, prof([[.44 * R, y1 - .10 * H], [.40 * R, y1 - .05 * H], [.24 * R, y1 + .02], [.12 * R, y1 + .16], [.20 * R, y1 + .26], [.12 * R, y1 + .36], [.03, y1 + .42]]), z, BRASS(), { rows: 14, cols: 14 }); body(B, cx, prof([[.03, y0 - .20], [.10 * R, y0 - .13], [.22 * R, y0 - .03], [.30 * R, y0 + .03 * H]]), z, BRASS(), { rows: 8, cols: 14 }); globe(B, cx, y0 - .32, z + .1, .13, '#D9C2C8', '#FFF6EC', '#FFFFFF', 1.05);
+  const top = y1 + .62; arm(B, s, cx, top, z - .1, .12); stroke(B, [[cx, y1 + .36], [cx, top]], .06, z, '#E3B65C', .9); stroke(B, curl2(s * (HALF - .5), top - .36, .34, s, 1.8, Math.PI / 2), .07, z - .08, IRON, .9);
+  for (const [x, y, q] of [[0, .45, 4.6], [-.45, .3, 2.4], [.45, .3, 2.4]]) G.add(cx + x * R, y0 + y * H, z + R + .1, q, '#0A1E5A', 0, shop); G.add(cx + .30 * R, y0 + .72 * H, z + R + .15, .95, '#EAF2FF', 1, shop); G.add(cx - .42 * R, y0 + .2 * H, z + R + .1, .6, '#CFE1FF', 1, shop); G.add(cx, y0 - .30, z + .3, .4, '#FFF6EC', 1, shop);
+  B.shop = 0;
+}
+// Sapphire Prescription: one ring, the size of a cartwheel, with a stone the size of a cushion. The name is the bar across it, as every Londoner reads a station.
+function ring(B, G, s, shop, { z: d, w, y0, y1, gap = .35 }) {
+  B.shop = shop; const z = -d, [x0, x1] = reach(s, gap, w), cx = (x0 + x1) / 2, R = w * .40, r = .12, cy = y0 + R + r, dk = '#050F38';
+  skin(B, 54, 10, (t, u) => { const a = TAU * t, b = -Math.PI / 2 + Math.PI * u, k = R + Math.sin(b) * r, nx = Math.cos(a) * Math.sin(b), ny = Math.sin(a) * Math.sin(b), l = Math.max(0, nx * .45 + ny * .55 + Math.cos(b) * .70), h = Math.max(0, nx * .42 + ny * .42 + Math.cos(b) * .80) ** 26; return [V(cx + Math.cos(a) * k, cy + Math.sin(a) * k, z + Math.cos(b) * r * 1.6), mix3('#4A2C08', '#D09A38', '#FFE29A', l).lerp(col('#FFFBEA'), h * .9)]; }, 1.05);
+  // the stone: a cushion cut, its table and three rows of facets, and four claws
+  { const gy = cy + R + .50, A = .66, C = ['#0A2272', '#1238B4', '#2A62F6', '#8AB6FF', '#EAF2FF'], P = (k, i, n, sh = 0) => { const a = TAU * (i + sh) / n, q = Math.pow(Math.pow(Math.abs(Math.cos(a)), 3.2) + Math.pow(Math.abs(Math.sin(a)), 3.2), -1 / 3.2); return [cx + Math.cos(a) * q * A * k, gy + Math.sin(a) * q * A * .82 * k]; }, F = (pts, c, o, dz) => plate(B, pts, z + .2 + dz, c, { own: o, kind: 2 }), pk = i => [2, 4, 1, 3, 0, 3, 2, 1, 4, 1, 3, 2, 0, 3, 1, 2][i % 16];
+    for (let i = 0; i < 16; i++) { F([P(1, i, 16), P(1, i + 1, 16), P(.80, i + .5, 16)], C[pk(i)], .95, 0); F([P(1, i, 16), P(.80, i + .5, 16), P(.80, i - .5, 16)], C[pk(i + 5)], .95, .003); F([P(.80, i - .5, 16), P(.80, i + .5, 16), P(.55, i, 16)], C[pk(i + 9)], 1, .006); F([P(.55, i, 16), P(.80, i + .5, 16), P(.55, i + 1, 16)], C[pk(i + 3)], 1, .009); F([P(.55, i, 16), P(.55, i + 1, 16), [cx, gy]], C[pk(i * 3 + 1)], 1.02, .012); }
+    for (const [a, b] of [[.75, .7], [-.75, .7], [.75, -.7], [-.75, -.7]]) { const px = cx + a * A * .98, py = gy + b * A * .80; stroke(B, [[cx + a * A * .55, cy + R + .04], [px, py - (b < 0 ? .0 : .12)], [px - a * .10, py]], .075, z + .24, '#F0C668', 1); ball(B, px - a * .06, py, z + .26, .065, '#FFE3A0', 1); } plate(B, [[cx - .42, cy + R - .02], [cx + .42, cy + R - .02], [cx + .52, cy + R + .12], [cx - .52, cy + R + .12]], z + .22, '#E3B65C', { own: .95, kind: 2 });
+    G.add(cx, gy, z + .7, 4.2, '#0C2160', 0, shop); G.add(cx + .22, gy + .2, z + .7, 1.5, '#EAF2FF', 1, shop); G.add(cx - .34, gy - .22, z + .7, .55, '#CFE1FF', 1, shop); }
+  // the bar
+  { const h = 1.0, bar = [[x0, cy - h / 2 + .12], [x0 + .12, cy - h / 2], [x1 - .12, cy - h / 2], [x1, cy - h / 2 + .12], [x1, cy + h / 2 - .12], [x1 - .12, cy + h / 2], [x0 + .12, cy + h / 2], [x0, cy + h / 2 - .12]], zz = z + .34; slab(B, bar, zz, .22, .07, '#FFDC90', '#8E6A24', '#14307C', .85); band(B, bar, .06, .085, zz + .03, '#FFE2A0', 1); for (const [text, most, up] of [['SAPPHIRE', .42, -.02], ['PRESCRIPTION', .28, -.36]]) { const cap = Math.min(most, (w - .44) / wide(text, 1)), W = wide(text, cap); painted(B, text, (x, y, dz) => V(cx - W / 2 + x, cy + up + y, zz + dz), cap, '#FFE9B4', dk); }
+    for (let i = 0; i <= 12; i++) for (const q of [-1, 1]) G.add(x0 + .1 + (w - .2) * i / 12, cy + q * (h / 2 + .06), zz + .06, .15, '#FFDFA0', 0, shop); for (const q of [-.6, 0, .6]) G.add(cx + q * w / 2, cy, zz + .2, 2.2, '#1A2440', 0, shop); }
+  arm(B, s, cx, cy + R * .72, z - .16, .12); arm(B, s, cx, cy - R * .72, z - .16, .12);
+  B.shop = 0;
+}
+// Hygieia: the goddess herself, in a gown of pleated light, girdled in gold, with the name on a ribbon that crosses the skirt.
+function goddess(B, G, s, shop, { z: d, w, y0, y1: tall, gap = .4 }) {
+  B.shop = shop; const y1 = tall - .98, z = -d, [x0, x1] = reach(s, gap, w), cx = (x0 + x1) / 2, H = y1 - y0, k = w / 2, up = s < 0 ? 1 : -1;
+  const half = t => { const P = [[0, .20], [.05, .235], [.11, .25], [.19, .215], [.25, .172], [.33, .225], [.42, .29], [.58, .42], [.76, .62], [.90, .84], [1, 1]]; let i = 0; while (i < P.length - 2 && P[i + 1][0] < t) i++; const [a, b] = [P[i], P[i + 1]], q = Math.min(1, Math.max(0, (t - a[0]) / (b[0] - a[0]))), e = q * q * (3 - 2 * q) * .4 + q * .6; return (a[1] + (b[1] - a[1]) * e) * k; };
+  const lean = t => up * -.10 * k * Math.max(0, t - .3) ** 1.5, hem = u => .045 * H * Math.sin(u * Math.PI * 7) * 1, tone = (t, u) => { const n = t < .24 ? 9 : 11, f = Math.cos(u * Math.PI * n + Math.sin(t * 5) * .5), e = Math.abs(u), l = .42 + .34 * f + .16 * Math.exp(-(((u - .28) / .22) ** 2)) - .28 * e * e; return mix3('#A05A50', '#F0BC92', '#FFF6E4', Math.min(1, Math.max(0, l + .08))); };
+  for (const [g, dz, c] of [[.05, -.06, '#F0C668'], [0, 0, null]]) skin(B, c ? 14 : 34, c ? 8 : 56, (t, q) => { const u = q * 2 - 1, y = y1 - H * t * (c ? .93 : 1) - (t > .9 && !c ? hem(u) * (t - .9) * 10 : 0) + (t <= 0 ? g : 0) - (t < .06 ? Math.max(0, .055 * H * (1 - u * u)) * (1 - t / .06) : 0); return [V(cx + lean(t) + u * (half(t) + g), y, z + dz + (c ? 0 : Math.sqrt(Math.max(0, 1 - u * u)) * .32 + Math.cos(u * Math.PI * 11) * .02 * t)), c ? col(c) : tone(t, u)]; }, c ? .85 : .98);
+  // herself, in alabaster: neck, head, her hair in a knot under a gold band; one arm out with the bowl, the snake over her shoulders and down to drink
+  { const r = -s, SK = a => mix3('#B4766A', '#F2CDB4', '#FFF6EA', clamp01(.44 + .50 * Math.cos(a - .6) - .16 * Math.abs(a))), HR = (a, t) => mix3('#6E4212', '#D09A38', '#FFE7A8', clamp01(.35 + .4 * Math.cos(a - .7) + .24 * Math.sin(a * 9 + t * 6))), hy = y1 + .50, zf = z + .22;
+    body(B, cx, prof([[.30 * k, y1 - .16], [.21 * k, y1 + .01], [.10, y1 + .09], [.082, y1 + .20], [.09, y1 + .32]]), z, SK, { rows: 12, cols: 12 });
+    body(B, cx, prof([[.10, hy + .06], [.225, hy], [.24, hy + .12], [.19, hy + .25], [.04, hy + .30]]), z - .03, HR, { rows: 12, cols: 14 }); body(B, cx, prof([[.02, hy + .24], [.105, hy + .29], [.12, hy + .36], [.08, hy + .43], [.01, hy + .46]]), z, HR, { rows: 10, cols: 12 });
+    body(B, cx, prof([[.03, hy - .24], [.09, hy - .21], [.155, hy - .08], [.18, hy + .05], [.16, hy + .16], [.10, hy + .21]]), z + .06, SK, { rows: 14, cols: 14 }); stroke(B, [-.21, -.12, 0, .12, .21].map(x => [cx + x, hy + .15 + .05 * (1 - (x / .21) ** 2)]), .05, z + .27, '#FFE3A0', 1); G.add(cx, hy + .20, z + .4, .55, '#FFF1C8', 1, shop);
+    const limb = (pts, a, b) => tube(B, pts, t => a + (b - a) * t, SK, 20, 8); limb([[cx - r * .27 * k, y1 - .06, z + .10], [cx - r * .44 * k, y1 - .52, z + .12], [cx - r * .32 * k, y1 - .98, z + .34], [cx - r * .16 * k, y1 - 1.06, z + .5]], .085, .05);
+    const bx = cx + r * .80 * k, yb = y1 - .30; limb([[cx + r * .27 * k, y1 - .06, z + .10], [cx + r * .46 * k, y1 - .52, zf], [cx + r * .62 * k, y1 - .56, zf], [bx, yb - .20, zf + .05]], .085, .052);
+    body(B, bx, prof([[.10, yb - .20], [.05, yb - .15], [.06, yb - .11], [.20, yb - .03], [.28, yb + .10], [.31, yb + .17]]), zf, metal('#5A3A0E', '#D8A040', '#FFE7A0'), { rows: 12, cols: 16 }); skin(B, 2, 16, (t, u) => { const a = TAU * u; return [V(bx + Math.cos(a) * .30 * t, yb + .17 + Math.sin(a) * .05 * t, zf + .1 - Math.sin(a) * .2 * t), mix3('#FFFFFF', '#FFEFC0', '#E9B04A', t)]; }); G.add(bx, yb + .2, zf + .5, .9, '#6A4A1C', 0, shop); G.add(bx + r * .2, yb + .12, zf + .5, .4, '#FFF6D8', 1, shop);
+    snake(B, [[cx - r * .50 * k, y1 - 1.25, z + .40], [cx - r * .30 * k, y1 - .85, z + .52], [cx - r * .43 * k, y1 - .45, z + .40], [cx - r * .30 * k, y1 + .02, z + .22], [cx - r * .05, y1 + .20, z - .16], [cx + r * .24 * k, y1 + .06, z + .18], [cx + r * .46 * k, y1 + .02, z + .34], [cx + r * .66 * k, y1 + .28, z + .38], [cx + r * .82 * k, y1 + .26, z + .42], [bx, yb + .27, z + .44]], .058, 80); }
+  { const y = y1 - .25 * H, h = half(.25); for (const [dy, c] of [[-.055, '#C98F3C'], [0, '#FFE3A0'], [.055, '#E3B65C']]) stroke(B, Array.from({ length: 9 }, (_, i) => { const q = -1 + i / 4; return [cx + q * h * 1.04, y + dy - .03 * (1 - q * q)]; }), .05, z + .40, c, 1); for (const q of [-.05, .07]) stroke(B, [[cx + q, y - .04], [cx + q * 1.8 + .02, y - .34 * k], [cx + q * 1.4, y - .72 * k]], .035, z + .40, '#FFE3A0', 1); ball(B, cx, y - .03, z + .43, .085, '#F0C668', 1.1); G.add(cx, y - .02, z + .6, .8, '#FFE9B8', 1, shop); }
+  // the ribbon with the name: over the skirt, its ends folded back
+  { const yr = y1 - .73 * H, W = w * 1.02, h = .62, sag = y => 0, arc = x => -.10 + .20 * (x / (W / 2)) ** 2, zz = z + .52, RO = '#7A1838', n = 18, P = (x, y, dz) => V(cx + x, yr + arc(x) + y, zz + dz);
+    for (const q of [-1, 1]) { const a = W / 2 - .30, b = W / 2 + .06; B.quad(P(q * a, -h / 2 - .16, -.12), P(q * b, -h / 2 - .20, -.12), P(q * b, h / 2 - .20, -.12), P(q * a, h / 2 - .16, -.12), '#4A0C22', { n: V(0, 0, 1), own: .85, kind: 2 }); }
+    for (let i = 0; i < n; i++) { const a = -W / 2 + W * i / n, b = -W / 2 + W * (i + 1) / n; for (const [lo, hi, c, dz, o] of [[-h / 2 - .045, h / 2 + .045, '#F0C668', 0, .95], [-h / 2, h / 2, RO, .012, .95], [-h / 2 + .05, -h / 2 + .07, '#FFE2A0', .02, .9], [h / 2 - .07, h / 2 - .05, '#FFE2A0', .02, .9]]) B.quad(P(a, lo, dz), P(b, lo, dz), P(b, hi, dz), P(a, hi, dz), c, { n: V(0, 0, 1), own: o * (.85 + .25 * Math.cos((i / n - .55) * 3)), kind: 2 }); }
+    const cap = Math.min(.44, (W - .34) / wide('HYGIEIA', 1)), L2 = wide('HYGIEIA', cap), to = (dx, dy, dz) => (x, y) => P(x - L2 / 2 + dx, y - cap * .49 + dy, dz); word(B, 'HYGIEIA', to(cap * .05, -cap * .05, .03), cap, '#2E0614', .8); word(B, 'HYGIEIA', to(0, 0, .05), cap, '#FFF3DC', 1.2); }
+  arm(B, s, cx, tall + .10, z - .1, .11); for (let i = 0; i < 20; i++) { const t = .05 + .95 * i / 19; for (const q of [-1, 1]) G.add(cx + lean(t) + q * (half(t) + .07), y1 - H * t, z + .1, .16, '#FFE0A6', 0, shop); }
+  for (const [t, q, c] of [[.3, 2.4, '#2A160E'], [.75, 4, '#2E180E']]) G.add(cx + lean(t), y1 - H * t, z + 1, q, c, 0, shop); G.add(cx + .4 * k, y1 - .9 * H, z + .7, .55, '#FFF6E0', 1, shop);
+  B.shop = 0;
+}
+// Hygieia: the bowl and the snake, the sign of pharmacy, as large as a fountain. The light stands in the bowl; the name is on the plate at its foot.
+function bowl(B, G, s, shop, { z: d, w, y0, y1, gap = .4 }) {
+  B.shop = shop; const z = -d, [x0, x1] = reach(s, gap, w), cx = (x0 + x1) / 2, R = w * .43, H = y1 - y0, r = -s, Y = q => y0 + q * H, gold = metal('#5A360C', '#CF9434', '#FFE39A');
+  body(B, cx, prof([[.62, .10], [.58, .135], [.30, .175], [.13, .23], [.105, .33], [.17, .36], [.105, .39], [.13, .43], [.42, .475], [.78, .55], [.96, .65], [1, .72]].map(([a, b]) => [a * R, Y(b)])), z, (a, t) => { const flute = t > .68 && t < .93 ? .16 * Math.cos(a * 14) : 0; return gold(a).lerp(col(flute > 0 ? '#FFF3C8' : '#6E4412'), Math.abs(flute) * 1.6); }, { rows: 44, cols: 44, deep: .6 }); ringB(B, cx, Y(.722), R * .97, .13, z, { deep: .6 });
+  skin(B, 4, 30, (t, u) => { const a = TAU * u; return [V(cx + Math.cos(a) * R * .96 * t, Y(.735) + Math.sin(a) * R * .13 * t, z - Math.sin(a) * R * .55 * t), mix3('#FFFFFF', '#FFF0C4', '#F0B04A', t)]; }, 1.1);
+  // once round the stem behind, once in front, up past the rim on the side of the road, and over
+  snake(B, [[cx - r * .62 * R, Y(.19), z + .5], [cx - r * .1 * R, Y(.17), z + .62], [cx + r * .44 * R, Y(.23), z + .2], [cx, Y(.29), z - .34], [cx - r * .42 * R, Y(.33), z + .1], [cx, Y(.36), z + .46], [cx + r * .50 * R, Y(.42), z + .25], [cx + r * .98 * R, Y(.52), z + .32], [cx + r * 1.13 * R, Y(.70), z + .25], [cx + r * .98 * R, Y(.88), z + .2], [cx + r * .62 * R, Y(.97), z + .2], [cx + r * .30 * R, Y(.92), z + .24], [cx + r * .22 * R, Y(.82), z + .3]], .115, 110); ball(B, cx + r * .27 * R, Y(.86), z + .45, .028, '#2A0A14', 1);
+  { const h = .68, yb = y0 + .20, bar = [[x0, yb], [x0 + .16, yb - h / 2], [x1 - .16, yb - h / 2], [x1, yb], [x1 - .16, yb + h / 2], [x0 + .16, yb + h / 2]], zz = z + .72; slab(B, bar, zz, .16, .06, '#FFDC90', '#8E6A24', '#7A1838', .9); band(B, bar, .055, .08, zz + .03, '#FFE2A0', 1); const cap = Math.min(.44, (w - .56) / wide('HYGIEIA', 1)), W = wide('HYGIEIA', cap); painted(B, 'HYGIEIA', (x, y, dz) => V(cx - W / 2 + x, yb - cap * .49 + y, zz + dz), cap, '#FFF3DC', '#2E0614'); G.add(cx, yb, zz + .3, 3, '#30101A', 0, shop); }
+  arm(B, s, cx, Y(.60), z - .75, .13); arm(B, s, cx, Y(.12), z - .3, .13);
+  G.add(cx, Y(.80), z + .5, 3.4, '#5A3A14', 0, shop); G.add(cx, Y(.76), z + .7, 1.3, '#FFF3D0', 1, shop); for (let i = 0; i < 15; i++) { const a = -1.4 + 2.8 * i / 14; G.add(cx + Math.sin(a) * R, Y(.722), z + Math.cos(a) * R * .6 + .08, .17, '#FFE6B0', 0, shop); } for (let i = 0; i < 9; i++) G.add(cx + Math.sin(i * 2.4) * R * .55, Y(.80 + .03 * (i % 5)), z + .3, .13, '#FFF1C8', 0, shop);
+  B.shop = 0;
+}
+
 /* ---------- which house has which ---------- */
 // id: what the save keeps, so it never changes; say: how the page names it. The rest places it: how far down the street it hangs (on its own front), how
 // far it reaches from the wall, its foot and its head; up: what stands above that; gap: how far it keeps from the stone;
@@ -309,6 +387,14 @@ export const SIGNS = {
     { id: 'bell', say: 'the bell', make: bell, z: 28.5, w: 3.6, y0: 7.6, y1: 11.6, up: 1 },
     { id: 'board', say: 'the chemist’s label', make: board, z: 32, w: 4.6, y0: 7.9, y1: 11.24, up: 1.7 },
     { id: 'carboy', say: 'the glass carboy', make: carboy, z: 30, w: 3, y0: 7, y1: 12.6, up: 1 },
+  ],
+  sapphire: [
+    { id: 'drop', say: 'the great sapphire', make: drop, z: 10.4, w: 2.5, y0: 6.5, y1: 9.6, up: .9 },
+    { id: 'ring', say: 'the great ring', make: ring, z: 10.4, w: 2.7, y0: 6.1, y1: 9.7, up: .3 },
+  ],
+  hygieia: [
+    { id: 'goddess', say: 'the goddess', make: goddess, z: 10.4, w: 2.8, y0: 6.0, y1: 10.2, up: .3 },
+    { id: 'bowl', say: 'her bowl and snake', make: bowl, z: 10.4, w: 2.7, y0: 6.0, y1: 9.4, up: .2 },
   ],
 };
 // The one that hangs now (one this game does not know shows as the first), and the one after it.

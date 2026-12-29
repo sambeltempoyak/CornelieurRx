@@ -26,10 +26,11 @@ FACE = {
   'D203': ('goudy-bookletter-1911', '400-normal', 1.04, 0, ''), 'D102': ('emilys-candy', '400-normal', 1, 0, ''), 'D104': ('italiana', '400-normal', 1.16, '.04em', ''), 'D302': ('im-fell-dw-pica', '400-italic', 1.1, 0, ''),
   'D402': ('marcellus', '400-normal', 1.02, '.02em', ''), 'D452': ('uncial-antiqua', '400-normal', .98, 0, ''), 'D454': ('pirata-one', '400-normal', 1.2, '.01em', ''),
   'D204': ('elsie-swash-caps', '900-normal', .98, 0, ''), 'D103': ('alex-brush', '400-normal', 1.3, 0, ''), 'D303': ('petit-formal-script', '400-normal', .94, 0, ''), 'D304': ('almendra', '700-italic', 1.1, 0, ''),
-  'D403': ('forum', '400-normal', 1.14, '.02em', ''), 'D453': ('rouge-script', '400-normal', 1.3, 0, ''),
-  # the four shops: a face for what each sells and for its story (docs/shops.md)
+  'D403': ('forum', '400-normal', 1.14, '.02em', ''), 'D453': ('rouge-script', '400-normal', 1.3, 0, ''), 'D455': ('almendra-display', '400-normal', 1.2, 0, '-webkit-text-stroke:.9px currentColor'),
+  # the six shops: a face for what each sells and for its story (docs/shops.md)
   'dorothy': ('grand-hotel', '400-normal', 1.3, 0, ''), 'bell': ('libre-caslon-text', '700-normal', .92, '.01em', ''),
   'mauveine': ('bodoni-moda', '500-normal', .86, '.2em', 'text-transform:uppercase'), 'barber': ('im-fell-english-sc', '400-normal', .92, '.02em', ''),
+  'sapphire': ('aref-ruqaa', '700-normal', .98, '.01em', ''), 'hygieia': ('marcellus-sc', '400-normal', .9, '.16em', 'text-transform:uppercase'),
 }
 names = dict(re.findall(r"fit\('(C\d+)', '([^']+)'", open(HERE + '/src/content/outfits.js').read()))
 names.update(re.findall(r"id: '(B\d+)', name: '([^']+)'", open(HERE + '/src/content/outfits.js').read()))
@@ -75,8 +76,9 @@ def thin(pts, eps):   # Ramer, Douglas and Peucker
     return run(0, m)[:-1] + run(m, len(pts) - 1)
 # (package, weight-style, words, before). A word's key in LETTERS is the word itself, with `before` in front of it when another face has the same word.
 SIGNS = [('grand-hotel', '400-normal', ("Dorothy's",)), ('libre-caslon-text', '700-normal', ('JACOB', 'BELL')), ('bodoni-moda', '700-normal', ('MAUVEINE', 'M')),
-         ('im-fell-double-pica', '400-normal', ('BARBER', 'SURGEON')), ('im-fell-double-pica', '400-italic', ('&',)), ('courgette', '400-normal', ('Opening', 'one day')),
-         ('paytone-one', '400-normal', ('DOROTHYS',), 'atoms:'), ('yellowtail', '400-normal', ("Dorothy's",), 'script:'), ('limelight', '400-normal', ('MAUVEINE',), 'blade:')]
+         ('im-fell-double-pica', '400-normal', ('BARBER', 'SURGEON')), ('im-fell-double-pica', '400-italic', ('&',)),
+         ('paytone-one', '400-normal', ('DOROTHYS',), 'atoms:'), ('yellowtail', '400-normal', ("Dorothy's",), 'script:'), ('limelight', '400-normal', ('MAUVEINE',), 'blade:'),
+         ('aref-ruqaa', '700-normal', ('SAPPHIRE', 'PRESCRIPTION')), ('marcellus-sc', '400-normal', ('HYGIEIA',))]
 out = ['// Written by tools/titles.py: the outlines of the lettering on the shop signs. Do not edit by hand.', 'export const LETTERS = {']
 for pk, ws, words, *before in SIGNS:
     before = before[0] if before else ''
