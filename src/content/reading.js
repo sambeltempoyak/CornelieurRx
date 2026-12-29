@@ -366,7 +366,7 @@ export function shelves(tools = TOOLS) {
     { id: 'london', name: 'London', line: 'Its landmarks and streets, statues, animals, shops, and what a run and a hug do.',
       groups: [...LOTS.map(([kind, name]) => ({ name, items: once(CITY.fixed.filter(f => f.kind === kind).flatMap(f => cited(CITY_STORIES[f.id]).map(([cite, url]) => ({ label: f.name, cite, url })))) })),
         { name: 'Statues on her run', items: STATUES.map(page) }, { name: 'The plushies', items: PLUSHIES.filter(p => p.src).map(p => ({ label: p.name, cite: p.src[0], url: p.src[1] })) },
-        { name: 'The shops', items: SHOPS.filter(s => s.link).map(s => ({ label: s.name, cite: s.by, url: s.link })) }, { name: 'The glass cases', items: JEWELS.flatMap(j => j.src.map(([cite, url]) => ({ label: j.name, cite, url }))) }, { name: 'Running, hugging, and a hospital for bears', items: BODY.map(paper) }] },
+        { name: 'The shops', items: SHOPS.flatMap(s => (s.src || [[s.by, s.link]]).map(([cite, url]) => ({ label: s.name, cite, url }))) }, { name: 'Her glasses and jewels', items: JEWELS.flatMap(j => j.src.map(([cite, url]) => ({ label: j.name, cite, url }))) }, { name: 'Running, hugging, and a hospital for bears', items: BODY.map(paper) }] },
     { id: 'money', name: 'The money', line: 'Where the prices and the pay come from.',
       groups: [{ name: 'How each part of the town earns', items: PILLARS.map(p => ({ label: p.short, cite: EARNS[p.id].src, url: EARNS[p.id].url })) }, ...PRICES.map(([name, items]) => ({ name, items: items.map(([cite, url]) => ({ cite, url })) }))] },
     { id: 'made', name: 'How the game was made', line: 'Movement, music and lettering.', groups: MADE.map(([name, items]) => ({ name, items: items.map(([cite, url]) => ({ cite, url })) })) },

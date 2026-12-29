@@ -4,18 +4,20 @@
 //   through the floors above, a heavy cornice, a balustrade, a slate mansard with dormers.
 //   Light: violet sky from above, warm shops from below, floodlights on the ledge over the shops. The shader also adds the stone joints,
 //   a furnished room behind every window, and haze. The road mirrors the street in a second, small picture.
-// Four shops can be tapped (SHOPS in ui/shop-art.js, in the order of UNITS below); setLit(i) brings one up.
+// Six shops can be tapped (SHOPS in ui/shop-art.js, in the order of UNITS below); setLit(i) brings one up. The ground floors of Sapphire Prescription and Hygieia,
+// nearest to her on either side, are drawn in ui/street-houses.js.
 import * as T from '../../vendor/three/three.module.min.js';
 import { LETTERS } from './street-letters.js';
 import { whole, quietly } from './quiet.js';
 import { calm } from './rest.js';
-import { HALF, TAU, GOLD, V, col, mixc, letter, glyphShape, plate, LAMP, signOf } from './street-signs.js';
+import { HALF, TAU, GOLD, V, col, mixc, letter, plate, signOf } from './street-signs.js';
+import { HOUSES } from './street-houses.js';
 
 const KERB = 5.1, EYE = 1.6, DIST = 2.65, HORIZON = 462 / 860, LENS = 520 / 860;   // the camera: her eye height, so every head meets the horizon
 const dice = seed => { let a = seed * 7919 + 13; return () => { a = (a * 16807) % 2147483647; return a / 2147483647; }; };
 
 /* ---------- one big mesh, built corner by corner ---------- */
-// kind: 0 painted or stone (stone > 0 draws joints), 1 a room behind glass, 2 gives its own light. shop: 0 none, 1..4 whose lights it belongs to.
+// kind: 0 painted or stone (stone > 0 draws joints), 1 a room behind glass, 2 gives its own light. shop: 0 none, 1.. whose lights it belongs to.
 export class Build {
   constructor() { this.p = []; this.c = []; this.nn = []; this.k = []; this.u = []; this.i = []; this.n = 0; this.s = 1; this.z = 0; this.shop = 0; }
   // a corner's own colour. What gives its own light, or is lit by hand, has no normal; the shader lights the rest.
@@ -59,9 +61,9 @@ export class Build {
 const HAZE = 'vec3 haze(vec3 c, float d, float y){ float f = 1. - exp(-pow(d / 135., 1.6)); vec3 h = mix(vec3(.92,.44,.27), vec3(.20,.085,.27), clamp((y - 1.) / 26., 0., 1.)); return mix(c, h, f); }';
 const OUT = '\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n';
 function cityMat(U) {
-  return new T.ShaderMaterial({ side: T.DoubleSide, uniforms: U, vertexColors: true,
+  return new T.ShaderMaterial({ side: T.DoubleSide, uniforms: U, vertexColors: true, defines: { SHOPS: UNITS.length },
     vertexShader: 'attribute vec2 kind; uniform float time; varying vec3 vC, vW, vN; varying vec2 vK, vU; void main(){ vC = color; vN = normal; vK = kind; vU = uv; vec3 p = position; if (kind.x > 2.5 && kind.x < 3.5) { p.x += sin(time * 1.1 + p.y * .7) * .07 * uv.y; p.z += sin(time * .8 + uv.x * 2.6 + p.y * .5) * .16 * uv.y; } vec4 w = modelMatrix * vec4(p, 1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
-    fragmentShader: `precision highp float; uniform vec4 lit; uniform float time; uniform vec3 eye; varying vec3 vC, vW, vN; varying vec2 vK, vU; ${HAZE}
+    fragmentShader: `precision highp float; uniform float lit[SHOPS]; uniform float time; uniform vec3 eye; varying vec3 vC, vW, vN; varying vec2 vK, vU; ${HAZE}
     vec3 light(vec3 n, vec3 p){ float side = sign(p.x), to = max(0., -n.x * side), up = .5 + .5 * n.y, down = max(0., -n.y), y = p.y; vec3 L = vec3(.105, .085, .30) * (.35 + .8 * up);
       L += vec3(1.5, .86, .38) * exp(-max(0., y - 1.2) / 3.) * (.16 + .8 * to + .5 * down); float f = max(0., y - 5.6), bay = .62 + .38 * cos(p.z * 2.02);
       L += step(5.6, y) * vec3(1.42, .84, .38) * (.70 * exp(-f / 3.6) * bay + .17 * exp(-f / 12.)) * (.95 * to + .10 + 1.1 * down + .12 * max(0., n.z)); L += vec3(.16, .08, .15) * max(0., n.z) + vec3(.07, .035, .09) * to; return L; }
@@ -69,7 +71,7 @@ function cityMat(U) {
     float line(float x, float w){ float f = fwidth(x); float d = abs(fract(x - .5) - .5); return (1. - smoothstep(w, w + f * 1.2, d)) * (1. - smoothstep(.25, .6, f)); }
     void main(){
       vec3 c = vC; if (dot(vN, vN) > .01) c *= light(normalize(vN), vW); float d = distance(vW, eye); int s = int(vK.y + .5);
-      float on = s == 0 ? .0 : s == 1 ? lit.x : s == 2 ? lit.y : s == 3 ? lit.z : lit.w;
+      float on = s == 0 ? .0 : lit[s - 1];
       if (vK.x > .1 && vK.x < .8) {              // stone: courses and joints, each block a little lighter or darker, soot under the ledges
         float y = vW.y / .52, row = floor(y), z = vW.z / 1.25 + mod(row, 2.) * .5; float b = h1(vec2(floor(z), row));
         c *= .93 + .13 * b; c *= 1. - .24 * max(line(y, .02), line(z, .008)) ;
@@ -93,9 +95,9 @@ function cityMat(U) {
 }
 // little lights: soft round ones, stars, and snow
 function lightMat(U) {
-  return new T.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false, blending: T.AdditiveBlending,
-    vertexShader: `attribute vec4 a; attribute vec3 color; uniform float time, px; uniform vec4 lit; varying vec3 vC; varying float vS; void main(){ vec4 m = modelViewMatrix * vec4(position, 1.); gl_Position = projectionMatrix * m;
-      float tw = .74 + .26 * sin(time * (1.1 + a.y * 2.2) + a.y * 40.); int s = int(a.w + .5); float on = s == 1 ? lit.x : s == 2 ? lit.y : s == 3 ? lit.z : lit.w; if (s > 0) tw = mix(.34, .8 + .55 * step(.5, fract(a.y * 7. - time * 1.6)), on);
+  return new T.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false, blending: T.AdditiveBlending, defines: { SHOPS: UNITS.length },
+    vertexShader: `attribute vec4 a; attribute vec3 color; uniform float time, px; uniform float lit[SHOPS]; varying vec3 vC; varying float vS; void main(){ vec4 m = modelViewMatrix * vec4(position, 1.); gl_Position = projectionMatrix * m;
+      float tw = .74 + .26 * sin(time * (1.1 + a.y * 2.2) + a.y * 40.); int s = int(a.w + .5); float on = s > 0 ? lit[s - 1] : 0.; if (s > 0) tw = mix(.34, .8 + .55 * step(.5, fract(a.y * 7. - time * 1.6)), on);
       float d = -m.z; vC = color * tw * (1. - .55 * smoothstep(30., 130., d)); vS = a.z; gl_PointSize = clamp(a.x * px / max(d, .2), a.z > .5 ? 3. : 1.6, 90.); }`,
     fragmentShader: `varying vec3 vC; varying float vS; void main(){ vec2 p = gl_PointCoord * 2. - 1.; float r = length(p), g;
       if (vS > .5) { vec2 q = abs(p); float ray = max(0., 1. - q.x * 9. - q.y * 1.05) + max(0., 1. - q.y * 9. - q.x * 1.05); vec2 o = abs(vec2(p.x + p.y, p.x - p.y)) * .7071; ray += .6 * (max(0., 1. - o.x * 12. - o.y * 1.7) + max(0., 1. - o.y * 12. - o.x * 1.7)); g = ray + .5 * exp(-r * r * 9.) * (1. - r); }
@@ -161,17 +163,16 @@ function balustrade(B, L, v, lod, stone) { const bay = 3; B.box(0, L, v, v + .2,
 function urn(B, u, v, w, stone) { B.turn(u, w, [[.22, v], [.12, v + .2], [.32, v + .62], [.36, v + .9], [.2, v + 1.05], [.06, v + 1.35]], stone, { seg: 8 }); }
 
 // ---- the ground floor: windows between piers
-// front: { col, accent, name? } for one of the four, or none. hoarding: whitewashed windows of a shop still to come
-function ground(B, G, L, stone, lod, r, shop, cols, soon) {
+// shop: its colours (LOOK) for one of the houses, or none
+function ground(B, G, L, stone, lod, r, shop, cols) {
   const H = 5.4, n = Math.max(2, Math.round(L / 4.1)), w = L / n, face = shop ? shop.wall : stone, seg = lod ? 5 : 3;
   B.face(0, 0, L, H, -2.9, shop ? shop.back : '#C98A5E', { own: shop ? .8 : .62, kind: 2, color2: '#FFE2B4' });      // the lit back wall of the shop
   B.quad(B.at(0, .02, 0), B.at(L, .02, 0), B.at(L, .02, -2.9), B.at(0, .02, -2.9), '#B98A66', { own: .55, kind: 2 }); B.quad(B.at(0, H - .9, 0), B.at(L, H - .9, 0), B.at(L, H - .9, -2.9), B.at(0, H - .9, -2.9), '#FFE9C4', { own: .85, kind: 2 });
   for (let i = 0; i <= n; i++) { const u = w * i, a = Math.max(0, u - .34), b = Math.min(L, u + .34); B.box(a, b, 0, H - .7, -.6, .14, face, { stone: shop ? 0 : 1 }); B.box(Math.max(0, a - .06), Math.min(L, b + .06), 0, .62, -.1, .22, shop ? shop.dark : STONE_D); B.box(Math.max(0, a - .06), Math.min(L, b + .06), H - 1.05, H - .7, -.1, .24, shop ? GOLD : stone); if (shop && lod) { B.box(a + .14, b - .14, 1, H - 1.4, .14, .17, shop.dark); } }
   const door = Math.floor(n / 2);
   for (let i = 0; i < n; i++) {
-    const a = w * i + .34, b = w * (i + 1) - .34, m = (a + b) / 2, isDoor = i === door && !soon;
-    if (soon) { B.box(a, b, 0, .7, -.3, .06, '#4A3A60'); B.face(a, .7, b, H - 1.2, -.02, '#D9C8CF', { color2: '#B9A3B8', own: .52, kind: 2 }); }
-    else if (isDoor) { B.box(a, b, H - 1.9, H - 1.75, -.5, .02, GOLD); for (const [p, q] of [[a, m - .04], [m + .04, b]]) { B.box(p, p + .12, 0, H - 1.9, -.5, -.4, BRONZE); B.box(q - .12, q, 0, H - 1.9, -.5, -.4, BRONZE); B.box(p, q, 0, .5, -.5, -.4, BRONZE); } B.box(m - .3, m - .22, 1, 2.1, -.4, -.3, GOLD); B.box(m + .22, m + .3, 1, 2.1, -.4, -.3, GOLD); }
+    const a = w * i + .34, b = w * (i + 1) - .34, m = (a + b) / 2, isDoor = i === door;
+    if (isDoor) { B.box(a, b, H - 1.9, H - 1.75, -.5, .02, GOLD); for (const [p, q] of [[a, m - .04], [m + .04, b]]) { B.box(p, p + .12, 0, H - 1.9, -.5, -.4, BRONZE); B.box(q - .12, q, 0, H - 1.9, -.5, -.4, BRONZE); B.box(p, q, 0, .5, -.5, -.4, BRONZE); } B.box(m - .3, m - .22, 1, 2.1, -.4, -.3, GOLD); B.box(m + .22, m + .3, 1, 2.1, -.4, -.3, GOLD); }
     else {
       B.box(a, b, 0, .62, -.35, .08, shop ? shop.dark : STONE_D); B.box(a, b, .62, .72, -.35, .14, shop ? GOLD : BRONZE);
       const d = cols[(i + (shop ? 0 : 2)) % cols.length], e = cols[(i + 1) % cols.length];
@@ -188,9 +189,9 @@ function ground(B, G, L, stone, lod, r, shop, cols, soon) {
 }
 
 // style 0: giant order. 1: arched and rusticated. 2: warm brick with stone bands
-function* front(B, G, s, z, L, style, seed, { shop = null, cols = ['#C8324A', '#E9A98C', '#5B7FB8', '#F0D08A'], soon = false, lod = 1, index = 0 } = {}) {
+function* front(B, G, s, z, L, style, seed, { shop = null, cols = ['#C8324A', '#E9A98C', '#5B7FB8', '#F0D08A'], house = null, lod = 1, index = 0 } = {}) {
   B.s = s; B.z = z; B.shop = index; const r = dice(seed), stone = mixc(STONE, ['#F1DCC4', '#D8C8C6', '#EBCDB8'][seed % 3], .6), brick = style === 2 ? mixc('#A85A48', '#C77C5E', r()) : stone;
-  let v = ground(B, G, L, stone, lod, r, shop, cols, soon); B.shop = 0; yield;
+  let v; if (house) { yield* house(B, G, L, { column, garland }); v = 5.68; } else v = ground(B, G, L, stone, lod, r, shop, cols); B.shop = 0; yield;
   const n = Math.max(2, Math.round(L / (style === 1 ? 3.4 : 3.1))), w = L / n, fl = [3.5, 3.3, 3], base = v, id = seed * 13;
   B.face(0, v, L, v + fl[0] + fl[1] + fl[2] + .8, 0, brick, { stone: 1 }); B.box(0, L, v, v + .55, 0, .18, stone);
   if (style === 0) {
@@ -213,7 +214,7 @@ function tower(B, G, s, z, v, R = 1.7) { B.s = s; B.z = z; B.shop = 0; const w =
   for (let i = 0; i < 16; i++) { const a = Math.PI * i / 15, q = B.at(-Math.cos(a) * (R + .85), v + 1.02, w + Math.sin(a) * (R + .85)); G.add(q.x, q.y, q.z, .16, WARM[i % 3]); } }
 
 // The name once more, small, on the band over its own windows: for the walk to the door and for a look along the fronts.
-const FASCIA = { dorothy: [["Dorothy's"], .5, '#DDF1FF', 0], barber: [['BARBER', '&', 'SURGEON'], .38, '#FFF3D2', .04], mauveine: [['MAUVEINE'], .34, '#FFE9B4', .3], bell: [['JACOB', 'BELL'], .4, '#FFE2A0', .05] };
+const FASCIA = { dorothy: [["Dorothy's"], .5, '#DDF1FF', 0], barber: [['BARBER', '&', 'SURGEON'], .38, '#FFF3D2', .04], mauveine: [['MAUVEINE'], .34, '#FFE9B4', .3], bell: [['JACOB', 'BELL'], .4, '#FFE2A0', .05], sapphire: [['SAPPHIRE', 'PRESCRIPTION'], .34, '#FFE9B4', .10], hygieia: [['HYGIEIA'], .4, '#6A3A2A', .42] };
 function fascia(B, q, shop) {
   B.s = q.s; B.z = q.z; B.shop = shop; const [words, cap, color, track] = FASCIA[q.id], gs = words.flatMap((w, i) => [...(i ? [null] : []), ...LETTERS[w]]), adv = g => (g ? g[0] / 100 * cap + track * cap : cap * .4), W = gs.reduce((a, g) => a + adv(g), 0) - track * cap; let u = -W / 2;
   for (const g of gs) { if (g) { const at = u; letter(B, g, (x, y) => B.at(q.L / 2 + (q.s < 0 ? 1 : -1) * (at + x), 4.7 + (.7 - cap) / 2 + y, .215), cap, color, 1); } u += adv(g); } B.shop = 0;
@@ -280,9 +281,9 @@ const lookout = () => ({ W: 1, H: 1, F: 520, hung: UNITS.map(q => signOf(q.id)),
     // the same said about her box on a page, for ui/ocha3d.js when she arrives here or leaves
     view(b) { const l = this.lens(b.w, b.h); return { fov: l.fov, y: b.y + l.hy - b.h / 2 }; },
     cam: null, fit(cam, width, height) { const l = this.lens(width, height); this.cam = cam; this.W = width; this.H = height; this.F = l.F; cam.near = .1; cam.far = 260; cam.aspect = width / height; cam.fov = l.fov; cam.clearViewOffset(); cam.projectionMatrix.elements[9] = 2 * l.hy / height - 1; cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert(); },
-    // which shop is at this point of the picture (0..1 across and down)? -1 none, 4 a shop still to come
+    // which shop is at this point of the picture (0..1 across and down)? -1 none
     pick(x, y, cam = this.cam) { const r = new T.Raycaster(); r.setFromCamera(new T.Vector2(x * 2 - 1, 1 - y * 2), cam); const o = r.ray.origin, d = r.ray.direction; let best = -1, near = 1e9; UNITS.forEach((q, i) => { const g = this.hung[i], t = (-g.z - o.z) / d.z; if (t > 0 && t < near) { const px = o.x + d.x * t, py = o.y + d.y * t; if (px * q.s > HALF - g.w - 1.1 && px * q.s < HALF && py > g.y0 - .4 && py < g.y1 + g.up) { best = i; near = t; } } });
-      for (const s of [-1, 1]) { const t = (s * HALF - o.x) / d.x; if (t <= 0 || t > near) continue; const z = -(o.z + d.z * t), y1 = o.y + d.y * t; if (y1 < -.5 || y1 > 13) continue; const i = UNITS.findIndex(q => q.s === s && z >= q.z && z < q.z + q.L); if (i >= 0) { best = i; near = t; } else if (z > 1 && z < 12.2) { best = 4; near = t; } } return best; },
+      for (const s of [-1, 1]) { const t = (s * HALF - o.x) / d.x; if (t <= 0 || t > near) continue; const z = -(o.z + d.z * t), y1 = o.y + d.y * t; if (y1 < -.5 || y1 > 13) continue; const i = UNITS.findIndex(q => q.s === s && z >= q.z && z < q.z + q.L); if (i >= 0) { best = i; near = t; } } return best; },
 });
 
 /* ---------- the mirror's programs ---------- */
@@ -304,8 +305,9 @@ function hinged(g, s, shop, city, glow) {
   const B = new Build(), G = new Lights(), hinge = new T.Group(), inner = new T.Group(), d = { ...g, ...g.drawn }, k = g.w / d.w; g.make(B, G, s, shop, d); for (let i = 0; i < G.a.length; i += 4) G.a[i] *= k; inner.add(B.mesh(city), G.points(glow));
   inner.scale.setScalar(k); inner.position.set(-s * HALF * k, g.y0 - d.y0 * k, g.z * k); hinge.position.set(s * HALF, 0, -g.z); hinge.add(inner); return hinge;
 }
-// who stands where: side, distance to the near end, length, and the block's style
-export const UNITS = [{ s: -1, z: 12.2, L: 13, style: 0, seed: 4, id: 'dorothy' }, { s: -1, z: 25.2, L: 12.4, style: 2, seed: 8, id: 'barber' }, { s: 1, z: 12.2, L: 13, style: 1, seed: 6, id: 'mauveine' }, { s: 1, z: 25.2, L: 12.4, style: 0, seed: 11, id: 'bell' }];
+// who stands where: side, distance to the near end, length, the block's style, and what we walk up to when it is not the middle
+export const UNITS = [{ s: -1, z: 12.2, L: 13, style: 0, seed: 4, id: 'dorothy' }, { s: -1, z: 25.2, L: 12.4, style: 2, seed: 8, id: 'barber' }, { s: 1, z: 12.2, L: 13, style: 1, seed: 6, id: 'mauveine' }, { s: 1, z: 25.2, L: 12.4, style: 0, seed: 11, id: 'bell' },
+  { s: 1, z: 1.2, L: 10.8, style: 2, seed: 15, id: 'sapphire', door: 5.2 }, { s: -1, z: 1.2, L: 10.8, style: 1, seed: 21, id: 'hygieia', door: 4.6 }];
 // the colours of their fronts; their signs are in ui/street-signs.js
 const LOOK = {
   dorothy: { wall: '#2F4F8E', dark: '#1F3568', back: '#F6C9A0' },
@@ -323,25 +325,23 @@ export function warmStreet(shops, colsOf, signs, ready = () => {}) {
 }
 export const makeStreet = (shops, colsOf, signs) => { const g = makeSteps(shops, colsOf, signs); let q; do q = g.next(); while (!q.done); return q.value; };
 function* makeSteps(shops, colsOf, signs) {
-  const group = new T.Group(), U = { time: { value: 0 }, lit: { value: new T.Vector4() }, eye: { value: V(0, EYE, DIST) }, px: { value: 800 } }, B = new Build(), G = new Lights(), city = cityMat(U);
-  // the four, and the blocks around them
-  for (const [i, sh] of shops.entries()) { const q = UNITS[i], K = LOOK[sh.id]; yield* front(B, G, q.s, q.z, q.L, q.style, q.seed, { shop: K, cols: colsOf(sh), index: i + 1 }); yield; }
-  for (const s of [-1, 1]) { yield* front(B, G, s, 1.2, 10.8, s < 0 ? 1 : 2, s < 0 ? 21 : 15, { soon: true, cols: [] }); let z = 38.2, k = 0; while (z < 150) { const L = 11 + (k * 37 % 5); yield* front(B, G, s, z, L, (k + (s > 0 ? 1 : 2)) % 3, 30 + k * 3 + s, { lod: k < 1 ? 1 : 0 }); if (k % 3 === 1) tower(B, G, s, z, 17.4); z += L + (k % 3 === 0 ? 1.2 : 0); k++; yield; } }
+  const group = new T.Group(), U = { time: { value: 0 }, lit: { value: UNITS.map(() => 0) }, eye: { value: V(0, EYE, DIST) }, px: { value: 800 } }, B = new Build(), G = new Lights(), city = cityMat(U);
+  // the six, and the blocks around them
+  for (const [i, sh] of shops.entries()) { const q = UNITS[i], K = LOOK[sh.id]; yield* front(B, G, q.s, q.z, q.L, q.style, q.seed, { shop: K, cols: colsOf(sh), house: HOUSES[sh.id], index: i + 1 }); yield; }
+  for (const s of [-1, 1]) { let z = 38.2, k = 0; while (z < 150) { const L = 11 + (k * 37 % 5); yield* front(B, G, s, z, L, (k + (s > 0 ? 1 : 2)) % 3, 30 + k * 3 + s, { lod: k < 1 ? 1 : 0 }); if (k % 3 === 1) tower(B, G, s, z, 17.4); z += L + (k % 3 === 0 ? 1.2 : 0); k++; yield; } }
   for (const i of shops.keys()) { fascia(B, UNITS[i], i + 1); yield; }
   // where the street ends: Marble Arch, floodlit
   { const Z = -128, k = 1.35, S = '#FFDCA8', o = q => ({ own: q * .75, kind: 0, n: V(0, 0, 1) }), F = (x0, x1, y0, y1, c, q, z = Z) => B.quad(V(x0 * k, y0 * k, z), V(x1 * k, y0 * k, z), V(x1 * k, y1 * k, z), V(x0 * k, y1 * k, z), c, o(q)); B.shop = 0;
     const holes = [[0, 1.55, 4.9], [-4.3, .85, 3.2], [4.3, .85, 3.2]]; F(-6.6, 6.6, 7.2, 8.1, S, 1.5); F(-7, 7, 8.1, 8.6, S, 1.9); F(-6.4, 6.4, 8.6, 9.9, S, 1.25); F(-6.6, 6.6, 9.9, 10.3, S, 1.7);
     const edges = [-6.4, ...holes.map(h => h).sort((a, b) => a[0] - b[0]).flatMap(h => [h[0] - h[1], h[0] + h[1]]), 6.4]; for (let i = 0; i < edges.length; i += 2) F(edges[i], edges[i + 1], 0, 7.2, S, 1.5);
     for (const [x, r, y] of holes) for (let i = 0; i < 10; i++) { const a = Math.PI * i / 10, b = Math.PI * (i + 1) / 10, X = t => x - Math.cos(t) * r, Y = t => y + Math.sin(t) * r; B.quad(V(X(a) * k, Y(a) * k, Z), V(X(b) * k, Y(b) * k, Z), V(X(b) * k, 7.2 * k, Z), V(X(a) * k, 7.2 * k, Z), S, o(1.5)); } for (const x of [-5.9, -2.5, 2.5, 5.9]) F(x - .26, x + .26, 0, 7.2, '#FFF3DC', 2.1, Z + .1); }
-  // whitewashed words on the shops to come
-  for (const s of [-1, 1]) { B.s = s; B.z = 1.2; const wd = (w, y, cap) => { let u = 0; const n = LETTERS[w].reduce((a, g) => a + g[0], 0) / 100 * cap, c0 = 6.3; for (const g of LETTERS[w]) { for (const sh of glyphShape(g[1], cap / 100)) { const geo = new T.ShapeGeometry(sh, 4), p = geo.attributes.position, pts = []; for (let i = 0; i < p.count; i++) { const x = u + p.getX(i) - n / 2; pts.push(B.at(s < 0 ? c0 + x : c0 - x, y + p.getY(i), .36)); } const ix = geo.index.array, t = []; for (let i = 0; i < ix.length; i += 3) t.push([ix[i], ix[i + 1], ix[i + 2]]); B.tri(pts, t, '#FFE3AE', B.nrm(0, 0, 1), { own: .95, kind: 2 }); } u += g[0] / 100 * cap; } }; B.box(.4, 10.4, 0, 4.72, 0, .3, '#3B2A63'); B.box(.4, 10.4, 4.62, 4.8, 0, .42, GOLD); B.box(.4, 10.4, .35, .43, 0, .33, GOLD); for (const u of [.4, 3.35, 9.25, 10.4]) B.box(u - .05, u + .05, .4, 4.7, 0, .34, '#C79A4C'); G.string(B.at(.5, 4.5, .4), B.at(10.3, 4.5, .4), 30, .0, .13, WARM); yield; wd('Opening', 2.75, .8); yield; wd('one day', 1.5, .8); yield; }
   // lamp posts, with wreaths
   B.shop = 0; for (const s of [-1, 1]) for (const z of [9.5, 20, 31, 43, 57, 73]) { B.s = s; B.z = z; const w = HALF - KERB - .55; B.turn(0, w, [[.2, 0], [.16, .5], [.07, .8], [.055, 4.6]], '#2B2342', { seg: 7, half: false }); B.box(-.05, .05, 4.55, 4.65, w - .7, w + .7, '#2B2342'); for (const q of [-.66, .66]) { B.turn(0, w + q, [[.1, 4.62], [.2, 4.75], [.22, 5.1], [.05, 5.35]], '#FFE8BE', { seg: 7, half: false, own: 1 }); const p = B.at(0, 4.95, w + q); G.add(p.x, p.y, p.z, 2.6, '#8A5A34'); G.add(p.x, p.y, p.z, .9, '#FFD79A'); } wreath(B, G, 0, 3.4, w + .08, .42); yield; }
   // Christmas lights: curtains of light hung across the road, longest at the sides and in the middle, a star at each foot
   let near = 0; for (let k = 0; k < 9; k++) { if (k === 4) near = G.p.length / 3; const z = -(15.5 + k * 11.2 + k * k * .3), y = 13.2, a = V(-HALF + .6, y, z), b = V(HALF - .6, y, z), n = 26; G.string(a, b, 60, .9, .13, WARM); for (let i = 1; i < n; i++) { const t = i / n, x = a.x + (b.x - a.x) * t, top = y - .9 * 4 * t * (1 - t), len = 1.1 + 1.7 * Math.pow(Math.abs(Math.cos(t * TAU)), 1.5) + (i % 2) * .5, m = Math.round(len / .3); for (let j = 1; j < m; j++) G.add(x, top - j * .3, z, .095, j % 4 ? '#FFCF80' : '#FFEBC0'); G.add(x, top - len, z, i % 2 ? .95 : .62, i % 4 === 1 ? '#FFE9C8' : '#FFC765', 1); } yield; }
   const glow = lightMat(U), lights = G.points(glow); yield; group.add(yield* B.meshBy(city), lights); yield;
   // the signs: each its own piece, hinged at the wall, so another can swing out in its place. made keeps the ones built so far.
-  const made = {}, sign = (i, g) => made[g.id + i] ||= hinged(g, UNITS[i].s, i + 1, city, glow), hung = UNITS.map(q => signOf(q.id, signs)), swing = [null, null, null, null];
+  const made = {}, sign = (i, g) => made[g.id + i] ||= hinged(g, UNITS[i].s, i + 1, city, glow), hung = UNITS.map(q => signOf(q.id, signs)), swing = UNITS.map(() => null);
   for (const [i, g] of hung.entries()) { group.add(sign(i, g)); yield; }
   // traffic
   const busM = busGeo(); yield; const bus = [yield* busM.meshBy(city), null], bus2 = new T.Mesh(bus[0].geometry, city), cab = yield* cabGeo().meshBy(city), cab2 = new T.Mesh(cab.geometry, city), cab3 = new T.Mesh(cab.geometry, city); bus2.frustumCulled = cab2.frustumCulled = cab3.frustumCulled = false; group.add(bus[0], bus2, cab, cab2, cab3);
@@ -368,8 +368,8 @@ function* makeSteps(shops, colsOf, signs) {
   const gm = new T.Mesh(new T.PlaneGeometry(2 * HALF + 8, 170), ground2); gm.rotation.x = -Math.PI / 2; gm.position.set(0, 0, -78); gm.frustumCulled = false; group.add(gm);
 
   /* camera: it stands at her eye height and swings round her, so the fronts turn into view and she stays the middle of the picture */
-  const mc = new T.PerspectiveCamera(), LIM = .62, still = matchMedia('(prefers-reduced-motion: reduce)').matches; let ease = 7, since = 0, yaw = 0, goal = 0, vel = 0, held = false, walk = null, clock = 0; const lit = [0, 0, 0, 0], want = [0, 0, 0, 0];
-  const P0 = V(), look = V();
+  const mc = new T.PerspectiveCamera(), LIM = .8, still = matchMedia('(prefers-reduced-motion: reduce)').matches; let ease = 7, since = 0, yaw = 0, goal = 0, vel = 0, held = false, walk = null, clock = 0; const lit = UNITS.map(() => 0), want = UNITS.map(() => 0);
+  const P0 = V(), look = V(); let sweep = .13; const here = () => { if (!walk) yaw = goal = Math.atan2(P0.x, P0.z); since = 9; };      // the look round ends where it has come to
   // A phone that cannot keep up, by the time its own pictures take: first a smaller mirror every other picture, then a third of the people and
   // the near lights only, then fewer pixels, and at last the still picture (flatStreet). It remembers where it ended.
   let slow = 0, level = 0, skip = 0; const KEY = 'crx-street';
@@ -380,21 +380,22 @@ function* makeSteps(shops, colsOf, signs) {
     ready(i, g) { sign(i, g); }, hang(i, g, quick = still) { if (hung[i] === g) return; w.picture = null; const old = sign(i, hung[i]); hung[i] = g; if (swing[i]) group.remove(swing[i].old); if (quick) { group.remove(old); sign(i, g).rotation.y = 0; group.add(sign(i, g)); swing[i] = null; } else swing[i] = { old, t: 0 }; },
     get yaw() { return yaw; },
     // drag: radians to add; let go with the speed it had
-    drag(d) { if (!held) { yaw = goal = Math.atan2(P0.x, P0.z); since = 9; } held = true; ease = 7; goal = Math.max(-LIM * 1.08, Math.min(LIM * 1.08, goal + d)); }, drop(v) { held = false; if (!still) vel = Math.max(-2.4, Math.min(2.4, v)); }, turnTo(y) { ease = 7; held = false; vel = 0; goal = Math.max(-LIM, Math.min(LIM, y)); },
+    drag(d) { if (!held) here(); held = true; ease = 7; goal = Math.max(-LIM * 1.08, Math.min(LIM * 1.08, goal + d)); }, drop(v) { held = false; if (!still) vel = Math.max(-2.4, Math.min(2.4, v)); }, turnTo(y) { here(); ease = 7; held = false; vel = 0; goal = Math.max(-LIM, Math.min(LIM, y)); },
     // a fresh visit: lights down, back on the crossing, then one slow look to either side, which shows it has depth
-    open() { walk = null; want.fill(0); lit.fill(0); held = false; vel = 0; yaw = goal = 0; ease = 7; since = 0; skip = 1; slow = 0; },
+    // wide: far enough to show the shops beside her too
+    open(wide = false) { sweep = wide ? .92 : .13; walk = null; want.fill(0); lit.fill(0); held = false; vel = 0; yaw = goal = 0; ease = 7; since = 0; skip = 1; slow = 0; },
     setLit(i, v = 1) { want.fill(0); if (i >= 0) want[i] = v; },
     // walk up to a shop's door; ms long
-    walkTo(i, ms) { const q = UNITS[i]; walk = { t: 0, ms: ms / 1000, x: q.s * (HALF - 3.4), z: -(q.z + q.L * .5) + 1.5, yaw: -q.s * 1.12 }; },
+    walkTo(i, ms) { const q = UNITS[i]; walk = { t: 0, ms: ms / 1000, x: q.s * (HALF - (q.door ? 4.6 : 3.4)), z: -(q.z + (q.door || q.L * .5)) + 1.5, yaw: -q.s * 1.12 }; },
     // before every picture. figure: Ocha, turned to stay with the camera
     frame(R, scene, cam, figure, dt) {
       // is this phone too slow for all of it? The calm pace of a game nobody touches (ui/rest.js) says nothing about that
       slow = slow * .96 + (dt > .048 && !calm() ? .04 : 0); if (slow > .6 && since > 2.5 && level < 4) { since = 9; step(level + 1); }
       clock += dt; U.time.value = still ? 4 : clock; if (!held) { if (Math.abs(vel) > .01) { goal += vel * dt; vel *= Math.exp(-dt * 3.4); } goal = Math.max(-LIM, Math.min(LIM, goal)); } yaw += (goal - yaw) * (1 - Math.exp(-dt * (held ? 22 : ease)));
-      for (let i = 0; i < 4; i++) { const f = want[i] > lit[i] ? 7 : 4; lit[i] += (want[i] - lit[i]) * (1 - Math.exp(-dt * f)); const fl = want[i] && lit[i] < .8 && lit[i] > .25 ? .7 + .3 * Math.sin(clock * 60) : 1; U.lit.value.setComponent(i, .32 + .68 * lit[i] * fl); }
+      for (let i = 0; i < lit.length; i++) { const f = want[i] > lit[i] ? 7 : 4; lit[i] += (want[i] - lit[i]) * (1 - Math.exp(-dt * f)); const fl = want[i] && lit[i] < .8 && lit[i] > .25 ? .7 + .3 * Math.sin(clock * 60) : 1; U.lit.value[i] = .32 + .68 * lit[i] * fl; }
       swing.forEach((q, i) => { if (!q) return; q.t += dt; const now = sign(i, hung[i]), shut = -UNITS[i].s * Math.PI / 2, a = Math.min(1, q.t / .2), b = Math.max(0, q.t - .2) / .75; if (a < 1) { q.old.rotation.y = shut * a * a; return; }
         if (!now.parent) { group.remove(q.old); group.add(now); } now.rotation.y = b < 1 ? shut * Math.exp(-5.2 * b) * Math.cos(b * 7.5) * (1 - b) : 0; if (b >= 1) swing[i] = null; });
-      since += dt; const b = still ? 0 : Math.sin(clock * .5) * .006 * Math.min(1, since / 3) + (since > .9 && since < 7.9 ? .13 * Math.sin((since - .9) / 7 * TAU) * Math.sin((since - .9) / 7 * Math.PI) : 0) * (held ? 0 : 1); let cy = yaw + b; P0.set(Math.sin(cy) * DIST, EYE + (still ? 0 : Math.sin(clock * .8) * .004), Math.cos(cy) * DIST);
+      since += dt; const b = still ? 0 : Math.sin(clock * .5) * .006 * Math.min(1, since / 3) + (since > .9 && since < 7.9 ? sweep * Math.sin((since - .9) / 7 * TAU) * Math.sin((since - .9) / 7 * Math.PI) : 0) * (held ? 0 : 1); let cy = yaw + b; P0.set(Math.sin(cy) * DIST, EYE + (still ? 0 : Math.sin(clock * .8) * .004), Math.cos(cy) * DIST);
       if (walk) { walk.t += dt; const u = Math.min(1, walk.t / walk.ms), e = u * u * (3 - 2 * u); P0.x += (walk.x - P0.x) * (1 - Math.pow(1 - e, 2.6)); P0.z += (walk.z - P0.z) * e; cy += (walk.yaw - cy) * Math.min(1, e * 1.15); if (figure) figure.visible = u < .16; }
       cam.position.copy(P0); cam.rotation.set(0, cy, 0); cam.updateMatrixWorld(); U.eye.value.copy(P0); U.px.value = w.F * R.getPixelRatio(); if (figure && !walk) { figure.visible = true; figure.rotation.y = yaw * .88; }
       // traffic: a bus waits at the crossing, another comes on behind it, cabs drive away down the left
@@ -415,10 +416,13 @@ function* makeSteps(shops, colsOf, signs) {
   try { const n = +localStorage.getItem(KEY) || 0; if (n > 1) step(Math.min(3, n) - 1); } catch (e) { /* private window */ }   // one step better than last time, in case that was a bad moment
   return w;
 }
-// The same place without its shapes: the camera and the doors, before a still picture of the street (assets/street.webp, in the page's style).
+// The same place without its shapes: the camera and the doors, before three still pictures of it: down the street, and the shops on her left and right
+// (assets/street.webp, street-l.webp, street-r.webp, in the page's style). A swipe goes to the next; onlook tells the page which: '', 'l' or 'r'.
+export const BESIDE = .74;     // how far the look turns for the two shops beside her
 export function flatStreet() {
-  const no = () => {};
-  return { ...lookout(), flat: true, ratio: 2, group: new T.Group(), unit: UNITS, limit: 0, drag: no, drop: no, turnTo: no, open: no, setLit: no, walkTo: no, rest: no, fail: no, frame(R, scene, cam, figure) { cam.position.set(0, EYE, DIST); cam.rotation.set(0, 0, 0); cam.updateMatrixWorld(); if (figure) figure.visible = true; } };
+  const no = () => {}; let at = 0, far = 0; const see = n => { n = Math.max(-1, Math.min(1, n)); if (n !== at) { at = n; w.onlook(n > 0 ? 'l' : n < 0 ? 'r' : ''); } };
+  const w = { ...lookout(), flat: true, ratio: 2, group: new T.Group(), unit: UNITS, limit: 0, onlook: no, drag(d) { far += d; }, drop(v) { const d = Math.abs(far) > .16 ? far : v; far = 0; if (Math.abs(d) > .16) see(at + Math.sign(d)); }, turnTo(y) { see(Math.abs(y) > .5 ? Math.sign(y) : 0); }, open: no, setLit: no, walkTo: no, rest: no, fail: no, frame(R, scene, cam, figure) { const y = at * BESIDE; cam.position.set(Math.sin(y) * DIST, EYE, Math.cos(y) * DIST); cam.rotation.set(0, y, 0); cam.updateMatrixWorld(); if (figure) { figure.visible = true; figure.rotation.y = y * .88; } } };
+  return w;
 }
 // The street on its own, for as long as she is still arriving: a picture of it in el, until something else is put there.
 export function alone(w, el) {

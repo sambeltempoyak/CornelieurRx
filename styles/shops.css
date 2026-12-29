@@ -9,11 +9,11 @@
 /* One canvas with the whole street and her in it (src/ui/street3d.js); a finger across it looks along the street. */
 .shtown { position: absolute; inset: 0; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; } .shtown:active { cursor: grabbing; }
 /* for a phone that cannot draw it: a still of the same street, seen through the same lens */
-.shtown.flat { background: #241B3C url(../assets/street.webp) center / cover; }
+.shtown.flat { background: #241B3C url(../assets/street.webp) center / cover; } .shtown.flat[data-look="l"] { background-image: url(../assets/street-l.webp); } .shtown.flat[data-look="r"] { background-image: url(../assets/street-r.webp); }
 .shher { position: absolute; inset: 0; animation: shIn .5s ease-out; } .shher canvas { width: 100%; height: 100%; display: block; pointer-events: none !important; }
 @keyframes shIn { from { opacity: 0; } }
 #scr-shops:has(.shtown) .shhead { user-select: none; -webkit-user-select: none; background: linear-gradient(rgba(22,14,46,.62), rgba(22,14,46,0)); padding-bottom: 22px; pointer-events: none; } #scr-shops:has(.shtown) .shhead .back { pointer-events: auto; }
-/* the four doors for keyboard and screen reader; a finger uses the picture itself */
+/* the doors for keyboard and screen reader; a finger uses the picture itself */
 .shdoor { position: absolute; left: 50%; bottom: max(24px, env(safe-area-inset-bottom)); transform: translateX(-50%); opacity: 0; pointer-events: none; border: 0; border-radius: 22px; padding: 11px 22px; background: rgba(34,25,66,.86); color: #FFF1D6; font: 500 18px var(--display); }
 .shdoor:focus-visible { opacity: 1; outline: 2px solid #FFE3A0; outline-offset: 2px; }
 /* the place she has just left, thinning out over the one she comes into (shops.js through) */
@@ -32,6 +32,8 @@
 [data-house="barber"] :is(.shname b, .pay-price) { color: #FFF3D2; text-shadow: 1px 1.5px 0 #4E1020, 0 1px 8px rgba(60,10,24,.55); }
 [data-house="mauveine"] :is(.shname b, .pay-price) { color: #FFE9B4; text-shadow: 0 1px 8px rgba(30,10,50,.7); }
 [data-house="bell"] :is(.shname b, .pay-price) { color: #FFE2A0; text-shadow: 1px 1.5px 0 #04201A, 0 1px 8px rgba(4,32,26,.6); }
+[data-house="sapphire"] :is(.shname b, .pay-price) { color: #FFE9B4; text-shadow: 0 1px 2px #04202A, 0 1px 9px rgba(4,32,42,.75); } [data-house="sapphire"] .shname b { letter-spacing: 0; font-size: min(18.6px, 4.4vw); } [data-house="sapphire"] .pay-price { font-size: 31px; line-height: 1; letter-spacing: .03em; }
+[data-house="hygieia"] :is(.shname b, .pay-price) { color: #FFF3DC; text-shadow: 0 1px 2px #5A1426, 0 1px 9px rgba(90,20,38,.7); } [data-house="hygieia"] .shname b { letter-spacing: .1em; } [data-house="hygieia"] .pay-price { font-size: 28px; letter-spacing: .06em; }
 [data-house="mauveine"] .pay-price { font-size: 24px; letter-spacing: .12em; } [data-house="dorothy"] .pay-price { font-size: 37px; line-height: .9; } [data-house="barber"] .pay-price { font-size: 34px; line-height: .95; letter-spacing: .04em; }
 .shin .rm-stage { background: var(--w); --foot: 138px; transition: none; }
 .shin.dyeing .rm-stage { --foot: 246px; }
@@ -58,9 +60,11 @@
 .tl-link { border: 0; background: none; min-height: 44px; padding: 0 6px; color: #FFEBD2; font: 600 14px var(--body); text-decoration: underline; text-decoration-color: rgba(240,208,138,.7); text-underline-offset: 4px; }
 .shtailor { position: absolute; left: 12px; bottom: calc(var(--foot) + 12px); z-index: 3; min-height: 44px; display: inline-flex; align-items: center; gap: 7px; padding: 0 16px 0 11px; border: 0; border-radius: 999px; color: #FFF6E8; font: 650 13.5px var(--body); background: linear-gradient(120deg, rgba(122,62,120,.92), rgba(196,92,110,.92)); box-shadow: 0 4px 14px rgba(40,20,40,.35); }
 .shtailor[hidden] { display: none; } .shtailor svg { width: 22px; height: 22px; } .shtailor:active { transform: scale(.95); }
-.shin .rm-hint { bottom: calc(var(--foot) + 56px); }      /* above the two buttons */
-.shtailor.case { left: auto; right: 12px; background: linear-gradient(120deg, rgba(64,58,108,.92), rgba(150,112,60,.94)); }
-/* a piece from the glass case: what it is, and its story */
+.shin .rm-hint { bottom: calc(var(--foot) + 56px); }      /* above the button */
+.shplaces { position: absolute; left: 0; right: 0; top: 0; z-index: 3; display: flex; justify-content: center; gap: 2px; padding: 0 4px 10px; background: linear-gradient(rgba(12,20,60,.72), rgba(12,20,60,0)); } .shplaces:empty { display: none; }
+.shplaces button { border: 0; background: none; min-height: 44px; padding: 0 clamp(5px, 1.7vw, 11px); color: #E9E2F2; font: 600 13.5px var(--body); text-shadow: 0 1px 5px rgba(8,14,44,.9); position: relative; } .shplaces button:disabled { opacity: .45; }
+.shplaces [aria-pressed="true"] { color: #FFE9B4; } .shplaces [aria-pressed="true"]::after { content: ""; position: absolute; left: 22%; right: 22%; bottom: 7px; height: 2.5px; border-radius: 2px; background: #E3B65C; }
+/* a jewel: what it is, and its story */
 .shtitle small { display: block; margin-top: 3px; font: 500 13.5px/1.25 var(--body); text-shadow: 0 1px 5px rgba(40,24,40,.8); } .shtale { pointer-events: auto; border: 0; background: none; min-height: 40px; padding: 0 12px; color: #FFEBD2; font: 600 13.5px var(--body); text-decoration: underline; text-decoration-color: rgba(240,208,138,.8); text-underline-offset: 4px; text-shadow: 0 1px 5px rgba(40,24,40,.8); }
 .shin .rm-foot { --edge: color-mix(in srgb, var(--f0) 44%, #3A2A22); --veil: 230px; --soft: 46%; --full: 62%; } .shin[data-near]:not([data-near=""]) .shtitle { top: auto; bottom: calc(var(--foot) + 2px); } .shin[data-near]:not([data-near=""]) .rm-hint { display: none; }
 .shin[data-near]:not([data-near=""]) .shstory { top: auto; bottom: calc(var(--foot) + 112px); } .shstory a + a { display: block; margin-top: 4px; }

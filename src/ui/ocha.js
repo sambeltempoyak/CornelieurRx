@@ -74,7 +74,7 @@ let inWear = '';      // only her jewels or a colour changed: she goes on with w
 export function dressOcha() { if (three && host) { dressed(); if (inWear !== S.wear + S.hair) three.dress(S.wear, S.hair); inWear = S.wear + S.hair; } }
 // Try something on without owning it (the boutique). Resolves when she wears it.
 // dyes: the colours to show it in, where they are not her own (the tailor's wheel).
-// jewels: { place: id }, where they are not her own (the glass case).
+// jewels: { place: id }, where they are not her own (at the jeweller's).
 export function ochaTry(outfit = S.wear, hair = S.hair, dyes = S.dyes, jewels = S.adorn) { if (!three || !host) return Promise.resolve(); dressed(dyes, jewels); inWear = outfit + hair; return Promise.resolve(three.dress(outfit, hair)).catch(e => { console.warn('not here yet:', e.message); toast('That one is still on its way. Try it again in a moment.'); }); }
 // Show the main cloth in other colours, { outfit id: '#rrggbb' }, without anything being saved.
 export function ochaDye(dyes = S.dyes) { return three ? three.dye(dyes) : Promise.resolve(); }

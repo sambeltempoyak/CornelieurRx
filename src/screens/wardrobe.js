@@ -66,7 +66,7 @@ function plate() {
 function jewelPlate() {
   const l = gems(place), it = JEWEL[S.adorn[place]], p = SLOTS.find(x => x.id === place), hides = it && ochaUnder(place);
   return `${it ? `<b class="wr-name t-${it.id}" ${it.name.length > 17 ? 'data-long="1"' : ''}>${esc(it.name)}</b>` : `<b class="wr-name none">${p.none}</b>`}
-    <small class="wr-say">${it ? `${hides ? `Hidden now by ${COVERED[hides]}` : esc(it.say)}<button data-tale="1">Its story</button>` : l.length ? 'She has some in the drawer' : 'The shops keep them in a glass case'}</small>
+    <small class="wr-say">${it ? `${hides ? `Hidden now by ${COVERED[hides]}` : esc(it.say)}<button data-tale="1">Its story</button>` : l.length ? 'She has some in the drawer' : 'Sapphire Prescription on Oxford Street sells them'}</small>
     <div class="gem-row" role="group" aria-label="Where she wears it">${SLOTS.map(x => `<button class="gem ${x.id === place ? 'on' : ''} ${S.adorn[x.id] ? 'worn' : ''} ${gems(x.id).length ? '' : 'none'}" data-place="${x.id}" aria-pressed="${x.id === place}" aria-label="${x.name}">${MARK[x.id]}</button>`).join('')}</div>`;
 }
 const many = () => (drawer === 'jewel' ? gems(place).length > 0 : mine(drawer).length > 1);
