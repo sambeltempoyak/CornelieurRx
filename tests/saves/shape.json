@@ -46,6 +46,7 @@
   "hair": "string",
   "jewels": "list",
   "adorn": "object",
+  "perch": "object",
   "seenMeds": "object",
   "intro": "boolean",
   "last": "number"

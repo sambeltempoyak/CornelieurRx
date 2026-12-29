@@ -85,6 +85,7 @@ What catches a mistake anyway:
 - `herbs` holds the healing plants she has found on the jog ([plants.md](plants.md)); an older save opens with none and is owed all its town has grown
   far enough for. Compared like the statues. The server keeps it with the save as it is; the owner's sheet does not list them.
 - `looks` holds how each puzzle board looks ([minigames.md](minigames.md)). Nothing depends on it either.
+- `perch` holds how low she wears each pair of glasses ([jewels.md](jewels.md)), a number from -1 to 1. Without it they rest where they were made to. Nothing depends on it.
 - A damaged field falls back alone. A damaged save on a phone is set aside and the cloud's is fetched.
 - The server keeps spare copies in `60 PLAYERS/backups` before it replaces a save: one per weekday, the last one before a
   change of shape, and one whenever the new game has fewer buildings. How to put one back: above `spare_` in `Code.gs`.

@@ -662,7 +662,7 @@ export async function openKit(base, from = null, first = {}) {
     // the main cloth of each outfit in a colour of the player's own ({ id: '#rrggbb' }; none = as it was made)
     dye(all) { colours = { ...all }; return body ? paint(body) : Promise.resolve(); },
     // what she wears besides her clothes: { eyes, ears, neck, wrist, finger } with ids of content/jewels.js. under(slot, outfit): what covers that place in those clothes, '' when it shows
-    adorn(list) { gems.wear(list || {}); }, under: (slot, id) => gems.under(slot, id),
+    adorn(list, low) { gems.wear(list || {}, low); }, under: (slot, id) => gems.under(slot, id),
     cloth: id => { const d = clothOf(id); return d ? { name: d.name, col: d.col } : null; },
     // a mood always shows on her face; a gesture joins it only when she has been still for a while
     mood(m) { const d = MOODS[m]; if (!d || !body || (on && on.mirror)) return; tone = m; setLook(d.face, 4); talk(TALK); },

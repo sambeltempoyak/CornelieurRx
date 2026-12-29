@@ -11,7 +11,7 @@
 .rm-veil.go { animation: rmVeil .7s ease-out; }
 @keyframes rmVeil { 0% { opacity: 0; } 25% { opacity: 1; } 100% { opacity: 0; } }
 .rm-ocha canvas { pointer-events: none !important; touch-action: pan-y !important; }   /* the whole room takes the finger (ui/turntable.js) */
-.rm-stage[data-swipe] { touch-action: pan-y; outline: none; }
+.rm-stage[data-swipe] { touch-action: pan-y; outline: none; -webkit-user-select: none; user-select: none; }
 .rm-purse { display: inline-flex; align-items: center; gap: 5px; background: rgba(255,250,243,.92); border-radius: 999px; padding: 6px 12px 6px 7px; box-shadow: 0 2px 10px rgba(30,20,15,.22); font-size: 14px; color: var(--forest); }
 .rm-purse svg { width: 20px; height: 20px; }
 
@@ -50,6 +50,13 @@
 .rm-foot[data-from] .wr-name { animation: nameIn .28s ease-out; } .rm-foot[data-from="l"] .wr-name { animation-name: nameInL; }
 .wr .rm-stage { --foot: 128px; } .wr .rm-foot { touch-action: none; background: linear-gradient(#8F6C50, #5E4334); }
 .wr-name, .pay-price, .paycard { translate: var(--slide, 0); transition: translate .22s ease-out; }
+/* the rail beside her glasses (ui/perch.js): --at -1 up, 0 where they rest, 1 low */
+.perch { --long: min(132px, calc(54% - var(--foot) - 40px)); position: absolute; right: 14px; top: calc(46% + 32px); width: 44px; height: var(--long); z-index: 2; color: #FFF6E8; cursor: grab; touch-action: none; animation: perchIn .5s .35s ease-out both; } @keyframes perchIn { from { opacity: 0; } }
+.perch svg { display: block; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 1px 3px rgba(40,22,18,.75)); }
+.perch i { position: absolute; left: 50%; top: 50%; width: 15px; height: 2px; margin: -1px 0 0 -7.5px; border-radius: 1px; background: #F0D08A; box-shadow: 0 1px 3px rgba(40,22,18,.75); }
+.perch b { position: absolute; left: 3px; top: calc(50% - 19px + var(--at) * (50% - 22px)); width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; background: #FFFAF3; color: #3A2A22; box-shadow: 0 3px 10px rgba(30,20,15,.35); transition: top .12s ease-out, scale .15s; } .perch b svg { width: 23px; height: 23px; filter: none; }
+.perching .perch { cursor: grabbing; } .perching .perch b { transition: scale .15s; scale: 1.1; } .perch:focus-visible { outline: 2px solid #F0D08A; outline-offset: 2px; border-radius: 22px; }
+.wr[data-near="eyes"] .rm-stage { touch-action: none; }
 /* her jewel drawer: what the piece is, and the five places */
 .wr-say { font: 500 13px/1.2 var(--body); color: #FFEBD2; margin-top: -3px; text-shadow: 0 1px 4px rgba(30,20,24,.6); } .wr-name.none { font: 500 24px/1.1 var(--display); opacity: .92; }
 .wr-say button { border: 0; background: none; margin: -14px 0; padding: 14px 8px; color: inherit; font: 600 13px var(--body); text-decoration: underline; text-decoration-color: rgba(240,208,138,.8); text-underline-offset: 3px; }

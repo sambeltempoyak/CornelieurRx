@@ -1,0 +1,22 @@
+<!doctype html><meta charset=utf8><title>seating her glasses</title><body><div id=h style="width:420px;height:420px"></div>
+<script type=module>
+// Opened by seat.cjs. How far ahead a pair of glasses has to come, at every 5 mm down, so that nothing of its front goes into her nose or cheeks (docs/jewels.md).
+const at = f => new URL(f, location.href).href, T = await import(at('../../vendor/three/three.module.min.js')), { openKit } = await import(at('../../src/ui/ocha3d.js')), { seated } = await import(at('../../src/ui/jewel-things.js'));
+const o = await openKit(new URLSearchParams(location.search).get('kit'), null, {}), draw = o.gl.render.bind(o.gl); let scene; o.gl.render = (s, c) => { scene ||= s; draw(s, c); }; o.mount(h, { scene: 'wardrobe' });
+const MM = .001, X0 = -.2, Y0 = 1.44, NX = 400, NY = 320;
+// her face from the front, as a height at every millimetre, in the space of her head file
+function face(look) {
+  o.shot('E080', 0, look); let rig; scene.traverse(x => { if (x.isMesh && /F4_M_Face/.test(x.material.name)) rig = x; }); while (rig.parent && !/Head$/.test(rig.parent.name)) rig = rig.parent; rig.updateWorldMatrix(true, true);
+  const back = rig.matrixWorld.clone().invert(), H = new Float32Array(NX * NY).fill(-9);
+  rig.traverse(m => {
+    if (!m.isMesh || !/F4_M_Face|eye/i.test(m.material.name)) return; const I = m.geometry.index, P = m.geometry.attributes.position, v = [...Array(P.count)].map((_, i) => m.getVertexPosition(i, new T.Vector3()).applyMatrix4(m.matrixWorld).applyMatrix4(back));
+    for (let i = 0; i < I.count; i += 3) {
+      const [a, b, c] = [0, 1, 2].map(k => v[I.getX(i + k)]), d = (b.y - c.y) * (a.x - c.x) + (c.x - b.x) * (a.y - c.y); if (Math.abs(d) < 1e-14) continue; const span = (k, z, n) => [Math.max(0, Math.floor((Math.min(a[k], b[k], c[k]) - z) / MM)), Math.min(n - 1, Math.ceil((Math.max(a[k], b[k], c[k]) - z) / MM))], [x0, x1] = span('x', X0, NX), [y0, y1] = span('y', Y0, NY);
+      for (let j = y0; j <= y1; j++) for (let k = x0; k <= x1; k++) { const x = X0 + k * MM, y = Y0 + j * MM, u = ((b.y - c.y) * (x - c.x) + (c.x - b.x) * (y - c.y)) / d, w = ((c.y - a.y) * (x - c.x) + (a.x - c.x) * (y - c.y)) / d, t = 1 - u - w; if (Math.min(u, w, t) > -.01) H[j * NX + k] = Math.max(H[j * NX + k], u * a.z + w * b.z + t * c.z); }
+    }
+  }); return H;
+}
+const faces = ['rest', 'smile', 'beam'].map(face), CLEAR = .7;
+window.seat = id => [...Array(13)].map((_, i) => { const P = seated(id, i * .005, 0).frame.P; let most = -9; for (let k = 0; k < P.length; k += 3) { const [x, y, z] = [P[k], P[k + 1], P[k + 2]]; if (Math.abs(x) > .125 || z < .13) continue; const n = Math.round((y - Y0) / MM) * NX + Math.round((x - X0) / MM); for (const H of faces) most = Math.max(most, H[n] - z); } return Math.max(0, Math.round(most * 1e4 + CLEAR * 10) / 10); });
+window.ready = true;
+</script>

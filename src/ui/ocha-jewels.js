@@ -17,13 +17,14 @@ const short = n => n.replace(/^mixamorig:?/, '');
 
 // headRig: what her head hangs on. picture(file): a picture of her kit, as a texture. again(body): the tailor's colour is laid on once more
 export function jewels({ headRig, picture, again }) {
-  let table = null, want = {}, body = null, hands = null; const on = {}, drops = [];      // on: slot -> { id, of, parts: [objects], free() }
+  let table = null, want = {}, perch = {}, body = null, hands = null; const on = {}, drops = [];      // on: slot -> { id, of, parts: [objects], free() }
   const off = slot => { const x = on[slot]; if (!x) return; delete on[slot]; for (const o of x.parts) { o.removeFromParent(); o.traverse(m => { if (m.isMesh) m.geometry.dispose(); }); } if (slot === 'ears') drops.length = 0; if (slot === 'wrist') hands = null; };
   const undress = b => { if (b && (b !== body || !on.neck)) clean(b); };
   const put = (slot, id, of, parts) => { on[slot] = { id, of, parts }; };
   const spot = slot => (table && body && table.outfits[body.f.id] || {})[slot] || null;
 
-  function eyes(id) { const { frame, glass } = eyewear(id), g = new T.Group(); g.add(frame.mesh()); if (!glass.empty) { const m = glass.mesh('GLASS'); m.renderOrder = 3; g.add(m); } headRig.add(g); put('eyes', id, '', [g]); }
+  const seat = (slot, id) => (slot === 'eyes' ? String(perch[id] || 0) : slot === 'ears' ? '' : body && body.f.id);      // a piece is made again when this changes
+  function eyes(id) { const { frame, glass } = eyewear(id, perch[id]), g = new T.Group(); g.add(frame.mesh()); if (!glass.empty) { const m = glass.mesh('GLASS'); m.renderOrder = 3; g.add(m); } headRig.add(g); put('eyes', id, seat('eyes', id), [g]); }
   function ears(id) {
     const parts = []; for (const s of [1, -1]) {
       const { stud, drop } = earring(id), g = new T.Group(), z = V(...LOBE.out).normalize(), x = V().crossVectors(V(0, 1, 0), z).normalize(), y = V().crossVectors(z, x);
@@ -86,7 +87,7 @@ export function jewels({ headRig, picture, again }) {
   const make = { eyes, ears, neck, wrist, finger };
 
   function dressUp() {
-    for (const slot in make) { const id = want[slot] && has(want[slot]) && slotOf(want[slot]) === slot ? want[slot] : null, of = slot === 'eyes' || slot === 'ears' ? '' : body && body.f.id; if (on[slot] && on[slot].id === id && on[slot].of === of) continue; off(slot); if (id && (of === '' || body)) make[slot](id); }
+    for (const slot in make) { const id = want[slot] && has(want[slot]) && slotOf(want[slot]) === slot ? want[slot] : null, of = seat(slot, id), head = slot === 'eyes' || slot === 'ears'; if (on[slot] && on[slot].id === id && on[slot].of === of) continue; off(slot); if (id && (head || body)) make[slot](id); }
     undress(body); turn();
   }
   const spin = Q(), go = M(), gone = V();
@@ -95,8 +96,8 @@ export function jewels({ headRig, picture, again }) {
   const q = Q(), dn = V(), p = V(), acc = V(); let clock = 0;
   return {
     table(t) { table = t; dressUp(); },
-    // list: { eyes, ears, neck, wrist, finger } with ids of content/jewels.js, any of them missing
-    wear(list) { want = { ...list }; dressUp(); },
+    // list: { eyes, ears, neck, wrist, finger } with ids of content/jewels.js, any of them missing. low: where she has put her glasses, by id (-1 to 1, 0 = where they rest)
+    wear(list, low) { want = { ...list }; perch = { ...low }; dressUp(); },
     fit(b) { const was = body; body = b; if (was !== b) undress(was); dressUp(); },
     // the tailor's mask of these clothes, with the patch in it while the painted necklace is covered
     dyeMap(b, map) { const x = b.bare; if (!x || !x.patch || !map) return map; if (!x.dye || x.dye.from !== map) { if (x.dye) x.dye.to.dispose(); x.dye = { from: map, to: laid(map, x.patch) }; } return x.dye.to; },

@@ -39,6 +39,16 @@ test('buying puts it on, and only one of a kind is worn', async () => {
   assert.deepEqual((await live()).adorn, { eyes: 'D201' }); assert.deepEqual(migrate(structuredClone(await live())), await live());
   replaceState(old({ purse: 17 })); assert.ok(!buyJewel('D404')); assert.deepEqual((await live()).jewels, []);
 });
+test('her glasses rest under her brows, she can move them, and her game remembers it', async () => {
+  const t = await import('../src/ui/jewel-things.js'), top = (id, v) => { const P = t.eyewear(id, v).frame.P; let y = -9, z = -9; for (let i = 0; i < P.length; i += 3) { if (Math.abs(P[i]) > .03 && Math.abs(P[i]) < .1 && P[i + 2] > .14) y = Math.max(y, P[i + 1]); if (Math.abs(P[i]) < .012) z = Math.max(z, P[i + 2]); } return [y - 1.622, z]; };
+  for (const id of ['D201', 'D202', 'D203', 'D204']) {
+    const [up, rest, low] = [-1, 0, 1].map(v => top(id, v)); assert.ok(rest[0] < .030 && rest[0] > .012, `${id}: its edge is ${rest[0]} above her pupils, her brows begin at .030`);
+    assert.ok(up[0] > .029, `${id} up`); assert.ok(low[0] < .008, `${id} low: she looks over it`); assert.ok(low[1] > rest[1] + .010, `${id}: further ahead where her nose is longer`); assert.deepEqual(top(id, 7), low); assert.deepEqual(top(id, NaN), rest);
+  }
+  const { setPerch } = await import('../src/core/store.js'); replaceState(old()); buyJewel('D201'); setPerch('D201', .456); setPerch('D202', 1); assert.deepEqual((await live()).perch, { D201: .46 }, 'only a pair she has');
+  const s = structuredClone(await live()); assert.deepEqual(migrate(s).perch, { D201: .46 }); setPerch('D201', -4); assert.deepEqual((await live()).perch, { D201: -1 }); setPerch('D201', 0); assert.deepEqual((await live()).perch, {});
+  assert.deepEqual(migrate(old()).perch, {}); assert.deepEqual(migrate(old({ perch: { D201: 'low', D203: 3, D204: null, D299: .5 } })).perch, { D299: .5 }); for (const bad of [null, 5, 'x', [1]]) assert.deepEqual(migrate(old({ perch: bad })).perch, {});
+});
 test('a paid piece counts when two copies of her game are compared, and one from a newer game is kept', async () => {
   replaceState(old()); const a = structuredClone(await live()); buyJewel('D304'); const b = structuredClone(await live());
   assert.ok(covers(b, a)); assert.ok(!covers(a, b));
