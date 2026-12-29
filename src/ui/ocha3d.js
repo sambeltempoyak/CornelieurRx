@@ -9,11 +9,14 @@ import { MeshoptDecoder } from '../../vendor/three/meshopt_decoder.module.js';
 import { softLight, addNormals, lightOn } from './ocha-light.js';
 import { dyeable } from './ocha-dye.js';
 import { silky } from './ocha-silk.js';
+import { sparkly } from './ocha-spark.js';
 import { legGuard } from './ocha-legs.js';
 import { standOf, fitLegsBy } from './ocha-knee.js';
 import { SHOES, placeFeet, soled, bendShoes } from './ocha-shoes.js';
 import { hairBody, liveHair } from './ocha-hair.js';
 import { liveCloth } from './ocha-cloth.js';
+import { liveNet, netCloth } from './ocha-net.js';
+import { tuckLegs } from './ocha-tuck.js';
 import { roundArms } from './ocha-arm.js';
 import { Body, placeElbows, ELBOWS } from './ocha-bones.js';
 import { whole, quietly, paused } from './quiet.js';
@@ -69,7 +72,8 @@ const SCENES = {
 // Close by, for a jewel (regard()): the place on her the camera comes to, how much of the world it wants to see there (wide, high, in metres), from which side (radians to her left) and
 // how far above that place, and how her head is held for it. OFFER: she holds her right hand out in a still of one of her own moves, [clip, second], the first the kit has.
 const CLOSE = { eyes: { of: 'head', at: [0, 1.585, .05], see: [.52, .62], from: .10, up: .01, nod: 0 }, ears: { of: 'head', at: [.07, 1.545, .02], see: [.46, .54], from: .62, up: .0, nod: 0, turn: .1 },
-  neck: { of: 'Neck', at: [0, -.045, .07], see: [.47, .535], from: .08, up: .04, nod: -.05 }, wrist: { of: 'hand', at: [-.03, .015, 0], see: [.34, .4], from: -.5, up: .08 }, finger: { of: 'hand', at: [.02, .015, 0], see: [.26, .31], from: .05, up: .06 } };
+  neck: { of: 'Neck', at: [0, -.045, .07], see: [.47, .535], from: .08, up: .04, nod: -.05 }, wrist: { of: 'hand', at: [-.03, .015, 0], see: [.34, .4], from: -.5, up: .08 }, finger: { of: 'hand', at: [.02, .015, 0], see: [.26, .31], from: .05, up: .06 },
+  feet: { of: 'feet', at: [0, .06, .05], see: [.62, .52], from: .42, up: .2 } };      // the tailor shows her shoes
 const OFFER = [['E351', 3], ['E324', 4.4]];
 const POSES = { idle: ['', 'u', 'o'], talk: ['t', 'x'], steps: { '>u': 'E099', '>o': 'E077', 'u>': 'E079', 'o>': 'E076', '>t': 'E097', 'u>t': 'E078', 'o>x': 'E075', 't>': 'E098', 'x>o': 'E074' } };
 // she keeps one pose for six to nine seconds, then steps into another (Ejak, 23 Dec: "change idle animation and pose more often"), with a
@@ -142,7 +146,7 @@ export async function openKit(base, from = null, first = {}) {
   const unlit = (m, side = T.DoubleSide) => { const b = new T.MeshBasicMaterial({ name: m.name, map: m.emissiveMap || m.map, side }); return plain ? b : softLight(b); };
 
   const cv = document.createElement('canvas'); cv.className = 'ocha3d';
-  const R = new T.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, powerPreference: 'low-power' });
+  const R = new T.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, stencil: true /* ocha-tuck.js */, powerPreference: 'low-power' });
   R.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2)); R.outputColorSpace = T.SRGBColorSpace;
   const scene = new T.Scene(), DEG = 180 / Math.PI, LENS = 28, NEAR = 0.05, FAR = 50, cam = new T.PerspectiveCamera(LENS, 1, NEAR, FAR);
   const figure = new T.Group(); scene.add(figure);
@@ -215,17 +219,18 @@ export async function openKit(base, from = null, first = {}) {
   // the legs her clips were made on, and those of an outfit: joints as they stand, and the points of its shoes (kit sheet, legsheet.py). A kit without them: the clips as they are
   const walk = sheet.game.legs, madeOn = walk && standOf(walk.rest, walk.soles[walk.of]);
   const standOn = (id, rest, feet) => { if (!walk || !walk.soles[id]) return null; const at = n => { const x = rest.find(([o]) => o.name.replace(/^mixamorig:?/, '') === n); return [x[1].toArray(), x[2].toArray()]; }; return standOf([at('Hips'), ...['Left', 'Right'].flatMap(s => ['UpLeg', 'Leg', 'Foot', 'ToeBase'].map(b => at(s + b)))], soled(walk.soles[id], feet), feet); };
-  // an outfit whose cloth moves by itself has a second file with bones in it: a game from before this reads the first one, which stays as it was
   const shineOf = id => plain ? null : (sheet.game.shine || {})[id] || ((sheet.game.silk || {})[id] ? { kind: 'satin', much: sheet.game.silk[id] } : null);   // satin, pearl or leather (ocha-silk.js)
-  const loadBody = f => worn[f.id] ||= get(f.cloth ? f.cloth.glb : f.glb).then(g => {
-    const r = g.scene, was = placeElbows(r, ELBOWS[f.id]), feet = placeFeet(r, SHOES[f.id]), human = new Body(r, was), dyes = [], silks = [], shine = shineOf(f.id), silk = shine ? shine.much ?? 1 : 0, arms = [], skins = [], side = T.FrontSide; /* closed skins, seen from outside only: else the lining shows where it pokes through */ r.traverse(o => { if (o.isMesh) { o.material = unlit(o.material, side); dyes.push(dyeable(o.material)); if (silk) silks.push(silky(o.material, shine.kind, shine.on)); if (o.isSkinnedMesh) { bendShoes(o, feet); arms.push(roundArms(o)); skins.push(o); } o.frustumCulled = false; } }); r.updateMatrixWorld(true);
+  // an outfit whose cloth moves by itself has a second file with bones in it: a game from before this reads the first one, which stays as it was
+  const loadBody = f => worn[f.id] ||= get((f.net || f.cloth || f).glb).then(g => {
+    const r = g.scene, was = placeElbows(r, ELBOWS[f.id]), feet = placeFeet(r, SHOES[f.id]), human = new Body(r, was), dyes = [], silks = [], shine = shineOf(f.id), silk = shine ? shine.much ?? 1 : 0, sparks = [], spark = plain ? null : (sheet.game.spark || {})[f.id], arms = [], skins = [], side = f.net ? T.DoubleSide : T.FrontSide; /* closed skins, seen from outside only: else the lining shows where it pokes through; a gown's skirt is one sheet with an inside of its own */ r.traverse(o => { if (o.isMesh) { o.material = unlit(o.material, side); if (f.net) netCloth(o.material, f.net); dyes.push(dyeable(o.material, !!(clothOf(f.id) || {}).more)); if (silk) silks.push(silky(o.material, shine.kind, shine.on)); if (spark) sparks.push(sparkly(o.material)); if (o.isSkinnedMesh) { bendShoes(o, feet); arms.push(roundArms(o)); skins.push(o); } o.frustumCulled = false; } }); if (f.net) skins.forEach(o => tuckLegs(o, f.net)); r.updateMatrixWorld(true);
     let hb, hips; r.traverse(o => { if (o.isBone && /Head$/.test(o.name)) hb = o; if (o.isBone && /Hips$/.test(o.name)) hips = o; });
     hb.userData.rest = hb.position.clone();
     const rest = []; r.traverse(o => { if (o.isBone) rest.push([o, o.position.clone(), o.quaternion.clone()]); });
     const sk = skins[0] && skins[0].skeleton, own = sk && sk.bones[0].matrixWorld.clone().multiply(sk.boneInverses[0]).invert();      // from metres into the outfit's own numbers
-    return { f, r, dyes, silks, silk, arms, skins, own, human, hb, stand: standOn(f.id, rest, feet), hipBone: hips, inv: hb.matrixWorld.clone().invert(), hips: hips.position.clone(), rest, mix: new T.AnimationMixer(r), clips: {}, legs: legGuard({ r }), round: sheet.hair.some(h => h.live) ? hairBody(r) : null, cloth: f.cloth ? liveCloth(r, f.cloth.pieces, figure) : null };
+    return { f, r, dyes, silks, silk, sparks, spark, arms, skins, own, human, hb, stand: standOn(f.id, rest, feet), hipBone: hips, inv: hb.matrixWorld.clone().invert(), hips: hips.position.clone(), rest, mix: new T.AnimationMixer(r), clips: {}, legs: legGuard({ r }), round: sheet.hair.some(h => h.live) ? hairBody(r) : null, cloth: f.net ? liveNet(r, f.net, figure) : f.cloth ? liveCloth(r, f.cloth.pieces, figure) : null };
   }).catch(e => { delete worn[f.id]; throw e; });
-  /* the tailor: another colour for the main cloth of an outfit (ocha-dye.js). colours = { outfit id: '#rrggbb' } */
+  /* the tailor: another colour for the main cloth of an outfit (ocha-dye.js). colours = { outfit id: '#rrggbb' };
+     the couture dresses take two more, under 'id.second' and 'id.shoes' */
   let colours = {}; const cloths = {};
   /* Only the last few outfits and haircuts stay in the phone's graphics memory: each outfit holds a picture of about
      5 MB there, a haircut five. One that is let go is read again from the phone's own copy when she next wears it. */
@@ -235,7 +240,7 @@ export async function openKit(base, from = null, first = {}) {
   function keepFew() {
     for (const id of lately.worn.splice(KEEP.worn)) {
       if ((body && body.f.id === id) || asked.outfit === id) { lately.worn.push(id); continue; }
-      const p = worn[id], c = cloths[id]; delete worn[id]; delete cloths[id];
+      const p = worn[id], c = cloths[id]; delete worn[id]; delete cloths[id]; const m = cloths[id + '.more']; delete cloths[id + '.more']; if (m) m.then(t => { if (t) t.dispose(); }, () => {});
       if (p) p.then(b => { b.mix.stopAllAction(); b.mix.uncacheRoot(b.r); letGo(b.r); }, () => {});
       if (c) c.then(t => { if (t) t.dispose(); }, () => {});
     }
@@ -245,11 +250,14 @@ export async function openKit(base, from = null, first = {}) {
       if (p) p.then(h => { letGo(h.o); for (const t of [h.sf, h.sh, h.mf, h.mh]) if (t) t.dispose(); }, () => {});
     }
   }
-  const clothOf = id => (sheet.game.dye || {})[id], maskOf = id => cloths[id] ||= tex(clothOf(id).map).catch(() => { delete cloths[id]; return null; });
+  const clothOf = id => (sheet.game.dye || {})[id];
+  const mask = (key, file) => (cloths[key] ||= tex(file).catch(() => { delete cloths[key]; return null; }));
   const paint = async b => {
-    const id = b.f.id, hex = colours[id] || null, d = clothOf(id); if (!d) return;
-    const map = hex || b.silk ? await maskOf(id) : null;
-    if ((colours[id] || null) === hex) { const m = gems.dyeMap(b, map); b.dyes.forEach(x => x.set(hex, m, d.soft || 1)); b.silks.forEach(x => x.set(m, b.silk)); }
+    const id = b.f.id, d = clothOf(id); if (!d) return; const want = () => [id, id + '.second', id + '.shoes'].map(k => colours[k] || null), [hex, two, shoe] = d.more ? want() : [colours[id] || null, null, null], inside = !!(d.second && d.second.lining), now = [hex, two, shoe].join();
+    const [map, more] = await Promise.all([hex || (two && inside) || b.silk ? mask(id, d.map) : null, shoe || (two && !inside) || (d.more && b.spark) ? mask(id + '.more', d.more) : null]);
+    if ((d.more ? want() : [colours[id] || null, null, null]).join() !== now) return;
+    const m = gems.dyeMap(b, map); b.silks.forEach(x => x.set(m, b.silk)); b.sparks.forEach(x => x.set(more, b.spark));
+    b.dyes.forEach(x => { x.set(hex, m, d.soft || 1); if (d.more) x.more({ second: two, shoes: shoe, inside, soft: [(d.second || {}).soft || 1, (d.shoes || {}).soft || 1], glint: (d.second || {}).glint }, more); });
   };
   // a game clip fitted to this outfit's skeleton: hips height, her legs and shoes (ocha-knee.js), the shorter neck, soles on the floor, hair sway, human joints (ocha-bones.js)
   const clipKey = a => a.name + '|' + (hairOn && hairOn.sway[a.name] ? hairOn.id : '');
@@ -433,7 +441,7 @@ export async function openKit(base, from = null, first = {}) {
   /* close by: the camera eases from the scene's own place to the jewel's and stays with it (shops.js, wardrobe.js); for her hand she holds it out, kept alive by a slow breath of time */
   let regarded = null, closing = 0, offer = null; const spotNow = new T.Vector3(), spotAt = new T.Vector3(), camTo = new T.Vector3();
   function regard(slot, long = false) {
-    const c = CLOSE[slot]; if (!body || !on || on.mirror || here()) return; const was = regarded; regarded = c ? { ...c, long, see: long ? [.6, .74] : c.see, at: long ? [0, -.17, .1] : c.at } : null; if (c && !closing) closing = -1;      // -1: the place is not known yet
+    const c = CLOSE[slot]; if (!body || !on || on.mirror || here()) return; const was = regarded; cv.dataset.close = c ? slot : ''; regarded = c ? { ...c, long, see: long ? [.6, .74] : c.see, at: long ? [0, -.17, .1] : c.at } : null; if (c && !closing) closing = -1;      // -1: the place is not known yet
     if (c && c.of === 'hand') { if (!offer) holdOut(); } else if (offer || (was && was.of === 'hand')) start(loopCode, { fade: .8 }); else if (c && once) { moving = false; start(loopCode, { fade: .8 }); }
   }
   function holdOut() { const o = OFFER.find(x => exact(x[0])); if (!o) return; if (st) stand(''); saying = false; talkLeft = 0; after = null; moving = false; const a = start(o[0], { loop: false, fade: .7 }); if (a) { settling = null; hold = true; offer = { a, t: o[1], c: 0 }; a.timeScale = 0; a.time = o[1]; setLook('soft', 3); } }
@@ -443,6 +451,7 @@ export async function openKit(base, from = null, first = {}) {
     if (air || !on || !closing || (!regarded && closing <= 0)) return;
     const c = regarded || closeTick.last; closeTick.last = c;
     if (c.of === 'head') spotNow.set(...c.at).applyMatrix4(headG.scene.matrixWorld);
+    else if (c.of === 'feet') { const [l, r] = body.soles ||= ['Left', 'Right'].map(k => { let o; body.r.traverse(x => { if (x.isBone && new RegExp(k + 'Foot$').test(x.name)) o = x; }); return o; }); spotNow.setFromMatrixPosition(l.matrixWorld).add(palmV.setFromMatrixPosition(r.matrixWorld)).multiplyScalar(.5).add(palmV.set(...c.at)); }
     else if (c.of === 'hand') palm('Right', spotNow).add(palmV.set(...c.at)); else spotNow.setFromMatrixPosition((body.neck ||= body.r.getObjectByProperty('name', body.hb.parent.name)).matrixWorld).add(palmV.set(...c.at).applyAxisAngle(UP, figure.rotation.y));
     if (closing < 0) { closing = 0; spotAt.copy(spotNow); } else spotAt.lerp(spotNow, 1 - Math.exp(-dt * 7));
     closing = regarded ? Math.min(1, closing + dt / .85) : Math.max(0, closing - dt / .7); const k = closing * closing * (3 - 2 * closing);
@@ -636,7 +645,7 @@ export async function openKit(base, from = null, first = {}) {
   }
   function setScene(name) {
     on = SCENES[name] || SCENES.home; loopCode = on.mirror && exact('E380') ? RUN.warm[0] : on.loop; cue = null; chain = 0; talkLeft = 0; saying = false; if (!on.mirror && !(air && air.stay)) stand(air && once && WHOLE.includes(once.slice(0, 4)) ? '' : fresh(idles())); nextRest = rnd(2.5, 2.5); nextLook = rnd(2, 3); look = LOOKS.rest;
-    back = 0; near = false; regarded = null; closing = 0; cv.style.translate = ''; aimCam(on.cam); if (given) { given = null; gift.end(); }
+    back = 0; near = false; regarded = null; closing = 0; cv.dataset.close = ''; cv.style.translate = ''; aimCam(on.cam); if (given) { given = null; gift.end(); }
     yaw = 0; yawTo = null; figure.visible = true; figure.rotation.y = 0; if (!air) figure.scale.x = on.mirror ? -1 : 1;
     shadow.visible = !on.mirror;
     const unseen = !air && !raf && act; if (unseen) { body.mix.stopAllAction(); if (body.legs) body.legs.stop(); act = null; }      // coming from a page without her: nobody sees a blend, and working it out takes a moment just as the page comes
@@ -661,11 +670,11 @@ export async function openKit(base, from = null, first = {}) {
     },
     unmount() { endTrip(); air = null; host = null; noPicture(raf); raf = 0; if (ro) ro.disconnect(); cv.remove(); },
     dress,
-    // the main cloth of each outfit in a colour of the player's own ({ id: '#rrggbb' }; none = as it was made)
+    // the main cloth of each outfit in a colour of the player's own ({ id: '#rrggbb' }; none = as it was made); couture also under 'id.second' and 'id.shoes'
     dye(all) { colours = { ...all }; return body ? paint(body) : Promise.resolve(); },
     // what she wears besides her clothes: { eyes, ears, neck, wrist, finger } with ids of content/jewels.js. under(slot, outfit): what covers that place in those clothes, '' when it shows
     adorn(list, low) { gems.wear(list || {}, low); }, under: (slot, id) => gems.under(slot, id),
-    cloth: id => { const d = clothOf(id); return d ? { name: d.name, col: d.col } : null; },
+    cloth: id => { const d = clothOf(id); return d ? { name: d.name, col: d.col, ...(d.more ? { parts: [['', d], ['.second', d.second], ['.shoes', d.shoes]].filter(x => x[1]).map(([key, p]) => ({ key, name: p.name, col: p.col })) } : null) } : null; },
     // a mood always shows on her face; a gesture joins it only when she has been still for a while
     mood(m) { const d = MOODS[m]; if (!d || !body || (on && on.mirror)) return; tone = m; setLook(d.face, 4); talk(TALK); },
     // she is saying something (a line in her bubble): true holds the talking pose until false, a number holds it that many seconds
@@ -718,7 +727,7 @@ export async function openKit(base, from = null, first = {}) {
     lift(layer, stay = false) {
       if (!body || !on) return false; const was = air; const b = was ? null : boxOn(host, layer), r = layer.getBoundingClientRect();
       air = { layer, stay, W: r.width, H: r.height, from: was ? was.now || was.from : b && figure.visible ? viewNow(b) : null, next: stay ? 'same' : null };
-      if (was && was.done) was.done(); regarded = null; closing = 0;
+      if (was && was.done) was.done(); regarded = null; closing = 0; cv.dataset.close = '';
       if (!was && b && here()) still(host, host.clientWidth, host.clientHeight);
       if (world) world.group.visible = false;
       layer.appendChild(cv); Object.assign(cv.style, { position: 'absolute', left: '0', top: '0', width: '100%', height: '100%' });

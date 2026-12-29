@@ -61,6 +61,8 @@ barber  Barber & Surgeon  ->  im-fell-english-sc 400-normal: The Fell Types, dig
 D455  Repeat prescription  ->  almendra-display 400-normal: Copyright (c) 2011-2012, Ana Sanfelippo (anasanfe@gmail.com), with Reserved Font Name 'Almendra' (SIL Open Font Licence 1.1)
 sapphire  Sapphire Prescription  ->  aref-ruqaa 700-normal: Copyright 2015-2020 The Aref Ruqaa Project Authors (https://github.com/alif-type/aref-ruqaa), with Reserved Font Name EURM10. (SIL Open Font Licence 1.1)
 hygieia  Hygieia  ->  marcellus-sc 400-normal: Copyright (c) 2012, Brian J. Bonislawsky DBA Astigmatic (AOETI) (astigma@astigmatic.com), with Reserved Font Names "Marcellus" (SIL Open Font Licence 1.1)
+C030  Crimson sequin gown  ->  rochester 400-normal: Apache License (Apache Licence 2.0)
+C031  Champagne satin gown  ->  pinyon-script 400-normal: Copyright 2024 The Pinyon Project Authors (https://github.com/SorkinType/Pinyon) (SIL Open Font Licence 1.1)
 street signs  ->  im-fell-double-pica 400-normal: The Fell Types, digitally reproduced by Igino Marini (www.iginomarini.com), Copyright (c) 2010 Igino Marini (SIL Open Font Licence 1.1)
 street signs  ->  im-fell-double-pica 400-italic: The Fell Types, digitally reproduced by Igino Marini (www.iginomarini.com), Copyright (c) 2010 Igino Marini (SIL Open Font Licence 1.1)
 street signs  ->  paytone-one 400-normal: Copyright 2011 The Paytone Project Authors (https://github.com/googlefonts/paytoneFont), (SIL Open Font Licence 1.1)

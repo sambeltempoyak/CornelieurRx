@@ -77,6 +77,9 @@
 /* ---------- the tailor's table (src/ui/tailor.js) ---------- */
 .tl { width: 100%; max-width: 400px; display: flex; flex-direction: column; align-items: center; gap: 12px; color: #FFF6E8; animation: shIn .3s ease-out; }
 .shin .rm-foot.wait { pointer-events: none; } .rm-foot.wait .tl { opacity: .5; transition: opacity .2s; }
+.shin.dyeing.three .rm-stage { --foot: 290px; }
+.tl-parts, .hue-parts { display: flex; justify-content: center; gap: 2px; margin: 0 0 -6px; } .tl-parts button, .hue-parts button { position: relative; min-height: 44px; padding: 0 11px; border: 0; background: none; color: #FFEBD2; font: 600 14px var(--body); display: inline-flex; align-items: center; gap: 7px; opacity: .72; text-transform: capitalize; }
+.tl-parts i, .hue-parts i { width: 14px; height: 14px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 1.5px rgba(255,241,220,.85); } .tl-parts [aria-selected="true"], .hue-parts [aria-selected="true"] { opacity: 1; } .tl-parts [aria-selected="true"]::after, .hue-parts [aria-selected="true"]::after { content: ""; position: absolute; left: 12px; right: 12px; bottom: 6px; height: 2px; border-radius: 2px; background: repeating-linear-gradient(90deg, #FFE3B8 0 6px, transparent 6px 9px); }
 .tl-row { width: 100%; display: flex; align-items: center; justify-content: center; gap: 18px; }
 .tl-wheel { position: relative; flex: none; width: 140px; height: 140px; border-radius: 50%; touch-action: none; cursor: pointer; background: radial-gradient(closest-side, #fff, rgba(255,255,255,0) 100%), conic-gradient(#f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00); box-shadow: 0 0 0 3px #FFF1DC, 0 6px 18px rgba(30,16,40,.45); }
 .tl-dark { position: absolute; inset: 0; border-radius: 50%; background: #17121F; pointer-events: none; }
@@ -98,6 +101,6 @@
 .tl-go { flex: none; min-height: 46px; display: inline-flex; align-items: center; gap: 6px; padding: 0 15px 0 11px; border: 0; border-radius: 999px; font: 700 14px var(--body); color: #fff; background: linear-gradient(120deg, #7A3E9A, #C24F7C 60%, #DE7A4E); box-shadow: 0 4px 12px rgba(120,40,90,.35); } .tl-go svg { width: 21px; height: 21px; } .tl-go:active { transform: scale(.95); }
 .tl-go.quiet { padding: 0 16px; color: #6B3F86; background: none; box-shadow: inset 0 0 0 2px rgba(122,62,154,.4); } .tl-go:disabled { opacity: .5; box-shadow: none; } .tl-slip.sew .tl-go { opacity: 1; }
 .tl-bin { flex: none; width: 44px; height: 44px; border: 0; background: none; color: #8A5C86; display: grid; place-items: center; } .tl-bin svg { width: 21px; height: 21px; }
-@media (max-height: 700px) { .shin.dyeing .rm-stage { --foot: 222px; } .tl { gap: 9px; } .tl-wheel { width: 122px; height: 122px; } .tl-light { height: 114px; } .tl-hers { height: 122px; } .shtitle b { font-size: calc(29px * var(--ts, 1)); } }
+@media (max-height: 700px) { .shin.dyeing .rm-stage { --foot: 222px; } .shin.dyeing.three .rm-stage { --foot: 262px; } .tl { gap: 9px; } .tl-wheel { width: 122px; height: 122px; } .tl-light { height: 114px; } .tl-hers { height: 122px; } .shtitle b { font-size: calc(29px * var(--ts, 1)); } }
 @media (max-width: 370px) { .shname b { font-size: calc(17px * var(--ts, 1)); } .shname small { font-size: 11px; } .shmark { width: 27px; height: 27px; } .tl-row { gap: 14px; } .tl-slip { padding-left: 11px; } .tl-go { font-size: 13px; padding: 0 12px 0 8px; } }
 @media (prefers-reduced-motion: reduce) { .shsign, .shtitle b, .pay-price, .paycard, .paycard .waves path, .reel, .tl, .tl-slip::after, .tl-stitch { animation: none !important; } }

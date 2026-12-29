@@ -13,6 +13,7 @@ import * as T from '../../vendor/three/three.module.min.js';
 // deep: how much darker the cloth goes between the bands (white cloth has no room to get lighter). gain: all of it. nacre: mother-of-pearl tint
 export const SHINE = {
   satin:   { lamp: 0.62, core: 0.55, pane: 0.42, rim: 0.50, wide: [0.20, 0.075, 0.15], fold: 0.34, white: 0.30, deep: 0.20, gain: 0.34, nacre: 0 },
+  evening: { lamp: 0.62, core: 0.60, pane: 0.46, rim: 0.42, wide: [0.20, 0.080, 0.15], fold: 0.34, white: 0.10, deep: 0.26, gain: 0.36, nacre: 0 },      // satin in a deep colour: with less of the lamp in it crimson stays crimson
   pearl:   { lamp: 0.70, core: 0.60, pane: 0.55, rim: 0.35, wide: [0.20, 0.085, 0.16], fold: 0.50, white: 0.55, deep: 0.32, gain: 0.75, nacre: 1 },
   leather: { lamp: 0.24, core: 0.86, pane: 0.50, rim: 0.14, wide: [0.20, 0.072, 0.105], fold: 0.44, white: 0.72, deep: 0.20, gain: 0.38, nacre: 0 },
 };

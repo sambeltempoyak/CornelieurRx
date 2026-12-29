@@ -10,3 +10,5 @@ names, arguments and answers. If one has to change, tell whoever works on Cornel
   `step`, `cam`, `canvas`.
 - **The server** (`apps-script/Code.gs`): `google`, `me`, `kitInfo`, `kitFiles`, `loadSave`, `logout`.
 - **In the browser** it reads `crx-account`, `crx-save-05` and the stores of her files, and never writes them.
+- **Dye, since 30 December 2026:** what is given to `dye` may also hold the keys `<outfit>.second` and `<outfit>.shoes`, and what `cloth(id)` answers has a list `parts` besides what it had
+  ([couture.md](couture.md)). Who uses neither sees no difference.

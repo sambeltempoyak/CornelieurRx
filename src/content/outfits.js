@@ -46,6 +46,8 @@ export const OUTFITS = [
   fit('C010', 'Glam black', 5, 24000, 'dress', '#1E1F22', null, '#B2ABB4'),
   fit('C004', 'Fur coat', 5, 36000, 'coat', '#7E1F2B', '#E9D3BE', '#571019'),
   fit('C021', 'Burgundy kebaya', 5, 48000, 'dress', '#7A1526', null, '#C08A3E'),
+  fit('C031', 'Champagne satin gown', 5, 60000, 'dress', '#E6D3C6', null, '#CDB3A4', 'none'),
+  fit('C030', 'Crimson sequin gown', 5, 75000, 'dress', '#8A0F22', null, '#5C0A17', 'short'),
 ];
 // Which shop sells what goes by what she wears it for, not by its tier: Jacob Bell casual and sporty, Dorothy's for the office, Mauveine for dates,
 // dinners and events, Hygieia the couture she reaches last. Every outfit with a price is in one list; the shops are in ui/shop-art.js.
@@ -53,11 +55,11 @@ const RAILS = {
   bell: ['C014', 'C007', 'C008', 'C006', 'C025', 'C002', 'C011', 'C020', 'C012', 'C017', 'C018', 'C026'],
   dorothy: ['C027', 'C015', 'C013', 'C016', 'C019', 'C003', 'C024'],
   mauveine: ['C009', 'C022', 'C028', 'C023', 'C029', 'C005', 'C010', 'C004'],
-  hygieia: ['C021'],
+  hygieia: ['C021', 'C031', 'C030'],
 };
 export const SOLD_AT = Object.fromEntries(Object.entries(RAILS).flatMap(([shop, ids]) => ids.map(id => [id, shop])));
 // The cloth the tailor can dye: the trousers, skirt or shorts of these, everything on those, the upper piece of the rest.
-const DYE_BOT = ['C008', 'C014', 'C019', 'C024', 'C027'], DYE_ALL = ['C001', 'C002', 'C005', 'C007', 'C009', 'C010', 'C013', 'C018', 'C026', 'C028', 'C029'];
+const DYE_BOT = ['C008', 'C014', 'C019', 'C024', 'C027'], DYE_ALL = ['C001', 'C002', 'C005', 'C007', 'C009', 'C010', 'C013', 'C018', 'C026', 'C028', 'C029', 'C030', 'C031'];
 // the same outfit in a dyed colour, for the drawings on its hanger
 export const dyed = (o, hex) => (!hex ? o : DYE_BOT.includes(o.id) ? { ...o, bot: hex } : DYE_ALL.includes(o.id) ? { ...o, top: hex, bot: o.bot && hex } : { ...o, top: hex });
 export const HAIR = [
@@ -71,9 +73,11 @@ export const outfitCost = id => (OUTFITS.find(o => o.id === id) || OUTFITS[0]).p
 export const hairCost = id => (HAIR.find(h => h.id === id) || HAIR[0]).price;
 // What the tailor asks for one new colour: a share of the outfit's own price that grows with it, from 7% of a £70 piece to a
 // fifth of everything from £1,000 up. The dress she arrived in has no price, so it has a fee of its own.
+// Couture has two more things to dye, each with its own fee: the second cloth at half of the main one, the shoes at a quarter.
 export const DYE_FEE = 35;
-export function tailorFee(id) {
-  const p = outfitCost(id); if (!p) return DYE_FEE;
-  const part = Math.max(.07, Math.min(.2, .07 + .13 * Math.log(p / 70) / Math.log(1000 / 70))), fee = p * part, to = fee < 50 ? 1 : fee < 500 ? 5 : 10;
+const PART = { second: .5, shoes: .25 };
+export function tailorFee(key) {
+  const [id, part] = key.split('.'), p = outfitCost(id); if (!p) return DYE_FEE;
+  const share = Math.max(.07, Math.min(.2, .07 + .13 * Math.log(p / 70) / Math.log(1000 / 70))) * (PART[part] || 1), fee = p * share, to = fee < 50 ? 1 : fee < 500 ? 5 : 10;
   return Math.round(fee / to) * to;
 }

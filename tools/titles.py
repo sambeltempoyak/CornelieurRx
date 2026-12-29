@@ -1,4 +1,6 @@
-"""titles.py <folder with unpacked @fontsource packages>
+"""titles.py <folder with unpacked @fontsource packages> [ID ID ...]
+With ids only those pieces are cut and put in their place in the css and the licences; every other file stays byte for byte, and
+only their packages are needed. Without ids everything is written again, the signs too.
 Every outfit, haircut, jewel and shop has its name set in lettering of its own. This cuts each typeface down to the letters
 its name uses, plus figures and the pound sign for the price, and writes assets/titles/*.woff2 and styles/titles.css.
 It also writes the outlines of the street signs (src/ui/street-letters.js).
@@ -7,7 +9,7 @@ After renaming a piece or adding one: add its row here and run again (needs font
 import os, re, sys
 from fontTools.subset import Subsetter, Options
 from fontTools.ttLib import TTFont
-SRC = sys.argv[1]; HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SRC = sys.argv[1]; ONLY = sys.argv[2:]; HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # id: (package, weight-style, size against the common one, letter spacing, extra css)
 FACE = {
   'C001': ('cormorant-garamond', '600-italic', 1.12, 0, ''), 'C014': ('syncopate', '700-normal', .66, '-.04em', ''), 'C007': ('big-shoulders-display', '800-normal', 1.12, '.02em', 'text-transform:uppercase'),
@@ -19,6 +21,7 @@ FACE = {
   'C012': ('delius-swash-caps', '400-normal', .96, 0, ''), 'C016': ('cabin-sketch', '700-normal', .98, 0, ''), 'C017': ('monoton', '400-normal', .86, 0, ''),
   'C018': ('amatic-sc', '700-normal', 1.45, '.04em', ''), 'C021': ('cinzel-decorative', '700-normal', .92, 0, ''), 'C022': ('metal-mania', '400-normal', 1.12, '.02em', ''),
   'C023': ('parisienne', '400-normal', 1.2, 0, ''), 'C024': ('stardos-stencil', '700-normal', 1, '.02em', ''), 'C026': ('oleo-script', '700-normal', 1.1, 0, ''),
+  'C030': ('rochester', '400-normal', 1.14, 0, ''), 'C031': ('pinyon-script', '400-normal', 1.2, 0, '-webkit-text-stroke:.35px currentColor'),
   'C028': ('mountains-of-christmas', '700-normal', 1.18, 0, ''), 'C029': ('gabriela', '400-normal', .98, 0, ''),
   'B001': ('great-vibes', '400-normal', 1.35, 0, ''), 'B004': ('poiret-one', '400-normal', 1.12, '.04em', '-webkit-text-stroke:.6px currentColor'), 'B005': ('lobster-two', '700-italic', 1.1, 0, ''), 'B003': ('chewy', '400-normal', 1.1, 0, ''),
   # the glasses and jewellery (docs/jewels.md)
@@ -39,16 +42,22 @@ names.update(re.findall(r"id: '(\w+)', name: [\"']([^\"]+?)[\"'], kind", open(HE
 names.update(re.findall(r"jewel\('(D\d+)', '\w+', '\w+', \d+, '([^']+)'", open(HERE + '/src/content/jewels.js').read()))
 css = ['/* Written by tools/titles.py: the lettering of each outfit, haircut, jewel and shop. Do not edit by hand. */']; lic = []; total = 0
 CREDIT = {'im-fell-dw-pica': 'The Fell Types, digitally reproduced by Igino Marini (www.iginomarini.com), Copyright (c) 2010 Igino Marini', 'im-fell-english-sc': 'The Fell Types, digitally reproduced by Igino Marini (www.iginomarini.com), Copyright (c) 2010 Igino Marini', 'im-fell-double-pica': 'The Fell Types, digitally reproduced by Igino Marini (www.iginomarini.com), Copyright (c) 2010 Igino Marini'}
-licence = lambda pk: ' (Apache Licence 2.0)' if pk in ('special-elite', 'chewy', 'yellowtail', 'satisfy', 'mountains-of-christmas') else ' (SIL Open Font Licence 1.1)'
+licence = lambda pk: ' (Apache Licence 2.0)' if pk in ('special-elite', 'chewy', 'yellowtail', 'satisfy', 'mountains-of-christmas', 'rochester') else ' (SIL Open Font Licence 1.1)'
 first = lambda pk: CREDIT.get(pk) or open(next(f'{SRC}/{pk}/{x}' for x in ('LICENSE', 'LICENSE.txt', 'README.md') if os.path.exists(f'{SRC}/{pk}/{x}'))).read().strip().split('\n')[0]
 for i, (pk, ws, size, sp, more) in FACE.items():
     n = names.get(i)
+    if ONLY and i not in ONLY: continue
     if not n: print('no name for', i); continue
     f = TTFont(f'{SRC}/{pk}/files/{pk}-latin-{ws}.woff2'); o = Options(); o.flavor = 'woff2'; o.layout_features = ['kern', 'liga', 'calt', 'mark', 'mkmk']; o.name_IDs = [0, 13, 14]
     s = Subsetter(o); s.populate(text=n + n.upper() + "0123456789£,.kM '"); s.subset(f); f.flavor = 'woff2'; p = f'{HERE}/assets/titles/{i}.woff2'; f.save(p); total += os.path.getsize(p)
     w, st = ws.split('-')
     css.append(f"@font-face {{ font-family: \"T{i}\"; src: url(../assets/titles/{i}.woff2) format('woff2'); font-display: swap; }}\n.t-{i} {{ font-family: \"T{i}\", var(--display); --ts: {size}; letter-spacing: {sp};{' ' + more + ';' if more else ''} }}")
     lic.append(f'{i}  {n}  ->  {pk} {ws}: ' + first(pk) + licence(pk))
+if ONLY:
+    def put(path, new, mine, last):   # new lines take the place of the old ones of the same piece, or go in before `last`
+        L = [l for l in open(HERE + path).read().split('\n') if not mine(l)]; at = next(i for i, l in enumerate(L) if l.startswith(last)); open(HERE + path, 'w').write('\n'.join(L[:at] + new + L[at:]))
+    put('/styles/titles.css', [x for c in css[1:] for x in c.split('\n')], lambda l: any(f'"T{i}"' in l for i in ONLY), '/* the Fell'); put('/assets/titles/LICENCES.txt', lic, lambda l: l.split('  ')[0] in ONLY, 'street signs')
+    print(len(lic), 'faces', total // 1024, 'KB'); sys.exit()
 css += ['/* the Fell letters have small old figures, and £80 read as £8o: the barber\'s prices take their figures from the neighbour */', '@font-face { font-family: "Tfigures"; src: url(../assets/titles/bell.woff2) format(\'woff2\'); font-display: swap; unicode-range: U+2C, U+2E, U+30-39, U+A3; }', '.pay-price.t-barber { font-family: "Tfigures", "Tbarber", var(--display); }']
 open(HERE + '/styles/titles.css', 'w').write('\n'.join(css) + '\n'); open(HERE + '/assets/titles/LICENCES.txt', 'w').write('Each file is a cut-down copy of an open typeface, taken from the @fontsource packages on npm.\nSIL Open Font Licence 1.1 (https://openfontlicense.org) or Apache Licence 2.0, as each line says.\n\n' + '\n'.join(lic) + '\n')
 print(len(FACE), 'faces', total // 1024, 'KB')
