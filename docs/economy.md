@@ -140,7 +140,7 @@ the town quicker or slower, turn `YIELD`; `HEARD` follows it, so that titles kee
 | 95 | 166 | £12 million | £203 million | £1,360 | 1.6 billion |
 | 119 | 207 | £320 million | £4.5 billion | £1,520 | 8.25 billion |
 
-First gym set after 4 shifts, first smart outfit after 25, first designer piece after 40, first evening dress after 100, the kebaya after about 185, the crimson gown, the last of all, after about 275.
+First gym set after 4 shifts, first smart outfit after 25, first designer piece after 40, first evening dress after 100, the kebaya after about 190, the crimson gown, the last of all, after about 280.
 
 The next building is never far: the cheapest one is at most three good shifts away for a careful builder (usually two), and
 no building keeps any kind of builder waiting longer than six.

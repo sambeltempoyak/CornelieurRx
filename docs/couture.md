@@ -20,6 +20,8 @@ skirt that moves as one sheet of cloth, and three colours at the tailor.
 - `feel` in the sheet says how a cloth behaves (heavy sequins, light satin, stiff batik); the defaults are `FEEL` in the file.
 - C021 keeps its older `cloth` beside its `net`: a copy of the game from before nets still finds everything it asks for.
 
+The champagne satin also has the live shine of [shops.md](shops.md), Silk, at 0.6. The crimson gown has not: tried at a half and at full, it takes the depth out of the red.
+
 ## Three colours
 - In the save a colour belongs to a key, and a couture dress has three keys: `C021` (the main cloth, as it always was), `C021.second`, `C021.shoes`.
   They live in the same fields as every dye, `dyes`, `colours` and `dropped` ([autosave.md](autosave.md)), so no field was added and nothing renamed. A kebaya

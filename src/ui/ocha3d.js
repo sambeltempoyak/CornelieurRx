@@ -8,6 +8,7 @@ import { GLTFLoader } from '../../vendor/three/GLTFLoader.js';
 import { MeshoptDecoder } from '../../vendor/three/meshopt_decoder.module.js';
 import { softLight, addNormals, lightOn } from './ocha-light.js';
 import { dyeable } from './ocha-dye.js';
+import { silky } from './ocha-silk.js';
 import { legGuard } from './ocha-legs.js';
 import { standOf, fitLegsBy } from './ocha-knee.js';
 import { SHOES, placeFeet, soled, bendShoes } from './ocha-shoes.js';
@@ -218,12 +219,12 @@ export async function openKit(base, from = null, first = {}) {
   const standOn = (id, rest, feet) => { if (!walk || !walk.soles[id]) return null; const at = n => { const x = rest.find(([o]) => o.name.replace(/^mixamorig:?/, '') === n); return [x[1].toArray(), x[2].toArray()]; }; return standOf([at('Hips'), ...['Left', 'Right'].flatMap(s => ['UpLeg', 'Leg', 'Foot', 'ToeBase'].map(b => at(s + b)))], soled(walk.soles[id], feet), feet); };
   // an outfit whose cloth moves by itself has a second file with bones in it: a game from before this reads the first one, which stays as it was
   const loadBody = f => worn[f.id] ||= get((f.net || f.cloth || f).glb).then(g => {
-    const r = g.scene, was = placeElbows(r, ELBOWS[f.id]), feet = placeFeet(r, SHOES[f.id]), human = new Body(r, was), dyes = [], arms = [], skins = [], side = f.net ? T.DoubleSide : T.FrontSide; /* closed skins, seen from outside only: else the lining shows where it pokes through; a gown's skirt is one sheet with an inside of its own */ r.traverse(o => { if (o.isMesh) { o.material = unlit(o.material, side); if (f.net) netCloth(o.material, f.net); dyes.push(dyeable(o.material, !!(clothOf(f.id) || {}).more)); if (o.isSkinnedMesh) { bendShoes(o, feet); arms.push(roundArms(o)); skins.push(o); } o.frustumCulled = false; } }); r.updateMatrixWorld(true);
+    const r = g.scene, was = placeElbows(r, ELBOWS[f.id]), feet = placeFeet(r, SHOES[f.id]), human = new Body(r, was), dyes = [], silks = [], silk = plain ? 0 : (sheet.game.silk || {})[f.id], arms = [], skins = [], side = f.net ? T.DoubleSide : T.FrontSide; /* closed skins, seen from outside only: else the lining shows where it pokes through; a gown's skirt is one sheet with an inside of its own */ r.traverse(o => { if (o.isMesh) { o.material = unlit(o.material, side); if (f.net) netCloth(o.material, f.net); dyes.push(dyeable(o.material, !!(clothOf(f.id) || {}).more)); if (silk) silks.push(silky(o.material)); if (o.isSkinnedMesh) { bendShoes(o, feet); arms.push(roundArms(o)); skins.push(o); } o.frustumCulled = false; } }); r.updateMatrixWorld(true);
     let hb, hips; r.traverse(o => { if (o.isBone && /Head$/.test(o.name)) hb = o; if (o.isBone && /Hips$/.test(o.name)) hips = o; });
     hb.userData.rest = hb.position.clone();
     const rest = []; r.traverse(o => { if (o.isBone) rest.push([o, o.position.clone(), o.quaternion.clone()]); });
     const sk = skins[0] && skins[0].skeleton, own = sk && sk.bones[0].matrixWorld.clone().multiply(sk.boneInverses[0]).invert();      // from metres into the outfit's own numbers
-    return { f, r, dyes, arms, skins, own, human, hb, stand: standOn(f.id, rest, feet), hipBone: hips, inv: hb.matrixWorld.clone().invert(), hips: hips.position.clone(), rest, mix: new T.AnimationMixer(r), clips: {}, legs: legGuard({ r }), round: sheet.hair.some(h => h.live) ? hairBody(r) : null, cloth: f.net ? liveNet(r, f.net, figure) : f.cloth ? liveCloth(r, f.cloth.pieces, figure) : null };
+    return { f, r, dyes, silks, silk, arms, skins, own, human, hb, stand: standOn(f.id, rest, feet), hipBone: hips, inv: hb.matrixWorld.clone().invert(), hips: hips.position.clone(), rest, mix: new T.AnimationMixer(r), clips: {}, legs: legGuard({ r }), round: sheet.hair.some(h => h.live) ? hairBody(r) : null, cloth: f.net ? liveNet(r, f.net, figure) : f.cloth ? liveCloth(r, f.cloth.pieces, figure) : null };
   }).catch(e => { delete worn[f.id]; throw e; });
   /* the tailor: another colour for the main cloth of an outfit (ocha-dye.js). colours = { outfit id: '#rrggbb' };
      the couture dresses take two more, under 'id.second' and 'id.shoes' */
@@ -250,9 +251,10 @@ export async function openKit(base, from = null, first = {}) {
   const mask = (key, file) => (cloths[key] ||= tex(file).catch(() => { delete cloths[key]; return null; }));
   const paint = async b => {
     const id = b.f.id, d = clothOf(id); if (!d) return; const want = () => [id, id + '.second', id + '.shoes'].map(k => colours[k] || null), [hex, two, shoe] = d.more ? want() : [colours[id] || null, null, null], inside = !!(d.second && d.second.lining), now = [hex, two, shoe].join();
-    const [map, more] = await Promise.all([hex || (two && inside) ? mask(id, d.map) : null, shoe || (two && !inside) ? mask(id + '.more', d.more) : null]);
+    const [map, more] = await Promise.all([hex || (two && inside) || b.silk ? mask(id, d.map) : null, shoe || (two && !inside) ? mask(id + '.more', d.more) : null]);
     if ((d.more ? want() : [colours[id] || null, null, null]).join() !== now) return;
-    b.dyes.forEach(x => { x.set(hex, gems.dyeMap(b, map), d.soft || 1); if (d.more) x.more({ second: two, shoes: shoe, inside, soft: [(d.second || {}).soft || 1, (d.shoes || {}).soft || 1], glint: (d.second || {}).glint }, more); });
+    const m = gems.dyeMap(b, map); b.silks.forEach(x => x.set(m, b.silk));
+    b.dyes.forEach(x => { x.set(hex, m, d.soft || 1); if (d.more) x.more({ second: two, shoes: shoe, inside, soft: [(d.second || {}).soft || 1, (d.shoes || {}).soft || 1], glint: (d.second || {}).glint }, more); });
   };
   // a game clip fitted to this outfit's skeleton: hips height, her legs and shoes (ocha-knee.js), the shorter neck, soles on the floor, hair sway, human joints (ocha-bones.js)
   const clipKey = a => a.name + '|' + (hairOn && hairOn.sway[a.name] ? hairOn.id : '');
