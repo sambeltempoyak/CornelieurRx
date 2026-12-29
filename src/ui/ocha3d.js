@@ -15,6 +15,7 @@ import { SHOES, placeFeet, soled, bendShoes } from './ocha-shoes.js';
 import { hairBody, liveHair } from './ocha-hair.js';
 import { liveCloth } from './ocha-cloth.js';
 import { liveNet, netCloth } from './ocha-net.js';
+import { tuckLegs } from './ocha-tuck.js';
 import { roundArms } from './ocha-arm.js';
 import { Body, placeElbows, ELBOWS } from './ocha-bones.js';
 import { whole, quietly, paused } from './quiet.js';
@@ -144,7 +145,7 @@ export async function openKit(base, from = null, first = {}) {
   const unlit = (m, side = T.DoubleSide) => { const b = new T.MeshBasicMaterial({ name: m.name, map: m.emissiveMap || m.map, side }); return plain ? b : softLight(b); };
 
   const cv = document.createElement('canvas'); cv.className = 'ocha3d';
-  const R = new T.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, powerPreference: 'low-power' });
+  const R = new T.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, stencil: true /* ocha-tuck.js */, powerPreference: 'low-power' });
   R.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2)); R.outputColorSpace = T.SRGBColorSpace;
   const scene = new T.Scene(), DEG = 180 / Math.PI, LENS = 28, NEAR = 0.05, FAR = 50, cam = new T.PerspectiveCamera(LENS, 1, NEAR, FAR);
   const figure = new T.Group(); scene.add(figure);
@@ -219,7 +220,7 @@ export async function openKit(base, from = null, first = {}) {
   const standOn = (id, rest, feet) => { if (!walk || !walk.soles[id]) return null; const at = n => { const x = rest.find(([o]) => o.name.replace(/^mixamorig:?/, '') === n); return [x[1].toArray(), x[2].toArray()]; }; return standOf([at('Hips'), ...['Left', 'Right'].flatMap(s => ['UpLeg', 'Leg', 'Foot', 'ToeBase'].map(b => at(s + b)))], soled(walk.soles[id], feet), feet); };
   // an outfit whose cloth moves by itself has a second file with bones in it: a game from before this reads the first one, which stays as it was
   const loadBody = f => worn[f.id] ||= get((f.net || f.cloth || f).glb).then(g => {
-    const r = g.scene, was = placeElbows(r, ELBOWS[f.id]), feet = placeFeet(r, SHOES[f.id]), human = new Body(r, was), dyes = [], silks = [], silk = plain ? 0 : (sheet.game.silk || {})[f.id], arms = [], skins = [], side = f.net ? T.DoubleSide : T.FrontSide; /* closed skins, seen from outside only: else the lining shows where it pokes through; a gown's skirt is one sheet with an inside of its own */ r.traverse(o => { if (o.isMesh) { o.material = unlit(o.material, side); if (f.net) netCloth(o.material, f.net); dyes.push(dyeable(o.material, !!(clothOf(f.id) || {}).more)); if (silk) silks.push(silky(o.material)); if (o.isSkinnedMesh) { bendShoes(o, feet); arms.push(roundArms(o)); skins.push(o); } o.frustumCulled = false; } }); r.updateMatrixWorld(true);
+    const r = g.scene, was = placeElbows(r, ELBOWS[f.id]), feet = placeFeet(r, SHOES[f.id]), human = new Body(r, was), dyes = [], silks = [], silk = plain ? 0 : (sheet.game.silk || {})[f.id], arms = [], skins = [], side = f.net ? T.DoubleSide : T.FrontSide; /* closed skins, seen from outside only: else the lining shows where it pokes through; a gown's skirt is one sheet with an inside of its own */ r.traverse(o => { if (o.isMesh) { o.material = unlit(o.material, side); if (f.net) netCloth(o.material, f.net); dyes.push(dyeable(o.material, !!(clothOf(f.id) || {}).more)); if (silk) silks.push(silky(o.material)); if (o.isSkinnedMesh) { bendShoes(o, feet); arms.push(roundArms(o)); skins.push(o); } o.frustumCulled = false; } }); if (f.net) skins.forEach(o => tuckLegs(o, f.net)); r.updateMatrixWorld(true);
     let hb, hips; r.traverse(o => { if (o.isBone && /Head$/.test(o.name)) hb = o; if (o.isBone && /Hips$/.test(o.name)) hips = o; });
     hb.userData.rest = hb.position.clone();
     const rest = []; r.traverse(o => { if (o.isBone) rest.push([o, o.position.clone(), o.quaternion.clone()]); });

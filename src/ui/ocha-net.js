@@ -24,7 +24,7 @@ function sheet(r, net, figure, at, under) {
   const F = { ...FEEL, ...net.feel }, S = net.s, R = net.r, N = S * R, TIE = net.tie, hers = {}, bones = new Array(N); r.updateMatrixWorld(true);
   r.traverse(o => { if (!o.isBone) return; const k = /^net_(\d+)$/.exec(o.name); if (k && +k[1] >= at && +k[1] < at + N) bones[+k[1] - at] = o; else hers[bare(o)] = o; });
   for (let i = 0; i < N; i++) { if (!bones[i]) throw new Error('net bone ' + (at + i)); bones[i].matrixAutoUpdate = false; }
-  const arr = n => new Float64Array(n), P = Float64Array.from(net.p), out = Float64Array.from(net.out), deep = Float64Array.from(net.deep), x = arr(3 * N), old = arr(3 * N), seg = arr(3 * N), seg0 = arr(3 * N), seg1 = arr(3 * N), way = arr(3 * N);
+  const arr = n => new Float64Array(n), P = Float64Array.from(net.p), H = net.hang ? Float64Array.from(net.hang) : P, out = Float64Array.from(net.out), deep = Float64Array.from(net.deep), x = arr(3 * N), old = arr(3 * N), seg = arr(3 * N), seg0 = arr(3 * N), seg1 = arr(3 * N), way = arr(3 * N);
   const top0 = arr(3 * S), top1 = arr(3 * S), flat = arr(N).fill(1), room = arr(N), upright = arr(N), pull = arr(R), keep = arr(R), blow = arr(N);
   const mix = (l, d) => l[0] + (l[1] - l[0]) * d, d3 = (a, p, q) => hyp(a[3 * p] - a[3 * q], a[3 * p + 1] - a[3 * q + 1], a[3 * p + 2] - a[3 * q + 2]);
   const waist = P[1];
@@ -32,11 +32,12 @@ function sheet(r, net, figure, at, under) {
   for (let j = 0; j < R; j++) { const d = j / (R - 1); pull[j] = F.pull[1] * Math.pow(F.pull[0] / F.pull[1], Math.pow(1 - d, 1.5)); keep[j] = 1 - mix(F.air, d); }
   { const sum = arr(S); for (let i = S; i < N; i++) sum[i % S] += d3(P, i, i - S); for (let i = S; i < N; i++) blow[i] = d3(P, i, i - S) / sum[i % S] * (F.front + (1 - F.front) * soft(-out[3 * i + 2], -0.7, 0.4)); }      // the wind of a run takes the back of a skirt; the front it lays against her legs
   // what holds what: across, down and slantwise; [joint, joint, length, kind]
-  const la = [], lb = [], ll = [], lk = [], hold = (a, b, k) => { la.push(a); lb.push(b); ll.push(d3(P, a, b)); lk.push(k); };
+  const la = [], lb = [], ll = [], lh = [], lk = [], hold = (a, b, k) => { la.push(a); lb.push(b); ll.push(d3(P, a, b)); lh.push(d3(H, a, b)); lk.push(k); };
   for (let j = 1; j < R; j++) for (let s = 0; s < S; s++) { const i = j * S + s; hold(i - S, i, 1); if (s < S - 1) { hold(i, i + 1, 0); hold(i - S, i + 1, 2); hold(i - S + 1, i, 2); } }
   // places on the net that keep out of her legs: the joints, and half way between them, across, down and in the middle of each patch
   const spots = []; for (let j = 1; j < R; j++) for (let s = 0; s < S; s++) { const i = j * S + s; spots.push([i, i, i, i]); if (s < S - 1) spots.push([i, i + 1, i, i + 1]); spots.push([i, i - S, i, i - S]); if (s < S - 1) spots.push([i, i + 1, i - S, i - S + 1]); }
-  const loose = spots.map(p => p.some(i => i >= TIE * S && (i % S < 2 || i % S > S - 3)));      // by the slit the cloth may lie on either side of a leg
+  const loose = spots.map(p => p.some(i => i >= TIE * S && (i % S < 2 || i % S > S - 3)));      // by the slit the cloth may lie on either side of the leg that shows there; the other leg stays behind it
+  const slit = TIE < R ? P[3 * TIE * S] : 0, shows = net.cones.map(c => !slit || c[0].startsWith(slit > 0 ? 'Left' : 'Right'));
   const K0 = spots.flat(), K = Int16Array.from(K0), K3 = Int32Array.from(K0, i => 3 * i), nK = spots.length, nL = la.length, C = net.cones.length, ends0 = arr(6 * C), ends1 = arr(6 * C), ends = arr(6 * C), rad = arr(2 * C), near = arr(nK * C), kin = arr(3 * nK), kdeep = arr(nK);
   const cones = net.cones.map((c, k) => { const b = hers[c[0]], inv = b.matrixWorld.clone().invert().multiply(r.matrixWorld); rad[2 * k] = c[7]; rad[2 * k + 1] = c[8]; return { b, a: new V(c[1], c[2], c[3]).applyMatrix4(inv), e: new V(c[4], c[5], c[6]).applyMatrix4(inv) }; });
   // a sheet that lies on another: for every place on it the joints of the one below that may come under it, and how far off it was sewn
@@ -76,7 +77,7 @@ function sheet(r, net, figure, at, under) {
     const h = hips.m.elements, a = Math.atan2(h[8], h[10]), c = Math.cos(a), t = Math.sin(a);
     for (let i = 0; i < N; i++) {
       const k = 3 * i, g = upright[i], ox = out[k], oz = out[k + 2]; way[k] = c * ox + t * oz; way[k + 1] = out[k + 1]; way[k + 2] = c * oz - t * ox; if (i < S) continue;
-      const X = P[k] - P[k - 3 * S], Y = P[k + 1] - P[k - 3 * S + 1], Z = P[k + 2] - P[k - 3 * S + 2];
+      const X = H[k] - H[k - 3 * S], Y = H[k + 1] - H[k - 3 * S + 1], Z = H[k + 2] - H[k - 3 * S + 2];
       seg1[k] = (h[0] * X + h[4] * Y + h[8] * Z) * (1 - g) + (c * X + t * Z) * g; seg1[k + 1] = (h[1] * X + h[5] * Y + h[9] * Z) * (1 - g) + Y * g; seg1[k + 2] = (h[2] * X + h[6] * Y + h[10] * Z) * (1 - g) + (c * Z - t * X) * g;
     }
     if (first) { top0.set(top1); seg0.set(seg1); ends0.set(ends1); }
@@ -113,7 +114,7 @@ function sheet(r, net, figure, at, under) {
           const w = hx * ax + hy * ay + hz * az, ox = hx - ax * w, oy = hy - ay * w, oz = hz - az * w, oo = Math.max(0.05, ox * ox + oy * oy + oz * oz), g = gx * ox + gy * oy + gz * oz, s = Math.min(0.05, (Math.sqrt(g * g + oo * (may * may - dist * dist)) - g) / oo);
           shove(o, hx * s, hy * s, hz * s); continue;
         }
-        if (loose[n] || side >= -0.7 * dist * 4) push = (may - dist) / dist; else push = -(may + dist) / dist;      // the leg has gone right through: back out on the side the cloth belongs
+        if ((loose[n] && shows[k]) || side >= -0.7 * dist * 4) push = (may - dist) / dist; else push = -(may + dist) / dist;      // the leg has gone right through: back out on the side the cloth belongs
         let sx = gx * push, sy = gy * push, sz = gz * push; const l = hyp(sx, sy, sz); if (l > 0.05) { sx *= 0.05 / l; sy *= 0.05 / l; sz *= 0.05 / l; }
         shove(o, sx, sy, sz);
       }
@@ -146,7 +147,7 @@ function sheet(r, net, figure, at, under) {
     for (let it = 0; it < F.times; it++) { const last = it === F.times - 1;
       for (let n = 0; n < nL; n++) {      // it stays one sheet: it gives a little, gathers easily, and does not grow
         const a = 3 * la[n], b = 3 * lb[n], L = ll[n], kind = lk[n], dx = x[b] - x[a], dy = x[b + 1] - x[a + 1], dz = x[b + 2] - x[a + 2], d = hyp(dx, dy, dz) || 1e-6; let c = 0;
-        if (kind === 1) c = d > L * F.give ? d - L * F.give : d < L * 0.9 ? d - L * 0.9 : 0; else if (kind === 0) c = d > L * wide ? d - L * wide : d < L * F.slack ? d - L * F.slack : (d - L) * F.link * e * 0.5; else c = d > L * (wide + 0.03) ? (d - L * (wide + 0.03)) * 0.6 : 0;
+        if (kind === 1) c = d > L * F.give ? d - L * F.give : d < L * 0.9 ? d - L * 0.9 : 0; else if (kind === 0) c = d > L * wide ? d - L * wide : d < lh[n] * F.slack ? d - lh[n] * F.slack : (d - lh[n]) * F.link * e * 0.5; else c = d > L * (wide + 0.03) ? (d - L * (wide + 0.03)) * 0.6 : 0;
         if (!c) continue; const free = a < 3 * S ? 0 : kind === 1 ? 0.2 : 0.5, s1 = c / d * free, s2 = c / d * (1 - free);
         x[a] += dx * s1; x[a + 1] += dy * s1; x[a + 2] += dz * s1; if (b >= 3 * S) { x[b] -= dx * s2; x[b + 1] -= dy * s2; x[b + 2] -= dz * s2; }
       }
