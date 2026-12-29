@@ -203,6 +203,14 @@ test('spare copies: one a weekday, and one whenever buildings would disappear', 
   t.mock.timers.setTime(Date.parse('2027-01-05T10:00:00Z')); put(904, 1); assert.deepEqual(mine(903), ['before-']);
 });
 
+test('the time she played decides nothing, and two phones keep the longer count of it', async t => {
+  clock(t); const a = await phone(); await a.acc.googleSignIn(token('tia')); a.st.playedAt('home', 5000); a.st.playedAt('jog', 9000); net.calls.length = 0; await pass(t, 70000); assert.equal(saves().length, 0, 'no upload for it alone');
+  a.st.gain({ coins: 1 }); await pass(t, 70000);
+  const b = await phone(); b.st.playedAt('home', 7000); b.st.playedAt('shops', 300); await b.acc.googleSignIn(token('tia')); await settle(); assert.deepEqual(b.st.S.played, { home: 7000, jog: 9000, shops: 300 }); assert.equal(b.asked.length, 0);
+  b.st.jogged({ purse: 0, seconds: 60, metres: 900, ms: 61000 }); await pass(t, 70000);
+  a.use(); a.st.playedAt('jog', 1000); await a.open(); await settle(); assert.equal(a.asked.length, 0, 'nothing to choose'); assert.deepEqual(a.st.S.played, { home: 7000, jog: 10000, shops: 300 }); assert.equal(a.st.S.times['jog:run'].best[0].ms, 61000);
+});
+
 // ---- the step from one purse to two (version 4 to 5 of the save) ----
 // A real game as v0.17.1 left it, sent up the way that version did.
 const OLD = JSON.parse(readFileSync(new URL('./saves/v0.17.1.json', import.meta.url)));

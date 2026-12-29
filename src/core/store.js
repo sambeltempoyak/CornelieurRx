@@ -6,7 +6,7 @@ import { JEWELS, JEWEL, SLOTS } from '../content/jewels.js';
 import { FOCUS_START, FOCUS_PER_SHIFT, FOCUS_DECAY_PER_DAY, OFFLINE_DECAY_CAP, clampFocus, jogFocus } from '../sim/focus.js';
 import { boardFocus } from '../sim/puzzle-pay.js';
 import { START_MONEY, START_PURSE, backPay, moreKnown, usuallyKnown, boardGift } from '../sim/economy.js';
-import { addTime, cleanTimes } from '../sim/times.js';
+import { RUN, SHIFT, addTime, allTimes, cleanPlayed, cleanTimes } from '../sim/times.js';
 import { levelCost, useBoon, advance, rankOf, stagesBuilt, titlesEarned, knownForTitles, DAY_SECONDS, OFFLINE_CAP_DAYS } from '../sim/campus.js';
 
 const KEY = 'crx-save-05';
@@ -30,7 +30,9 @@ function fresh() {
     herbs: [],              // ids of the healing plants she has found there, one for every three buildings (content/herbs.js)
     jogBag: [], jogLast: null, // landmarks still to come on the Thames jog, and the last one seen
     cleared: {},            // puzzle boards she has finished, by game and level: 'tatami:easy' -> how many (screens/games.js)
-    times: {},              // how long the boards took, by the same names, with the ten best of each (sim/times.js); older boards have no time
+    times: {},              // how long the boards took, by the same names, and her shifts and jogs, with the ten best of each (sim/times.js); older ones have no time
+    played: {},             // all the time she has played, for every page of the game: page -> ms (sim/times.js)
+    playedFrom: 0,          // since when that is counted (ms); 0 = from her first day
     levels: Object.fromEntries(PILLARS.map(p => [p.id, 0])),
     lots: Array(LOTS).fill(null), // what stands on each plot of the Quarter: 'pillar:level' or nothing
     told: [], titles: 0,    // the titles she has been told about (their `at`, content/titles.js), and how many that is
@@ -124,6 +126,14 @@ function herColours(s, raw) {
   for (const [id, c] of Object.entries(raw.dyes && typeof raw.dyes === 'object' ? raw.dyes : {})) if (hexes([c]).length) s.colours[id] = hexes([...(s.colours[id] || []), c]);
 }
 
+// All the time she played is counted since 29 December 2026. A game from before knows only what its boards took, so it begins with that and says
+// since when: the moment that game was last kept. Nothing else is made up. The field is looked for in the save itself, so this happens once.
+function theTime(s, raw) {
+  if (raw.played && typeof raw.played === 'object' && !Array.isArray(raw.played)) { s.played = cleanPlayed(raw.played); return; }
+  const ms = ['tatami', 'sudoku', 'fillomino'].reduce((a, g) => a + allTimes(s.times, g).ms, 0);
+  s.played = ms ? { games: ms } : {}; s.playedFrom = num(raw.last, s.last);
+}
+
 export function migrate(raw) {
   if (!raw || typeof raw !== 'object') return fresh();
   const s = Object.assign(fresh(), raw);
@@ -147,6 +157,7 @@ export function migrate(raw) {
   twoPurses(s, raw);
   s.cleared = counts(s.cleared);
   s.times = cleanTimes(s.times);
+  theTime(s, raw);
   s.signs = Object.fromEntries(Object.entries(s.signs).filter(([, g]) => typeof g === 'string' && g.length < 30));   // a sign this game does not know stays written down
   s.perch = Object.fromEntries(Object.entries(s.perch).filter(([id, v]) => id.length < 30 && typeof v === 'number' && v >= -1 && v <= 1));
   s.looks = Object.fromEntries(Object.entries(s.looks).filter(([, g]) => typeof g === 'string' && g.length < 30));
@@ -220,9 +231,22 @@ export function tire(n = FOCUS_PER_SHIFT) {
   save(); emit('focus');
 }
 
-// A finished jog: what she picked up is her own, and focus from the time she ran.
-export function jogged({ purse, seconds, metres, bag, last, found, toys, herbs }) {
-  const before = S.focus;
+// Something that was timed goes on its list (sim/times.js). Answers where it stands among the ten best, 0 = not there.
+function timed(key, run) {
+  if (!run || !(run.ms > 0)) return 0;
+  const t = addTime(S.times[key], run, key);
+  S.times = { ...S.times, [key]: t.rec };
+  return t.place;
+}
+// A shift that has closed: { ms, pills, orders }, or nothing when it was begun before the watch came. Kept with the gain that follows it.
+export const timedShift = run => timed(SHIFT, run);
+// She played on this page of the game for so long. Kept with the next save: it changes nothing else, so nobody is told.
+export function playedAt(page, ms) { S.played[page] = (S.played[page] || 0) + ms; }
+
+// A finished jog: what she picked up is her own, and focus from the time she ran. ms: that time on a real watch.
+// Answers the focus it brought, and where the jog stands among the ten longest (0 = not there).
+export function jogged({ purse, seconds, metres, ms, bag, last, found, toys, herbs }) {
+  const before = S.focus, place = timed(RUN, ms > 0 ? { ms, m: Math.floor(metres) } : null);
   S.focus = clampFocus(S.focus + jogFocus(seconds));
   S.purse += purse;
   S.jogs++;
@@ -234,7 +258,7 @@ export function jogged({ purse, seconds, metres, bag, last, found, toys, herbs }
   for (const id of herbs || []) if (!S.herbs.includes(id)) S.herbs.push(id);
   if (Array.isArray(bag)) { S.jogBag = bag; S.jogLast = last || null; }
   save(); emit('gain');
-  return S.focus - before;
+  return { focus: S.focus - before, place };
 }
 
 // A puzzle board finished: it is counted for her journal, a quiet game clears her head a little, and the
@@ -242,8 +266,7 @@ export function jogged({ purse, seconds, metres, bag, last, found, toys, herbs }
 // run: { ms, hints, no } when the whole board was timed; place is then where it stands among the ten best, 0 = not there.
 export function clearedBoard(game, level, run = null) {
   const key = `${game}:${level}`, before = S.focus, coins = boardGift(S.levels, game, level);
-  let place = 0;
-  if (run && run.ms > 0) { const t = addTime(S.times[key], run); S.times = { ...S.times, [key]: t.rec }; place = t.place; }
+  const place = timed(key, run);
   S.cleared = { ...S.cleared, [key]: (S.cleared[key] || 0) + 1 };
   S.focus = clampFocus(S.focus + boardFocus(game, level));
   S.coins += coins;

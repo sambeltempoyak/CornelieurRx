@@ -4,7 +4,7 @@
 // Tiles are formulary classes (ATC main groups), each with a colour and a
 // shape. Patients ask for real medicines; the player matches the class the
 // medicine belongs to.
-import { S, on, gain, tire, patch } from '../core/store.js';
+import { S, on, gain, tire, patch, timedShift } from '../core/store.js';
 import { focusBand } from '../sim/focus.js';
 import { CLASS, MED, MEDS, NAMES } from '../content/formulary.js';
 import { createBoard, step, swap, canSwap, findMove, hasMatch, findRuns, findSquares, igniteFor, luckFor, shake, CRATE, HOLE } from '../sim/match3.js';
@@ -27,6 +27,9 @@ import { ochaDance, ochaReact } from '../ui/ocha.js';
 import { bakePill, canBake, forgetPills, wakePills } from '../ui/pill-bake.js';
 import { onWake } from '../ui/wake.js';
 import { every, gap, nextPicture } from '../ui/rest.js';
+import { watch } from '../ui/watch.js';
+import { shiftWords } from '../ui/puzzle-times.js';
+import { clock, spoken } from '../sim/times.js';
 import { paintTray, RIM as RIM1 } from '../ui/tray.js';
 import { Jar } from '../ui/jar.js';
 import { paperSvg, headOf, fitWords, fitLine, soft } from '../ui/papers.js';
@@ -105,7 +108,7 @@ function newShift(chosen = null) {
   }
   const band = focusBand(S.focus);
   const moves = plan.moves;
-  shift = { plan, band, L, story, moves, kinds, queue, slots: Array(plan.slots).fill(null), served: 0, movesLeft: moves, shelf, dayId, day, tally: 0, extra: 0, flair: 0, sent: [], mix: null, batch: 0, tidy: 0, dry: 0, over: false, ...till(L, usual) };
+  shift = { plan, band, L, story, moves, kinds, queue, slots: Array(plan.slots).fill(null), served: 0, movesLeft: moves, shelf, dayId, day, tally: 0, extra: 0, flair: 0, sent: [], mix: null, batch: 0, tidy: 0, dry: 0, ms: 0, over: false, ...till(L, usual) };
   fillSlots();
   shift.mix = mixBatch(kinds, 0, cells);
   grid = createBoard(ROWS, COLS, kinds.length, rng, plan.parcels, shelf.rows);
@@ -149,6 +152,8 @@ function wakeShift() {
     const story = STORIES.find(s => s.id === k.shift.story), day = DAYS[k.shift.dayId], rows = k.shift.shelf.rows;
     if (!story || !day || k.grid.length !== rows.length || k.shift.kinds.some(c => !CLASS[c]) || k.shift.queue.concat(k.shift.slots.filter(Boolean), k.shift.sent).some(p => !MED[p.med])) return false;
     shift = { ...k.shift, story, day }; if (shift.purses !== 2) reprice(shift);
+    // how long she has worked on it, in ms; one that was under way before the watch came has no time (null), and none is made up
+    if (!(shift.ms >= 0)) shift.ms = shift.movesLeft === shift.moves && !shift.served ? 0 : null;
     shift.slots.concat(shift.queue).forEach(p => { if (p) { p.landed = p.got; p.shown = false; } });
     if (!shift.slots.some(p => p && !p.done)) return false;
     ROWS = rows.length; COLS = rows[0].length; let id = -1;
@@ -159,6 +164,12 @@ function wakeShift() {
     return true;
   } catch (e) { return false; }
 }
+// Her shift is timed like a puzzle board (ui/watch.js): only while the shelf is in front of her, not under a sheet. Told when the shift closes, never while she
+// plays, for nothing here is a race.
+let clockOn = null;
+const startWatch = () => { stopWatch(); clockOn = watch(() => shift && !shift.over && !$('scrim').classList.contains('on'), ms => { if (shift.ms !== null) shift.ms += ms; }); };
+const stopWatch = () => { if (clockOn) clockOn.stop(); clockOn = null; };
+
 function fillSlots() {
   shift.slots = shift.slots.map(p => (p && !p.done ? p : shift.queue.shift() || null));
 }
@@ -403,6 +414,7 @@ function storyPage() {
 }
 
 function endShift() {
+  if (clockOn) clockOn.look();
   shift.over = true; sfx('shift');
   cards.length = 0; nextCard(); // no card is left hanging over the closing sheet
   $('scr-counter').classList.add('closed'); // the box steps aside: the hall and its tree are seen
@@ -413,6 +425,7 @@ function endShift() {
   const theirs = [['Of the orders', shift.coins], ['Rest of the day', REST_OF_DAY], ['Her buildings', takings(S.levels)], ['Gifts, extras', shift.extra]];
   const sum = list => list.reduce((n, l) => n + l[1], 0), people = shift.people + heardAll(S.levels);
   S.shifts++; keepShift();
+  const done = { ms: shift.ms, pills: shift.sent.reduce((n, p) => n + p.need, 0), orders: shift.sent.length }, place = shift.ms ? timedShift(done) : 0;
   tire();
   gain({ coins: sum(theirs), purse: sum(hers), health: shift.health, people });
   const promoted = titlesEarned(S.levels, S.known).length > titles;
@@ -420,7 +433,7 @@ function endShift() {
       <dl>${list.filter(l => l[1]).map(([what, n]) => `<div><dt>${what}</dt><dd class="num">${gbp(n)}</dd></div>`).join('')}</dl></section>`;
   const next = dayChoices(S.shifts, shift.dayId, rng());
   const el = sheet(`
-    <span class="eyebrow">Shift ${S.shifts} closed</span>
+    <div class="m3end"><span class="eyebrow">Shift ${S.shifts} closed</span>${done.ms ? `<p class="m3time" aria-label="It took ${spoken(done.ms)}: ${shiftWords(done, place)}"><b class="num">${clock(done.ms)}</b><span>${shiftWords(done, place)}</span></p>` : done.ms === null ? '<p class="m3time"><span>No time for this shift: it was begun before the watch came.</span></p>' : ''}</div>
     <div class="m3till">${column('hers', ICON.purse, 'Her purse', hers)}${column('theirs', ICON.foundation, 'The Foundation', theirs)}</div>
     <p class="m3name">${ICON.people}<span>Her popularity grew by <b class="num">${folk(people)}</b>, and <b class="num">${shift.health.toFixed(1)}</b> healthy years were given.${promoted ? ' <b>A new title waits for her at home.</b>' : ''}</span></p>
     <div class="served ${shift.sent.length < 6 ? 'few' : ''}">${shift.sent.map((p, i) => `<figure style="--i:${i}"><canvas class="jar"></canvas><figcaption>${esc(slipName(p.name))}</figcaption></figure>`).join('')}</div>
@@ -952,6 +965,7 @@ export function initCounter(navigate) {
     wakePills(); sprites.clear(); shots.clear(); trayKey = ''; fxWake();
     if ($('scr-counter').classList.contains('on')) { size(); jars.forEach(j => j && j.draw()); }
   });
+  document.addEventListener('visibilitychange', () => { if (document.hidden && clockOn) { clockOn.look(); if (!busy) keepShift(); } });      // with the time so far
   on(what => {
     if (what === 'reset') newShift();
     else if (what === 'wardrobe') renderDesk();
@@ -959,5 +973,5 @@ export function initCounter(navigate) {
   });
   if (!wakeShift()) newShift();
   // she leaves: a hint that was showing no longer moves, or the board would go on being drawn with nobody there
-  return { show: () => { size(!!document.body.dataset.flow); renderTools(); armHint(); }, hide() { clearTimeout(hintTimer); if (hint) { hint = null; draw(); } } };
+  return { show: () => { size(!!document.body.dataset.flow); renderTools(); armHint(); startWatch(); }, hide() { stopWatch(); if (!busy) keepShift(); clearTimeout(hintTimer); if (hint) { hint = null; draw(); } } };
 }

@@ -31,6 +31,8 @@ const FROM = 20000, BY = 60000, LOOK = 5000, LONG = 8000;
 let wired = false, touched = 0, still = false;
 // 0 = somebody is there, 1 = nobody has touched the game for a minute
 export const calm = () => (wired ? Math.min(1, Math.max(0, (now() - touched - FROM) / (BY - FROM))) : 0);
+// thousandths of a second since somebody last touched the game
+export const untouched = () => (wired ? now() - touched : 0);
 // thousandths of a second between two pictures
 export const gap = (full, atRest) => full + (atRest - full) * calm();
 

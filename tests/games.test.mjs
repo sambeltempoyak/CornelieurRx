@@ -7,8 +7,8 @@ import * as sudoku from '../src/sim/sudoku.js';
 import * as fillomino from '../src/sim/fillomino.js';
 import { boardFocus, boardDays } from '../src/sim/puzzle-pay.js';
 import { boardGift, usualDay } from '../src/sim/economy.js';
-import { S, replaceState, migrate, clearedBoard, boardsCleared } from '../src/core/store.js';
-import { TOP, addTime, allTimes, clock, spoken, stretch } from '../src/sim/times.js';
+import { S, replaceState, migrate, clearedBoard, boardsCleared, jogged, timedShift, playedAt } from '../src/core/store.js';
+import { RUN, SHIFT, TOP, addTime, allPlayed, allTimes, clock, each, longest, spoken, stretch } from '../src/sim/times.js';
 import { covers } from '../src/core/autosave.js';
 import { REACHED, reached, followers, popularity } from '../src/sim/popularity.js';
 import { popularityRows } from '../src/ui/popularity-words.js';
@@ -191,6 +191,28 @@ test('the times stay in the save: a damaged line falls out alone, a later game o
   assert.deepEqual(migrate({ v: 5, times: t }).times, t);   // opening it twice changes nothing
   const far = { shifts: 2, cleared: { 'tatami:easy': 2 }, times: { 'tatami:easy': { n: 2 } } };
   assert.ok(covers(far, { shifts: 2, cleared: { 'tatami:easy': 2 } })); assert.ok(!covers({ shifts: 2, cleared: { 'tatami:easy': 2 } }, far)); assert.ok(covers(far, far));
+});
+
+test('a shift is compared by the time one pill took, and a jog by how long it was', () => {
+  replaceState({ v: 5 }); assert.equal(timedShift({ ms: null, pills: 40, orders: 4 }), 0); assert.equal(timedShift(null), 0); assert.deepEqual(S.times, {});   // begun before the watch came
+  assert.equal(timedShift({ ms: 200000, pills: 40, orders: 4 }), 1); assert.equal(timedShift({ ms: 210000, pills: 60, orders: 2 }), 1); assert.equal(timedShift({ ms: 90000, pills: 10, orders: 1 }), 3);
+  const r = S.times[SHIFT]; assert.deepEqual([r.n, r.ms, r.best.map(b => b.pills)], [3, 500000, [60, 40, 10]]); assert.equal(each(r.best[0]), '3.5 s'); assert.ok(!('hints' in r.best[0]));
+  for (const [ms, place] of [[30000, 1], [90000, 1], [60000, 2], [0, 0], [undefined, 0]]) assert.equal(jogged({ purse: 0, seconds: 30, metres: ms / 200 || 5, ms }).place, place);
+  assert.deepEqual([S.jogs, S.times[RUN].n, S.times[RUN].best.map(b => [b.ms, b.m])], [5, 3, [[90000, 450], [60000, 300], [30000, 150]]]);
+  // opened again nothing changes, a damaged line falls out, and one without its pills stands last
+  assert.deepEqual(migrate(structuredClone(S)).times, S.times);
+  const t = migrate({ v: 5, times: { [SHIFT]: { n: 3, ms: 9, best: [{ ms: 5000 }, { ms: 9000, pills: 9, orders: 1, on: 1 }, { ms: 'x', pills: 3 }] }, [RUN]: { n: 2, ms: 1, best: [{ ms: 10, m: 1, on: 1 }, { ms: 20, m: 'far', on: 1 }] } } }).times;
+  assert.deepEqual(t[SHIFT].best, [{ ms: 9000, pills: 9, orders: 1, on: 1 }, { ms: 5000, pills: 0, orders: 0, on: 0 }]); assert.deepEqual(t[RUN].best, [{ ms: 20, m: 0, on: 1 }, { ms: 10, m: 1, on: 1 }]);
+});
+
+test('all the time she played: counted page by page, begun with what is known, and never compared', () => {
+  const board = { n: 1, ms: 61000, best: [{ ms: 61000, hints: 0, no: 1, on: 5 }] };
+  const s = migrate({ v: 5, shifts: 9, last: 1234, times: { 'sudoku:easy': board, 'tatami:hard': board, [RUN]: { n: 1, ms: 5, best: [{ ms: 5, m: 1, on: 1 }] } } });
+  assert.deepEqual([s.played, s.playedFrom], [{ games: 122000 }, 1234]); assert.deepEqual(migrate(structuredClone(s)), s);   // once only
+  assert.deepEqual([migrate(null).played, migrate(null).playedFrom], [{}, 0]);   // a new game is counted from its first day
+  assert.deepEqual(migrate({ v: 5, played: { home: 5, jog: -3, shops: 'x', moon: 7 }, playedFrom: 3 }).played, { home: 5, moon: 7 });   // a page of a later version stays
+  replaceState({ v: 5 }); playedAt('jog', 1000); playedAt('jog', 500); playedAt('home', 40); assert.deepEqual(S.played, { jog: 1500, home: 40 }); assert.equal(allPlayed(S.played), 1540);
+  assert.ok(covers({ shifts: 1 }, { shifts: 1, played: { home: 9e9 } })); assert.deepEqual(longest({ home: 5, jog: 9 }, { home: 7, games: 1, jog: 'x' }), { home: 7, jog: 9, games: 1 }); assert.deepEqual(longest(undefined, { home: 1 }), { home: 1 });
 });
 
 test('a time is written the way one reads a watch', () => {

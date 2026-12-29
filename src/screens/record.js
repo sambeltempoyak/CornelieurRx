@@ -10,7 +10,7 @@ import { HERBS } from '../content/herbs.js';
 import { folk, likeOf } from '../sim/economy.js';
 import { stagesBuilt, titlesEarned } from '../sim/campus.js';
 import { LEVELS } from '../sim/tatami.js';
-import { allTimes, clock, stretch } from '../sim/times.js';
+import { RUN, SHIFT, allPlayed, clock, stretch } from '../sim/times.js';
 import { openTimes } from '../ui/puzzle-times.js';
 import { popularityRows } from '../ui/popularity-words.js';
 
@@ -25,18 +25,28 @@ const boards = game => { const each = Object.keys(LEVELS).map(l => [LEVELS[l].na
 const bestOf = game => { const l = Object.keys(LEVELS).filter(k => S.times[`${game}:${k}`]), at = k => clock(S.times[`${game}:${k}`].best[0].ms);
   return l.length ? [l.length > 1 ? l.map(at).join(' · ') : at(l[0]), l.map(k => LEVELS[k].name.toLowerCase()).join(' · ')] : ['none yet', '']; };
 
+// All the time she played, by where in the game it was. What is not named here (a page of a later version) counts as at home.
+const WHERE = [['In the town', ['home', 'ledger']], ['At the pharmacy', ['counter']], ['In the puzzle room', ['games']], ['On her jogs', ['jog']], ['On Oxford Street', ['shops']]];
+function playedRows() {
+  const named = WHERE.flatMap(w => w[1]), at = pages => pages.reduce((a, p) => a + (S.played[p] || 0), 0), home = Object.keys(S.played).filter(p => !named.includes(p));
+  const from = S.playedFrom ? `counted since ${new Date(S.playedFrom).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}` : 'since her first day';
+  return rows([['In all', stretch(allPlayed(S.played)), from], ...[...WHERE, ['In her house', home]].map(([name, pages]) => [name, at(pages)]).filter(x => x[1] >= 30000).map(([name, ms]) => [name, stretch(ms)])]);
+}
+const list = (id, words) => `<button class="rc-times" data-times="${id}">${words}</button>`;
+
 export function recordRoom() {
   const like = likeOf(S.known), made = popularityRows(S.known, S.levels), met = MEDS.filter(m => S.seenMeds[m.id]).length, toys = (S.plushies || []).length;
-  const tatami = boards('tatami'), sudoku = boards('sudoku'), gardens = boards('fillomino'), PUZZLES = ['tatami', 'sudoku', 'fillomino'], timed = PUZZLES.reduce((a, g) => a + allTimes(S.times, g).ms, 0), most = PUZZLES.reduce((a, g) => (boardsCleared(g) > boardsCleared(a) ? g : a));
+  const tatami = boards('tatami'), sudoku = boards('sudoku'), gardens = boards('fillomino'), PUZZLES = ['tatami', 'sudoku', 'fillomino'], most = PUZZLES.reduce((a, g) => (boardsCleared(g) > boardsCleared(a) ? g : a));
   return `<div class="rc"><article class="rc-page">
     <header class="rc-pop"><span class="eyebrow">Popularity</span><b class="num">${folk(S.known)}</b>
       <p>${S.known < 1 ? 'Nobody has heard of her yet. Her next order changes that.' : `${S.known === 1 ? 'person has' : 'people have'} heard of her${like ? `, more than ${like}` : ''}.`}</p>
       <p class="rc-how">Every building, every order and every answer to a dilemma spreads her name, and nobody forgets it. Her titles ask for it.${made.length ? ' This is what it looks like:' : ''}</p>
       ${made.length ? rows(made) : ''}</header>
-    <section><h3>At the pharmacy</h3>${rows([['Shifts worked', some(S.shifts)], ['Medicines dispensed', `${whole(met)} of ${MEDS.length}`], ['Healthy years given', some(S.health)], ['Dilemmas answered', some(Object.keys(S.decided || {}).length)]])}</section>
-    <section><h3>In the puzzle room</h3>${rows([['Tatami floors laid', ...tatami], ['Sudoku trays filled', ...sudoku], ['Fillomino gardens planted', ...gardens], ['Best at tatami', ...bestOf('tatami')], ['Best at sudoku', ...bestOf('sudoku')], ['Best at fillomino', ...bestOf('fillomino')], timed > 0 && ['Time at the boards', stretch(timed)]])}
-      <button class="rc-times" data-times="${most}">The ten best times</button></section>
-    <section><h3>On her jogs</h3>${rows([['Jogged in all', km(Math.max(S.jogTotal || 0, S.jogBest || 0))], ['Jogs', some(S.jogs)], S.jogBest > 0 && ['Her longest', km(S.jogBest)], ['Statues found', `${(S.statues || []).length} of ${STATUES.length}`], ['Healing plants found', `${(S.herbs || []).length} of ${HERBS.length}`], toys > 0 && ['Soft toys carried home', whole(toys)]])}</section>
+    <section><h3>Time played</h3>${playedRows()}</section>
+    <section><h3>At the pharmacy</h3>${rows([['Shifts worked', some(S.shifts)], ['Medicines dispensed', `${whole(met)} of ${MEDS.length}`], ['Healthy years given', some(S.health)], ['Dilemmas answered', some(Object.keys(S.decided || {}).length)]])}${S.times[SHIFT] ? list('counter', 'The ten quickest shifts') : ''}</section>
+    <section><h3>In the puzzle room</h3>${rows([['Tatami floors laid', ...tatami], ['Sudoku trays filled', ...sudoku], ['Fillomino gardens planted', ...gardens], ['Best at tatami', ...bestOf('tatami')], ['Best at sudoku', ...bestOf('sudoku')], ['Best at fillomino', ...bestOf('fillomino')]])}
+      ${list(most, 'The ten best times')}</section>
+    <section><h3>On her jogs</h3>${rows([['Jogged in all', km(Math.max(S.jogTotal || 0, S.jogBest || 0))], ['Jogs', some(S.jogs)], S.jogBest > 0 && ['Her longest', km(S.jogBest), S.times[RUN] ? `the longest on the watch ${clock(S.times[RUN].best[0].ms)}` : ''], ['Statues found', `${(S.statues || []).length} of ${STATUES.length}`], ['Healing plants found', `${(S.herbs || []).length} of ${HERBS.length}`], toys > 0 && ['Soft toys carried home', whole(toys)]])}${S.times[RUN] ? list('jog', 'The ten longest jogs') : ''}</section>
     <section><h3>In the Quarter</h3>${rows([['Buildings', `${stagesBuilt(S.levels)} of ${TOTAL_LEVELS}`], ['Titles', `${titlesEarned(S.levels, S.known).length} of ${TITLES.length}`], ['Outfits in her wardrobe', whole((S.owned || []).length)], ['Haircuts', whole((S.hairs || []).length)], ['Glasses and jewels', whole((S.jewels || []).length)]])}</section>
   </article></div>`;
 }

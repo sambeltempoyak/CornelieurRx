@@ -33,6 +33,13 @@ test('the pace falls little by little from twenty seconds to a minute, and a tou
   let n = 0; rest.nextPicture(() => { n++; }, 5000); assert.equal(pictures.length, 0, 'the screen is not woken for it'); touch(); assert.equal(pictures.length, 1, 'the touch does not wait'); picture(); assert.equal(n, 1); assert.equal(rest.calm(), 0);
   const q = rest.nextPicture(() => { n++; }, 5000), r = rest.nextPicture(() => { n++; }); rest.noPicture(q); rest.noPicture(r); touch(); picture(); assert.equal(n, 1, 'called off');
 });
+test('the watch counts what is in front of her: not the time away, not under a sheet, not a phone forgotten on the table', async () => {
+  const { watch, LEFT } = await import('../src/ui/watch.js'); let sum = 0, up = true; const w = watch(() => up, ms => { sum += ms; }), is = (want, why) => { assert.ok(Math.abs(sum - want) < 60, `${why}: ${sum}, not ${want}`); sum = 0; };
+  touch(); w.start(); ahead += 900; w.look(); is(900, 'in front of her'); ahead += 500; up = false; w.look(); up = true; is(0, 'under a sheet'); ahead += 700; w.look(); is(700, 'and on');
+  ahead += 400; show(false); is(400, 'up to the moment she leaves'); ahead += 600000; w.look(); show(true); touch(); w.look(); is(0, 'ten minutes away'); ahead += 50000; w.look(); is(2000, 'a look that comes late counts two seconds at most');
+  ahead += LEFT; w.look(); is(0, 'nobody has touched it for minutes'); touch(); w.look(); sum = 0; ahead += 1000; w.look(); is(1000, 'somebody is there again');
+  ahead += 300; w.stop(); is(300, 'the last moment counts too'); const waits = on.visibilitychange.size; const v = watch(() => true, () => {}); v.stop(); assert.equal(on.visibilitychange.size, waits, 'stopped is gone');
+});
 test('sound: the engine sleeps when the game is left, however quickly', async () => {
   // an engine that takes a moment for each change, and loses the order to stop while it is still starting, as Chromium does
   let engine; class Param { setValueAtTime() {} setTargetAtTime() {} cancelScheduledValues() {} linearRampToValueAtTime() {} exponentialRampToValueAtTime() {} }
