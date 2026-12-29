@@ -58,8 +58,9 @@ Every tenth board, all games together, also brings a tool of her trade: [tools.m
 
 ## The times
 
-Every board is timed (`tick()` in `src/screens/games.js`). Only the time the board could really be seen counts: not while it is being
-made, not under a sheet, not with the phone away or asleep, not on another page. Leaving in the middle keeps the time with the board.
+Every board is timed, and since 29 December 2026 every shift at the counter and every jog too, all by the same watch (`src/ui/watch.js`).
+Only the time it could really be seen counts: not while it is being made, not under a sheet, not with the phone away or asleep, not on
+another page, and not later than three minutes after the last touch. Leaving in the middle keeps the time with the board or the shift.
 
 - A finished board shows its time and where it stands; a tap on it, the small watch beside the levels, or "The ten best times" in
   her journal opens the sheet (`src/ui/puzzle-times.js`): for each game and level how many boards, the best, the average, the ten best.
@@ -67,6 +68,17 @@ made, not under a sheet, not with the phone away or asleep, not on another page.
   number would fill the list. The hints stand beside the time.
 - Boards cleared before 26 December 2026 have no time, and a board begun before then gets none. Nothing is made up; the sheet says how many.
 - They are her own times only. Nobody else's list is shown and hers is shown to nobody.
+- **A shift** tells its time when it closes, never while she plays: nothing there is a race. A rush hour has small orders and a bulk day huge
+  ones, so shifts are compared by the time **one pill** took (`pace()`), and the ten quickest are listed that way.
+- **A jog** has a running watch beside the metres, as a runner has. It is no race either: the ten **longest** are listed. It goes by the real
+  time (`run.ms`), not by the time in the run (`run.t`, which a slow phone stretches and which her speed and her focus follow).
+- Shifts and jogs from before have no time, and a shift that was under way when the watch came gets none.
+
+### All the time she played
+
+`watch()` in `src/main.js` adds up how long the game is played, page by page, by the same rule; sheets, the menu and her letters count here.
+Her journal (Record, "Time played") shows it all together and by where it was. It is counted since 29 December 2026. A game from before begins with the
+time of its finished boards, which was known, and the page says since when the rest is counted. Nothing else is made up.
 
 ## How the boards look
 
@@ -97,7 +109,9 @@ where the rim ends. After a change to that camera, or with a taller outfit, look
 - In the save: `cleared`, how many boards of each game and level (`'tatami:easy': 4`). Older saves have none and read as
   empty; `covers()` in `src/core/autosave.js` knows it. The level and game ids are promises: add, never rename.
 - In the save: `times`, by the same names: `{ n, ms, best: [{ ms, hints, no, on }] }`, how many boards were timed, what they took
-  together, and the ten best with their board and day. Older saves have none. `covers()` compares `n`.
+  together, and the ten best with their board and day. Older saves have none. `covers()` compares `n`. The shifts are under
+  `'counter:shift'` (`best: [{ ms, pills, orders, on }]`) and the jogs under `'jog:run'` (`best: [{ ms, m, on }]`).
+- In the save: `played`, page of the game -> ms, and `playedFrom`, since when (0 = her first day). See [autosave.md](autosave.md).
 - In the save: `looks`, the look of each game's board (`{ sudoku: 'ink' }`). None = the first.
 - On the phone only (`crx-games`): the board she is in the middle of, how it was made (`way`), her notes, its time so far and the hints used, one for each game and level.
 

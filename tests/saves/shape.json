@@ -18,6 +18,8 @@
   "jogLast": "empty",
   "cleared": "object",
   "times": "object",
+  "played": "object",
+  "playedFrom": "number",
   "levels": "object",
   "lots": "list",
   "told": "list",

@@ -23,7 +23,7 @@ import { openTimes, placeWords } from '../ui/puzzle-times.js';
 import { clock, spoken } from '../sim/times.js';
 import { onBack } from '../ui/back.js';
 import { onWake } from '../ui/wake.js';
-import { every } from '../ui/rest.js';
+import { watch } from '../ui/watch.js';
 import { goldDust } from '../ui/award-art.js';
 import { newTools, aTool, toolsFrom, toolUrl } from '../content/tools.js';
 import { openTool } from './tools.js';
@@ -163,7 +163,7 @@ export async function warmGames() { for (const k of Object.keys(GAMES)) { const 
 /* ---------- the page ---------- */
 let nav = null, kind = 'tatami', G = GAMES.tatami, R = tatami, level = 'easy';
 let look = LOOKS[0], board = null, val = [], notes = [], past = [], sel = -1, arm = 0, writing = false, hint = null, laid = new Map(), won = false, C = 40, turnNo = 0, fine = 0, shown = [], backTimer = 0;
-let wayOf = 1, spent = null, helped = 0, beat = 0, ticker = () => {};   // the time on this board in ms (null = begun before it was kept), hints used, when it was last looked at
+let wayOf = 1, spent = null, helped = 0;   // the time on this board in ms (null = begun before it was kept), hints used
 const LIFT = -1;   // arm: a number she is placing, or LIFT while she clears squares
 const cells = () => $('gCells');
 const bit = n => 1 << (n - 1);
@@ -173,14 +173,10 @@ function keep() {
   if (board) kept.boards[`${kind}:${level}`] = won ? { no: board.no, done: true } : { no: board.no, way: wayOf, val, notes, mark: board.printed.join(''), ...(spent === null ? {} : { ms: Math.round(spent), hints: helped }) };
   try { localStorage.setItem(KEY, JSON.stringify(kept)); } catch (e) { /* still plays */ }
 }
-// The watch: looked at once a second while the page is up. Time counts only when the board could really be seen since the last
-// look: not under a sheet, not with the phone away or asleep, not when the board is finished.
-const LOOK = 1000;
-function tick() {
-  const now = performance.now(), seen = board && !won && !document.hidden && !$('scrim').classList.contains('on');
-  if (seen && spent !== null) spent += Math.min(now - beat, LOOK * 2);
-  beat = now;
-}
+// The watch (ui/watch.js). Time counts only while the board can really be seen: not under a sheet, not with the phone away or asleep, not when it is finished.
+let clockOn = null;
+const startWatch = () => { stopWatch(); clockOn = watch(() => board && !won && !$('scrim').classList.contains('on'), ms => { if (spent !== null) spent += ms; }); };
+const stopWatch = () => { if (clockOn) clockOn.stop(); clockOn = null; };
 // Every square taken and still not finished. He once took such a board for the last one of the game: so she says it, and the keys say it too.
 const stuck = () => board && !won && val.every(Boolean) && R.clashes(board, val).size > 0;
 const amiss = () => { const f = R.faults(board, val), two = f.slice(0, 2).map(wrong); return `${G.full}: ${two.join(', and ')}. Change an amber square, or ask me for a hint.`; };
@@ -247,7 +243,7 @@ async function enter(fresh) {
   val = old ? old.val.map((v, i) => b.printed[i] || v) : b.printed.slice();
   notes = old && fits(old.notes, R.ALL, (1 << Math.max(R.N, R.NUMS.length)) - 1) ? old.notes.slice() : new Array(R.ALL).fill(0);
   // a board from before the watch came has no time, unless nothing was done on it yet
-  spent = !old ? 0 : old.ms >= 0 ? old.ms : old.val.every((v, i) => !v || b.printed[i]) ? 0 : null; helped = old && old.hints > 0 ? old.hints : 0; beat = performance.now();
+  spent = !old ? 0 : old.ms >= 0 ? old.ms : old.val.every((v, i) => !v || b.printed[i]) ? 0 : null; helped = old && old.hints > 0 ? old.hints : 0; if (clockOn) clockOn.start();
   laid = whole(); lay(); draw(); keep();
   if (R.finished(board, val)) return win(false);
   if (stuck()) return say(amiss(), 'think');
@@ -367,7 +363,7 @@ function drawOver(el) {
 }
 // counted: she finished it just now (not a finished board met again)
 function win(counted) {
-  tick(); won = true; sel = -1; arm = 0; hint = null; draw(); const before = S.cleared;
+  if (clockOn) clockOn.look(); won = true; sel = -1; arm = 0; hint = null; draw(); const before = S.cleared;
   const got = counted ? clearedBoard(kind, level, spent === null ? null : { ms: spent, hints: helped, no: board.no }) : null; keep();
   $('gStage').classList.add('done'); sfx('solved');
   say(G.won, 'cheer');
@@ -528,15 +524,15 @@ export function initGames(navigate) {
   });
   window.addEventListener('resize', () => { if (scr.classList.contains('on')) measure(); });
   onWake(() => { if (!scr.classList.contains('on')) return; measure(); wear(); if (looksOpen()) stamps(); const s = document.querySelector('#scrim.on .sheet'); if (s && s.querySelector('.gthree')) pieces(s, 148); });
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) beat = performance.now(); else if (board && !won) { tick(); keep(); } });      // the time away does not count
+  document.addEventListener('visibilitychange', () => { if (document.hidden && board && !won) { if (clockOn) clockOn.look(); keep(); } });
   // another game took this one's place (a new game, or the newer one from another phone): the board that is due may be another
   on(what => { if (what === 'reset' && scr.classList.contains('on')) { closeLooks(); wear(); enter(); } });
   return {
     // which: 'tatami', 'sudoku' or 'fillomino'; nothing = the one she played last
     show(which) {
       kind = which in GAMES ? which : kept.at; G = GAMES[kind]; R = G.rules; level = levelOf(kind); writing = false;
-      build(); wear(); showOcha($('gHer'), { scene: 'games' }); ticker(); ticker = every(LOOK, tick); enter();
+      build(); wear(); showOcha($('gHer'), { scene: 'games' }); startWatch(); enter();
     },
-    hide() { closeLooks(); turnNo++; putAway(); clearTimeout(backTimer); ticker(); if (board) tick(); keep(); board = null; $('gShine').innerHTML = ''; },
+    hide() { closeLooks(); turnNo++; putAway(); clearTimeout(backTimer); stopWatch(); keep(); board = null; $('gShine').innerHTML = ''; },
   };
 }

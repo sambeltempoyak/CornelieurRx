@@ -265,6 +265,9 @@ main.full #scr-counter.on { height: 100%; padding: 0 8px max(10px, env(safe-area
 
 /* closing: the jars she sent, and what they came to */
 /* two columns of one account book: what she takes home, and what goes to the Foundation */
+/* what the shift took, beside its name: told once it has closed */
+.m3end { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 12px; }
+.sheet .m3time { margin: 0; display: flex; align-items: baseline; gap: 8px; font: 500 12.5px/1.25 var(--body); color: #5C4A70; } .m3time b { font: 700 24px/1 var(--display); color: #4A2A63; }
 .m3till { display: grid; grid-template-columns: 1fr 1fr; gap: 0 26px; position: relative; }
 .m3till::before { content: ""; position: absolute; left: 50%; top: 2px; bottom: 0; width: 1px; background: linear-gradient(rgba(150,110,190,0), rgba(150,110,190,.55) 22%, rgba(150,110,190,.55) 78%, rgba(150,110,190,0)); }
 .m3till section { min-width: 0; --a: #C4552F; --b: #C24A78; } .m3till .theirs { --a: #A2489B; --b: #6A4FBE; }

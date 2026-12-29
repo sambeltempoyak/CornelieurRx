@@ -27,6 +27,8 @@ import { sfx } from '../ui/sound.js';
 import { firstToy } from './greeting.js';
 import { onWake } from '../ui/wake.js';
 import { stir } from '../ui/rest.js';
+import { jogWords } from '../ui/puzzle-times.js';
+import { clock as asClock, spoken } from '../sim/times.js';
 
 
 // The world is measured in logical units; the canvas scales it to the screen.
@@ -56,7 +58,7 @@ const OBSTACLES = [
 const inPocket = () => run.got * PAY.jogCoin;
 
 function fresh() {
-  return { state: 'ready', t: 0, speed: 160, dist: 0, y: 0, vy: 0, obs: [], coins: [], fore: [], nextFore: 2.4, lastStatue: '', lastPet: -20, pals: [], nextPal: rnd(7, 12), viola: false, toys: [], toyAt: rnd(9, 19), told: [], found: [], herbs: [], beds: [], bed: 0, sinceBox: 1, lastFind: -9, lastWas: '', got: 0, start: 0, tiredAt: 55, slow: false, nextObs: 1.4, nextCoin: 0.8, step: 0, scroll: 0,
+  return { state: 'ready', t: 0, ms: 0, speed: 160, dist: 0, y: 0, vy: 0, obs: [], coins: [], fore: [], nextFore: 2.4, lastStatue: '', lastPet: -20, pals: [], nextPal: rnd(7, 12), viola: false, toys: [], toyAt: rnd(9, 19), told: [], found: [], herbs: [], beds: [], bed: 0, sinceBox: 1, lastFind: -9, lastWas: '', got: 0, start: 0, tiredAt: 55, slow: false, nextObs: 1.4, nextCoin: 0.8, step: 0, scroll: 0,
     marks: [], nextX: LEAD, bag: Array.isArray(S.jogBag) ? S.jogBag.slice() : [], lastId: S.jogLast || null, seen: [] };
 }
 // How far the far bank has slid by, in skyline units.
@@ -735,14 +737,17 @@ function paperGrad(x, y, w, h, a) {
 const wrapped = new Map();   // caption lines per landmark and screen width
 function drawHud() {
   // a soft card behind the numbers, so they read at dawn and sunset too
-  cx.fillStyle = paperGrad(W - 92, 6, 84, 63, .84);
-  cx.beginPath(); cx.roundRect ? cx.roundRect(W - 92, 6, 84, 63, 12) : cx.rect(W - 92, 6, 84, 63); cx.fill();
+  const cw = 146, x0 = W - 8 - cw;
+  cx.fillStyle = paperGrad(x0, 6, cw, 45, .84);
+  cx.beginPath(); cx.roundRect ? cx.roundRect(x0, 6, cw, 45, 12) : cx.rect(x0, 6, cw, 45); cx.fill();
+  // her watch and how far she has come; under them what the run brings her
+  cx.textAlign = 'left';
+  cx.fillStyle = '#3F3350'; cx.font = '650 15px Inter, system-ui, sans-serif'; cx.fillText(asClock(run.ms), x0 + 10, 24);
+  cx.fillStyle = '#6A4AA8'; cx.font = '600 13px Inter, system-ui, sans-serif'; cx.fillText(`+${jogFocus(run.t)} focus`, x0 + 10, 43);
   cx.textAlign = 'right';
-  cx.fillStyle = '#3F3350'; cx.font = '650 15px Inter, system-ui, sans-serif';
-  cx.fillText(`${Math.floor(run.dist)} m`, W - 12, 24);
+  cx.fillStyle = '#3F3350'; cx.font = '650 15px Inter, system-ui, sans-serif'; cx.fillText(`${Math.floor(run.dist)} m`, W - 18, 24);
   if (hudMoney.got !== run.got) hudMoney = { got: run.got, text: change(inPocket()) };   // formatting money is slow; only when it changes
-  cx.fillStyle = '#8A5A14'; cx.fillText(hudMoney.text, W - 12, 44);
-  cx.fillStyle = '#6A4AA8'; cx.font = '600 13px Inter, system-ui, sans-serif'; cx.fillText(`+${jogFocus(run.t)} focus`, W - 12, 62);
+  cx.fillStyle = '#8A5A14'; cx.font = '650 14px Inter, system-ui, sans-serif'; cx.fillText(hudMoney.text, W - 18, 43);
   // the landmark going by
   const c = caption();
   if (c && run.state !== 'over') {
@@ -837,7 +842,8 @@ function loop() {
   const f = now => {
     if (!run || run.state !== 'running') return;
     if (!open || document.hidden) { run.state = 'paused'; draw(); return; }
-    const dt = Math.min(0.05, (now - last) / 1000); last = now; stir();      // a run is at full pace, however rarely she has to jump
+    const real = Math.max(0, now - last), dt = Math.min(0.05, real / 1000); last = now; stir();      // a run is at full pace, however rarely she has to jump
+    run.ms += Math.min(real, 2000);      // her watch goes by the real time, also on a phone that draws slowly
     update(dt); alive(dt); draw();
     if (run.state === 'running') raf = requestAnimationFrame(f);
   };
@@ -867,8 +873,8 @@ function finish(fell) {
   run.state = 'over';
   draw();
   const money = inPocket(), seconds = run.t, metres = run.dist;
-  const best = metres > S.jogBest;
-  const gained = jogged({ purse: money, seconds, metres, bag: run.bag, last: run.lastId, found: run.found, toys: run.toys, herbs: run.herbs });
+  const best = Math.floor(metres) > S.jogBest;
+  const { focus: gained, place } = jogged({ purse: money, seconds, metres, ms: run.ms, bag: run.bag, last: run.lastId, found: run.found, toys: run.toys, herbs: run.herbs });
   try { if (run.beds.length) localStorage.setItem('crx-beds', JSON.stringify(run.beds)); } catch (e) { /* storage may be blocked: any four then */ }
   const finds = run.found.map(id => STATUE[id].name), nextFind = statueNext(S.statues), nextHerb = herbNext(S.herbs), km = S.jogTotal / 1000;
   const seen = run.seen, list = seen.length > 1 ? `${seen.slice(0, -1).join(', ')} and ${seen.at(-1)}` : seen[0];
@@ -885,6 +891,7 @@ function finish(fell) {
     ${run.toys.length ? `<div class="jogfind"><span class="eyebrow">New on her window seat</span>${run.toys.map(id => `<span><img src="${plushPic(id)}" alt=""><b>${esc(PLUSH[id].name)}</b></span>`).join('')}</div>` : ''}
     <p class="muted jogkm">${km < 10 ? km.toFixed(2) : km.toFixed(1)} km jogged in all · ${S.statues.length} of ${STATUES.length} statues${nextFind ? `, the next at about ${nextFind.km} km` : ''} · ${S.herbs.length} of ${HERBS.length} healing plants${nextHerb ? (nextHerb.at > stagesBuilt(S.levels) ? `, the next when the town has ${nextHerb.at} buildings` : ', and another is waiting') : ''}</p>
     <div class="perday">
+      <div><b class="num" aria-label="${spoken(run.ms)}">${asClock(run.ms)}</b>${jogWords(place, best)}</div>
       <div><b class="num">+${Math.round(gained)}</b>focus, now ${Math.round(S.focus)}</div>
       <div><b class="num">+${change(money)}</b>for her purse</div>
     </div>

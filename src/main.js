@@ -1,6 +1,6 @@
 // Boot and navigation. The home town is the hub: the counter, the jog and her
 // mansion each take the whole screen and come back to it.
-import { S, on, load, save, tick, patch } from './core/store.js';
+import { S, on, load, save, tick, patch, playedAt } from './core/store.js';
 import { DAY_SECONDS } from './sim/campus.js';
 import { $, toast, sheet, closeSheet, initSheet } from './ui/dom.js';
 import { initHome } from './screens/home.js';
@@ -28,6 +28,7 @@ import { initFull } from './ui/fullscreen.js';
 import { installTip } from './ui/install.js';
 import { wireWake } from './ui/wake.js';
 import { every, wireRest } from './ui/rest.js';
+import { watch } from './ui/watch.js';
 
 const VERSION = 'v1.1.0';
 document.documentElement.dataset.ver = VERSION;
@@ -130,6 +131,8 @@ function start(hot) {
   // The town clock: one town day a minute, while the game is on the screen. Leaving saves once more, and then all of it rests (docs/battery.md).
   every(1000, () => tick(1 / DAY_SECONDS));
   every(5000, save);
+  // All the time she plays, page by page (her journal shows it); not at the door, where she only signs in.
+  watch(() => !document.querySelector('.door'), ms => playedAt(current, ms));
   if (new URLSearchParams(location.search).get('moves') === 'compare') import('./ui/moves-compare.js').then(m => m.compare(travel, () => current));
   document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
   wireWake();

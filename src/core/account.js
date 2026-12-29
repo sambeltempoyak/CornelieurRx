@@ -14,6 +14,7 @@ import { S, VERSION, lost, migrate, on, replaceState, reset } from './store.js';
 import { ledgerView } from './ledger.js';
 import { AWAY, SMALL_WAIT, covers, planner, retryWait, waitFor } from './autosave.js';
 import { rankOf, stagesBuilt } from '../sim/campus.js';
+import { longest } from '../sim/times.js';
 
 const KEY = 'crx-account';
 export const ACC = { token: '', user: null, syncedAt: null, dirty: false, busy: false, error: '' };
@@ -133,9 +134,11 @@ async function settle(got, mine) {
   if (cloud && +cloud.v > VERSION) throw new ServerError('OLD_GAME', 'Your game was saved by a newer version. Close this one and open it again to update.');
   // Compared as this game would open it: a save from before a field existed is given that field first.
   const theirs = cloud && migrate(cloud);
-  if (!cloud || (mine && covers(S, theirs))) { await push(true); return 'phone'; }
-  if (covers(theirs, S)) { take(cloud, got.savedAt); return 'cloud'; }
-  if (covers(S, theirs)) { await push(true); return 'phone'; }
+  // The time she played is no progress, so it decides nothing; but the game that goes on keeps the longer count of the two.
+  const played = cloud ? longest(S.played, theirs.played) : S.played;
+  if (!cloud || (mine && covers(S, theirs))) { S.played = played; await push(true); return 'phone'; }
+  if (covers(theirs, S)) { take({ ...cloud, played, playedFrom: theirs.playedFrom }, got.savedAt); return 'cloud'; }
+  if (covers(S, theirs)) { S.played = played; await push(true); return 'phone'; }
   asking = { cloud: describe(theirs), phone: describe(S), cloudRaw: cloud, savedAt: got.savedAt };
   return 'choice';
 }

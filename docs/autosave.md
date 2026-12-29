@@ -81,7 +81,11 @@ What catches a mistake anyway:
   copy of the game reads the save as before. A colour found only in `dyes` joins the others when the save is opened. `dropped`
   remembers those she gave away. Paid colours count when two games are compared (`covers`).
 - `signs` holds the shop signs she has changed on Oxford Street ([shops.md](shops.md)). Nothing depends on it, so two games are not compared by it.
-- `times` holds how long the puzzle boards took, with the ten best of each game and level ([minigames.md](minigames.md)). Two games are compared by how many were timed.
+- `times` holds how long the puzzle boards took, with the ten best of each game and level ([minigames.md](minigames.md)). Two games are compared by how many were timed. Since 29 December 2026 her shifts
+  (`counter:shift`) and jogs (`jog:run`) are in it too; an older copy of the game keeps those lines as they are.
+- `played` holds all the time she played, page by page, and `playedFrom` since when. Both are looked for in the save itself (`theTime` in `store.js`): one from before
+  begins with the time of its finished boards and the moment it was last kept. It is no progress, so two games are never compared by it and it alone sends nothing up;
+  but whichever game goes on keeps the longer count of the two for every page (`longest`, in `settle()` of `account.js`).
 - `herbs` holds the healing plants she has found on the jog ([plants.md](plants.md)); an older save opens with none and is owed all its town has grown
   far enough for. Compared like the statues. The server keeps it with the save as it is; the owner's sheet does not list them.
 - `looks` holds how each puzzle board looks ([minigames.md](minigames.md)). Nothing depends on it either.
