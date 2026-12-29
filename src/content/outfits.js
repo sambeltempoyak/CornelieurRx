@@ -33,29 +33,31 @@ export const OUTFITS = [
   fit('C015', 'Pink blouse, cream skirt', 3, 580, 'skirt', '#F4C3C8', '#F3EBDD', '#D99AA2'),
   fit('C013', 'All black chic', 3, 680, 'set', '#222326', '#1C1D20', '#55565C'),
   fit('C016', 'Plaid scarf, tall boots', 3, 780, 'skirt', '#E3DACB', '#4A3A33', '#5D4A42'),
+  fit('C029', 'Chocolate wrap dress', 3, 850, 'dress', '#3E241E', null, '#C9A24E'),
   fit('C026', 'Tennis club', 3, 920, 'shorts', '#F6F4F0', '#F6F4F0', '#2E3240'),
   fit('C019', 'Parisian chic', 4, 2400, 'wide', '#1F2023', '#F6F2EA', '#C9983B'),
   fit('C003', 'Wool trench coat', 4, 3600, 'coat', '#7B5335', '#2A2422', '#EADFCB'),
   fit('C009', 'Leather chic', 4, 4800, 'coat', '#26262A', '#1B1B1E', '#E9DFCF'),
   fit('C022', 'Burgundy biker', 4, 5900, 'skirt', '#5E2430', '#1B1A1D', '#B9B3B0'),
+  fit('C028', 'Christmas velvet', 4, 6500, 'skirt', '#8E1022', '#8E1022', '#F4F1EE', 'none'),
   fit('C023', 'Off the shoulder', 4, 7200, 'skirt', '#5A1022', '#EFE6D8', '#3C0A17'),
   fit('C024', 'Military blazer', 4, 8800, 'skirt', '#1D1C20', '#EFE7DA', '#C9983B'),
-  fit('C021', 'Burgundy kebaya', 5, 18000, 'dress', '#7A1526', null, '#C08A3E'),
-  fit('C005', 'Cream cape dress', 5, 28000, 'dress', '#F3EDE1', null, '#D8CDB8'),
-  fit('C010', 'Glam black', 5, 45000, 'dress', '#1E1F22', null, '#B2ABB4'),
-  fit('C004', 'Fur coat', 5, 70000, 'coat', '#7E1F2B', '#E9D3BE', '#571019'),
+  fit('C005', 'Cream cape dress', 5, 16000, 'dress', '#F3EDE1', null, '#D8CDB8'),
+  fit('C010', 'Glam black', 5, 24000, 'dress', '#1E1F22', null, '#B2ABB4'),
+  fit('C004', 'Fur coat', 5, 36000, 'coat', '#7E1F2B', '#E9D3BE', '#571019'),
+  fit('C021', 'Burgundy kebaya', 5, 48000, 'dress', '#7A1526', null, '#C08A3E'),
 ];
 // Which shop sells what goes by what she wears it for, not by its tier: Jacob Bell casual and sporty, Dorothy's for the office, Mauveine for dates,
 // dinners and events, Hygieia the couture she reaches last. Every outfit with a price is in one list; the shops are in ui/shop-art.js.
 const RAILS = {
   bell: ['C014', 'C007', 'C008', 'C006', 'C025', 'C002', 'C011', 'C020', 'C012', 'C017', 'C018', 'C026'],
-  dorothy: ['C027', 'C015', 'C013', 'C016', 'C019', 'C003', 'C024'],
-  mauveine: ['C009', 'C022', 'C023', 'C005', 'C010', 'C004'],
+  dorothy: ['C027', 'C015', 'C013', 'C016', 'C029', 'C019', 'C003', 'C024'],
+  mauveine: ['C009', 'C022', 'C028', 'C023', 'C005', 'C010', 'C004'],
   hygieia: ['C021'],
 };
 export const SOLD_AT = Object.fromEntries(Object.entries(RAILS).flatMap(([shop, ids]) => ids.map(id => [id, shop])));
 // The cloth the tailor can dye: the trousers, skirt or shorts of these, everything on those, the upper piece of the rest.
-const DYE_BOT = ['C008', 'C014', 'C019', 'C024', 'C027'], DYE_ALL = ['C001', 'C002', 'C005', 'C007', 'C009', 'C010', 'C013', 'C018', 'C026'];
+const DYE_BOT = ['C008', 'C014', 'C019', 'C024', 'C027'], DYE_ALL = ['C001', 'C002', 'C005', 'C007', 'C009', 'C010', 'C013', 'C018', 'C026', 'C028', 'C029'];
 // the same outfit in a dyed colour, for the drawings on its hanger
 export const dyed = (o, hex) => (!hex ? o : DYE_BOT.includes(o.id) ? { ...o, bot: hex } : DYE_ALL.includes(o.id) ? { ...o, top: hex, bot: o.bot && hex } : { ...o, top: hex });
 export const HAIR = [

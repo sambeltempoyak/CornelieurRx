@@ -53,6 +53,10 @@
 .t-C024 { font-family: "TC024", var(--display); --ts: 1; letter-spacing: .02em; }
 @font-face { font-family: "TC026"; src: url(../assets/titles/C026.woff2) format('woff2'); font-display: swap; }
 .t-C026 { font-family: "TC026", var(--display); --ts: 1.1; letter-spacing: 0; }
+@font-face { font-family: "TC028"; src: url(../assets/titles/C028.woff2) format('woff2'); font-display: swap; }
+.t-C028 { font-family: "TC028", var(--display); --ts: 1.18; letter-spacing: 0; }
+@font-face { font-family: "TC029"; src: url(../assets/titles/C029.woff2) format('woff2'); font-display: swap; }
+.t-C029 { font-family: "TC029", var(--display); --ts: 0.98; letter-spacing: 0; }
 @font-face { font-family: "TB001"; src: url(../assets/titles/B001.woff2) format('woff2'); font-display: swap; }
 .t-B001 { font-family: "TB001", var(--display); --ts: 1.35; letter-spacing: 0; }
 @font-face { font-family: "TB004"; src: url(../assets/titles/B004.woff2) format('woff2'); font-display: swap; }
