@@ -39,6 +39,22 @@ test('ordered with a new outfit', async () => {
   replaceState(old()); const o = OUTFITS.find(x => x.id === 'C020'), p = (await live()).purse, price = o.price + tailorFee(o.id);
   assert.ok(buyOutfit({ ...o, price, dye: '#EBA3AE' })); assert.equal((await live()).purse, p - price); assert.deepEqual(coloursOf('C020'), ['#eba3ae']);
 });
+test('a couture dress has three colours: the cloth, a second cloth and the shoes, each paid for and kept by itself', async () => {
+  replaceState({ ...old(), purse: 1e6 }); const o = OUTFITS.find(x => x.id === 'C030'), fees = ['', '.second', '.shoes'].map(k => tailorFee('C030' + k)); assert.deepEqual(fees, [15000, 7500, 3750]);
+  assert.ok(buyOutfit({ ...o, price: o.price + fees[0] + fees[2], dye: { '': '#2A5CA8', '.shoes': '#e9a32b' } })); let s = await live(); assert.equal(s.purse, 1e6 - 75000 - 18750);
+  assert.equal(s.dyes.C030, '#2a5ca8'); assert.equal(s.dyes['C030.shoes'], '#e9a32b'); assert.ok(!('C030.second' in s.dyes));
+  assert.ok(orderColour('C030.second', '#efe6d8', fees[1])); s = await live(); assert.equal(s.wear, 'C030'); assert.equal(s.purse, 1e6 - 75000 - 18750 - 7500);
+  assert.ok(!orderColour('C021.second', '#efe6d8', 1), 'a dress she has not got'); assert.ok(!wearColour('C030.second', '#2a5ca8'), 'a colour of another part');
+  assert.ok(wearColour('C030.shoes', null)); s = await live(); assert.equal(s.wear, 'C030'); assert.ok(!('C030.shoes' in s.dyes)); assert.deepEqual(coloursOf('C030.shoes'), ['#e9a32b']);
+  assert.deepEqual(migrate(structuredClone(s)), s, 'nothing changes when it is opened again');
+  const before = structuredClone(s); assert.ok(dropColour('C030.second', '#efe6d8')); s = await live(); assert.ok(!('C030.second' in s.dyes)); assert.ok(covers(s, before)); assert.ok(!covers(before, s));
+  // a copy of the game from before: it keeps every paid colour, and only the main one worn
+  const older = { ...before, dyes: { C030: before.dyes.C030 } }, back = migrate(older); assert.deepEqual(back.colours, before.colours); assert.ok(covers(back, before));
+});
+test('the kebaya that was dyed before the couture house opened keeps its colour', () => {
+  const raw = { ...old() }; raw.owned = [...raw.owned, 'C021']; raw.dyes = { ...raw.dyes, C021: '#1f7a5c' }; const s = migrate(raw);
+  assert.equal(s.dyes.C021, '#1f7a5c'); assert.deepEqual(s.colours.C021, ['#1f7a5c']);
+});
 test("the tailor's fee grows with the outfit", () => {
   const paid = OUTFITS.filter(o => o.price).sort((a, b) => a.price - b.price).map(o => [o.price, tailorFee(o.id)]);
   paid.forEach(([p, f], i) => { assert.ok(f / p > .065 && f / p < .205, `${p}: ${f}`); if (i) assert.ok(f >= paid[i - 1][1]); });

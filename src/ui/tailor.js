@@ -24,11 +24,14 @@ const reel = (c, on, name) => `<button class="reel ${on ? 'on' : ''}" data-reel=
 //   start            the colour it opens with (null: as it was made)
 //   list()           the colours it already has
 //   slip(hex, name)  what the order says: { line, small, button, act, off, quiet }  (act: what onAct is told; quiet: nothing is paid)
+//   parts, part      a dress of the couture house has more than one thing to dye: [{ key, name, col }] stand above the wheel, `part` is the one
+//                    on the table, onPart(key) lays another
 //   onPick(hex)      while choosing.  onAct(act, hex) -> true when it was done.  onDrop(hex): that colour is given away
 // Returns { refresh() }.
-export function tailor(el, { made, cloth, start, list, slip, onPick, onAct, onDrop }) {
+export function tailor(el, { made, cloth, start, list, slip, parts = [], part = '', onPart, onPick, onAct, onDrop }) {
   let hex = start || null, [h, s, v] = toHsv(start || made || '#8D4E9F'), bye = false, sewing = false;
-  el.innerHTML = `<div class="tl"><div class="tl-row"><div class="tl-wheel" id="tlWheel" role="slider" tabindex="0" aria-label="Colour of the ${esc(cloth)}" aria-valuetext=""><i class="tl-dark"></i><i class="tl-dot"></i></div>
+  const what = parts.length > 1 ? `<div class="tl-parts" role="tablist" aria-label="What he dyes">${parts.map(p => `<button role="tab" data-part="${p.key || 'main'}" aria-selected="${p.key === part}"><i style="--c:${p.col}"></i>${esc(p.name)}</button>`).join('')}</div>` : '';
+  el.innerHTML = `<div class="tl">${what}<div class="tl-row"><div class="tl-wheel" id="tlWheel" role="slider" tabindex="0" aria-label="Colour of the ${esc(cloth)}" aria-valuetext=""><i class="tl-dark"></i><i class="tl-dot"></i></div>
       <div class="tl-light" id="tlLight" role="slider" tabindex="0" aria-label="Lighter or darker" aria-valuemin="0" aria-valuemax="100"><i class="tl-dot"></i></div>
       <div class="tl-hers"><small>Her colours</small><div class="tl-reels"></div></div></div><div class="tl-slip"></div></div>`;
   const wheel = el.querySelector('#tlWheel'), light = el.querySelector('#tlLight'), dots = el.querySelectorAll('.tl-dot'), reels = el.querySelector('.tl-reels'), paper = el.querySelector('.tl-slip');
@@ -45,6 +48,7 @@ export function tailor(el, { made, cloth, start, list, slip, onPick, onAct, onDr
     const a = h * Math.PI / 180; dots[0].style.left = 50 + 50 * s * Math.sin(a) + '%'; dots[0].style.top = 50 - 50 * s * Math.cos(a) + '%'; dots[0].style.background = toHex(h, s, v);
     dots[1].style.top = 100 - 100 * (v - LOW) / (HIGH - LOW) + '%'; dots[1].style.background = toHex(h, s, v);
     light.style.setProperty('--c', toHex(h, s, HIGH)); el.querySelector('.tl-dark').style.opacity = (1 - v) * .75; paper.style.setProperty('--c', hex || made);
+    const here = el.querySelector('.tl-parts [aria-selected="true"] i'); if (here) here.style.setProperty('--c', hex || made);
     wheel.setAttribute('aria-valuetext', hueName(toHex(h, s, v))); light.setAttribute('aria-valuenow', Math.round(100 * v)); el.classList.toggle('made', !hex);
     reels.querySelectorAll('.reel').forEach(b => { const on = b.dataset.reel === (hex || 'made'); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
   };
@@ -71,7 +75,8 @@ export function tailor(el, { made, cloth, start, list, slip, onPick, onAct, onDr
   }
   el.querySelector('.tl').addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return; e.stopPropagation(); if (sewing) return; const d = b.dataset;
-    if (d.reel) take(d.reel === 'made' ? null : d.reel);
+    if (d.part) { const k = d.part === 'main' ? '' : d.part; if (k !== part) onPart(k); }
+    else if (d.reel) take(d.reel === 'made' ? null : d.reel);
     else if (d.tl === 'bin') { bye = true; write(); }
     else if (d.keep) { bye = false; write(); }
     else if (d.bye) { onDrop(d.bye); take(null); threads(); show(); }

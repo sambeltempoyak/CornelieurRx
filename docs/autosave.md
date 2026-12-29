@@ -80,6 +80,8 @@ What catches a mistake anyway:
 - Since v0.21.0 an outfit can have several colours: `colours` holds all of them, `dyes` still the one it is worn in, so an older
   copy of the game reads the save as before. A colour found only in `dyes` joins the others when the save is opened. `dropped`
   remembers those she gave away. Paid colours count when two games are compared (`covers`).
+- Since 30 December 2026 a couture dress has three colours. The two new ones are keys of their own in the same three fields, `C021.second` and `C021.shoes` beside
+  `C021` ([couture.md](couture.md)). An older copy of the game leaves off the ones it does not know and keeps what was paid for.
 - `signs` holds the shop signs she has changed on Oxford Street ([shops.md](shops.md)). Nothing depends on it, so two games are not compared by it.
 - `times` holds how long the puzzle boards took, with the ten best of each game and level ([minigames.md](minigames.md)). Two games are compared by how many were timed. Since 29 December 2026 her shifts
   (`counter:shift`) and jogs (`jog:run`) are in it too; an older copy of the game keeps those lines as they are.

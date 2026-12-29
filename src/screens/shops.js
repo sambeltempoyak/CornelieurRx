@@ -178,38 +178,47 @@ function callTailor(from) {
   const hers = OUTFITS.filter(o => S.owned.includes(o.id) && ochaCloth(o.id)), it = !from && !me.bought && me.id && !S.owned.includes(me.id) && ochaCloth(me.id) ? piece(me.id) : null;
   const list = [...(it ? [it] : []), ...hers]; if (!list.length) return;
   const first = it ? it.id : list.some(o => o.id === from) ? from : list.some(o => o.id === S.wear) ? S.wear : list[0].id;
-  me.table = { list, was: me.id, off: onBack(() => { me.table.off = null; leaveTailor(); }) };
+  me.table = { list, was: me.id, of: null, part: '', picks: {}, off: onBack(() => { me.table.off = null; leaveTailor(); }) };
   if (first === me.worn) { me.id = first; draw(); lay(); } else { me.bought = false; tryOn(first); }
 }
 function leaveTailor() {
   const me = inside; if (!me || !me.table) return; const { was, off } = me.table; if (off) off(); me.table = null;
-  const l = forSale(me.shop), back = l.find(x => x.id === was) || l[0]; me.bought = false; ochaDye(S.dyes);
+  const l = forSale(me.shop), back = l.find(x => x.id === was) || l[0]; me.bought = false; ochaDye(S.dyes); ochaNear(); scr.querySelector('.shin').classList.remove('three');
   if (back && back.id !== me.worn) { me.id = back.id; tryOn(back.id); } else { me.id = back ? back.id : null; draw(); }
 }
-// His table for the piece she has on now.
+// His table for the piece she has on now. A dress of the couture house has three things to dye: what is chosen for one of them stays on her while
+// she looks at the next, and is all sewn at once.
 function lay() {
-  const me = inside, id = me.id, cloth = ochaCloth(id), fee = tailorFee(id), price = outfitCost(id), has = () => S.owned.includes(id); if (!cloth) return;
-  const short = n => (S.purse < n ? `Her purse is ${gbp(Math.ceil(n - S.purse))} short` : '');
+  const me = inside, id = me.id, t = me.table, cloth = ochaCloth(id), price = outfitCost(id), has = () => S.owned.includes(id); if (!cloth || !t) return;
+  const parts = cloth.parts || [{ key: '', name: cloth.name, col: cloth.col }], worn = k => (has() && S.dyes[id + k]) || null;
+  if (t.of !== id) { t.of = id; t.part = ''; t.picks = Object.fromEntries(parts.map(p => [p.key, worn(p.key)])); }
+  const { picks, part } = t, now = parts.find(p => p.key === part), list = k => coloursOf(id + k), word = l => l.map(p => p.name).join(' and ').replace(/ and (?=.* and )/g, ', ');
+  const fresh = () => parts.filter(p => picks[p.key] && !(has() && list(p.key).includes(picks[p.key]))), fee = l => l.reduce((n, p) => n + tailorFee(id + p.key), 0);      // what is new, and what he asks for it
+  const short = n => (S.purse < n ? `Her purse is ${gbp(Math.ceil(n - S.purse))} short` : ''), view = () => ochaDye({ ...S.dyes, ...Object.fromEntries(parts.map(p => [id + p.key, picks[p.key]])) });
   tailor(scr.querySelector('#shCard'), {
-    made: cloth.col, cloth: cloth.name, start: has() ? S.dyes[id] || null : null, list: () => coloursOf(id),
+    made: now.col, cloth: now.name, start: picks[part], list: () => list(part), part, parts: parts.map(p => ({ ...p, col: picks[p.key] || p.col })),
+    onPart(k) { t.part = k; ochaNear(k === '.shoes' ? 'feet' : null); lay(); },
     slip(hex, name) {
+      picks[part] = hex; const l = fresh(), f = fee(l), line = !hex ? 'As it was made' : list(part).includes(hex) ? name : `Near to ${name.toLowerCase()}`;
       if (has()) {
-        const worn = S.wear === id && (S.dyes[id] || null) === hex;
-        if (!hex || coloursOf(id).includes(hex)) return { line: hex ? name : 'As it was made', small: worn ? 'Turn the wheel for a new colour' : hex ? 'Already hers' : 'Always hers', button: worn ? 'On her' : 'Wear it', act: 'wear', off: worn, quiet: true };
-        return { line: `Near to ${name.toLowerCase()}`, small: short(fee) || `A new colour for the ${cloth.name}`, button: `Sew it, ${gbp(fee)}`, act: 'sew', off: S.purse < fee };
+        const on = S.wear === id && parts.every(p => worn(p.key) === picks[p.key]);
+        if (!l.length) return { line, small: on ? 'Turn the wheel for a new colour' : hex ? 'Already hers' : 'Always hers', button: on ? 'On her' : 'Wear it', act: 'wear', off: on, quiet: true };
+        return { line, small: short(f) || (l.length > 1 ? `New colours for the ${word(l)}` : `A new colour for the ${l[0].name}`), button: `Sew ${l.length > 1 ? 'them' : 'it'}, ${gbp(f)}`, act: 'sew', off: S.purse < f };
       }
-      if (!hex) return { line: `${gbp(price)} as it is`, small: `In a new colour, ${gbp(fee)} more`, button: 'Pick a colour', act: 'none', off: true, quiet: true };
-      return { line: `Near to ${name.toLowerCase()}`, small: short(price + fee) || `${gbp(price)} and ${gbp(fee)} for the tailor`, button: `Order it, ${gbp(price + fee)}`, act: 'buy', off: S.purse < price + fee };
+      if (!l.length) return { line: `${gbp(price)} as it is`, small: `${parts.length > 1 ? `The ${now.name} in a new colour` : 'In a new colour'}, ${gbp(tailorFee(id + part))} more`, button: 'Pick a colour', act: 'none', off: true, quiet: true };
+      return { line, small: short(price + f) || `${gbp(price)} and ${gbp(f)} for the tailor`, button: `Order it, ${gbp(price + f)}`, act: 'buy', off: S.purse < price + f };
     },
-    onPick: hex => ochaDye({ ...S.dyes, [id]: hex }),
-    onAct(act, hex) {
-      if (act === 'wear') return wearColour(id, hex);
-      const ok = act === 'sew' ? orderColour(id, hex, fee) : act === 'buy' && buyOutfit({ ...piece(id), price: price + fee, dye: hex }); if (!ok) return false;
-      toast(act === 'sew' ? 'Sewn. It hangs in her wardrobe.' : `${piece(id).name} is hers now, in her own colour.`);
-      ochaDye(S.dyes); scr.querySelector('#shPurse').textContent = change(S.purse); setTimeout(() => { if (inside === me) ochaShow(act === 'buy' ? 'buy' : piece(id).cut || 'any'); }, 160); return true;
+    onPick: view,
+    onAct(act) {
+      const l = fresh(), f = fee(l), wearAll = () => parts.forEach(p => { if (worn(p.key) !== picks[p.key]) wearColour(id + p.key, picks[p.key]); });
+      if (act === 'wear') { wearAll(); if (S.wear !== id) wearColour(id, picks['']); return true; }
+      const ok = act === 'sew' ? S.purse >= f && l.every(p => orderColour(id + p.key, picks[p.key], tailorFee(id + p.key))) : act === 'buy' && buyOutfit({ ...piece(id), price: price + f, dye: Object.fromEntries(l.map(p => [p.key, picks[p.key]])) }); if (!ok) return false;
+      wearAll(); toast(act === 'sew' ? 'Sewn. It hangs in her wardrobe.' : `${piece(id).name} is hers now, in ${l.length > 1 ? 'colours' : 'a colour'} of her own.`);
+      ochaDye(S.dyes); scr.querySelector('#shPurse').textContent = change(S.purse); setTimeout(() => { if (inside === me) { ochaNear(); ochaShow(act === 'buy' ? 'buy' : piece(id).cut || 'any'); } }, 160); return true;
     },
-    onDrop: hex => { dropColour(id, hex); },
+    onDrop: hex => { dropColour(id + part, hex); },
   });
+  scr.querySelector('.shin').classList.toggle('three', parts.length > 1); view();
 }
 // Why the shop is called that, with where the story comes from.
 // of: the jewel she has on, instead of the house.
@@ -220,7 +229,7 @@ function story(of) {
 function enter(id, from) {
   const s = shopById(id);
   going = false; through(() => {
-  inside = { shop: s, id: null, busy: false, want: null, bought: false, table: null, over: '', body: S.wear };   // table: the tailor is at work, { list, was, off }. over: what of her own clothes hides the piece. body: the clothes she stands in
+  inside = { shop: s, id: null, busy: false, want: null, bought: false, table: null, over: '', body: S.wear };   // table: the tailor is at work, { list, was, off, of, part, picks }: picks are the colours tried on the dress `of`, `part` the one under the wheel. over: what of her own clothes hides the piece. body: the clothes she stands in
   scr.innerHTML = `<div class="shin" data-house="${s.id}" style="--w:${s.wall[0]};--a:${s.accent};--f0:${s.floor[0]}"><header class="shhead in"><button class="back" data-out="1" aria-label="Back to the street">${ICON.back}</button><button class="shname" data-story="1" aria-label="${esc(s.name)}: why it is called that"><i class="shmark">${shopMark(s.id)}</i><b class="t-${s.id}">${esc(s.name)}</b><small>${esc(s.line)}</small></button><div class="rm-purse" aria-label="Her purse">${ICON.purse}<b class="num" id="shPurse">${change(S.purse)}</b></div></header>
     <div class="rm-stage" data-swipe="1"><div class="rm-set"><div class="rm-art">${shopRoom(s, colsOf(s))}</div><div class="rm-ocha" id="shOcha"></div><i class="shflash" id="shFlash"></i></div>
       <div class="shtitle" id="shTitle" aria-live="polite"></div><div class="shstory" id="shStory" hidden></div>

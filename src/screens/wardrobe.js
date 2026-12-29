@@ -43,6 +43,7 @@ export function warmRoom() { if (!roomPic) { roomPic = new Image(); roomPic.src 
 let root = null, drawer = 'fit', toShops = null;   // toShops: how to leave for the shops in town
 let place = '';               // which of the five places the jewel drawer is open at
 let settle = 0, bye = null;   // bye: the colour she is asked about before it goes
+let part = ['', ''];          // of a couture dress with three things to dye: [the dress, which of them the colours below its name are for]
 
 /* ---------- what there is to go through ---------- */
 const ownedCols = () => OUTFITS.filter(o => S.owned.includes(o.id) && o.id !== S.wear).map(o => dyed(o, S.dyes[o.id]).top);
@@ -74,11 +75,13 @@ const many = () => (drawer === 'jewel' ? gems(place).length > 0 : mine(drawer).l
 const sliding = () => (drawer === 'jewel' && place === 'eyes' && ochaIs3d() && S.adorn.eyes ? rail(S.perch[S.adorn.eyes] || 0, MARK.eyes) : '');
 // The view goes to the place, and back to all of her for the rest.
 function near() { const p = drawer === 'jewel' ? place : '', j = JEWEL[S.adorn[p]]; root.dataset.near = p; ochaNear(p || null, !!(j && j.long)); }
-// The colours of what she wears: as it was made, those the tailor made, and the way to him for another.
+// The colours of what she wears: as it was made, those the tailor made, and the way to him for another. Couture has them for the cloth, for a second cloth and for the shoes.
+const dyeing = () => { const c = ochaCloth(S.wear), l = (c && c.parts) || []; if (part[0] !== S.wear) part = [S.wear, '']; return { c, l, now: l.find(p => p.key === part[1]) || c, key: S.wear + part[1] }; };
 function colours() {
-  const c = ochaCloth(S.wear); if (!c) return ''; const now = S.dyes[S.wear] || null;
+  const { c, l, now: p, key } = dyeing(); if (!c) return ''; const now = S.dyes[key] || null;
   if (bye && bye === now) return farewell(bye); bye = null;
-  return hues({ made: c.col, list: coloursOf(S.wear), now, extra: `${now ? `<button class="hue-do" data-bin="1" aria-label="Give this colour away">${BIN}</button>` : ''}<button class="hue-do tail" data-tailor="1" aria-label="Order another colour from the tailor">${NEEDLE}</button>` });
+  const what = l.length ? `<div class="hue-parts" role="tablist" aria-label="Whose colours">${l.map(x => `<button role="tab" data-part="${x.key || 'main'}" aria-selected="${x === p}"><i style="--c:${S.dyes[S.wear + x.key] || x.col}"></i>${esc(x.name)}</button>`).join('')}</div>` : '';
+  return what + hues({ made: p.col, list: coloursOf(key), now, extra: `${now ? `<button class="hue-do" data-bin="1" aria-label="Give this colour away">${BIN}</button>` : ''}<button class="hue-do tail" data-tailor="1" aria-label="Order another colour from the tailor">${NEEDLE}</button>` });
 }
 function room() {
   const n = forSale('fit').length + forSale('hair').length + newGems().length;
@@ -113,7 +116,7 @@ export function mountWardrobe(body, shops) {
 // Something about her clothes or purse changed.
 export function refreshWardrobe() {
   if (!root || !root.isConnected) return;
-  root.querySelector('#wrStory').hidden = true;
+  root.querySelector('#wrStory').hidden = true; root.classList.toggle('three', drawer === 'fit' && dyeing().l.length > 0);
   root.querySelector('#wrPlate').innerHTML = plate(); showNow(root.querySelector('#wrPlate'));
   root.querySelector('#wrKinds').innerHTML = kinds(drawer, { fit: 1, hair: 1, jewel: 1 });
   root.querySelector('#wrArrows').innerHTML = arrows(many());
@@ -127,7 +130,7 @@ export function leaveWardrobe() { clearTimeout(settle); bye = null; }
 function wearNext(by) {
   if (drawer === 'jewel') return gemNext(by);
   const list = mine(drawer); if (list.length < 2) return;
-  const next = step(list, drawer === 'hair' ? S.hair : S.wear, by);
+  const next = step(list, drawer === 'hair' ? S.hair : S.wear, by); if (part[1]) { part = ['', '']; near(); }      // from her shoes back to all of her
   const veil = root.querySelector('.rm-veil'); veil.classList.remove('go'); void veil.offsetWidth; veil.classList.add('go');
   const foot = root.querySelector('#wrPlate'); foot.dataset.from = by > 0 ? 'r' : 'l';
   if (drawer === 'hair') wearHair(next.id); else wear(next.id);   // the store tells the mansion, which redraws through refreshWardrobe
@@ -156,10 +159,11 @@ function onClick(e) {
   else if (d.tale) { const el = root.querySelector('#wrStory'); if (el.hidden) el.innerHTML = tale(JEWEL[S.adorn[place]]); el.hidden = !el.hidden; }
   else if (d.place) { place = d.place; ochaTurn(0); near(); refreshWardrobe(); }
   else if (d.step) wearNext(+d.step);
-  else if (d.hue) { bye = null; wearColour(S.wear, d.hue === 'made' ? null : d.hue); }   // the store tells the page, which redraws
-  else if (d.bin) { bye = S.dyes[S.wear]; refreshWardrobe(); }
+  else if (d.part) { part = [S.wear, d.part === 'main' ? '' : d.part]; bye = null; ochaNear(part[1] === '.shoes' ? 'feet' : null); refreshWardrobe(); }
+  else if (d.hue) { bye = null; wearColour(dyeing().key, d.hue === 'made' ? null : d.hue); }   // the store tells the page, which redraws
+  else if (d.bin) { bye = S.dyes[dyeing().key]; refreshWardrobe(); }
   else if (d.keep) { bye = null; refreshWardrobe(); }
-  else if (d.bye) { bye = null; dropColour(S.wear, d.bye); }
+  else if (d.bye) { bye = null; dropColour(dyeing().key, d.bye); }
   else if (d.tailor && toShops) toShops({ tailor: S.wear });
   else if (d.shop && toShops) toShops();
 }
