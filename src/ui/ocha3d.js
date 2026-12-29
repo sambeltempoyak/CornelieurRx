@@ -436,7 +436,7 @@ export async function openKit(base, from = null, first = {}) {
   /* close by: the camera eases from the scene's own place to the jewel's and stays with it (shops.js, wardrobe.js); for her hand she holds it out, kept alive by a slow breath of time */
   let regarded = null, closing = 0, offer = null; const spotNow = new T.Vector3(), spotAt = new T.Vector3(), camTo = new T.Vector3();
   function regard(slot, long = false) {
-    const c = CLOSE[slot]; if (!body || !on || on.mirror || here()) return; const was = regarded; regarded = c ? { ...c, long, see: long ? [.6, .74] : c.see, at: long ? [0, -.17, .1] : c.at } : null; if (c && !closing) closing = -1;      // -1: the place is not known yet
+    const c = CLOSE[slot]; if (!body || !on || on.mirror || here()) return; const was = regarded; cv.dataset.close = c ? slot : ''; regarded = c ? { ...c, long, see: long ? [.6, .74] : c.see, at: long ? [0, -.17, .1] : c.at } : null; if (c && !closing) closing = -1;      // -1: the place is not known yet
     if (c && c.of === 'hand') { if (!offer) holdOut(); } else if (offer || (was && was.of === 'hand')) start(loopCode, { fade: .8 }); else if (c && once) { moving = false; start(loopCode, { fade: .8 }); }
   }
   function holdOut() { const o = OFFER.find(x => exact(x[0])); if (!o) return; if (st) stand(''); saying = false; talkLeft = 0; after = null; moving = false; const a = start(o[0], { loop: false, fade: .7 }); if (a) { settling = null; hold = true; offer = { a, t: o[1], c: 0 }; a.timeScale = 0; a.time = o[1]; setLook('soft', 3); } }
@@ -640,7 +640,7 @@ export async function openKit(base, from = null, first = {}) {
   }
   function setScene(name) {
     on = SCENES[name] || SCENES.home; loopCode = on.mirror && exact('E380') ? RUN.warm[0] : on.loop; cue = null; chain = 0; talkLeft = 0; saying = false; if (!on.mirror && !(air && air.stay)) stand(air && once && WHOLE.includes(once.slice(0, 4)) ? '' : fresh(idles())); nextRest = rnd(2.5, 2.5); nextLook = rnd(2, 3); look = LOOKS.rest;
-    back = 0; near = false; regarded = null; closing = 0; cv.style.translate = ''; aimCam(on.cam); if (given) { given = null; gift.end(); }
+    back = 0; near = false; regarded = null; closing = 0; cv.dataset.close = ''; cv.style.translate = ''; aimCam(on.cam); if (given) { given = null; gift.end(); }
     yaw = 0; yawTo = null; figure.visible = true; figure.rotation.y = 0; if (!air) figure.scale.x = on.mirror ? -1 : 1;
     shadow.visible = !on.mirror;
     const unseen = !air && !raf && act; if (unseen) { body.mix.stopAllAction(); if (body.legs) body.legs.stop(); act = null; }      // coming from a page without her: nobody sees a blend, and working it out takes a moment just as the page comes
@@ -722,7 +722,7 @@ export async function openKit(base, from = null, first = {}) {
     lift(layer, stay = false) {
       if (!body || !on) return false; const was = air; const b = was ? null : boxOn(host, layer), r = layer.getBoundingClientRect();
       air = { layer, stay, W: r.width, H: r.height, from: was ? was.now || was.from : b && figure.visible ? viewNow(b) : null, next: stay ? 'same' : null };
-      if (was && was.done) was.done(); regarded = null; closing = 0;
+      if (was && was.done) was.done(); regarded = null; closing = 0; cv.dataset.close = '';
       if (!was && b && here()) still(host, host.clientWidth, host.clientHeight);
       if (world) world.group.visible = false;
       layer.appendChild(cv); Object.assign(cv.style, { position: 'absolute', left: '0', top: '0', width: '100%', height: '100%' });

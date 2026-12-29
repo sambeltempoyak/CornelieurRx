@@ -11,6 +11,7 @@
 .rm-veil.go { animation: rmVeil .7s ease-out; }
 @keyframes rmVeil { 0% { opacity: 0; } 25% { opacity: 1; } 100% { opacity: 0; } }
 .rm-ocha canvas { pointer-events: none !important; touch-action: pan-y !important; }   /* the whole room takes the finger (ui/turntable.js) */
+.rm-ocha canvas[data-close="feet"] { -webkit-mask-image: linear-gradient(transparent, #000 90px); mask-image: linear-gradient(transparent, #000 90px); }   /* close to her shoes the skirt runs out of the picture: softly, not cut off */
 .rm-stage[data-swipe] { touch-action: pan-y; outline: none; -webkit-user-select: none; user-select: none; }
 .rm-purse { display: inline-flex; align-items: center; gap: 5px; background: rgba(255,250,243,.92); border-radius: 999px; padding: 6px 12px 6px 7px; box-shadow: 0 2px 10px rgba(30,20,15,.22); font-size: 14px; color: var(--forest); }
 .rm-purse svg { width: 20px; height: 20px; }
