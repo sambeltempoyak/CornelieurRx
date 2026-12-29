@@ -40,6 +40,8 @@ its neighbour on the same side of the road.
   and without the page's title; WebP at quality 78. It shows the signs that hang first, and there a held finger only says that the picture stays.
 
 - **The glass case**: glasses and jewellery in the three clothes shops, with a camera that comes close: [jewels.md](jewels.md).
+- **A tap while she is still changing is kept, never lost**: the glass case opens at once, the tailor comes when she is done (`call` in `src/screens/shops.js`), and the first garment of a rail is only
+  put on when nothing has been chosen yet.
 
 ## Rules the signs keep
 They face down the street, in true perspective, each fixed to its own front. At rest none covers another, the bus, a lamp, the people or the
