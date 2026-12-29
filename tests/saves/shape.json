@@ -44,6 +44,8 @@
   "dropped": "object",
   "hairs": "list",
   "hair": "string",
+  "jewels": "list",
+  "adorn": "object",
   "seenMeds": "object",
   "intro": "boolean",
   "last": "number"
@@ -183,6 +185,28 @@
    "wormwood",
    "cinchona",
    "poppy"
+  ],
+  "jewels": [
+   "D201",
+   "D202",
+   "D203",
+   "D204",
+   "D101",
+   "D102",
+   "D103",
+   "D104",
+   "D301",
+   "D302",
+   "D303",
+   "D304",
+   "D401",
+   "D402",
+   "D403",
+   "D404",
+   "D451",
+   "D452",
+   "D453",
+   "D454"
   ]
  }
 }

@@ -70,13 +70,16 @@ export function roundArms(mesh) {
   const E = Q(), R = Q(), S = Q(), K = Q(), g = V();
   // how q has turned one piece of the arm against the one before it is split into a bend (left in S) and a turn round f
   const split = (q, f) => { g.copy(f).applyQuaternion(q); S.setFromUnitVectors(f, g); return about(R.copy(S).invert().multiply(q), f); };
-  return () => {
+  const tick = () => {
     for (const x of arms) {          // each piece against the one it hangs on, both from their rest, in the outfit's own space
       const roll = split(E.copy(x.up).multiply(x.arm.quaternion).multiply(x.ja), x.a); K.setFromAxisAngle(x.a, -roll); x.U.compose(g.copy(x.p).applyQuaternion(K).negate().add(x.p), K, ONE);      // her shoulder without the turn
-      E.copy(x.ia).multiply(x.fore.quaternion).multiply(x.jf); const turn = split(E, x.f), bend = 2 * Math.acos(Math.min(1, Math.abs(S.w)));
+      E.copy(x.ia).multiply(x.fore.quaternion).multiply(x.jf); const turn = x.own = split(E, x.f), bend = 2 * Math.acos(Math.min(1, Math.abs(S.w)));
       if (bend > 1e-4) x.n.set(S.x, S.y, S.z).multiplyScalar(Math.sign(S.w) || 1).normalize(); else x.n.set(1, 0, 0);
       E.multiply(K); x.L.compose(g.copy(x.e).applyQuaternion(E).negate().add(x.e), E, ONE);
       x.T.set(roll, turn + split(E.copy(x.if).multiply(x.hand.quaternion).multiply(x.jh), x.f), bend, 0);
     }
   };
+  // how far her skin has turned round the forearm against the bone in it, at `share` of the way from elbow to wrist: what a bracelet turns with (ocha-jewels.js). k: 0 left, 1 right
+  tick.twist = (k, share) => arms[k].T.y * share - (arms[k].own || 0);
+  return tick;
 }

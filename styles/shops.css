@@ -58,6 +58,12 @@
 .tl-link { border: 0; background: none; min-height: 44px; padding: 0 6px; color: #FFEBD2; font: 600 14px var(--body); text-decoration: underline; text-decoration-color: rgba(240,208,138,.7); text-underline-offset: 4px; }
 .shtailor { position: absolute; left: 12px; bottom: calc(var(--foot) + 12px); z-index: 3; min-height: 44px; display: inline-flex; align-items: center; gap: 7px; padding: 0 16px 0 11px; border: 0; border-radius: 999px; color: #FFF6E8; font: 650 13.5px var(--body); background: linear-gradient(120deg, rgba(122,62,120,.92), rgba(196,92,110,.92)); box-shadow: 0 4px 14px rgba(40,20,40,.35); }
 .shtailor[hidden] { display: none; } .shtailor svg { width: 22px; height: 22px; } .shtailor:active { transform: scale(.95); }
+.shin .rm-hint { bottom: calc(var(--foot) + 56px); }      /* above the two buttons */
+.shtailor.case { left: auto; right: 12px; background: linear-gradient(120deg, rgba(64,58,108,.92), rgba(150,112,60,.94)); }
+/* a piece from the glass case: what it is, and its story */
+.shtitle small { display: block; margin-top: 3px; font: 500 13.5px/1.25 var(--body); text-shadow: 0 1px 5px rgba(40,24,40,.8); } .shtale { pointer-events: auto; border: 0; background: none; min-height: 40px; padding: 0 12px; color: #FFEBD2; font: 600 13.5px var(--body); text-decoration: underline; text-decoration-color: rgba(240,208,138,.8); text-underline-offset: 4px; text-shadow: 0 1px 5px rgba(40,24,40,.8); }
+.shin .rm-foot { --edge: color-mix(in srgb, var(--f0) 44%, #3A2A22); --veil: 230px; --soft: 46%; --full: 62%; } .shin[data-near]:not([data-near=""]) .shtitle { top: auto; bottom: calc(var(--foot) + 2px); } .shin[data-near]:not([data-near=""]) .rm-hint { display: none; }
+.shin[data-near]:not([data-near=""]) .shstory { top: auto; bottom: calc(var(--foot) + 112px); } .shstory a + a { display: block; margin-top: 4px; }
 .shstory { position: absolute; left: 14px; right: 14px; top: 8px; z-index: 4; padding: 14px 16px; border-radius: 16px; color: #3F3350; background: linear-gradient(160deg, #FFF8F2, #F6E3EE); box-shadow: 0 10px 28px rgba(40,24,50,.4); }
 .shstory[hidden] { display: none; } .shstory p { margin: 0 0 6px; font: 500 15px/1.42 var(--display); } .shstory a { font: 600 12.5px var(--body); color: #6A4AA8; }
 .shflash { position: absolute; inset: 0; pointer-events: none; opacity: 0; background: radial-gradient(closest-side at 50% 56%, rgba(255,244,224,.98) 0%, rgba(255,226,190,.8) 38%, rgba(255,214,200,0) 100%); }

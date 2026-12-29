@@ -39,7 +39,7 @@ function withKept(g) {
   g = g || {}; const k = g.kept; if (!k) return g;
   const levels = { ...(g.levels || {}) };
   for (const [id, lv] of Object.entries(k.levels || {})) levels[id] = Math.max(n(levels[id]), n(lv));
-  return { ...g, levels, owned: [...(g.owned || []), ...(k.owned || [])], hairs: [...(g.hairs || []), ...(k.hairs || [])] };
+  return { ...g, levels, owned: [...(g.owned || []), ...(k.owned || [])], hairs: [...(g.hairs || []), ...(k.hairs || [])], jewels: [...(g.jewels || []), ...(k.jewels || [])] };
 }
 // The tailor's colours: all b has are in a, unless a gave them away since; and what b gave away, a gave away too.
 function coloursIn(a, b) {
@@ -52,7 +52,7 @@ export function covers(a, b) {
   a = withKept(a); b = withKept(b);
   return ['shifts', 'jogs', 'jogTotal', 'health', 'known'].every(k => n(a[k]) >= n(b[k]) - 1e-6)
     && Object.entries(b.levels || {}).every(([id, lv]) => n((a.levels || {})[id]) >= n(lv))
-    && ['owned', 'hairs', 'statues', 'plushies', 'herbs'].every(k => has(a[k], b[k]))
+    && ['owned', 'hairs', 'statues', 'plushies', 'herbs', 'jewels'].every(k => has(a[k], b[k]))
     && coloursIn(a, b)
     && Object.entries(b.cleared || {}).every(([k, v]) => n((a.cleared || {})[k]) >= n(v))
     && Object.entries(b.times || {}).every(([k, t]) => n(((a.times || {})[k] || {}).n) >= n(t && t.n))

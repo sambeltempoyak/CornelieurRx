@@ -14,7 +14,9 @@ let three = null, trying = null, host = null, hostOpts = null, world = null, fil
 
 export const kitUrl = () => (globalThis.CRX_KIT || CFG.kit || '').replace(/\/?$/, m => (m ? m : '/')).replace(/^\/$/, '');
 
-const put = el => { el.innerHTML = ''; three.dye(S.dyes); three.mount(el, { ...hostOpts, outfit: S.wear, hair: S.hair }); };
+// the colours of her clothes and her jewels, before she is shown
+const dressed = (dyes = S.dyes, jewels = S.adorn) => { three.dye(dyes); if (three.adorn) three.adorn(jewels); };
+const put = el => { el.innerHTML = ''; dressed(); three.mount(el, { ...hostOpts, outfit: S.wear, hair: S.hair }); };
 
 // The rest of her wardrobe, one parcel at a time. A lost connection only means it is tried again later;
 // a piece asked for before it has arrived is fetched on its own.
@@ -63,17 +65,25 @@ export async function herFile(name) {
 // Put her in `el`. If she is still arriving, she appears there when she is ready.
 export function showOcha(el, opts = {}) {
   host = el; hostOpts = opts;
-  if (three) { three.dye(S.dyes); three.mount(el, { ...opts, outfit: S.wear, hair: S.hair }); return; }
+  if (three) { dressed(); inWear = S.wear + S.hair; three.mount(el, { ...opts, outfit: S.wear, hair: S.hair }); return; }
   el.innerHTML = '';
   if (kitUrl()) bringOcha().catch(e => console.warn('Her model is not available here:', e.message));
 }
 // What she wears changed.
-export function dressOcha() { if (three && host) { three.dye(S.dyes); three.dress(S.wear, S.hair); } }
+let inWear = '';      // only her jewels or a colour changed: she goes on with what she is doing
+export function dressOcha() { if (three && host) { dressed(); if (inWear !== S.wear + S.hair) three.dress(S.wear, S.hair); inWear = S.wear + S.hair; } }
 // Try something on without owning it (the boutique). Resolves when she wears it.
 // dyes: the colours to show it in, where they are not her own (the tailor's wheel).
-export function ochaTry(outfit = S.wear, hair = S.hair, dyes = S.dyes) { if (!three || !host) return Promise.resolve(); three.dye(dyes); return Promise.resolve(three.dress(outfit, hair)).catch(e => { console.warn('not here yet:', e.message); toast('That one is still on its way. Try it again in a moment.'); }); }
+// jewels: { place: id }, where they are not her own (the glass case).
+export function ochaTry(outfit = S.wear, hair = S.hair, dyes = S.dyes, jewels = S.adorn) { if (!three || !host) return Promise.resolve(); dressed(dyes, jewels); inWear = outfit + hair; return Promise.resolve(three.dress(outfit, hair)).catch(e => { console.warn('not here yet:', e.message); toast('That one is still on its way. Try it again in a moment.'); }); }
 // Show the main cloth in other colours, { outfit id: '#rrggbb' }, without anything being saved.
 export function ochaDye(dyes = S.dyes) { return three ? three.dye(dyes) : Promise.resolve(); }
+// Glasses and jewellery alone, over what she wears.
+export function ochaAdorn(jewels = S.adorn) { if (three && three.adorn) three.adorn(jewels); }
+// Does a jewel show at this place ('eyes', 'ears', 'neck', 'wrist', 'finger') in these clothes? '' yes, a word of COVERED (content/jewels.js) when something hides it, null when her kit does not know the place.
+export const ochaUnder = (slot, outfit = S.wear) => (three && three.under ? three.under(slot, outfit) : null);
+// The view comes close to that place and stays with it, and for her hand she holds it out; nothing: back to where the page has her. long: a chain down to her waist.
+export function ochaNear(slot = null, long = false) { if (three && three.regard) three.regard(slot, long); }
 // What the tailor can dye on this outfit: { name, col } or null.
 export const ochaCloth = id => (three ? three.cloth(id) : null);
 // Can this piece be shown here? Only what the kit carries.
@@ -129,7 +139,7 @@ export function ochaLetGo() { if (three && three.letGo) three.letGo(); }
 // Another page lies over the game and borrows her: the door for a hello, the page of her awards. The answer puts her back where the game had her.
 export function greetOcha(el, scene = 'home') {
   if (!three) return () => {};
-  three.dye(S.dyes); three.mount(el, { scene, outfit: S.wear, hair: S.hair });
+  dressed(); three.mount(el, { scene, outfit: S.wear, hair: S.hair });
   return () => { if (host) put(host); else three.unmount(); };
 }
 export const ochaIs3d = () => !!three;
