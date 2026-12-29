@@ -1,0 +1,50 @@
+# Glasses and jewellery
+
+Twenty pieces, four for each of five places on her, sold in the glass cases of the three clothes shops and kept in the "Jewels" drawer of her wardrobe.
+One of each kind is worn at a time. Each was drawn after something true from the history of medicine, told on the page with its source
+(`src/content/jewels.js`), and each name has lettering of its own (`tools/titles.py`).
+
+| Place | Dorothy's | Jacob Bell | Mauveine |
+|---|---|---|---|
+| Glasses | Benzene rings £160, Amber bottle £240 | Dispensing specs £365 | Mauve measles £540 |
+| Earrings | Little capsules £45 | Sugared pills £220, Lunar silver £150 | Foxglove bells £1,900 |
+| Necklace | One more coffee £95 | A scruple or two £320 | Pearl cordial £3,400, The pomander £5,200 |
+| Bracelet | Read by touch £110, Only a bangle £18 | Pulse watch £680 | Perfectly sober £4,600 |
+| Ring | Insulin crystal £130 | Take this £1,500, Cramp rings £390 | Crystal violet £6,800 |
+
+Prices follow what such things cost in London in December 2026, read on the sellers' own pages: acetate round glasses £325 to £410 (Cutler and Gross), a gold-plated
+silver necklace £148 (Astley Clarke), charm drops £190 (Dinny Hall), a twisted copper cuff £12.50 (Folksy), a gold line of amethysts £595 (Robert Gatward), a gold signet
+£1,595 to £5,750 (Cassandra Goad, Garrard), a chain with eighteen pearls £1,600 (Mikimoto).
+
+## Where each part is
+- `src/ui/jewel-things.js` draws a piece from its id, in metres, and shades it: gold, silver, pearl, enamel, glass, all in one small shader with no picture. A piece is 900 to 10,000
+  triangles in one or two draws.
+- `src/ui/ocha-jewels.js` puts it on her, takes it off, turns the bracelet with the skin of her wrist, lets the earrings swing and sets the watch to the phone's clock.
+- `src/ui/ocha3d.js`: `adorn({ eyes, ears, neck, wrist, finger })`, `under(slot, outfit)` and `regard(slot, long)`, the camera that comes close. For her hand she holds it out
+  in a still of one of her own moves; no clip and no bone was changed for the jewels.
+- `src/screens/shops.js` (the glass case: `openCase`, `wearGem`) and `src/screens/wardrobe.js` (`jewelPlate`, `gemNext`, `near`).
+
+## The places on her
+Glasses and earrings belong to her head, which is the same with every outfit and haircut: their places are numbers in `ocha-jewels.js`.
+Neck, wrist and finger differ with every outfit, so they are measured once and kept in `jewels.json` beside her other files (`game.jewels` in `kit.json`): how a chain lies on her
+skin or on the cloth, point by point with the bones each point follows; how far out her wrist or cuff is in 32 directions; how thick her finger is. After a change to an outfit's shape, or for a new outfit:
+
+    node tools/jewels/fit.cjs http://localhost:8080/ FOLDER-URL jewels.json C001,C002
+
+That file comes from her private figure, so it stays out of this repository like the rest of the kit. A kit without it shows glasses and earrings only.
+
+- **A place can be covered.** Six outfits have a scarf, a bow or pearls of their own where a necklace would lie, one has sleeves down to the hand. `under` in `jewels.json` says so, the page says it in words
+  (`COVERED`), and in the shop she slips into something of hers that shows the piece.
+- **Painted necklaces.** Fifteen outfits came with a fine necklace in the painting itself. Only while she wears one of her own, a small patch (`C012_bare.webp`, a private file too) is laid over it in a
+  copy of the picture, and over the tailor's mask where that needs it (`…_bare_dye.webp`). Take the necklace off and the outfit is as it was made.
+
+## Weight
+A piece is drawn when it is put on, which takes less than a quarter of the time of putting on an outfit. With one of every kind on her, no change of page takes longer than before; while she jogs the
+phone's processor has about a tenth more to do. The measured file is 110 KB, the patches 5 KB each.
+
+## A new piece
+1. A row in `src/content/jewels.js`: a new id (D2 glasses, D1 earrings, D3 necklaces, D4 bracelets, D45 rings), its shop, price, words and source. Something true, from a page you have read.
+2. Its shape in `src/ui/jewel-things.js`.
+3. Its lettering: a row in `tools/titles.py`, run it, keep only the new files.
+4. `node tools/save_shape.mjs`, `npm run build`, `npm test`. The ids are in players' saves from then on ([autosave.md](autosave.md)).
+5. Look at it on her: with all four haircuts for the head; for the neck on a bare neck, a collar and a roll neck; for the hand while she moves.

@@ -1,0 +1,100 @@
+<!doctype html><meta charset=utf8><title>fitting her jewellery</title>
+<script type=module>
+// Opened by fit.cjs. Reads her outfits as the game does and lays chains round her neck, a ring round her wrist and one round her finger (docs/jewels.md).
+const q = new URLSearchParams(location.search), KIT = q.get('kit'), at = f => new URL(f, location.href).href;
+const T = await import(at('../../vendor/three/three.module.min.js')), { GLTFLoader } = await import(at('../../vendor/three/GLTFLoader.js')), { MeshoptDecoder } = await import(at('../../vendor/three/meshopt_decoder.module.js'));
+const { placeElbows, ELBOWS } = await import(at('../../src/ui/ocha-bones.js')), { SHOES, placeFeet } = await import(at('../../src/ui/ocha-shoes.js'));
+const sheet = await (await fetch(KIT + 'kit.json')).json(), L = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), short = n => n.replace(/^mixamorig:?/, '');
+
+// an outfit at rest, in metres: triangles, and what each corner follows
+async function read(id) {
+  const f = sheet.outfits.find(o => o.id === id), r = (await L.loadAsync(KIT + (f.cloth ? f.cloth.glb : f.glb))).scene; placeElbows(r, ELBOWS[id]); placeFeet(r, SHOES[id]); r.updateMatrixWorld(true);
+  const b = {}, P = [], W = [], I = []; r.traverse(o => { if (o.isBone) b[short(o.name)] ||= o; });
+  r.traverse(o => { if (!o.isSkinnedMesh) return; const g = o.geometry, p = g.attributes.position, J = g.attributes.skinIndex, w = g.attributes.skinWeight, base = P.length, m = o.skeleton.bones.map((x, i) => x.matrixWorld.clone().multiply(o.skeleton.boneInverses[i]).multiply(o.bindMatrix)), v = V(), s = V();
+    for (let i = 0; i < p.count; i++) { s.set(0, 0, 0); const l = []; for (let k = 0; k < 4; k++) { const a = w.getComponent(i, k); if (!a) continue; const j = J.getComponent(i, k); v.fromBufferAttribute(p, i).applyMatrix4(m[j]); s.addScaledVector(v, a); l.push([short(o.skeleton.bones[j].name), a]); } P.push(s.clone()); W.push(l); }
+    for (let i = 0; i < g.index.count; i++) I.push(base + g.index.getX(i)); });
+  const joint = n => V().setFromMatrixPosition(b[n].matrixWorld); return { id, P, W, I, joint, b };
+}
+// the triangles near a place, with their normals
+function near(o, inside) {
+  const t = []; for (let i = 0; i < o.I.length; i += 3) { const [a, b, c] = [o.I[i], o.I[i + 1], o.I[i + 2]], A = o.P[a], B = o.P[b], C = o.P[c]; if (!inside(A) && !inside(B) && !inside(C)) continue; const n = V().crossVectors(B.clone().sub(A), C.clone().sub(A)); if (n.length() < 1e-10) continue; t.push({ i: [a, b, c], t: new T.Triangle(A, B, C), n: n.normalize(), c: A.clone().add(B).add(C).divideScalar(3), r: Math.max(A.distanceTo(B), B.distanceTo(C), C.distanceTo(A)) }); }
+  return t;
+}
+const hit = V(); function nearest(tris, p, most = .03) { let best = most, f = null; const at = V(); for (const x of tris) { if (x.c.distanceTo(p) - x.r > best) continue; x.t.closestPointToPoint(p, hit); const d = hit.distanceTo(p); if (d < best - 1e-7) { best = d; f = x; at.copy(hit); } } return f && { f, at, d: best }; }
+const ray = new T.Ray(), out = V(); function exits(tris, from, way) { ray.set(from, way); const l = []; for (const x of tris) if (ray.intersectTriangle(...[x.t.a, x.t.b, x.t.c], false, out)) l.push([out.distanceTo(from), x]); return l.sort((a, b) => a[0] - b[0]); }
+const bary = V(); function follows(o, f, at) { f.t.getBarycoord(at, bary); const w = {}; [bary.x, bary.y, bary.z].forEach((k, i) => o.W[f.i[i]].forEach(([n, a]) => { w[n] = (w[n] || 0) + a * k; })); return w; }
+
+/* a chain: points on a string that can go slack but not longer, falling on her until it lies still. The middle one (0) carries the pendant */
+const N = 48, OFF = .0022;
+function hang(o, drop, tris, axis, front, heavy) {
+  const n = o.joint('Neck'), ring = [];
+  // it starts close round the bare neck, at the height where that is thinnest; where a hood or a gap in the mesh leaves no neck to find, as far out as on either side of it
+  const seen = [...Array(N)].map((_, i) => { const a = i / N * 2 * Math.PI, w = V(Math.sin(a), 0, Math.cos(a)); let best = null; for (const up of [.006, .012, .020, .028]) { const e = exits(tris, axis(n.y + up), w).find(x => x[1].n.dot(w) > .15); if (e && e[0] < .1 && (!best || e[0] < best[0])) best = [e[0], n.y + up]; } return best; });
+  const reach = drop > .15 ? (o.id === 'C018' ? 15 : 10) : 7, usual = seen.filter(Boolean).map(x => x[0]).sort((a, b) => a - b)[Math.floor(seen.filter(Boolean).length / 2)], far = seen.map(x => (x && x[0] < usual * 1.6 ? x : null));
+  for (let i = 0; i < N; i++) { let x = far[i]; if (!x) { let a = i, b = i; while (!far[(a + N) % N]) a--; while (!far[b % N]) b++; const A = far[(a + N) % N], B = far[b % N], u = (i - a) / (b - a); x = [A[0] + (B[0] - A[0]) * u, A[1] + (B[1] - A[1]) * u]; } const a = i / N * 2 * Math.PI; ring.push(axis(x[1]).addScaledVector(V(Math.sin(a), 0, Math.cos(a)), x[0] + OFF)); }
+  const girth = ring.reduce((s, p, i) => s + p.distanceTo(ring[(i + 1) % N]), 0); let lo = girth * 1.0, hi = girth * 2.6, best = null;
+  for (let go = 0; go < 9; go++) {
+    const L = (lo + hi) / 2, half = [1, 1], p = ring.map(x => x.clone()), v = p.map(() => V()), d = V();
+    for (let it = 0; it < 420; it++) {
+      // a chain slides round her neck until its middle hangs lowest: the half that hangs below it gives some length to the other
+      if (it > 60 && it < 380 && it % 8 === 0) { const low = [0, 1].map(k => { let y = 9; for (let i = 1; i < N / 2; i++) y = Math.min(y, p[k ? N - i : i].y); return p[0].y - y; }); const k = low[0] > low[1] ? 0 : 1; if (low[k] > .0008) { half[k] *= .992; half[1 - k] = 2 - half[k]; } }
+      const g = .00035, keep = it < 300 ? .93 : .8;
+      for (let i = 0; i < N; i++) { v[i].multiplyScalar(keep); v[i].y -= g * (i === 0 ? heavy : 1); v[i].clampLength(0, .006); p[i].add(v[i]); }
+      const was = p.map(x => x.clone());
+      for (let k = 0; k < 14; k++) for (let j = 0; j < N; j++) { const i = k % 2 ? N - 1 - j : j, seg = L / N * half[i < N / 2 ? 0 : 1], a = p[i], b = p[(i + 1) % N]; d.subVectors(b, a); const l = d.length(); if (l > seg) { const m = i === 0 ? .25 : (i + 1) % N === 0 ? .75 : i === N / 2 ? 0 : i + 1 === N / 2 ? 1 : .5; d.multiplyScalar((l - seg) / l); a.addScaledVector(d, m); b.addScaledVector(d, m - 1); } }
+      for (let i = 0; i < N; i++) { const h = nearest(tris, p[i]); if (h) { const s = d.subVectors(p[i], h.at).dot(h.f.n); if (s < OFF) { if (h.d < .02) p[i].copy(h.at).addScaledVector(h.f.n, OFF); v[i].addScaledVector(h.f.n, Math.max(0, -v[i].dot(h.f.n))).multiplyScalar(.55); if (h.f.n.y > .45 && p[i].z > n.z + .03 && (i < 7 || i > N - 7)) p[i].z += .0012; } } }      // over the edge of a neckline, not caught on it
+      if ((drop > .15 || HOOD[o.id]) && it % 2) for (let i = -reach; i <= reach; i++) { const a = p[(i + N) % N], z = front(a.x, a.y) + OFF; if (z > a.z && z < a.z + .05) { a.z = z; v[(i + N) % N].z = 0; } }      // a long chain ends over everything she wears
+      p[0].x = axis(p[0].y).x; p[N / 2].copy(ring[N / 2]); v[N / 2].set(0, 0, 0);      // at the nape it stays where her hair and the clasp hold it
+      for (let i = 0; i < N; i++) v[i].addScaledVector(d.subVectors(p[i], was[i]), .5);
+    }
+    const low = n.y - p[0].y, now = { p, L, low }; if (!best || Math.abs(low - drop) < Math.abs(best.low - drop) - .002 || (Math.abs(low - drop) < Math.abs(best.low - drop) + .002 && L < best.L)) best = now; if (low < drop) lo = L; else hi = L;      // the shortest chain that comes as far down as it is meant to
+  }
+  return best;
+}
+const fix = x => +x.toFixed(5), three = v => v.toArray().map(fix);
+// the three ways a chain hangs: short with something on it, long with something on it, and short with nothing (a row of pearls lies rounder)
+export async function necks(o, drops) {
+  const n = o.joint('Neck'), h = o.joint('Head'), axis = y => { const k = (y - n.y) / (h.y - n.y); return V(n.x + (h.x - n.x) * k, y, n.z + (h.z - n.z) * k + .004); };
+  const tris = near(o, p => p.y > n.y - .34 && p.y < n.y + .13 && Math.abs(p.x - n.x) < .24), front = (x, y) => { const e = exits(tris, V(x, y, n.z + .6), V(0, 0, -1)); return e.length ? n.z + .6 - e[0][0] : -9; };
+  return drops.map((d, k) => {
+    let c = hang(o, d, tris, axis, front, k === 2 ? 1.5 : 6); if (Math.abs(c.low - d) > .02 && k === 2) c = hang(o, d, tris, axis, front, 6); const p0 = c.p[0];
+    // what hangs there must clear all that is under it: how far it stands off, and how far it leans out, for things of 0, 2, 4 and 6 cm
+    const under = s => Math.max(...[-.014, -.007, 0, .007, .014].map(x => front(p0.x + x * Math.min(1, s / .012), p0.y - s))) - p0.z + .0010, push = [], lean = [];
+    for (const long of [.004, .020, .040, .060]) { let q = 0, a = 0; for (let s = .002; s <= Math.min(long, .012); s += .002) q = Math.max(q, under(s) - s * .25); for (let s = .004; s <= long + .0001; s += .004) a = Math.min(.55, Math.max(a, Math.atan((under(s) - q) / s))); push.push(fix(q)); lean.push(fix(a)); }
+    return { drop: fix(c.low), long: fix(c.L), lean, push, pts: c.p.map(p => { const x = nearest(tris, p, .08); return { p: three(p), n: x ? three(x.f.n) : [0, 0, 1], w: Object.entries(x ? follows(o, x.f, x.at) : { Spine2: 1 }).filter(w => !/Arm$/.test(w[0])).sort((a, b) => b[1] - a[1]).slice(0, 4) }; }) };
+  });
+}
+/* her right wrist and ring finger: which way they go, which way is their back, and how far out skin or cuff is, all the way round */
+const RAYS = 32;
+function hand(o) {
+  const w = o.joint('RightHand'), e = o.joint('RightForeArm'), way = w.clone().sub(e).normalize();
+  const index = o.joint('RightHandIndex1'), little = o.joint('RightHandPinky1'), across = little.sub(index); across.addScaledVector(way, -across.dot(way)).normalize(); const back = V().crossVectors(across, way); if (back.x > 0) back.negate(); return { w, e, way, back: back.normalize(), long: w.distanceTo(e) };
+}
+function section(tris, mid, way, back, most) { const x = V().crossVectors(way, back), l = []; for (let i = 0; i < RAYS; i++) { const a = i / RAYS * 2 * Math.PI, d = back.clone().multiplyScalar(Math.cos(a)).addScaledVector(x, Math.sin(a)), e = exits(tris, mid, d).filter(h => h[0] < most && h[1].n.dot(d) > 0); l.push(e.length ? e.at(-1)[0] : 0); } for (let i = 0; i < RAYS; i++) if (!l[i]) { let a = i, b = i; while (!l[(a + RAYS) % RAYS] && i - a < RAYS) a--; while (!l[b % RAYS] && b - i < RAYS) b++; l[i] = ((l[(a + RAYS) % RAYS] || 0) + (l[b % RAYS] || 0)) / 2; } return l; }
+// how far above the wrist a bracelet sits (metres). Most sleeves end at her hand: then it goes over the cuff, a little above its edge
+const CUFF = { C003: .013, C004: .013, C005: .017, C006: .016, C007: .021, C008: .013, C009: .030, C010: .015, C011: .017, C015: .020, C016: .020, C021: .043, C022: .017, C024: .017, C025: .015, C027: .004 }, BARE = .008, STEP = .012;
+export function wrist(o) {
+  const h = hand(o), up = CUFF[o.id] || BARE, tris = near(o, p => p.distanceTo(h.w) < .16), thumb = V().crossVectors(h.back, h.way), back = h.back.clone().applyAxisAngle(h.way, (thumb.z > 0 ? 1 : -1) * -.6), mid = h.w.clone().addScaledVector(h.way, -up);
+  // the middle of what is there, not the bone, or a round bracelet would stand out on one side
+  for (let k = 0; k < 3; k++) { const l = section(tris, mid, h.way, back, .09), x = V().crossVectors(h.way, back), m = V(); l.forEach((r, i) => { const a = i / RAYS * 2 * Math.PI; m.addScaledVector(back, Math.cos(a) * r).addScaledVector(x, Math.sin(a) * r); }); mid.addScaledVector(m, 2 / RAYS * .5); }
+  const soft = l => { let q = l; for (let k = 0; k < 2; k++) q = q.map((r, i) => Math.max(r, (q[(i + 1) % RAYS] + q[(i + RAYS - 1) % RAYS]) / 2)); return q.map((r, i) => (r * 2 + q[(i + 1) % RAYS] + q[(i + RAYS - 1) % RAYS]) / 4); };      // it bridges a hollow, as a strap does
+  const rows = [-.5, .5].map(k => soft(section(tris, mid.clone().addScaledVector(h.way, k * STEP), h.way, back, .09))); return { mid: three(mid), way: three(h.way), back: three(back), elbow: three(h.e), share: fix(1 - up / h.long), step: STEP, r: rows.flat().map(x => +x.toFixed(4)) };
+}
+export function finger(o) {
+  const a = o.joint('RightHandRing1'), b = o.joint('RightHandRing2'), way = b.clone().sub(a).normalize(), h = hand(o), back = h.back.clone(); back.addScaledVector(way, -back.dot(way)).normalize(); const mid = a.clone().lerp(b, .62), tris = near(o, p => p.distanceTo(mid) < .05), x = V().crossVectors(way, back);
+  let l; for (let k = 0; k < 4; k++) { l = [...Array(RAYS)].map((_, i) => { const u = i / RAYS * 2 * Math.PI, e = exits(tris, mid, back.clone().multiplyScalar(Math.cos(u)).addScaledVector(x, Math.sin(u))); return e.length ? e[0][0] : 0; }); const avg = l.filter(Boolean).sort((p, q) => p - q)[8]; l = l.map(r => (r && r < avg * 1.18 ? r : avg * 1.08)); const m = V(); l.forEach((r, i) => { const u = i / RAYS * 2 * Math.PI; m.addScaledVector(back, Math.cos(u) * r).addScaledVector(x, Math.sin(u) * r); }); mid.addScaledVector(m, 2 / RAYS * .5); }
+  return { mid: three(mid), way: three(way), back: three(back), R: fix(l.reduce((s, r) => s + r, 0) / RAYS * .7 + Math.max(...l) * .3), min: fix(Math.min(...l)), max: fix(Math.max(...l)) };
+}
+/* all of an outfit, packed for the game */
+const UNDER = { C003: 'scarf', C005: 'pearls', C009: 'scarf', C011: 'scarf', C015: 'bow', C019: 'scarf' }, SLEEVE = { C023: 'sleeve' };
+export async function fit(id, all = false) {
+  const o = await read(id), names = window.names ||= []; const code = n => { let i = names.indexOf(n); if (i < 0) i = names.push(n) - 1; return i; };
+  const pack = c => { const b = new DataView(new ArrayBuffer(N * 20)); let k = 0; for (const q of c.pts) { for (const x of q.p) { b.setInt16(k, Math.round(x * 1e4), true); k += 2; } for (const x of q.n) { b.setInt16(k, Math.round(x * 32000), true); k += 2; } for (let i = 0; i < 4; i++) b.setUint8(k++, q.w[i] ? code(q.w[i][0]) : 0); const s = q.w.reduce((t, w) => t + w[1], 0) || 1; for (let i = 0; i < 4; i++) b.setUint8(k++, q.w[i] ? Math.round(q.w[i][1] / s * 255) : 0); } return { n: N, drop: c.drop, long: c.long, lean: c.lean, push: c.push, pts: btoa(String.fromCharCode(...new Uint8Array(b.buffer))) }; };
+  return { neck: UNDER[id] && !all ? { under: UNDER[id] } : { chains: (await necks(o, [SHORT[id] || DROPS[0], DROPS[1], (SHORT[id] || DROPS[0]) * .94])).map(pack) }, wrist: SLEEVE[id] && !all ? { under: SLEEVE[id] } : wrist(o), finger: finger(o) };
+}
+// how far below the root of her neck the two chains come down; less where a neckline is high or something else hangs there
+const DROPS = [.085, .2], SHORT = { C017: .070, C018: .060, C021: .055, C023: .055, C026: .060 }, HOOD = { C006: 1, C025: 1 };
+export async function profile(id) { const o = await read(id), h = hand(o), t = near(o, p => p.distanceTo(h.w) < .16), l = []; for (let d = -.03; d < .115; d += .005) { const r = section(t, h.w.clone().addScaledVector(h.way, -d), h.way, h.back, .09); l.push([+(d * 1000).toFixed(0), +(r.reduce((a, b) => a + b) / RAYS * 1000).toFixed(1), +(Math.max(...r) * 1000).toFixed(1)]); } return { id, long: h.long, way: h.way.toArray(), back: h.back.toArray(), l }; }
+Object.assign(window, { profile, hand, section });
+Object.assign(window, { necks, read, fit, OFF, near, exits, nearest, T, V, sheet, ready: true });
+</script>

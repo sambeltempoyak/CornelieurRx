@@ -61,7 +61,7 @@ these rules:
 
 1. **Every earlier save opens, with nothing missing.** `tests/saves/` holds games written by earlier versions;
    `tests/saves.test.mjs` opens each one. Never edit or delete them, never weaken that test to get a change through.
-2. **Add, do not rename or remove.** Ids (pillars, outfits, hair, statues, plushies, healing plants, the puzzle games and their levels in `cleared`), fields of the save, the order of the
+2. **Add, do not rename or remove.** Ids (pillars, outfits, hair, glasses and jewels, statues, plushies, healing plants, the puzzle games and their levels in `cleared`), fields of the save, the order of the
    plots and the storage key `crx-save-05` are promises. If one must change, translate the old one in `migrate()`
    (`src/core/store.js`), raise `VERSION`, and first add a save made by the version before to `tests/saves/`.
 3. **New fields and ids** go into the list with `node tools/save_shape.mjs`. The tests fail until they are in it, and the
@@ -76,6 +76,7 @@ What catches a mistake anyway:
 - What a version does not know (an outfit taken out, a pillar renamed) waits in the save under `kept` and comes back.
 - Version 5 split one purse into two (`twoPurses` in `store.js`, [economy.md](economy.md)): the old balance is untouched, the new
   fields are looked for in the save itself, so it happens once, and two phones opening the same old save come out the same.
+- Since 29 December 2026 `jewels` lists the glasses and jewels she bought and `adorn` what she has on (place, id). An older copy of the game carries both along untouched.
 - Since v0.21.0 an outfit can have several colours: `colours` holds all of them, `dyes` still the one it is worn in, so an older
   copy of the game reads the save as before. A colour found only in `dyes` joins the others when the save is opened. `dropped`
   remembers those she gave away. Paid colours count when two games are compared (`covers`).

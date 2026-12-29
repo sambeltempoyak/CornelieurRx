@@ -39,6 +39,8 @@ its neighbour on the same side of the road.
 - **Still picture** for slow phones, `assets/street.webp`: the page at 400 x 860, twice the pixels, looking straight down the street, without her
   and without the page's title; WebP at quality 78. It shows the signs that hang first, and there a held finger only says that the picture stays.
 
+- **The glass case**: glasses and jewellery in the three clothes shops, with a camera that comes close: [jewels.md](jewels.md).
+
 ## Rules the signs keep
 They face down the street, in true perspective, each fixed to its own front. At rest none covers another, the bus, a lamp, the people or the
 page's title and purse, down to a page of 360 x 640; the smallest capital is about 10 px there. Before changing a size, look at 412 x 892 and

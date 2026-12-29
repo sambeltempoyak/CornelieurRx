@@ -37,7 +37,7 @@ export function recordRoom() {
     <section><h3>In the puzzle room</h3>${rows([['Tatami floors laid', ...tatami], ['Sudoku trays filled', ...sudoku], ['Fillomino gardens planted', ...gardens], ['Best at tatami', ...bestOf('tatami')], ['Best at sudoku', ...bestOf('sudoku')], ['Best at fillomino', ...bestOf('fillomino')], timed > 0 && ['Time at the boards', stretch(timed)]])}
       <button class="rc-times" data-times="${most}">The ten best times</button></section>
     <section><h3>On her jogs</h3>${rows([['Jogged in all', km(Math.max(S.jogTotal || 0, S.jogBest || 0))], ['Jogs', some(S.jogs)], S.jogBest > 0 && ['Her longest', km(S.jogBest)], ['Statues found', `${(S.statues || []).length} of ${STATUES.length}`], ['Healing plants found', `${(S.herbs || []).length} of ${HERBS.length}`], toys > 0 && ['Soft toys carried home', whole(toys)]])}</section>
-    <section><h3>In the Quarter</h3>${rows([['Buildings', `${stagesBuilt(S.levels)} of ${TOTAL_LEVELS}`], ['Titles', `${titlesEarned(S.levels, S.known).length} of ${TITLES.length}`], ['Outfits in her wardrobe', whole((S.owned || []).length)], ['Haircuts', whole((S.hairs || []).length)]])}</section>
+    <section><h3>In the Quarter</h3>${rows([['Buildings', `${stagesBuilt(S.levels)} of ${TOTAL_LEVELS}`], ['Titles', `${titlesEarned(S.levels, S.known).length} of ${TITLES.length}`], ['Outfits in her wardrobe', whole((S.owned || []).length)], ['Haircuts', whole((S.hairs || []).length)], ['Glasses and jewels', whole((S.jewels || []).length)]])}</section>
   </article></div>`;
 }
 // A tap on this page (screens/mansion.js passes it on).

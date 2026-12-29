@@ -2,6 +2,7 @@
 // Screens read `S`, call the actions below, and listen with `on()`.
 import { PILLARS, MAX_LEVEL } from '../content/pillars.js';
 import { OUTFITS, HAIR } from '../content/outfits.js';
+import { JEWELS, JEWEL, SLOTS } from '../content/jewels.js';
 import { FOCUS_START, FOCUS_PER_SHIFT, FOCUS_DECAY_PER_DAY, OFFLINE_DECAY_CAP, clampFocus, jogFocus } from '../sim/focus.js';
 import { boardFocus } from '../sim/puzzle-pay.js';
 import { START_MONEY, START_PURSE, backPay, moreKnown, usuallyKnown, boardGift } from '../sim/economy.js';
@@ -50,6 +51,8 @@ function fresh() {
     colours: {},            // every colour the tailor has made for her: id -> ['#rrggbb', ...], the oldest first
     dropped: {},            // the ones she gave away, so that an older save does not bring them back (in both lists: ordered again since)
     hairs: [HAIR[0].id], hair: HAIR[0].id,
+    jewels: [],             // glasses and jewellery she owns (content/jewels.js), and what she has on: place -> id, one of each kind at a time
+    adorn: {},
     seenMeds: {},
     intro: false,
     last: Date.now(),
@@ -88,7 +91,7 @@ const num = (v, d) => (typeof v === 'number' && Number.isFinite(v) ? v : d);
 // How many of each: whole numbers above nothing, under whatever names the save has (a later game may count more kinds).
 const counts = v => Object.fromEntries(Object.entries(v || {}).filter(([, n]) => typeof n === 'number' && Number.isFinite(n) && n >= 1).map(([k, n]) => [k, Math.floor(n)]));
 function sortIds(raw, key, known, first) {
-  const all = [...new Set([first, ...list(raw[key]), ...list((raw.kept || {})[key])])].filter(id => typeof id === 'string');
+  const all = [...new Set([...(first ? [first] : []), ...list(raw[key]), ...list((raw.kept || {})[key])])].filter(id => typeof id === 'string');
   return [all.filter(id => known.some(o => o.id === id)), all.filter(id => !known.some(o => o.id === id))];
 }
 function sortLevels(raw, ids) {
@@ -130,15 +133,16 @@ export function migrate(raw) {
     else if (Array.isArray(v)) s[k] = Array.isArray(raw[k]) ? raw[k] : v;
     else if (v && typeof v === 'object') s[k] = raw[k] && typeof raw[k] === 'object' && !Array.isArray(raw[k]) ? raw[k] : v;
   }
-  const [levels, over] = sortLevels(raw, Object.keys(f.levels)), [owned, ownedKept] = sortIds(raw, 'owned', OUTFITS, OUTFITS[0].id), [hairs, hairsKept] = sortIds(raw, 'hairs', HAIR, HAIR[0].id);
-  s.levels = levels; s.owned = owned; s.hairs = hairs;
-  if (ownedKept.length || hairsKept.length || Object.keys(over).length) s.kept = { owned: ownedKept, hairs: hairsKept, levels: over }; else delete s.kept;
+  const [levels, over] = sortLevels(raw, Object.keys(f.levels)), [owned, ownedKept] = sortIds(raw, 'owned', OUTFITS, OUTFITS[0].id), [hairs, hairsKept] = sortIds(raw, 'hairs', HAIR, HAIR[0].id), [jewels, jewelsKept] = sortIds(raw, 'jewels', JEWELS);
+  s.levels = levels; s.owned = owned; s.hairs = hairs; s.jewels = jewels;
+  if (ownedKept.length || hairsKept.length || jewelsKept.length || Object.keys(over).length) s.kept = { owned: ownedKept, hairs: hairsKept, levels: over, ...(jewelsKept.length ? { jewels: jewelsKept } : null) }; else delete s.kept;
   s.lots = settle(raw.lots, s.levels);
   delete s.plots;
   if (!OUTFITS.some(o => o.id === s.wear)) s.wear = OUTFITS[0].id;
   s.dyes = Object.fromEntries(Object.entries(raw.dyes && typeof raw.dyes === 'object' ? raw.dyes : {}).filter(([id, c]) => s.owned.includes(id) && /^#[0-9a-f]{6}$/i.test(c)));
   herColours(s, raw);
   if (!HAIR.some(h => h.id === s.hair)) s.hair = HAIR[0].id;
+  s.adorn = Object.fromEntries(SLOTS.map(p => [p.id, s.adorn[p.id]]).filter(([slot, id]) => s.jewels.includes(id) && JEWEL[id].slot === slot));
   twoPurses(s, raw);
   s.cleared = counts(s.cleared);
   s.times = cleanTimes(s.times);
@@ -286,6 +290,21 @@ export function buyHair(h) {
 export function wearHair(id) {
   if (!S.hairs.includes(id)) return;
   S.hair = id; save(); emit('wardrobe');
+}
+
+// Glasses and jewellery: bought from the glass case of a shop, one of each kind worn at a time. She puts on what she buys.
+export function buyJewel(id) {
+  const j = JEWEL[id]; if (!j || S.jewels.includes(id) || S.purse < j.price) return false;
+  S.purse -= j.price; S.jewels.push(id); S.adorn = { ...S.adorn, [j.slot]: id };
+  save(); emit('wardrobe');
+  return true;
+}
+// She puts on one she has (id: null takes off what is there).
+export function wearJewel(slot, id) {
+  if (id && !(S.jewels.includes(id) && JEWEL[id].slot === slot)) return false;
+  const { [slot]: was, ...rest } = S.adorn; S.adorn = id ? { ...rest, [slot]: id } : rest;
+  save(); emit('wardrobe');
+  return true;
 }
 
 export function buyOutfit(o) {

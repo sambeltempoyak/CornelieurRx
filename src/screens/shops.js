@@ -6,16 +6,18 @@
 //   inside: a finger drawn across her turns her; the arrows, or a swipe on the price below, bring the next piece in a blink of light.
 //   The house's mark and name are at the top, in its own hand (docs/shops.md). The piece's name stands above her in lettering of its own;
 //   its price is the house's ticket, in the house's face, over her own bank card.
+//   the glass case, in every shop with clothes: its glasses and jewellery (content/jewels.js), tried on over her own clothes with the view close to the place.
 //   the tailor (ui/tailor.js), in every shop with clothes: makes what is tried on, or anything she already has, in a new colour.
 // She pays from her own purse (S.purse), never from the Foundation.
-import { S, on, patch, buyOutfit, buyHair, orderColour, wearColour, dropColour, coloursOf } from '../core/store.js';
+import { S, on, patch, buyOutfit, buyHair, buyJewel, orderColour, wearColour, dropColour, coloursOf } from '../core/store.js';
 import { OUTFITS, HAIR, outfitCost, hairCost, tailorFee } from '../content/outfits.js';
+import { JEWELS, JEWEL, COVERED, tale } from '../content/jewels.js';
 import { stagesBuilt, titlesEarned } from '../sim/campus.js';
 import { gbp, change, herShift } from '../sim/economy.js';
 import { $, esc, toast } from '../ui/dom.js';
 import { ICON } from '../ui/icons.js';
 import { onBack } from '../ui/back.js';
-import { showOcha, hideOcha, ochaPlay, ochaTry, ochaHas, ochaIs3d, ochaTurn, ochaDye, ochaCloth, ochaWorld, ochaWarm, ochaShow, ochaLift, ochaLand } from '../ui/ocha.js';
+import { showOcha, hideOcha, ochaPlay, ochaTry, ochaHas, ochaIs3d, ochaTurn, ochaDye, ochaCloth, ochaWorld, ochaWarm, ochaShow, ochaSay, ochaLift, ochaLand, ochaAdorn, ochaUnder, ochaNear } from '../ui/ocha.js';
 import { tailor } from '../ui/tailor.js';
 import { NEEDLE } from '../ui/hues.js';
 import { turntable, tableKey, turnHint } from '../ui/turntable.js';
@@ -29,13 +31,18 @@ const MARK = {
   prev: mark('<path d="M14.5 5.5L8 12l6.5 6.5"/>'), next: mark('<path d="M9.5 5.5L16 12l-6.5 6.5"/>'),
 };
 
+const GEM = mark('<path d="M7.500 4.500h9L20.500 9.500 12 20 3.500 9.500z"/><path d="M3.500 9.500h17M9.200 9.500L12 20l2.800-10.500L12 4.500z"/>');
+
 let nav = null, scr = null, inside = null, offIn = null;   // inside: { shop, id, busy, want }
 
 const stock = s => (s.kind === 'hair' ? HAIR.filter(h => ochaHas(h.id)) : OUTFITS.filter(o => s.tiers.includes(o.tier) && ochaHas(o.id)));
 const owns = (s, id) => (s.kind === 'hair' ? S.hairs.includes(id) : S.owned.includes(id));
 const forSale = s => stock(s).filter(x => !owns(s, x.id));
-const piece = id => OUTFITS.find(o => o.id === id) || HAIR.find(h => h.id === id);
-const priceOf = (s, id) => (s.kind === 'hair' ? hairCost(id) : outfitCost(id));
+const piece = id => JEWEL[id] || OUTFITS.find(o => o.id === id) || HAIR.find(h => h.id === id);
+// the glass case of a shop: what this phone's Ocha can wear of it (an older kit has only her head measured)
+const caseOf = s => (s.kind === 'fit' && ochaIs3d() ? JEWELS.filter(j => j.shop === s.id && ochaUnder(j.slot, OUTFITS[0].id) !== null) : []);
+const inCase = s => caseOf(s).filter(j => !S.jewels.includes(j.id));
+const priceOf = (s, id) => (JEWEL[id] ? JEWEL[id].price : s.kind === 'hair' ? hairCost(id) : outfitCost(id));
 
 /* ---------- the street ---------- */
 const colsOf = s => (s.kind === 'hair' ? ['#F2A2B4', '#B79AE0', '#F6E7D3'] : stock(s).map(o => o.top));
@@ -116,23 +123,24 @@ function through(build, grow, door = false) {
 function title() {
   const it = inside.id && piece(inside.id);
   if (!it) return '';
-  return `<b class="t-${it.id}" ${it.name.length > 17 ? 'data-long="1"' : ''}>${esc(it.name)}</b>`;
+  const name = `<b class="t-${it.id}" ${it.name.length > 17 ? 'data-long="1"' : ''}>${esc(it.name)}</b>`;
+  return JEWEL[it.id] ? `${name}<small>${esc(it.say)}</small><button class="shtale" data-tale="1" aria-expanded="false">Its story</button>` : name;
 }
 const CARD = `<svg viewBox="0 0 92 60" aria-hidden="true"><defs><linearGradient id="pcA" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F7C3A8"/><stop offset=".5" stop-color="#EFA0B8"/><stop offset="1" stop-color="#A58ADB"/></linearGradient><linearGradient id="pcB" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FBE9B4"/><stop offset="1" stop-color="#C9983B"/></linearGradient></defs>
   <g transform="rotate(-7 36 32)"><rect x="4" y="13" width="62" height="40" rx="6" fill="#1C1740" opacity=".35" transform="translate(-2 4)"/><rect x="4" y="13" width="62" height="40" rx="6" fill="url(#pcA)"/><path d="M4 40Q34 20 66 26v21a6 6 0 0 1-6 6H10a6 6 0 0 1-6-6z" fill="#fff" opacity=".16"/><rect x="11" y="25" width="11" height="9" rx="2" fill="url(#pcB)"/><path d="M11 29.500h11M16.500 25v9" stroke="#8E6A24" stroke-width=".8"/><path d="M11 43h24M41 43h9" stroke="#fff" stroke-width="2.4" stroke-linecap="round" opacity=".85"/></g>
   <g class="waves" fill="none" stroke="#FFF3DC" stroke-width="3" stroke-linecap="round"><path d="M72 24q5 6.500 0 14"/><path d="M78 19q8.500 11.500 0 24"/><path d="M84 14q12 16.500 0 34"/></g></svg>`;
 function foot() {
-  const s = inside.shop, list = forSale(s);
-  if (inside.bought) return `<p class="pay-say">It goes home with her.</p><div class="pay-end">${list.length ? '<button class="tl-link" data-more="1">Keep looking</button>' : ''}<button class="tl-link" data-out="1">Back to the street</button></div>`;
+  const s = inside.shop, glass = inside.glass, list = glass ? inCase(s) : forSale(s);
+  if (inside.bought) return `<p class="pay-say">It goes home with her.</p><div class="pay-end">${list.length ? '<button class="tl-link" data-more="1">Keep looking</button>' : ''}<button class="tl-link" data-out="1">${glass ? 'Back to the clothes' : 'Back to the street'}</button></div>`;
   if (list.length && !inside.id) return '';   // the first piece is on its way
-  if (!list.length) return `<p class="pay-say">${s.kind === 'hair' ? 'Every cut here is already hers.' : 'Everything here is already hers.'}</p><div class="pay-end"><button class="tl-link" data-out="1">Back to the street</button></div>`;
+  if (!list.length) return `<p class="pay-say">${glass ? 'The glass case is empty: all of it is hers.' : s.kind === 'hair' ? 'Every cut here is already hers.' : 'Everything here is already hers.'}</p><div class="pay-end"><button class="tl-link" data-out="1">${glass ? 'Back to the clothes' : 'Back to the street'}</button></div>`;
   const p = priceOf(s, inside.id), short = Math.ceil(p - S.purse), shifts = Math.max(1, Math.ceil(short / herShift(stagesBuilt(S.levels), titlesEarned(S.levels, S.known).length)));
   return `<b class="pay-price num t-${s.id}">${gbp(p)}</b>
     <button class="paycard ${short > 0 ? 'short' : ''}" data-take="1" ${inside.busy ? 'disabled' : ''} aria-label="Pay ${gbp(p)} by card">${CARD}</button>
-    <small class="pay-note">${short > 0 ? (shifts > 40 ? 'One for a later chapter of her life' : `Her purse is ${gbp(short)} short, about ${shifts} ${shifts === 1 ? 'shift' : 'shifts'}`) : 'Tap to pay'}</small>`;
+    <small class="pay-note">${short > 0 ? (shifts > 40 ? 'One for a later chapter of her life' : `Her purse is ${gbp(short)} short, about ${shifts} ${shifts === 1 ? 'shift' : 'shifts'}`) : inside.over ? `Tap to pay. Today ${COVERED[inside.over]} would hide it` : 'Tap to pay'}</small>`;
 }
 // what the arrows go through: what is still for sale, or at the tailor's the piece he was called for and everything she has
-const rack = () => (inside.table ? inside.table.list : forSale(inside.shop));
+const rack = () => (inside.table ? inside.table.list : inside.glass ? inCase(inside.shop) : forSale(inside.shop));
 function draw() {
   if (!inside) return; const t = inside.table;
   const many = rack().length > 1 && (t || !inside.bought);
@@ -140,15 +148,35 @@ function draw() {
   scr.querySelector('#shTitle').innerHTML = title();
   scr.querySelector('.shin').classList.toggle('dyeing', !!t);
   if (!t) scr.querySelector('#shCard').innerHTML = foot();
-  scr.querySelector('#shTailor').hidden = !!t || inside.shop.kind !== 'fit' || !ochaIs3d();
+  scr.querySelector('#shTailor').hidden = !!t || !!inside.glass || inside.shop.kind !== 'fit' || !ochaIs3d();
+  scr.querySelector('#shCase').hidden = !!t || !!inside.glass || !caseOf(inside.shop).length;
+  const near = inside.glass && inside.id ? JEWEL[inside.id].slot : ''; scr.querySelector('.shin').dataset.near = near; if (!near) ochaNear(); scr.querySelector('#shStory').hidden = true;
   scr.querySelector('#shPurse').textContent = change(S.purse);
+}
+
+/* ---------- the glass case ---------- */
+function openCase() {
+  const me = inside; if (!me || me.glass || me.table || me.busy) return; const l = inCase(me.shop);
+  me.glass = { was: me.bought ? null : me.id, off: onBack(() => { me.glass.off = null; closeCase(); }) }; me.bought = false; me.id = null;
+  if (l.length) tryOn(l[0].id); else { putOwn(); draw(); }
+}
+function closeCase() {
+  const me = inside; if (!me || !me.glass) return; const { was, off } = me.glass; if (off) off(); me.glass = null; me.over = ''; me.want = null; me.bought = false; me.id = null; ochaAdorn();
+  const l = forSale(me.shop), back = l.find(x => x.id === was) || l[0]; if (back) tryOn(back.id); else { putOwn(); draw(); }
+}
+const putOwn = () => { if (inside.body !== S.wear) { inside.body = S.wear; ochaTry(); } else ochaAdorn(); };
+// A piece from the case goes over her own clothes. Where those hide the place, she slips into something of hers that does not.
+function wearGem(j) {
+  const me = inside, hides = ochaUnder(j.slot, S.wear), dress = hides ? [...S.owned].reverse().find(id => ochaUnder(j.slot, id) === '') || OUTFITS[0].id : S.wear, all = { ...S.adorn, [j.slot]: j.id };
+  me.over = hides || ''; if (me.body === dress) { ochaAdorn(all); return Promise.resolve(); }
+  me.body = dress; return ochaTry(dress, S.hair, S.dyes, all);
 }
 
 /* ---------- the tailor ---------- */
 // He makes one new colour at a time. For a piece that is still for sale his fee is added to its price, and she goes home in it;
 // for one she has, only the fee is asked. from: the outfit she came from her wardrobe with.
 function callTailor(from) {
-  const me = inside; if (!me || me.table || (me.busy && !from)) return;
+  const me = inside; if (!me || me.table || me.glass || (me.busy && !from)) return;
   const hers = OUTFITS.filter(o => S.owned.includes(o.id) && ochaCloth(o.id)), it = !from && !me.bought && me.id && !S.owned.includes(me.id) && ochaCloth(me.id) ? piece(me.id) : null;
   const list = [...(it ? [it] : []), ...hers]; if (!list.length) return;
   const first = it ? it.id : list.some(o => o.id === from) ? from : list.some(o => o.id === S.wear) ? S.wear : list[0].id;
@@ -186,20 +214,22 @@ function lay() {
   });
 }
 // Why the shop is called that, with where the story comes from.
-function story() {
-  const s = inside.shop, el = scr.querySelector('#shStory'); el.hidden = !el.hidden; if (el.hidden) return;
-  el.innerHTML = `<p>${esc(s.story)}</p><a href="${esc(s.link)}" target="_blank" rel="noopener">${esc(s.by)}</a>`;
+// of: the piece in the glass case that she has on, instead of the house.
+function story(of) {
+  const s = of || inside.shop, el = scr.querySelector('#shStory'); if (!el.hidden && el.dataset.of === s.id) { el.hidden = true; return; } el.hidden = false; el.dataset.of = s.id;
+  el.innerHTML = tale(s);
 }
 function enter(id, from) {
   const s = shopById(id);
   going = false; through(() => {
-  inside = { shop: s, id: null, busy: false, want: null, bought: false, table: null };   // table: the tailor is at work, { list, was, off }
+  inside = { shop: s, id: null, busy: false, want: null, bought: false, table: null, glass: null, over: '', body: S.wear };   // table: the tailor is at work, { list, was, off }. glass: the glass case is open, { was, off }; over: what of her own clothes hides the piece. body: the clothes she stands in
   scr.innerHTML = `<div class="shin" data-house="${s.id}" style="--w:${s.wall[0]};--a:${s.accent};--f0:${s.floor[0]}"><header class="shhead in"><button class="back" data-out="1" aria-label="Back to the street">${ICON.back}</button><button class="shname" data-story="1" aria-label="${esc(s.name)}: why it is called that"><i class="shmark">${shopMark(s.id)}</i><b class="t-${s.id}">${esc(s.name)}</b><small>${esc(s.line)}</small></button><div class="rm-purse" aria-label="Her purse">${ICON.purse}<b class="num" id="shPurse">${change(S.purse)}</b></div></header>
     <div class="rm-stage" data-swipe="1"><div class="rm-set"><div class="rm-art">${shopRoom(s, colsOf(s))}</div><div class="rm-ocha" id="shOcha"></div><i class="shflash" id="shFlash"></i></div>
       <div class="shtitle" id="shTitle" aria-live="polite"></div><div class="shstory" id="shStory" hidden></div>
       <span id="shArrows"></span>
       ${turnHint()}
       <button class="shtailor" id="shTailor" data-tailor="1" hidden>${NEEDLE}<span>The tailor</span></button>
+      <button class="shtailor case" id="shCase" data-case="1" hidden>${GEM}<span>The glass case</span></button>
       <div class="rm-foot pay" id="shCard"></div></div></div>`;
   ochaWorld(null); showOcha(scr.querySelector('#shOcha'), { scene: 'boutique' });
   }, 1.22, true);
@@ -210,6 +240,7 @@ function enter(id, from) {
 // Back on the street, in her own clothes.
 function leave(fromBack) {
   if (!inside) return; if (inside.table) { const { off } = inside.table; if (off) off(); inside.table = null; }
+  if (inside.glass) { const { off } = inside.glass; if (off) off(); inside.glass = null; }
   if (!fromBack && offIn) { offIn(); offIn = null; }
   ochaTry(S.wear, S.hair);
   through(street, 1.08);
@@ -223,14 +254,14 @@ async function tryOn(id) {
   draw();
   if (me.table) scr.querySelector('#shCard').classList.add('wait');
   const fl = scr.querySelector('#shFlash'); if (fl) { fl.classList.remove('go'); void fl.offsetWidth; fl.classList.add('go'); }
-  const hairy = me.shop.kind === 'hair';
-  await Promise.all([ochaTry(hairy ? S.wear : id, hairy ? id : S.hair, S.dyes), wait(220)]);
+  const hairy = me.shop.kind === 'hair', gem = JEWEL[id]; if (!gem) me.body = hairy ? S.wear : id;
+  await Promise.all([gem ? wearGem(gem) : ochaTry(hairy ? S.wear : id, hairy ? id : S.hair, S.dyes), wait(220)]);
   if (inside !== me) return;
   me.busy = false; me.worn = id;
   if (me.want && me.want !== id) { const w = me.want; me.want = null; return tryOn(w); }
   ochaTurn(0);
   const it = piece(id);
-  ochaShow(hairy ? 'hair' : (it && it.cut) || 'any');
+  if (gem) { ochaNear(gem.slot, gem.long); ochaSay('soft'); } else ochaShow(hairy ? 'hair' : (it && it.cut) || 'any');
   draw(); if (me.table) { scr.querySelector('#shCard').classList.remove('wait'); lay(); }
 }
 function next(by) {
@@ -241,13 +272,13 @@ function next(by) {
 }
 function take() {
   const me = inside; if (!me || me.busy || !me.id) return;
-  const s = me.shop, it = stock(s).find(x => x.id === me.id), price = priceOf(s, it.id);
-  const done = s.kind === 'hair' ? buyHair({ ...it, price }) : buyOutfit({ ...it, price });
+  const s = me.shop, gem = JEWEL[me.id], it = gem || stock(s).find(x => x.id === me.id), price = priceOf(s, it.id);
+  const done = gem ? buyJewel(gem.id) : s.kind === 'hair' ? buyHair({ ...it, price }) : buyOutfit({ ...it, price });
   const pay = scr.querySelector('.paycard'); if (pay) { pay.classList.remove('no', 'yes'); void pay.offsetWidth; pay.classList.add(done ? 'yes' : 'no'); }
-  if (!done) { ochaPlay('E056'); return; }
+  if (!done) { if (gem) ochaSay('think'); else ochaPlay('E056'); return; }
   toast(s.kind === 'hair' ? `${it.name} hair, done.` : `${it.name} is hers now.`);
   me.bought = true; setTimeout(() => { if (inside === me) draw(); }, 700);
-  setTimeout(() => { if (inside === me) ochaShow('buy'); }, 120);
+  setTimeout(() => { if (inside === me) { if (gem) ochaSay('proud'); else ochaShow('buy'); } }, 120);
 }
 
 function onClick(e) {
@@ -257,11 +288,13 @@ function onClick(e) {
   else if (d.sign) newSign(SHOPS.findIndex(s => s.id === d.sign));
   else if (d.shop) go(SHOPS.findIndex(s => s.id === d.shop));
   else if (d.tailor) callTailor();
+  else if (d.case) openCase();
+  else if (d.tale) story(JEWEL[inside.id]);
   else if (d.story) story();
-  else if (d.out) { if (inside && inside.table) leaveTailor(); else leave(); }
+  else if (d.out) { if (inside && inside.table) leaveTailor(); else if (inside && inside.glass) closeCase(); else leave(); }
   else if (d.step) next(+d.step);
   else if (d.take) take();
-  else if (d.more) { inside.bought = false; const f = forSale(inside.shop)[0]; if (f) tryOn(f.id); else draw(); }
+  else if (d.more) { inside.bought = false; const f = rack()[0]; if (f) tryOn(f.id); else draw(); }
 }
 export function initShops(navigate) {
   nav = navigate; scr = $('scr-shops');
@@ -276,6 +309,6 @@ export function initShops(navigate) {
       if (id && id.tailor) { const o = OUTFITS.find(x => x.id === id.tailor), s = SHOPS.find(x => x.kind === 'fit' && o && x.tiers.includes(o.tier)) || SHOPS.find(x => x.kind === 'fit'); enter(s.id, id.tailor); }
       else if (id && SHOPS.some(s => s.id === id)) enter(id); else street();
     },
-    hide() { if (inside) { if (inside.table && inside.table.off) inside.table.off(); if (offIn) { offIn(); offIn = null; } hideOcha(scr.querySelector('#shOcha')); ochaTry(S.wear, S.hair); inside = null; } else { const h = scr.querySelector('#shOcha'); if (h) hideOcha(h); } ochaWorld(null); if (town && !town.flat) ochaWarm(town, pageSize); going = false; scr.innerHTML = ''; },
+    hide() { if (inside) { if (inside.table && inside.table.off) inside.table.off(); if (inside.glass && inside.glass.off) inside.glass.off(); if (offIn) { offIn(); offIn = null; } hideOcha(scr.querySelector('#shOcha')); ochaTry(S.wear, S.hair); inside = null; } else { const h = scr.querySelector('#shOcha'); if (h) hideOcha(h); } ochaWorld(null); if (town && !town.flat) ochaWarm(town, pageSize); going = false; scr.innerHTML = ''; },
   };
 }

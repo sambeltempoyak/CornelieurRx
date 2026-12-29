@@ -33,6 +33,12 @@
 .rm-arrow { top: 46%; margin-top: -26px; } .rm-arrow.l { left: 10px; } .rm-arrow.r { right: 10px; }
 .rm-arrow:active { transform: scale(.92); }
 .rm-hint { position: absolute; left: 50%; bottom: calc(var(--foot) + 4px); width: 124px; margin-left: -62px; z-index: 1; pointer-events: none; color: #FFF1DC; filter: drop-shadow(0 1px 3px rgba(40,22,18,.6)); opacity: 0; animation: rmHint 2.6s 1.4s ease-in-out 3; } .turned .rm-hint { display: none; } @keyframes rmHint { 0%, 100% { opacity: 0; transform: translateX(-12px); } 30%, 70% { opacity: .95; } 50% { transform: translateX(12px); } }
+/* close by, for a jewel (ochaNear): the camera goes to it, and the room behind her comes forward and out of focus with it */
+.rm-ocha { transition: transform .85s cubic-bezier(.45,.05,.3,1); } :is(.wr, .shin):is([data-near="eyes"], [data-near="ears"], [data-near="neck"], [data-near="wrist"], [data-near="finger"]) .rm-ocha { transform: translateY(-7.6%); }      /* up to the edge of the room, so that nothing shows above her */
+.wr .rm-ocha { transform-origin: 50% 0; } .wr:is([data-near="eyes"], [data-near="ears"], [data-near="neck"], [data-near="wrist"], [data-near="finger"]) .rm-ocha { transform: translateY(-7.6%) scale(1.11); }      /* and down to the drawer */
+.rm-foot::after { content: ""; position: absolute; left: 0; right: 0; bottom: 100%; height: var(--veil, 110px); pointer-events: none; opacity: 0; transition: opacity .7s; background: linear-gradient(transparent, color-mix(in srgb, var(--edge, #8F6C50) 86%, transparent) var(--soft, 82%), var(--edge, #8F6C50) var(--full, 100%)); } :is([data-near="eyes"], [data-near="ears"], [data-near="neck"], [data-near="wrist"], [data-near="finger"]) .rm-foot::after { opacity: 1; }
+.rm-pic, .rm-art { transform-origin: 50% 24%; transition: transform .85s cubic-bezier(.45,.05,.3,1); }
+:is(.wr, .shin):is([data-near="eyes"], [data-near="ears"]) :is(.rm-pic, .rm-art) { transform: scale(2.1); } :is(.wr, .shin)[data-near="neck"] :is(.rm-pic, .rm-art) { transform: translateY(-14%) scale(2); } :is(.wr, .shin):is([data-near="wrist"], [data-near="finger"]) :is(.rm-pic, .rm-art) { transform: translateY(-30%) scale(2.1); }
 /* the one card under her feet: what she has on, or what it costs */
 .rm-stage { --foot: 92px; }
 .rm-stage[data-swipe] .rm-set { bottom: var(--foot); height: calc(100% - var(--foot)); }
@@ -44,6 +50,13 @@
 .rm-foot[data-from] .wr-name { animation: nameIn .28s ease-out; } .rm-foot[data-from="l"] .wr-name { animation-name: nameInL; }
 .wr .rm-stage { --foot: 128px; } .wr .rm-foot { touch-action: none; background: linear-gradient(#8F6C50, #5E4334); }
 .wr-name, .pay-price, .paycard { translate: var(--slide, 0); transition: translate .22s ease-out; }
+/* her jewel drawer: what the piece is, and the five places */
+.wr-say { font: 500 13px/1.2 var(--body); color: #FFEBD2; margin-top: -3px; text-shadow: 0 1px 4px rgba(30,20,24,.6); } .wr-name.none { font: 500 24px/1.1 var(--display); opacity: .92; }
+.wr-say button { border: 0; background: none; margin: -14px 0; padding: 14px 8px; color: inherit; font: 600 13px var(--body); text-decoration: underline; text-decoration-color: rgba(240,208,138,.8); text-underline-offset: 3px; }
+.wr .shstory { bottom: calc(var(--foot) + 14px); top: auto; }
+.wr[data-near]:not([data-near=""]) .rm-hint { display: none; }
+.gem-row { display: flex; gap: 2px; } .gem { width: 50px; height: 44px; border: 0; background: none; padding: 0; color: #FFE9D0; display: grid; place-items: center; position: relative; opacity: .95; } .gem svg { width: 26px; height: 26px; } .gem.none { opacity: .5; }
+.gem.on::before { content: ""; position: absolute; inset: 2px 5px; border-radius: 14px; background: rgba(255,227,184,.2); box-shadow: inset 0 0 0 1.5px rgba(255,227,184,.75); } .gem.on { opacity: 1; } .gem.worn::after { content: ""; position: absolute; right: 9px; top: 6px; width: 7px; height: 7px; border-radius: 50%; background: #F0D08A; box-shadow: 0 0 0 2px #75543F; }
 /* the colours it has, on the floor under its name (ui/hues.js) */
 .hues { max-width: 100%; display: flex; align-items: center; } .hue-row { display: flex; min-width: 0; overflow-x: auto; overscroll-behavior: contain; scrollbar-width: none; touch-action: pan-x; } .hue-row::-webkit-scrollbar { display: none; }
 .hue { flex: none; width: 44px; height: 46px; border: 0; background: none; padding: 0; display: grid; place-items: center; }
