@@ -2,7 +2,7 @@
 Every outfit, haircut, jewel and shop has its name set in lettering of its own. This cuts each typeface down to the letters
 its name uses, plus figures and the pound sign for the price, and writes assets/titles/*.woff2 and styles/titles.css.
 It also writes the outlines of the street signs (src/ui/street-letters.js).
-All faces are under the SIL Open Font Licence (Special Elite, Chewy, Yellowtail and Satisfy: Apache 2.0); see assets/titles/LICENCES.txt.
+All faces are under the SIL Open Font Licence (Special Elite, Chewy, Yellowtail, Satisfy and Mountains of Christmas: Apache 2.0); see assets/titles/LICENCES.txt.
 After renaming a piece or adding one: add its row here and run again (needs fonttools and brotli)."""
 import os, re, sys
 from fontTools.subset import Subsetter, Options
@@ -19,6 +19,7 @@ FACE = {
   'C012': ('delius-swash-caps', '400-normal', .96, 0, ''), 'C016': ('cabin-sketch', '700-normal', .98, 0, ''), 'C017': ('monoton', '400-normal', .86, 0, ''),
   'C018': ('amatic-sc', '700-normal', 1.45, '.04em', ''), 'C021': ('cinzel-decorative', '700-normal', .92, 0, ''), 'C022': ('metal-mania', '400-normal', 1.12, '.02em', ''),
   'C023': ('parisienne', '400-normal', 1.2, 0, ''), 'C024': ('stardos-stencil', '700-normal', 1, '.02em', ''), 'C026': ('oleo-script', '700-normal', 1.1, 0, ''),
+  'C028': ('mountains-of-christmas', '700-normal', 1.18, 0, ''), 'C029': ('gabriela', '400-normal', .98, 0, ''),
   'B001': ('great-vibes', '400-normal', 1.35, 0, ''), 'B004': ('poiret-one', '400-normal', 1.12, '.04em', '-webkit-text-stroke:.6px currentColor'), 'B005': ('lobster-two', '700-italic', 1.1, 0, ''), 'B003': ('chewy', '400-normal', 1.1, 0, ''),
   # the glasses and jewellery (docs/jewels.md)
   'D201': ('megrim', '400-normal', 1.02, 0, '-webkit-text-stroke:.7px currentColor'), 'D202': ('shrikhand', '400-normal', .96, 0, ''), 'D101': ('fredoka', '600-normal', .98, 0, ''), 'D301': ('kaushan-script', '400-normal', 1, 0, ''),
@@ -38,7 +39,7 @@ names.update(re.findall(r"id: '(\w+)', name: [\"']([^\"]+?)[\"'], kind", open(HE
 names.update(re.findall(r"jewel\('(D\d+)', '\w+', '\w+', \d+, '([^']+)'", open(HERE + '/src/content/jewels.js').read()))
 css = ['/* Written by tools/titles.py: the lettering of each outfit, haircut, jewel and shop. Do not edit by hand. */']; lic = []; total = 0
 CREDIT = {'im-fell-dw-pica': 'The Fell Types, digitally reproduced by Igino Marini (www.iginomarini.com), Copyright (c) 2010 Igino Marini', 'im-fell-english-sc': 'The Fell Types, digitally reproduced by Igino Marini (www.iginomarini.com), Copyright (c) 2010 Igino Marini', 'im-fell-double-pica': 'The Fell Types, digitally reproduced by Igino Marini (www.iginomarini.com), Copyright (c) 2010 Igino Marini'}
-licence = lambda pk: ' (Apache Licence 2.0)' if pk in ('special-elite', 'chewy', 'yellowtail', 'satisfy') else ' (SIL Open Font Licence 1.1)'
+licence = lambda pk: ' (Apache Licence 2.0)' if pk in ('special-elite', 'chewy', 'yellowtail', 'satisfy', 'mountains-of-christmas') else ' (SIL Open Font Licence 1.1)'
 first = lambda pk: CREDIT.get(pk) or open(next(f'{SRC}/{pk}/{x}' for x in ('LICENSE', 'LICENSE.txt', 'README.md') if os.path.exists(f'{SRC}/{pk}/{x}'))).read().strip().split('\n')[0]
 for i, (pk, ws, size, sp, more) in FACE.items():
     n = names.get(i)
