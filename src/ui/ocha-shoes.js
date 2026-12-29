@@ -21,6 +21,7 @@ export const SHOES = {
   C019: shoe('low heels', 30, 11, { tip: [9, 12] }), C020: shoe('heeled sandals', 58, 24), C021: shoe('heeled pumps', 52, 20),
   C022: shoe('walking boots', 20, 8, { ball: -32 }), C023: shoe('high ankle boots', 76, 31, { ankle: 20 }), C024: shoe('high pumps', 68, 30, { ball: -34 }),
   C025: shoe('platform trainers', 0, 0, { ball: -28 }), C026: shoe('loafers', 15, 6, { tip: [-1.5, -1.5], ball: -28 }), C027: shoe('pointed flats', 9, 4, { ankle: -16 }),
+  C028: shoe('heeled ankle boots', 50, 19, { ankle: 12 }), C029: shoe('heeled boots', 62, 28, { ankle: 22 }),
 };
 
 const DEG = Math.PI / 180, UP = new V(0, 1, 0), mt = new Matrix4(), v1 = new V(), v2 = new V(), place = o => new V().setFromMatrixPosition(o.matrixWorld), turned = o => { const q = new Q(); o.matrixWorld.decompose(v1, q, v2); return q; };

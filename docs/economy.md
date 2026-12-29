@@ -118,9 +118,9 @@ trials, countries that approve her medicines, doses a year (`REACHED`, checked a
 - **Buildings**: the 120 researched prices, unchanged (`LADDER`, sources beside each building). Each was read again against the
   real case it names; four texts were corrected. What was missing was not a price but what it costs to run a building and what
   it earns, which is now the share above.
-- **Clothes**: gym sets £95 to £190, casual £210 to £390, smart £520 to £920, designer £2,400 to £8,800, evening £18,000 to
-  £70,000; hair £55 to £95; the tailor's new colour from £8 to £14,000: a share of the
-  outfit's price that grows from 7% at £70 to 20% from £1,000 (`tailorFee`), and £35 for the dress she arrived in. The whole wardrobe is about £200,000 and passes through her purse once.
+- **Clothes**: gym sets £95 to £190, casual £210 to £390, smart £520 to £920, designer £2,400 to £8,800, evening £16,000 to
+  £48,000; hair £55 to £95; the tailor's new colour from £8 to £9,600: a share of the
+  outfit's price that grows from 7% at £70 to 20% from £1,000 (`tailorFee`), and £35 for the dress she arrived in. The whole wardrobe is about £170,000 and passes through her purse once.
 
 ## The way through
 
@@ -139,7 +139,7 @@ the town quicker or slower, turn `YIELD`; `HEARD` follows it, so that titles kee
 | 95 | 166 | £12 million | £203 million | £1,360 | 1.6 billion |
 | 119 | 207 | £320 million | £4.5 billion | £1,520 | 8.25 billion |
 
-First gym set after 4 shifts, first smart outfit after 25, first designer piece after 40, first evening dress after 95, the last one, the fur coat, after about 200.
+First gym set after 4 shifts, first smart outfit after 25, first designer piece after 40, first evening dress after 100, the last one, the kebaya, after about 185.
 
 The next building is never far: the cheapest one is at most three good shifts away for a careful builder (usually two), and
 no building keeps any kind of builder waiting longer than six.
