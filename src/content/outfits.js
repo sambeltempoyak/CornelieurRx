@@ -48,8 +48,8 @@ export const OUTFITS = [
 // Which shop sells what goes by what she wears it for, not by its tier: Jacob Bell casual and sporty, Dorothy's for the office, Mauveine for dates,
 // dinners and events, Hygieia the couture she reaches last. Every outfit with a price is in one list; the shops are in ui/shop-art.js.
 const RAILS = {
-  bell: ['C014', 'C007', 'C008', 'C006', 'C025', 'C002', 'C020', 'C012', 'C017', 'C018', 'C026'],
-  dorothy: ['C011', 'C027', 'C015', 'C013', 'C016', 'C019', 'C003', 'C024'],
+  bell: ['C014', 'C007', 'C008', 'C006', 'C025', 'C002', 'C011', 'C020', 'C012', 'C017', 'C018', 'C026'],
+  dorothy: ['C027', 'C015', 'C013', 'C016', 'C019', 'C003', 'C024'],
   mauveine: ['C009', 'C022', 'C023', 'C005', 'C010', 'C004'],
   hygieia: ['C021'],
 };
