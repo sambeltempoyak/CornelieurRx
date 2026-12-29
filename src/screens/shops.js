@@ -150,13 +150,13 @@ function draw() {
   if (!t) scr.querySelector('#shCard').innerHTML = foot();
   scr.querySelector('#shTailor').hidden = !!t || !!inside.glass || inside.shop.kind !== 'fit' || !ochaIs3d();
   scr.querySelector('#shCase').hidden = !!t || !!inside.glass || !caseOf(inside.shop).length;
-  const near = inside.glass && inside.id ? JEWEL[inside.id].slot : ''; scr.querySelector('.shin').dataset.near = near; if (!near) ochaNear(); scr.querySelector('#shStory').hidden = true;
+  const near = inside.glass && JEWEL[inside.id] ? JEWEL[inside.id].slot : ''; scr.querySelector('.shin').dataset.near = near; if (!near) ochaNear(); scr.querySelector('#shStory').hidden = true;
   scr.querySelector('#shPurse').textContent = change(S.purse);
 }
 
 /* ---------- the glass case ---------- */
 function openCase() {
-  const me = inside; if (!me || me.glass || me.table || me.busy) return; const l = inCase(me.shop);
+  const me = inside; if (!me || me.glass || me.table) return; const l = inCase(me.shop);
   me.glass = { was: me.bought ? null : me.id, off: onBack(() => { me.glass.off = null; closeCase(); }) }; me.bought = false; me.id = null;
   if (l.length) tryOn(l[0].id); else { putOwn(); draw(); }
 }
@@ -176,7 +176,7 @@ function wearGem(j) {
 // He makes one new colour at a time. For a piece that is still for sale his fee is added to its price, and she goes home in it;
 // for one she has, only the fee is asked. from: the outfit she came from her wardrobe with.
 function callTailor(from) {
-  const me = inside; if (!me || me.table || me.glass || (me.busy && !from)) return;
+  const me = inside; if (!me || me.table || me.glass) return; if (me.busy && !from) { me.call = true; return; }      // she is still changing: he comes when she is done
   const hers = OUTFITS.filter(o => S.owned.includes(o.id) && ochaCloth(o.id)), it = !from && !me.bought && me.id && !S.owned.includes(me.id) && ochaCloth(me.id) ? piece(me.id) : null;
   const list = [...(it ? [it] : []), ...hers]; if (!list.length) return;
   const first = it ? it.id : list.some(o => o.id === from) ? from : list.some(o => o.id === S.wear) ? S.wear : list[0].id;
@@ -235,7 +235,7 @@ function enter(id, from) {
   }, 1.22, true);
   if (!offIn) offIn = onBack(() => { offIn = null; leave(true); });
   draw();
-  const first = forSale(s)[0]; if (from) setTimeout(() => inside && inside.shop === s && callTailor(from), 700); else if (first) setTimeout(() => inside && inside.shop === s && tryOn(first.id), 820);
+  const first = forSale(s)[0]; if (from) setTimeout(() => inside && inside.shop === s && callTailor(from), 700); else if (first) setTimeout(() => inside && inside.shop === s && !inside.id && !inside.glass && !inside.table && tryOn(first.id), 820);      // unless a quick finger chose already
 }
 // Back on the street, in her own clothes.
 function leave(fromBack) {
@@ -261,8 +261,9 @@ async function tryOn(id) {
   if (me.want && me.want !== id) { const w = me.want; me.want = null; return tryOn(w); }
   ochaTurn(0);
   const it = piece(id);
-  if (gem) { ochaNear(gem.slot, gem.long); ochaSay('soft'); } else ochaShow(hairy ? 'hair' : (it && it.cut) || 'any');
+  if (gem) { if (me.glass) { ochaNear(gem.slot, gem.long); ochaSay('soft'); } } else ochaShow(hairy ? 'hair' : (it && it.cut) || 'any');
   draw(); if (me.table) { scr.querySelector('#shCard').classList.remove('wait'); lay(); }
+  if (me.call) { me.call = false; callTailor(); }
 }
 function next(by) {
   if (!inside || (inside.bought && !inside.table)) return;

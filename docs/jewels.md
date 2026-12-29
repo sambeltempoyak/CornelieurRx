@@ -17,7 +17,7 @@ silver necklace £148 (Astley Clarke), charm drops £190 (Dinny Hall), a twisted
 £1,595 to £5,750 (Cassandra Goad, Garrard), a chain with eighteen pearls £1,600 (Mikimoto).
 
 ## Where each part is
-- `src/ui/jewel-things.js` draws a piece from its id, in metres, and shades it: gold, silver, pearl, enamel, glass, all in one small shader with no picture. A piece is 900 to 10,000
+- `src/ui/jewel-things.js` draws a piece from its id, in metres, and shades it: gold, silver, pearl, enamel, glass, all in one small shader with no picture. A piece is 900 to 18,000
   triangles in one or two draws.
 - `src/ui/ocha-jewels.js` puts it on her, takes it off, turns the bracelet with the skin of her wrist, lets the earrings swing and sets the watch to the phone's clock.
 - `src/ui/ocha3d.js`: `adorn({ eyes, ears, neck, wrist, finger })`, `under(slot, outfit)` and `regard(slot, long)`, the camera that comes close. For her hand she holds it out
