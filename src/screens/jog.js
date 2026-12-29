@@ -26,6 +26,7 @@ import { showOcha, hideOcha, ochaIs3d, ochaPlay, ochaRun } from '../ui/ocha.js';
 import { sfx } from '../ui/sound.js';
 import { firstToy } from './greeting.js';
 import { onWake } from '../ui/wake.js';
+import { stir } from '../ui/rest.js';
 
 
 // The world is measured in logical units; the canvas scales it to the screen.
@@ -836,7 +837,7 @@ function loop() {
   const f = now => {
     if (!run || run.state !== 'running') return;
     if (!open || document.hidden) { run.state = 'paused'; draw(); return; }
-    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    const dt = Math.min(0.05, (now - last) / 1000); last = now; stir();      // a run is at full pace, however rarely she has to jump
     update(dt); alive(dt); draw();
     if (run.state === 'running') raf = requestAnimationFrame(f);
   };

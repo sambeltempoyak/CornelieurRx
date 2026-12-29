@@ -27,6 +27,7 @@ import { watchNewer } from './ui/newer.js';
 import { initFull } from './ui/fullscreen.js';
 import { installTip } from './ui/install.js';
 import { wireWake } from './ui/wake.js';
+import { every, wireRest } from './ui/rest.js';
 
 const VERSION = 'v1.1.0';
 document.documentElement.dataset.ver = VERSION;
@@ -126,12 +127,13 @@ function start(hot) {
   go(PREVIEW ? PREVIEW.screen : 'home');
   if (PREVIEW) { window.addEventListener('crx-hall', e => setHall(e.detail)); window.addEventListener('crx-skin', e => setSkin(e.detail)); return; }
 
-  // The town clock: one town day a minute, while the app is open.
-  setInterval(() => tick(1 / DAY_SECONDS), 1000);
-  setInterval(save, 5000);
+  // The town clock: one town day a minute, while the game is on the screen. Leaving saves once more, and then all of it rests (docs/battery.md).
+  every(1000, () => tick(1 / DAY_SECONDS));
+  every(5000, save);
   if (new URLSearchParams(location.search).get('moves') === 'compare') import('./ui/moves-compare.js').then(m => m.compare(travel, () => current));
   document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
   wireWake();
+  wireRest();
 
   // Like the browser's dinosaur: when the connection drops, offer a jog.
   const offerJog = () => {

@@ -1,4 +1,5 @@
 // What is drawn round her when she is given a title (screens/award.js): the engraved rosette behind her, the flourish on her card, and gold leaf in the air.
+import { gap, nextPicture, noPicture } from './rest.js';
 
 // The rosette of a banknote or a diploma: one wave run round a circle, and the same line laid over itself a little turned. Every title has its own
 // (`at`, its place on the shelf, decides how many petals and how deep). With `of`, a ring of that many small stars runs round it, `lit` of them gold.
@@ -42,14 +43,14 @@ export function goldDust(cv, tint, still = false) {
     }
     c.globalAlpha = 1;
   };
-  const frame = t => { raf = requestAnimationFrame(frame); draw(Math.min(0.05, (t - last) / 1000 || 0)); last = t; };
+  const frame = t => { raf = nextPicture(frame, gap(16, 80)); draw(Math.min(0.09, (t - last) / 1000 || 0)); last = t; };
   fit(); window.addEventListener('resize', fit);
-  if (still) draw(0); else raf = requestAnimationFrame(frame);
+  if (still) draw(0); else raf = nextPicture(frame);
   return {
     burst(n = 30, x = null, y = null) {
       if (still) return; const x0 = x ?? W / 2, y0 = y ?? H * 0.42;
       for (let i = 0; i < n; i++) { const a = rnd(-Math.PI * 0.95, -Math.PI * 0.05), v = rnd(120, 560); leaf.push({ x: x0 + rnd(-14, 14), y: y0 + rnd(-8, 8), vx: Math.cos(a) * v, vy: Math.sin(a) * v, a: rnd(0, 6.28), va: rnd(-2.4, 2.4), f: rnd(0, 6.28), vf: rnd(4, 10), s: rnd(2.6, 5.6), t: 0, life: rnd(2.6, 5), c: col[Math.floor(Math.random() * col.length)] }); }
     },
-    stop() { cancelAnimationFrame(raf); window.removeEventListener('resize', fit); },
+    stop() { noPicture(raf); window.removeEventListener('resize', fit); },
   };
 }

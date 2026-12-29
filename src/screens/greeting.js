@@ -13,6 +13,7 @@ import { greetOcha, ochaSay, herFile } from '../ui/ocha.js';
 import { esc } from '../ui/dom.js';
 import { onBack } from '../ui/back.js';
 import { carol, sfx, music } from '../ui/sound.js';
+import { gap, nextPicture, noPicture } from '../ui/rest.js';
 
 const SEEN = 'crx-greeting';
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -126,8 +127,8 @@ function snow(cv) {
       c.globalAlpha = f.near ? .85 : .5; c.beginPath(); c.arc(f.x * W, f.y * H, f.near ? 1.9 + f.s * 1.5 : .8 + f.s, 0, 6.284); c.fill();
     }
   };
-  const frame = t => { raf = requestAnimationFrame(frame); draw(Math.min(.05, (t - last) / 1000 || 0)); last = t; };
+  const frame = t => { raf = nextPicture(frame, gap(16, 80)); draw(Math.min(.09, (t - last) / 1000 || 0)); last = t; };
   fit(); window.addEventListener('resize', fit);
-  if (calm()) draw(0); else raf = requestAnimationFrame(frame);
-  return () => { cancelAnimationFrame(raf); window.removeEventListener('resize', fit); };
+  if (calm()) draw(0); else raf = nextPicture(frame);
+  return () => { noPicture(raf); window.removeEventListener('resize', fit); };
 }

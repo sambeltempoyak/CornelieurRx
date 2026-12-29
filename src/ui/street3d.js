@@ -8,6 +8,7 @@
 import * as T from '../../vendor/three/three.module.min.js';
 import { LETTERS } from './street-letters.js';
 import { whole, quietly } from './quiet.js';
+import { calm } from './rest.js';
 import { HALF, TAU, GOLD, V, col, mixc, letter, glyphShape, plate, LAMP, signOf } from './street-signs.js';
 
 const KERB = 5.1, EYE = 1.6, DIST = 2.65, HORIZON = 462 / 860, LENS = 520 / 860;   // the camera: her eye height, so every head meets the horizon
@@ -387,7 +388,8 @@ function* makeSteps(shops, colsOf, signs) {
     walkTo(i, ms) { const q = UNITS[i]; walk = { t: 0, ms: ms / 1000, x: q.s * (HALF - 3.4), z: -(q.z + q.L * .5) + 1.5, yaw: -q.s * 1.12 }; },
     // before every picture. figure: Ocha, turned to stay with the camera
     frame(R, scene, cam, figure, dt) {
-      slow = slow * .96 + (dt > .048 ? .04 : 0); if (slow > .6 && since > 2.5 && level < 4) { since = 9; step(level + 1); }
+      // is this phone too slow for all of it? The calm pace of a game nobody touches (ui/rest.js) says nothing about that
+      slow = slow * .96 + (dt > .048 && !calm() ? .04 : 0); if (slow > .6 && since > 2.5 && level < 4) { since = 9; step(level + 1); }
       clock += dt; U.time.value = still ? 4 : clock; if (!held) { if (Math.abs(vel) > .01) { goal += vel * dt; vel *= Math.exp(-dt * 3.4); } goal = Math.max(-LIM, Math.min(LIM, goal)); } yaw += (goal - yaw) * (1 - Math.exp(-dt * (held ? 22 : ease)));
       for (let i = 0; i < 4; i++) { const f = want[i] > lit[i] ? 7 : 4; lit[i] += (want[i] - lit[i]) * (1 - Math.exp(-dt * f)); const fl = want[i] && lit[i] < .8 && lit[i] > .25 ? .7 + .3 * Math.sin(clock * 60) : 1; U.lit.value.setComponent(i, .32 + .68 * lit[i] * fl); }
       swing.forEach((q, i) => { if (!q) return; q.t += dt; const now = sign(i, hung[i]), shut = -UNITS[i].s * Math.PI / 2, a = Math.min(1, q.t / .2), b = Math.max(0, q.t - .2) / .75; if (a < 1) { q.old.rotation.y = shut * a * a; return; }

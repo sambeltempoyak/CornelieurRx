@@ -28,6 +28,7 @@ Players get `index.html`, `dist/` and `sw.js`. All three are written by `npm run
 - A new page-level style sheet is a `<link>` line in `dev.html`. A file players need offline from the first visit goes in
   `ASSETS` in `tools/build-inputs.mjs`.
 - A merge conflict in `dist/`, `index.html` or `sw.js`: take either side, run `npm run build`, commit.
+- A clock or a picture that repeats goes through `src/ui/rest.js`, so that nothing runs in the background (`docs/battery.md`).
 - The offline worker deletes only its own stores. Read the first comment of `tools/sw.src.js` and `docs/build.md` before
   changing what a phone keeps or removes.
 - `src/` and `vendor/` stay published beside the packed game: the career app Cornelieur draws its coach with them. Before renaming or

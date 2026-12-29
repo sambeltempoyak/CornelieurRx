@@ -23,6 +23,7 @@ import { openTimes, placeWords } from '../ui/puzzle-times.js';
 import { clock, spoken } from '../sim/times.js';
 import { onBack } from '../ui/back.js';
 import { onWake } from '../ui/wake.js';
+import { every } from '../ui/rest.js';
 import { goldDust } from '../ui/award-art.js';
 import { newTools, aTool, toolsFrom, toolUrl } from '../content/tools.js';
 import { openTool } from './tools.js';
@@ -162,7 +163,7 @@ export async function warmGames() { for (const k of Object.keys(GAMES)) { const 
 /* ---------- the page ---------- */
 let nav = null, kind = 'tatami', G = GAMES.tatami, R = tatami, level = 'easy';
 let look = LOOKS[0], board = null, val = [], notes = [], past = [], sel = -1, arm = 0, writing = false, hint = null, laid = new Map(), won = false, C = 40, turnNo = 0, fine = 0, shown = [], backTimer = 0;
-let wayOf = 1, spent = null, helped = 0, beat = 0, ticker = 0;   // the time on this board in ms (null = begun before it was kept), hints used, when it was last looked at
+let wayOf = 1, spent = null, helped = 0, beat = 0, ticker = () => {};   // the time on this board in ms (null = begun before it was kept), hints used, when it was last looked at
 const LIFT = -1;   // arm: a number she is placing, or LIFT while she clears squares
 const cells = () => $('gCells');
 const bit = n => 1 << (n - 1);
@@ -527,15 +528,15 @@ export function initGames(navigate) {
   });
   window.addEventListener('resize', () => { if (scr.classList.contains('on')) measure(); });
   onWake(() => { if (!scr.classList.contains('on')) return; measure(); wear(); if (looksOpen()) stamps(); const s = document.querySelector('#scrim.on .sheet'); if (s && s.querySelector('.gthree')) pieces(s, 148); });
-  document.addEventListener('visibilitychange', () => { if (document.hidden && board && !won) { tick(); keep(); } });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) beat = performance.now(); else if (board && !won) { tick(); keep(); } });      // the time away does not count
   // another game took this one's place (a new game, or the newer one from another phone): the board that is due may be another
   on(what => { if (what === 'reset' && scr.classList.contains('on')) { closeLooks(); wear(); enter(); } });
   return {
     // which: 'tatami', 'sudoku' or 'fillomino'; nothing = the one she played last
     show(which) {
       kind = which in GAMES ? which : kept.at; G = GAMES[kind]; R = G.rules; level = levelOf(kind); writing = false;
-      build(); wear(); showOcha($('gHer'), { scene: 'games' }); clearInterval(ticker); ticker = setInterval(tick, LOOK); enter();
+      build(); wear(); showOcha($('gHer'), { scene: 'games' }); ticker(); ticker = every(LOOK, tick); enter();
     },
-    hide() { closeLooks(); turnNo++; putAway(); clearTimeout(backTimer); clearInterval(ticker); if (board) tick(); keep(); board = null; $('gShine').innerHTML = ''; },
+    hide() { closeLooks(); turnNo++; putAway(); clearTimeout(backTimer); ticker(); if (board) tick(); keep(); board = null; $('gShine').innerHTML = ''; },
   };
 }

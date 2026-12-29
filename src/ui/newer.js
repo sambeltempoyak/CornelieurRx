@@ -27,6 +27,7 @@ export function watchNewer(reg, { quiet, save, offer, leave = () => location.rel
     if (!(ready || gone) || going || doc.hidden || !quiet()) return;
     if (!touched && !lately()) open(); else if (!said) { said = true; offer(open); }
   };
+  const run = () => { clearInterval(clock); clock = doc.hidden ? 0 : setInterval(() => { if (now() - asked > OFTEN) ask(); look(); }, 3000); };      // no clock in the background (docs/battery.md)
   const ask = () => { asked = now(); Promise.resolve(reg.update()).catch(() => { /* no signal */ }); };
 
   const follow = next => next && next.addEventListener('statechange', () => { if (next.state === 'installed' && sw.controller) { ready = true; said = false; look(); } });
@@ -38,11 +39,11 @@ export function watchNewer(reg, { quiet, save, offer, leave = () => location.rel
   });
   for (const what of ['pointerdown', 'keydown']) doc.addEventListener(what, () => { touched = true; }, true);
   doc.addEventListener('visibilitychange', () => {
-    if (doc.hidden) { slept = now(); return; }
+    run(); if (doc.hidden) { slept = now(); return; }
     if (slept && now() - slept >= NAP) touched = false;
     slept = 0; look(); if (now() - asked > SOON) ask();
   });
-  const clock = setInterval(() => { if (!doc.hidden && now() - asked > OFTEN) ask(); look(); }, 3000);
+  let clock = 0; run();
   const first = setTimeout(ask, FIRST); look();
   return () => { clearInterval(clock); clearTimeout(first); };
 }
