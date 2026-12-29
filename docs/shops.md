@@ -60,10 +60,18 @@ They face down the street, in true perspective, each fixed to its own front. At 
 page's title and purse, down to a page of 360 x 640; the smallest capital is about 10 px there. Before changing a size, look at 412 x 892 and
 360 x 640. Weight: about 142,000 triangles, 38 draws and 23 textures for the whole street (each sign is two draws of its own, so that it can swing); a sign stays under 9,000 triangles.
 
-## Silk
-An outfit named in the kit sheet's `game.silk` (`{"C029": 1}`, 1 = full strength) gets a live shine: two soft bands and a rim that slide over the
-folds as she turns (`src/ui/ocha-silk.js`). It is worked out from the way the cloth faces the player, bent by the folds in the dye mask's green and kept
-to the cloth by its red, so an outfit needs a dye mask first. It costs no extra picture and no extra draw; outfits not named there are untouched.
+## Silk, pearl and leather
+Some cloth shines: soft bands that slide over the folds as she turns (`src/ui/ocha-silk.js`). It is worked out from the way the cloth faces the player and
+bent by the folds in the green of the tailor's mask, so an outfit needs that mask first. No extra picture, no extra draw; outfits not named are untouched.
+
+The kit sheet names them in `game.shine`, one entry per outfit: `"C009": { "kind": "leather", "much": 1, "on": "b" }`.
+- `kind`: `satin` (coloured silk), `evening` (the same in a deep colour, with less white), `pearl` (white satin: the cloth goes deeper between the bands, because white has no room to get lighter), `leather`
+  (narrow, whiter lights). Each is one row of numbers in `SHINE`; a new cloth is a new row.
+- `on`: where. `r` (the default) = the cloth the tailor can dye. `b` = the mask's blue, a mark of its own, for an outfit where another piece shines:
+  the skirt under a knitted jumper, the jacket but not the jeans. Where blue marks, the green has to hold that piece's folds as well.
+- `much`: strength, 1 = as tuned.
+
+`game.silk` (`{"C029": 1}`) is the older spelling of satin on `r` and still works.
 
 ## Sources
 Fonts from the `@fontsource` packages on npm; licences in `assets/titles/LICENCES.txt`. The Fell types are digitally reproduced by Igino Marini.

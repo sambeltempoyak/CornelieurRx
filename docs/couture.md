@@ -20,7 +20,23 @@ skirt that moves as one sheet of cloth, and three colours at the tailor.
 - `feel` in the sheet says how a cloth behaves (heavy sequins, light satin, stiff batik); the defaults are `FEEL` in the file.
 - C021 keeps its older `cloth` beside its `net`: a copy of the game from before nets still finds everything it asks for.
 
-The champagne satin also has the live shine of [shops.md](shops.md), Silk, at 0.6. The crimson gown has not: tried at a half and at full, it takes the depth out of the red.
+- `hang` in a net (optional): how the skirt falls when nothing holds it out. The crimson gown was drawn with a wide back, so held to its drawing it stood
+  round her like a crinoline; with `hang` it falls straight, rests on her right leg and lays its train on the floor. Without it a net hangs as it was drawn.
+  On the slit's side the front panel may swing free of her leg; on the other side it stays in front of it.
+
+## Her legs never come through
+The net is coarse and she is quick, so a heel or a knee can still pass through the cloth. `src/ui/ocha-tuck.js` does not draw that piece: the graphics chip
+keeps a note beside every point where the outside of the skirt is seen (the stencil), and her legs are drawn only where no note forbids it. Only the leg that
+steps out of the slit may stand in front. The outfit is drawn in five to ten parts for it, all on the same bones, points and picture. Without a
+stencil she is drawn as before. Under both gowns she wears shorts in the main cloth, dyed along with it.
+
+## Reflection
+- The main cloth has the live shine of [shops.md](shops.md), "Silk, pearl and leather": the champagne gown `satin`, the crimson gown and the kebaya
+  `evening`, a satin with little white in it, because the white of the lamp turned crimson pink.
+- The second cloth has its own, `src/ui/ocha-spark.js`, under `game.spark` in the kit sheet: `{ "C030": { "much": 0.8, "sparks": 1, "fine": 300, "row": [...] } }`.
+  `much` is the strength of the bands, `sparks` that of the sequins: each sits a little askew at an angle of its own and flashes when she turns it to the
+  light. `fine` and `row` say how small they are on the bodice and along the skirt's strips. The batik has the bands without sequins.
+- Both lie on top of the dye, so they work in every colour. An older copy of the game does not know `spark` and leaves it out.
 
 ## Three colours
 - In the save a colour belongs to a key, and a couture dress has three keys: `C021` (the main cloth, as it always was), `C021.second`, `C021.shoes`.

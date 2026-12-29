@@ -1,7 +1,7 @@
 // Her legs stay under the skirt. The net of ocha-net.js moves out of the way of a knee, but it is a coarse net and she is quick: now and then a heel, a shin or a
 // knee comes through the cloth. Such a piece is simply not drawn, so that the cloth is seen there, whole.
 // Which piece that is, the picture itself knows, point by point: the graphics chip keeps a note beside every point (the stencil).
-//   1. the dress without its skirt, then the inside of the skirt
+//   1. the dress without its skirt, then the whole skirt, for its inside (both sides in one go: told to draw backs only, three.js calls a back a front, and the lining would lose its shade and its dye)
 //   2. the outside of the skirt; where that is what one sees, the note says so (see `looks`)
 //   3. the back of the leg that shows in the slit: where it lies behind the outside of the skirt, the leg goes through the cloth there, and the note says that too
 //   4. her legs, only where no note forbids it
@@ -42,10 +42,10 @@ export function tuckLegs(o, net) {
   if (!skirt.length || !(heap.own.length + heap.other.length)) return [];
   const Row = n > 65535 ? Uint32Array : Uint16Array, all = [], eye = new T.Vector3(), here = new T.Vector3(), way = new T.Vector3(), looks = (see, c) => { let sum = 0; eye.setFromMatrixPosition(c.matrixWorld); for (const [b, v] of see) sum += way.copy(v).transformDirection(b.matrixWorld).dot(here.setFromMatrixPosition(b.matrixWorld).sub(eye).normalize()); return sum < -0.12 * see.length; };
   const look = (m, how, see) => { const l = { ...PLAIN, ...how }, mute = { ...l, stencilRef: 0 }; m.onBeforeRender = (R, s, c, x, mat) => { Object.assign(mat, see && !looks(see, c) ? mute : l); }; m.onAfterRender = (R, s, c, x, mat) => { Object.assign(mat, PLAIN); }; };
-  const piece = (rows, how, see) => {
+  const piece = (name, rows, how, see) => {
     if (!rows.length) return; const x = new T.BufferGeometry(); for (const k in g.attributes) x.setAttribute(k, g.attributes[k]); x.setIndex(new T.BufferAttribute(new Row(rows), 1)); x.boundingSphere = g.boundingSphere;
-    const m = new T.SkinnedMesh(x, o.material); m.name = o.name + '_' + all.length; m.position.copy(o.position); m.quaternion.copy(o.quaternion); m.scale.copy(o.scale); m.bind(o.skeleton, o.bindMatrix); m.bindMode = o.bindMode; m.frustumCulled = false; m.renderOrder = 0.1 + all.length / 100; look(m, how, see); all.push(m);
+    const m = new T.SkinnedMesh(x, o.material); m.name = o.name + '_' + name; m.position.copy(o.position); m.quaternion.copy(o.quaternion); m.scale.copy(o.scale); m.bind(o.skeleton, o.bindMatrix); m.bindMode = o.bindMode; m.frustumCulled = false; m.renderOrder = 0.1 + all.length / 100; look(m, how, see); all.push(m);
   };
-  piece(skirt, { side: T.BackSide }); for (const q of round) piece(q.rows, outside(q.ref), q.see); piece(heap.own, THROUGH); piece(heap.own, free(OWN)); piece(heap.other, free(OTHER));
+  piece('inside', skirt, {}); for (const q of round) piece('outside', q.rows, outside(q.ref), q.see); piece('through', heap.own, THROUGH); piece('leg', heap.own, free(OWN)); piece('leg', heap.other, free(OTHER));
   g.setIndex(new T.BufferAttribute(new Row([...heap.rest, ...skirt, ...heap.own, ...heap.other]), 1)); g.setDrawRange(0, heap.rest.length); all.forEach(m => o.parent.add(m)); return all;
 }
