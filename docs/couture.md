@@ -13,6 +13,9 @@ skirt that moves as one sheet of cloth, and three colours at the tailor.
   lifts one fold takes the next ones along, a turn winds the skirt up, the train lies on the floor and is drawn after her.
 - It is position based dynamics (Müller and others, 2006), two rounds a step (the kebaya four), then the joints are kept out of her legs (cones round
   thigh, knee and shin) and above the floor. How it was sewn is kept in the way each joint hangs from the one above, so the drawing comes back when she stands still.
+- What it costs: about 3 ms a step on a processor slowed four times (her fur coat 1.5, a plain dress 0.8). It was 15 to 25 at first; most of that was asking
+  every place about every part of her legs, so `meeting()` now sorts out once a step which of them can touch at all. Measure again after a change in the loops.
+- The three carry a 2048 picture, the other outfits 1024: sequins, satin and batik need it, and only one dress is loaded at a time (360 to 790 KB).
 - Nothing is loaded for it but the dress. It rests with the rest of her (`rest.js`).
 - `feel` in the sheet says how a cloth behaves (heavy sequins, light satin, stiff batik); the defaults are `FEEL` in the file.
 - C021 keeps its older `cloth` beside its `net`: a copy of the game from before nets still finds everything it asks for.
