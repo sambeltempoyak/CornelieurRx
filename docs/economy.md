@@ -35,14 +35,14 @@ All numbers are in `src/sim/economy.js`; clothes in `src/content/outfits.js`; ti
 | --- | --- | --- | --- | --- |
 | 0 to 7 | a person | £11 to £48 | £7 to £12 | one pack and the work of dispensing it |
 | 8 to 29 | clinic, pharmacy | £150 to £2,000 | £17 to £100 | some months of one medicine for one pharmacy |
-| 30 to 59 | hospital, city | £2,000 to £100,000 | £100 to £270 | up to a few years of one medicine for one hospital |
-| 60 to 94 | national body | £100,000 to £10 million | £270 to £860 | one medicine for a whole country |
-| 95 to 120 | world organisation | £10 million to £400 million | £860 to £2,170 | UNICEF bought supplies for 5.7 billion dollars in 2025 |
+| 30 to 59 | hospital, city | £2,000 to £100,000 | £100 to £160 | up to a few years of one medicine for one hospital |
+| 60 to 94 | national body | £100,000 to £10 million | £160 to £280 | one medicine for a whole country |
+| 95 to 120 | world organisation | £10 million to £400 million | £280 to £440 | UNICEF bought supplies for 5.7 billion dollars in 2025 |
 
 Her part (`herPart`) is two thirds of the first £15, which is her work, and a twentieth of the rest until that makes £100,
-at an order of about £1,800. From there it grows with the fourth root of the order (`HERS.root`): sixteen times the order
-doubles her part. £15 leaves her £10, £500 leaves her £34, £2,000 leaves £102, £100,000 leaves £272, £10 million £862 and
-£400 million about £2,170. Her share shrinks all the way, from two thirds to 0.0005%, and her part never stands still.
+at an order of about £1,800. From there it grows with a small root of the order (`HERS.root`, 0.12): about 320 times the order
+doubles her part. £15 leaves her £10, £500 leaves her £34, £2,000 leaves £101, £100,000 leaves £162, £10 million £281 and
+£400 million £438. Her share shrinks all the way, from two thirds to 0.0005%, and her part never stands still.
 
 The comparisons for a pharmacy and a hospital are a rough division: what England spends on medicines (£22.2 billion in 2025, half of it
 in hospitals), over about 10,400 pharmacies or 200 hospital trusts, over a stock of one or two thousand medicines.
@@ -89,7 +89,7 @@ The building sheet shows how the part earns, with one real case and its source (
 
 | | Pays | Real example |
 | --- | --- | --- |
-| Her part of an order | £7 to about £2,170 | pay grows far more slowly than what is run: see "The late game" |
+| Her part of an order | £7 to about £440 | pay grows far more slowly than what is run: see "The late game" |
 | A cleared puzzle board | a share of her ordinary shift: 0.58 for an easy fillomino, 1 for a medium tatami, 2.17 for a hard sudoku (`boardFee`) | a fee for her time, by the measure the Foundation's gift has |
 | "Which class?" answered right the first time | £14 | England pays a pharmacist £14 for a talk about a new medicine |
 | The condition slip answered right | £17 | England pays £17 for treating a common illness |
@@ -128,12 +128,13 @@ trials, countries that approve her medicines, doses a year (`REACHED`, checked a
 ## The way through
 
 A careful player with well-played shifts owns all 120 buildings after about 210 shifts (ten and a half hours at three
-minutes each) and holds all 24 titles by then. She buys the kebaya at about shift 150 and the six finale gowns through the
-last quarter of the town: the champagne one at about 160, the crimson one 172, the ivory one 187, the black crystal one 200,
-the burning one 210 and the ocean gown, the dearest thing in the game, at about 219, ten shifts after the last building.
-This is for someone who buys every piece and every jewel, cheapest first (`tools/journey.mjs` counts the jewels since
-v1.6.0, never the tailor). With two medium boards after every three shifts it is about 130 shifts and 86 boards, and the
-ocean gown at about 135. Until v1.0.0 the town took about 270 shifts. To make the town quicker or slower, turn `YIELD`;
+minutes each) and holds all 24 titles by then. By then she has earned about £325,000: what two gowns of Hygieia and ten
+other outfits cost (Ejak's measure, 30 December 2026). Someone who buys every piece and every jewel, cheapest first, has
+the kebaya at about shift 175 and the champagne gown at about 196, and after the last building the crimson one at about
+218, the ivory one 249, the black crystal one 283, the burning one 319 and the ocean gown, the dearest thing in the game,
+at about 356: something to go on for when the town stands (`tools/journey.mjs` counts the jewels since v1.6.0, never the
+tailor). With two medium boards after every three shifts the town takes about 130 shifts and 86 boards, and the ocean
+gown comes at about 216. Until v1.0.0 the town took about 270 shifts. To make the town quicker or slower, turn `YIELD`;
 `HEARD` follows it, so that titles keep step with buildings. To bring the gowns sooner or later, turn `HERS.root`.
 
 | Buildings | After shift | One order | The Foundation a shift | Her a shift | Popularity |
@@ -141,12 +142,12 @@ ocean gown at about 135. Until v1.0.0 the town took about 270 shifts. To make th
 | 5 | 8 | £44 | £1,500 | £82 | 1,700 |
 | 12 | 21 | £220 | £4,200 | £230 | 10,000 |
 | 20 | 36 | £690 | £12,300 | £410 | 59,000 |
-| 30 | 53 | £2,200 | £41,000 | £830 | 530,000 |
-| 60 | 105 | £111,000 | £2 million | £2,130 | 73 million |
-| 95 | 166 | £12 million | £203 million | £5,750 | 1.6 billion |
-| 119 | 207 | £340 million | £4.8 billion | £13,100 | 8.25 billion |
+| 30 | 53 | £2,200 | £41,000 | £820 | 530,000 |
+| 60 | 105 | £111,000 | £2 million | £1,460 | 73 million |
+| 95 | 166 | £12 million | £203 million | £2,400 | 1.6 billion |
+| 119 | 207 | £340 million | £4.8 billion | £3,520 | 8.25 billion |
 
-First gym set after 4 shifts, first smart outfit after 25, first designer piece after 40 (with the jewels bought too, about 50), first evening dress after about 115, the kebaya after about 150, the ocean gown, the last of all, after about 219.
+First gym set after 4 shifts, first smart outfit after 25, first designer piece after 40 (with the jewels bought too, about 50), first evening dress after about 126, the kebaya after about 175, the ocean gown, the last of all, after about 356.
 
 ## The late game (v1.6.0, 30 December 2026)
 
@@ -156,11 +157,13 @@ wardrobe (£801,000, and £36,000 of jewels) stood against £209,000 earned whil
 at about shift 630, three times the journey. Puzzle boards paid only the Foundation, which widened the gap for whoever
 played them.
 
-Two rules were changed and no price: her part grows with the fourth root of a large order, and a board pays her a fee.
-The first 42 shifts are exactly as before. At the end she earns about £13,000 a shift, about £2.9 million a year if a shift
-is a working day: twice the base salary of the head of GSK (£1.4 million in 2025), a fifth of that person's whole pay
-(£15.6 million), below Wellcome's head of investments (about £5 million). A stronger root (0.3) gave every gown before the
-town was finished, which is too easy for the finale.
+Two rules were changed and no price: her part grows with a small root of a large order, and a board pays her a fee.
+The first 42 shifts are exactly as before. The root was first set at a quarter (v1.6.0, some minutes live): every gown
+came by ten shifts after the last building. Ejak then gave the measure that holds since v1.6.1: with her 120th building
+she can afford two gowns of Hygieia and ten other outfits, about £325,000 earned by then, which is a root of 0.12. At the
+end she earns about £3,500 a shift, about £790,000 a year if a shift is a working day: four times the head of a large
+charity (£192,000), half the base salary of the head of GSK (£1.4 million in 2025). A further gown is then 30 to 37
+shifts away.
 
 No save changed: both rules only decide what the next shift or board pays. Nobody was given back pay.
 

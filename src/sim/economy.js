@@ -121,12 +121,13 @@ export function priceOrder(L, med, tier, size = 1, r = Math.random()) {
 }
 // Her own part of an order: two thirds of the first £15, which is her work, and a twentieth
 // of the rest, until that makes £100 (an order of about £1,800). From there her part grows with
-// the fourth root of the order: sixteen times the order doubles it. So £10 of a £15 prescription,
-// £102 of a £2,000 hospital order, £272 of £100,000, £862 of ten million and about £2,170 of
-// £400 million: an ever smaller share, and never a standstill. The rest is the Foundation's.
+// a small root of the order (HERS.root). So £10 of a £15 prescription, £101 of a £2,000 hospital
+// order, £162 of £100,000, £281 of ten million and £438 of £400 million: an ever smaller share,
+// and never a standstill. The rest is the Foundation's. The root is set by Ejak's measure: when
+// her 120th building stands she has earned what two gowns of Hygieia and ten other outfits cost.
 // Until v1.5.1 her part stopped at £100, and with it her whole income from 30 buildings on, while
 // her clothes went on getting dearer (docs/economy.md, "The late game").
-export const HERS = { first: 15, work: 2 / 3, rest: 0.05, most: 100, root: 0.25 };
+export const HERS = { first: 15, work: 2 / 3, rest: 0.05, most: 100, root: 0.12 };
 const TURN = HERS.first + (HERS.most - HERS.first * HERS.work) / HERS.rest;   // the order that leaves her £100
 export const herPart = pay => Math.round(pay <= TURN ? Math.min(pay, HERS.first) * HERS.work + Math.max(0, pay - HERS.first) * HERS.rest : HERS.most * (pay / TURN) ** HERS.root);
 // Healthy years one filled order is worth.
