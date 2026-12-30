@@ -19,7 +19,7 @@ const dice = seed => { let a = seed * 7919 + 13; return () => { a = (a * 16807) 
 /* ---------- one big mesh, built corner by corner ---------- */
 // kind: 0 painted or stone (stone > 0 draws joints), 1 a room behind glass, 2 gives its own light. shop: 0 none, 1.. whose lights it belongs to.
 export class Build {
-  constructor() { this.p = []; this.c = []; this.nn = []; this.k = []; this.u = []; this.i = []; this.n = 0; this.s = 1; this.z = 0; this.shop = 0; }
+  constructor() { this.p = []; this.c = []; this.nn = []; this.k = []; this.u = []; this.i = []; this.n = 0; this.s = 1; this.z = 0; this.shop = 0; this.hair = 0; }
   // a corner's own colour. What gives its own light, or is lit by hand, has no normal; the shader lights the rest.
   bake(p, n, c, own) { if (own) { this.nn.push(0, 0, 0); return [c.r * own, c.g * own, c.b * own]; } this.nn.push(n.x, n.y, n.z); return [c.r, c.g, c.b]; }
   // a flat piece: four corners in turn, in world metres
@@ -34,11 +34,15 @@ export class Build {
   at(u, v, w) { return V(this.s * (HALF - w), v, -(this.z + u)); }
   nrm(u, v, w) { return V(-this.s * w, v, -u); }
   face(u0, v0, u1, v1, w, color, o = {}) { this.quad(this.at(u0, v0, w), this.at(u1, v0, w), this.at(u1, v1, w), this.at(u0, v1, w), color, { n: this.nrm(0, 0, 1), ...o }); }
+  // Two faces in exactly the same place blink: the chip cannot tell which is in front, and decides anew at every breath of the camera. So each box is larger than it is said to be,
+  // by a hair (2 to 8 mm) that is another one for each of the eleven after it. Anything laid on a box by hand stands at least a centimetre off it.
+  // Its sides and top lie a hair inside its front (k), or the side that is turned away would shine through along the edge the two share.
   box(u0, u1, v0, v1, w0, w1, color, o = {}) {
+    const e = .0006 * (3 + this.hair++ % 11); u0 -= e; u1 += e; v1 += e; w1 += e; if (v0 > 1.7) v0 -= e; const k = .0015;
     this.face(u0, v0, u1, v1, w1, color, o);
-    for (const [u, q] of [[u0, -1], [u1, 1]]) this.quad(this.at(u, v0, w0), this.at(u, v0, w1), this.at(u, v1, w1), this.at(u, v1, w0), color, { ...o, n: this.nrm(q, 0, 0) });
-    this.quad(this.at(u0, v1, w0), this.at(u1, v1, w0), this.at(u1, v1, w1), this.at(u0, v1, w1), color, { ...o, n: this.nrm(0, 1, 0) });
-    if (v0 > 1.7) this.quad(this.at(u0, v0, w0), this.at(u1, v0, w0), this.at(u1, v0, w1), this.at(u0, v0, w1), color, { ...o, n: this.nrm(0, -1, 0) });
+    for (const [u, q] of [[u0 + k, -1], [u1 - k, 1]]) this.quad(this.at(u, v0, w0), this.at(u, v0, w1), this.at(u, v1, w1), this.at(u, v1, w0), color, { ...o, n: this.nrm(q, 0, 0) });
+    this.quad(this.at(u0, v1 - k, w0), this.at(u1, v1 - k, w0), this.at(u1, v1 - k, w1), this.at(u0, v1 - k, w1), color, { ...o, n: this.nrm(0, 1, 0) });
+    if (v0 > 1.7) this.quad(this.at(u0, v0 + k, w0), this.at(u1, v0 + k, w0), this.at(u1, v0 + k, w1), this.at(u0, v0 + k, w1), color, { ...o, n: this.nrm(0, -1, 0) });
   }
   // a round thing standing on (u, w): rings of [radius, height]; half = only the side that shows
   turn(u, w, rings, color, { seg = 12, half = true, own = 0 } = {}) {
@@ -156,10 +160,10 @@ function roof(B, L, v, lod, stone, r) {
   const H = 3.4, back = 1.5, S = (u, t, o = 0) => B.at(u, v + H * t, -.35 - back * t + o);
   B.quad(S(0, 0), S(L, 0), S(L, 1), S(0, 1), SLATE, { color2: '#6B5E88', n: B.nrm(0, .4, .9) }); B.box(0, L, v + H, v + H + .22, -2.4, -1.75, BRONZE);
   const n = Math.max(2, Math.round(L / 3)), w = L / n;
-  for (let i = 0; i < n; i++) { const m = w * (i + .5), a = m - .58, b = m + .58; B.box(a - .22, b + .22, v + .5, v + 2.25, -1.6, -.18, stone); B.face(a, v + .72, b, v + 2.05, -.17, '#fff', { kind: 1, uv: [[i + 40, 9], [i + 40.999, 9], [i + 40.999, 9.999], [i + 40, 9.999]] }); B.tri([B.at(a - .36, v + 2.25, -.1), B.at(b + .36, v + 2.25, -.1), B.at(m, v + 2.85, -.1)], [[0, 1, 2]], stone, B.nrm(0, 0, 1)); for (const q of [-1, 1]) B.quad(B.at(m + q * .94, v + 2.25, -.05), B.at(m, v + 2.9, -.05), B.at(m, v + 2.9, -1.7), B.at(m + q * .94, v + 2.25, -1.7), SLATE, { n: B.nrm(q * .5, .8, 0) }); if (lod) B.box(m - .04, m + .04, v + .72, v + 2.05, -.17, -.12, BRONZE); }
+  for (let i = 0; i < n; i++) { const m = w * (i + .5), a = m - .58, b = m + .58; B.box(a - .22, b + .22, v + .5, v + 2.25, -1.6, -.18, stone); B.face(a, v + .72, b, v + 2.05, -.165, '#fff', { kind: 1, uv: [[i + 40, 9], [i + 40.999, 9], [i + 40.999, 9.999], [i + 40, 9.999]] }); B.tri([B.at(a - .36, v + 2.25, -.1), B.at(b + .36, v + 2.25, -.1), B.at(m, v + 2.85, -.1)], [[0, 1, 2]], stone, B.nrm(0, 0, 1)); for (const q of [-1, 1]) B.quad(B.at(m + q * .94, v + 2.25, -.05), B.at(m, v + 2.9, -.05), B.at(m, v + 2.9, -1.7), B.at(m + q * .94, v + 2.25, -1.7), SLATE, { n: B.nrm(q * .5, .8, 0) }); if (lod) B.box(m - .04, m + .04, v + .72, v + 2.05, -.17, -.12, BRONZE); }
   for (const u of [.7, L - .7]) { B.box(u - .6, u + .6, v + H - 1, v + H + 2, -2.6, -1.4, '#B48A7E'); for (const q of [-.3, .1, .4]) B.box(u + q - .1, u + q + .1, v + H + 2, v + H + 2.5, -2.1, -1.9, '#8E5B50'); }
 }
-function balustrade(B, L, v, lod, stone) { const bay = 3; B.box(0, L, v, v + .2, -.3, .02, stone); B.box(0, L, v + .95, v + 1.12, -.32, .06, stone); for (let u = 0; u <= L + .01; u += L / Math.max(1, Math.round(L / bay))) B.box(Math.max(0, u - .22), Math.min(L, u + .22), v, v + 1.12, -.34, .08, stone); if (lod) for (let u = .4; u < L - .2; u += .36) B.turn(u, -.14, [[.05, v + .2], [.1, v + .42], [.045, v + .75], [.08, v + .95]], stone, { seg: 4 }); else B.face(0, v + .2, L, v + .95, -.2, STONE_D); }
+function balustrade(B, L, v, lod, stone) { const bay = 3; B.box(0, L, v, v + .2, -.3, .02, stone); B.box(0, L, v + .95, v + 1.12, -.32, .06, stone); for (let u = 0; u <= L + .01; u += L / Math.max(1, Math.round(L / bay))) B.box(Math.max(0, u - .22), Math.min(L, u + .22), v + .01, v + 1.12, -.34, .08, stone); if (lod) for (let u = .4; u < L - .2; u += .36) B.turn(u, -.14, [[.05, v + .2], [.1, v + .42], [.045, v + .75], [.08, v + .95]], stone, { seg: 4 }); else B.face(0, v + .2, L, v + .95, -.2, STONE_D); }
 function urn(B, u, v, w, stone) { B.turn(u, w, [[.22, v], [.12, v + .2], [.32, v + .62], [.36, v + .9], [.2, v + 1.05], [.06, v + 1.35]], stone, { seg: 8 }); }
 
 // ---- the ground floor: windows between piers
@@ -168,7 +172,7 @@ function ground(B, G, L, stone, lod, r, shop, cols) {
   const H = 5.4, n = Math.max(2, Math.round(L / 4.1)), w = L / n, face = shop ? shop.wall : stone, seg = lod ? 5 : 3;
   B.face(0, 0, L, H, -2.9, shop ? shop.back : '#C98A5E', { own: shop ? .8 : .62, kind: 2, color2: '#FFE2B4' });      // the lit back wall of the shop
   B.quad(B.at(0, .02, 0), B.at(L, .02, 0), B.at(L, .02, -2.9), B.at(0, .02, -2.9), '#B98A66', { own: .55, kind: 2 }); B.quad(B.at(0, H - .9, 0), B.at(L, H - .9, 0), B.at(L, H - .9, -2.9), B.at(0, H - .9, -2.9), '#FFE9C4', { own: .85, kind: 2 });
-  for (let i = 0; i <= n; i++) { const u = w * i, a = Math.max(0, u - .34), b = Math.min(L, u + .34); B.box(a, b, 0, H - .7, -.6, .14, face, { stone: shop ? 0 : 1 }); B.box(Math.max(0, a - .06), Math.min(L, b + .06), 0, .62, -.1, .22, shop ? shop.dark : STONE_D); B.box(Math.max(0, a - .06), Math.min(L, b + .06), H - 1.05, H - .7, -.1, .24, shop ? GOLD : stone); if (shop && lod) { B.box(a + .14, b - .14, 1, H - 1.4, .14, .17, shop.dark); } }
+  for (let i = 0; i <= n; i++) { const u = w * i, a = Math.max(0, u - .34), b = Math.min(L, u + .34); B.box(a, b, 0, H - .69, -.6, .14, face, { stone: shop ? 0 : 1 }); B.box(Math.max(-.012, a - .06), Math.min(L + .012, b + .06), 0, .62, -.1, .22, shop ? shop.dark : STONE_D); B.box(Math.max(-.012, a - .06), Math.min(L + .012, b + .06), H - 1.05, H - .68, -.1, .24, shop ? GOLD : stone); if (shop && lod) { B.box(a + .14, b - .14, 1, H - 1.4, .14, .17, shop.dark); } }
   const door = Math.floor(n / 2);
   for (let i = 0; i < n; i++) {
     const a = w * i + .34, b = w * (i + 1) - .34, m = (a + b) / 2, isDoor = i === door;
@@ -180,10 +184,10 @@ function ground(B, G, L, stone, lod, r, shop, cols) {
       else { for (const [q, cc, k] of [[-.72, d, 1], [.62, e, .94]]) { B.turn(m + q, -1.05, [[.28, .72], [.03, .76], [.03, 1.15]], GOLD, { seg: 6, own: .8 }); B.turn(m + q, -1.05, [[.46 * k, 1.05], [.4 * k, 1.35], [.17, 2.02], [.24, 2.32], [.2, 2.52], [.07, 2.62], [.06, 2.72]], cc, { seg: 8, own: .82 }); B.turn(m + q, -1.05, [[.1, 2.7], [.12, 2.85], [.04, 2.98]], '#EBD0B4', { seg: 6, own: .8 }); } }
       if (lod) { const p = B.at(m + (i % 2 ? .05 : -.05), 0, -1.7); B.turn(m, -1.8, [[.75, .7], [.42, 1.65], [.5, 1.65], [.24, 2.5], [.3, 2.5], [.02, 3.4]], '#2B6A4A', { seg: 7, own: .75 }); for (let q = 0; q < 14; q++) { const t = q / 14, an = q * 2.4, rr = .7 * (1 - t); G.add(p.x + (B.s < 0 ? 1 : -1) * Math.abs(Math.sin(an)) * rr, .8 + t * 2.5, p.z + Math.cos(an) * rr, .13, ['#FFD58A', '#FF9E80', '#FFF2CC'][q % 3], 0, B.shop); } G.add(p.x, 3.55, p.z, .6, '#FFE3A0', 1, B.shop); }
       B.box(m - .03, m + .03, .72, H - 1.75, -.06, .02, shop ? GOLD : BRONZE); B.box(a, b, H - 1.95, H - 1.87, -.06, .02, shop ? GOLD : BRONZE);
-      B.box(a, b, H - 1.2, H - 1.08, -.3, .1, shop ? GOLD : BRONZE); const top = B.at(a + .1, H - 1.25, -.1), end = B.at(b - .1, H - 1.25, -.1); G.string(top, end, 8, .16, .12, WARM, B.shop);
+      B.box(a, b, H - 1.212, H - 1.08, -.3, .115, shop ? GOLD : BRONZE); const top = B.at(a + .1, H - 1.25, -.1), end = B.at(b - .1, H - 1.25, -.1); G.string(top, end, 8, .16, .12, WARM, B.shop);
     }
   }
-  B.box(0, L, H - 1.2, H - .7, -.4, .1, face); B.box(0, L, H - .7, H, -.4, .2, shop ? shop.dark : stone); B.box(-.03, L + .03, H, H + .28, -.3, .62, shop ? GOLD : stone); if (lod && !shop) for (let u = .1; u < L; u += .5) B.box(u, u + .22, H - .16, H, .2, .46, stone);
+  B.box(.03, L - .03, H - 1.2, H - .7, -.4, .1, face); B.box(0, L, H - .7, H, -.4, .2, shop ? shop.dark : stone); B.box(-.03, L + .03, H, H + .28, -.3, .62, shop ? GOLD : stone); if (lod && !shop) for (let u = .1; u < L; u += .5) B.box(u, u + .22, H - .16, H, .2, .46, stone);
   garland(B, G, .3, L - .3, H + .05, .58, .34, n, B.shop);
   return H + .28;
 }
@@ -280,7 +284,7 @@ const lookout = () => ({ W: 1, H: 1, F: 520, hung: UNITS.map(q => signOf(q.id)),
     lens(width, height) { const k = Math.min(height / 860 * 1.3, Math.max(width / 400, height / 860)), F = 520 * k; return { F, fov: 2 * Math.atan(height / 2 / F) * 180 / Math.PI, hy: Math.min(height / 2 + (HORIZON - .5) * 860 * k, height - 356 * k) }; },   // on a short page the horizon rises, so her shoes stay in the picture
     // the same said about her box on a page, for ui/ocha3d.js when she arrives here or leaves
     view(b) { const l = this.lens(b.w, b.h); return { fov: l.fov, y: b.y + l.hy - b.h / 2 }; },
-    cam: null, fit(cam, width, height) { const l = this.lens(width, height); this.cam = cam; this.W = width; this.H = height; this.F = l.F; cam.near = .1; cam.far = 260; cam.aspect = width / height; cam.fov = l.fov; cam.clearViewOffset(); cam.projectionMatrix.elements[9] = 2 * l.hy / height - 1; cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert(); },
+    cam: null, fit(cam, width, height) { const l = this.lens(width, height); this.cam = cam; this.W = width; this.H = height; this.F = l.F; cam.near = .2; cam.far = 260; cam.aspect = width / height; cam.fov = l.fov; cam.clearViewOffset(); cam.projectionMatrix.elements[9] = 2 * l.hy / height - 1; cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert(); },
     // which shop is at this point of the picture (0..1 across and down)? -1 none
     pick(x, y, cam = this.cam) { const r = new T.Raycaster(); r.setFromCamera(new T.Vector2(x * 2 - 1, 1 - y * 2), cam); const o = r.ray.origin, d = r.ray.direction; let best = -1, near = 1e9; UNITS.forEach((q, i) => { const g = this.hung[i], t = (-g.z - o.z) / d.z; if (t > 0 && t < near) { const px = o.x + d.x * t, py = o.y + d.y * t; if (px * q.s > HALF - g.w - 1.1 && px * q.s < HALF && py > g.y0 - .4 && py < g.y1 + g.up) { best = i; near = t; } } });
       for (const s of [-1, 1]) { const t = (s * HALF - o.x) / d.x; if (t <= 0 || t > near) continue; const z = -(o.z + d.z * t), y1 = o.y + d.y * t; if (y1 < -.5 || y1 > 13) continue; const i = UNITS.findIndex(q => q.s === s && z >= q.z && z < q.z + q.L); if (i >= 0) { best = i; near = t; } } return best; },
