@@ -1,7 +1,7 @@
 # The couture dresses
 
 Hygieia sells seven: the burgundy kebaya (C021, £48,000), the champagne satin gown (C031, £60,000), the crimson sequin gown (C030, £75,000),
-the ivory satin gown with a white fur stole (C034, £82,500), the black crystal gown (C032, £90,000) and, dearest of all, Persephone, the burgundy satin dress that burns (C033, £120,000), and the ocean wave gown (C035, £120,000). These last six are the finale: at her own pay they come after the last building of the town ([economy.md](economy.md)). What sets the seven apart is a
+the ivory satin gown with a white fur stole (C034, £82,500), and, dearest of all at £120,000 each, the three that are alive: Nyx, the black crystal gown with a night in it (C032), Persephone, the burgundy satin dress that burns (C033), and Amphitrite, the ocean wave gown (C035). These last six are the finale: at her own pay they come after the last building of the town ([economy.md](economy.md)). What sets the seven apart is a
 skirt that moves as one sheet of cloth, and three colours at the tailor.
 
 ## The skirt is a net of small bones
@@ -94,6 +94,25 @@ Its idle animation is an ocean that is worked out as it is drawn (`src/ui/ocha-s
 - Kit field `sea: { wave, surf, light, skirt }`: the height of a ripple in metres, two shares, and how much of the picture the skirt has to itself (its upper part, waist above and hem below, so that the way down the skirt is the way down the picture).
 - The mesh says where: `COLOR_0` red how far the cloth may rise (nothing at the waist and on her skin), alpha 1 on cloth and 0 on her skin and heels. It is never a colour.
 - The foam takes the tailor's second colour, the water (also the hollows between the rollers) the first, the heels the third.
+
+## The night in Nyx
+The black crystal gown carries a starry night that is worked out as it is drawn (`src/ui/ocha-night.js`), as the ocean gown carries its sea. She stands still, the night goes on.
+
+- **The sky**: deep blue brush strokes that stream along a milky way and wind in great whorls, after Van Gogh. **The stars**: three depths that shift against each other as one looks past the dress, so the cloth
+  is a window with the night behind it; each twinkles for itself, the great ones have rays.
+- **Constellations** (Orion, the Swan, Cassiopeia, the Lyre, the Plough, the Southern Cross) draw themselves over the train star by star, stand a while and fade. **Shooting stars** cross skirt and train every
+  one to three seconds. **Star dust**, 260 specks, rises off the train and goes out in the air.
+- On the dress the night lies where the GREEN of the light map is; on the tulle it is everywhere, and where it shines the veil is thicker, so that one sees the stars and not the wall behind them.
+- Its two pictures are made by the code when the dress is first worn; nothing to download. Kit field `night: { sky, stars }`, two strengths.
+- The tailor's main colour tints the sky, the second colour the stars, the third the heels.
+
+## A short skirt that wraps her legs
+Skin weights carry a narrow skirt where it was sewn, over legs that stand apart; when she crosses them it hangs round her like a box, 5 to 8 cm off her thighs. `src/ui/ocha-wrap.js` lays it on her instead, in the
+vertex shader after her bones have moved it: between her two thighs runs one sheet, and every point stands as far from it as her own leg is round there and a few millimetres more.
+
+- `COLOR_0` of the outfit's mesh says it: red how much a point is laid on (none at the waist, all at the hem), green how far from the sheet, 1 = 25 cm. It is never a colour.
+- Kit field `wrap: { left: [hip, knee], right: [hip, knee] }`: the line of each thigh in metres, in the pose the dress was sewn in.
+- The strip of thigh just above the hem is laid on the same way and a little tighter, inside the cloth, so that no skin shows through the edge.
 
 ## A bigger budget
 Hygieia's dresses may have more points than any other outfit, so that the glamour stays: up to 50,000 triangles (25,000 quads) against about 17,000, one 2048 picture and
