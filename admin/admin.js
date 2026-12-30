@@ -2,6 +2,8 @@
 // site; it carries no data. Everything shown comes from the game server,
 // which answers only a signed-in Google account whose verified email is in
 // the server's ADMIN_EMAILS. Anyone else who opens the page sees the door.
+import { listInBrowser } from '../src/core/google.js';
+
 const KEY = 'crx-admin';
 const $ = id => document.getElementById(id);
 const el = (tag, text, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
@@ -27,7 +29,7 @@ function door(message) {
   const m = $('doorMsg'); m.hidden = !message; m.textContent = message || '';
   if (!cfg.googleClientId) { m.hidden = false; m.textContent = 'Google sign-in is not set up for this site yet.'; return; }
   const draw = () => {
-    google.accounts.id.initialize({ client_id: cfg.googleClientId, ux_mode: 'popup', use_fedcm_for_button: true, callback: async r => {
+    google.accounts.id.initialize({ client_id: cfg.googleClientId, ux_mode: 'popup', use_fedcm_for_button: listInBrowser(), callback: async r => {
       m.hidden = false; m.textContent = 'Checking with the server…';
       try { token = (await post('google', r.credential)).token; localStorage.setItem(KEY, token); await show(); }
       catch (e) { m.textContent = e.message; }

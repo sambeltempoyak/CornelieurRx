@@ -10,7 +10,7 @@
 // Never her private files (her-kit-…, core/kit.js), the painted town (crx-town) or anything else:
 // a player's game is not in any of these, it is in the phone's storage and on the server.
 const FILES = {
- "index.html": "a9c7ea8812",
+ "index.html": "3662dc82c1",
  "dist/app-D8180DF6.css": "d8180df63d",
  "dist/c/award-XZSFNRQU.js": "4fe89db0a1",
  "dist/c/chunk-2VMD3LQW.js": "5c7fe87421",
@@ -38,7 +38,7 @@ const FILES = {
  "dist/c/herb-notes-ZFAX4DV3.js": "de121122f1",
  "dist/c/herb-parts-6ULRGH2E.js": "6d165c0817",
  "dist/c/herb-photos-QSGSMQLI.js": "f755e17a3f",
- "dist/c/main-FMNIOEDQ.js": "eaca490ba6",
+ "dist/c/main-RRAJJIVV.js": "09ce64ed14",
  "dist/c/medicine-stories-CPRXA2IA.js": "36a96afcc6",
  "dist/c/moves-compare-XBTG2MZP.js": "3a41cdbd91",
  "dist/c/ocha3d-XPB4Q6GJ.js": "3b88973502",

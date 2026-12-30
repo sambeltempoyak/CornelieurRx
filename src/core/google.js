@@ -7,6 +7,10 @@ import { CFG } from './config.js';
 const SRC = 'https://accounts.google.com/gsi/client';
 let loading = null;
 
+// Google can hand its account list to the browser itself (FedCM). A window inside another app is built on the same engine but has no
+// such list: every tap there is dismissed at once. Such a window names no maker, and there Google's own small window is used instead.
+export const listInBrowser = (nav = globalThis.navigator) => { const b = nav?.userAgentData?.brands; return !b || !b.length || b.some(x => !/^chromium$|not.*brand/i.test(x.brand)); };
+
 export const googleReady = () => !!CFG.googleClientId;
 
 function script() {
@@ -28,7 +32,7 @@ export async function googleButton(el, onToken, { text = 'continue_with' } = {})
   id.initialize({
     client_id: CFG.googleClientId,
     callback: r => { if (r && r.credential) onToken(r.credential); },
-    auto_select: false, cancel_on_tap_outside: true, ux_mode: 'popup', itp_support: true, use_fedcm_for_button: true,
+    auto_select: false, cancel_on_tap_outside: true, ux_mode: 'popup', itp_support: true, use_fedcm_for_button: listInBrowser(),
   });
   el.innerHTML = '';
   id.renderButton(el, { type: 'standard', theme: 'outline', size: 'large', shape: 'pill', text, logo_alignment: 'left', width: Math.min(320, Math.max(220, el.clientWidth || 280)) });
