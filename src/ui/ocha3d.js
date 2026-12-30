@@ -144,7 +144,7 @@ const FACE16 = {
 // base: a folder address. from: instead of a folder, { url(name) } that resolves each file's address (the private kit, core/kit.js).
 // first: { outfit, hair } she arrives in, so nothing else has to be read for it.
 export async function openKit(base, from = null, first = {}) {
-  const finer = new Map(), lights = {};      // the dense files of a laptop: by name, who gives their address; and the light row of each such outfit (better(), ui/dense.js)
+  const finer = new Map(), lights = {};      // the dense files of a laptop: by name, who gives their address; and the light row of each such piece (better(), ui/dense.js)
   const at = f => (finer.has(f) ? finer.get(f)(f) : from ? from.url(f) : Promise.resolve(base + encodeURIComponent(f)));
   const sheet = await at('kit.json').then(u => fetch(u)).then(r => { if (!r.ok) throw new Error('no kit at ' + base); return r.json(); });
   const L = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), TL = new T.TextureLoader();
@@ -222,7 +222,8 @@ export async function openKit(base, from = null, first = {}) {
     const bones = []; g.scene.traverse(o => { if (o.isMesh) { o.material = unlit(o.material); o.frustumCulled = false; } if (o.isBone) bones.push([o, o.quaternion.clone()]); });
     const sway = {}; for (const l of sws) l.forEach(a => { sway[a.name] = a; });
     return { id: h.id, o: g.scene, sf, sh, mf, mh, bones, sway, live: h.live && liveHair(g.scene, h.live, figure) };
-  }).catch(e => { delete hairs[h.id]; throw e; });   // a lost file is asked for again next time
+  }).catch(e => { delete hairs[h.id]; const l = lights[h.id]; if (!l || h === l) throw e;   // a lost file is asked for again next time; finer locks that can't be read: back to the light ones
+    console.warn('back to the light one:', h.id, e.message); for (const [n, p] of finer) if (p.of === h.id) finer.delete(n); sheet.hair[sheet.hair.findIndex(x => x.id === h.id)] = l; return loadHair(l); });
   /* outfits: each brings its own skeleton; the head hangs on whichever one is worn */
   const worn = {}; let body = null;
   // the legs her clips were made on, and those of an outfit: joints as they stand, and the points of its shoes (kit sheet, legsheet.py). A kit without them: the clips as they are
@@ -241,7 +242,7 @@ export async function openKit(base, from = null, first = {}) {
   /* A dense piece takes the place of the light one. Worn right now: it is read first, and she changes into it when she stands still. */
   function worse(id) { const f = lights[id]; for (const [n, p] of finer) if (p.of === id) finer.delete(n); sheet.outfits[sheet.outfits.findIndex(x => x.id === id)] = f; return f; }
   function better(id, { files, set, url }) {
-    const i = sheet.outfits.findIndex(x => x.id === id); if (i < 0) return betterHair(id, files, url);
+    const i = sheet.outfits.findIndex(x => x.id === id); if (i < 0) return betterHair(id, files, url, set);
     const give = n => url(n); give.of = id; lights[id] ||= sheet.outfits[i]; for (const n of files) finer.set(n, give);
     sheet.outfits[i] = { ...lights[id], ...set }; KEEP.worn = 2;      // a 4K picture holds sixteen times the memory of a 1K one
     const old = worn[id]; if (!old) return true;
@@ -254,10 +255,12 @@ export async function openKit(base, from = null, first = {}) {
     }).catch(e => console.warn('dense:', id, e.message));
     return true;
   }
-  // the same for a haircut: finer locks and a 4K picture on the same bones; its shadow and its mask on her head stay the light ones
-  function betterHair(id, files, url) {
-    const row = sheet.hair.find(x => x.id === id); if (!row) return false;
-    for (const n of files) finer.set(n, url); const old = hairs[id]; if (!old) return true;
+  // the same for a haircut: finer locks and a 4K picture; its shadow and its mask on her head stay the light ones.
+  // set: the laptop's own rig (more and thinner locks, calmer springs), so the phone's hair keeps its own
+  function betterHair(id, files, url, set) {
+    const i = sheet.hair.findIndex(x => x.id === id); if (i < 0) return false;
+    const give = n => url(n); give.of = id; lights[id] ||= sheet.hair[i]; for (const n of files) finer.set(n, give);
+    const row = sheet.hair[i] = { ...lights[id], ...set }, old = hairs[id]; if (!old) return true;
     delete hairs[id];
     old.then(async h => {
       const nap = ms => new Promise(ok => setTimeout(ok, ms));
