@@ -18,6 +18,12 @@ skirt that moves as one sheet of cloth, and three colours at the tailor.
 - The three carry a 2048 picture, the other outfits 1024: sequins, satin and batik need it, and only one dress is loaded at a time (360 to 790 KB).
 - Nothing is loaded for it but the dress. It rests with the rest of her (`rest.js`).
 - `feel` in the sheet says how a cloth behaves (heavy sequins, light satin, stiff batik); the defaults are `FEEL` in the file.
+- It falls while she stands and sways once, slowly, when she moves. What keeps it so (all in `FEEL`): `air` is strong, `pull` towards the drawing is weak at the hem, and
+  every joint takes `calm` of its speed from those round it, so a sway goes through the whole skirt and a flutter dies. Of every step and turn of her hips the cloth is
+  given `carry` and `whirl` at once; only the rest has to be caught up with. What hardly moves comes to rest (`still`), nothing goes faster than `swift`.
+- A leg moves the cloth but never throws it: `shove()` takes away nearly all the speed a push would give. Before that the slit's edge whipped about for ever, even
+  while she stood, because each push gave a little more than the last one took. If a skirt ever trembles again, look there first.
+- What is drawn (`glide`) follows the net a moment later and at most `step` a sixtieth of a second, so a stamp or a whirl shows as cloth that glides over.
 - C021 keeps its older `cloth` beside its `net`: a copy of the game from before nets still finds everything it asks for.
 
 - `hang` in a net (optional): how the skirt falls when nothing holds it out. The crimson gown was drawn with a wide back, so held to its drawing it stood
