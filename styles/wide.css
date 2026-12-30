@@ -17,6 +17,8 @@
   .homebooks { order: 1; flex: 0 1 400px; }
   .rings { order: 2; flex: 1 1 430px; max-width: 640px; margin-left: auto; padding: 0; justify-content: space-between; }
   .homeright { order: 3; }
+  @media (max-width: 1280px) { .hometop { column-gap: 12px; } .homebooks { flex-basis: 310px; } .rings { flex-basis: 370px; } .homeright { margin-left: auto; } }
+  @media (max-width: 1130px) { .homebooks { flex-basis: 280px; } .rings { flex-basis: 330px; } .hometop { padding-inline: 14px; } }
   .homeocha { left: 12px; width: 300px; height: min(52%, 460px); }
   .homesay { left: 262px; bottom: min(33%, 292px); max-width: 300px; font-size: 14.5px; padding: 10px 28px 11px 14px; }
   .homesay .eyebrow { font-size: 10px; } .homesay em { font-size: 11px; }

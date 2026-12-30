@@ -8,7 +8,7 @@
 import { S } from '../core/store.js';
 import { CFG } from '../core/config.js';
 import { kitAllowed, openPrivateKit, openDenseKit, openFinestKit } from '../core/kit.js';
-import { dense, best } from './device.js';
+import { dense, best, setQuality, fellOver, watchHeavy } from './device.js';
 import { OUTFITS } from '../content/outfits.js';
 import { toast } from './dom.js';
 
@@ -31,11 +31,13 @@ async function follow(kit, rest, tries = 0) {
   try { await kit.load(n => rest(n) && hers(n), () => {}, 1, quiet); await kit.load(rest, () => {}, 1, quiet); }
   catch (e) { if (tries < 6 && e.code !== 'NOT_APPROVED' && e.code !== 'SIGNED_OUT') { await new Promise(ok => setTimeout(ok, 30000 * (tries + 1))); return follow(kit, rest, tries + 1); } }
 }
-// On a laptop her clothes come once more, dense and in 4K (ui/dense.js), or finer still where "Better quality" is on. A phone never gets as far as asking.
+// Where a heavier set is chosen (ui/device.js) her clothes come once more, dense and in 4K, or finer still (ui/dense.js). On the light set nothing is asked for.
 const wornFrom = new Map(); let round = 0, lightIn = null;
 export const finerState = { here: 0, of: 0, best: false, none: false };      // for the sheet of ui/quality.js; window hears 'crx-finer'
 async function finer(light, tries = 0) {
   const mine = ++round, go = () => mine === round, say = o => { if (go()) { Object.assign(finerState, o); window.dispatchEvent(new Event('crx-finer')); } };
+  if (!dense()) { for (const id of wornFrom.keys()) if (three.plainer) three.plainer(id); wornFrom.clear(); say({ here: 0, of: 0, best: false, none: false }); return; }
+  watchHeavy();
   try {
     const top = best(), test = (base, which) => (base ? folderKit(base, which) : null), usable = k => k && (!k.has || k.has('hd.json'));
     const max = top ? test(globalThis.CRX_KIT_MAX, 'max') || (globalThis.CRX_KIT_HD ? null : await openFinestKit()) : null;
@@ -45,6 +47,8 @@ async function finer(light, tries = 0) {
   } catch (e) { console.warn('the dense clothes wait:', e.message); if (go() && tries < 4 && e.code !== 'NOT_APPROVED' && e.code !== 'SIGNED_OUT') setTimeout(() => go() && finer(null, tries + 1), 60000 * (tries + 1)); }
 }
 if (typeof window !== 'undefined') window.addEventListener('crx-quality', () => { if (three) finer(lightIn); });
+// How she runs here just now (pace() in ui/ocha3d.js); null when she is not drawn.
+export const ochaPace = () => (three && three.pace && host && host.isConnected ? three.pace() : null);
 // a folder of dense files, for trying them before they are in the private kit
 const folderKit = (base, which) => ({ which, has: () => true, kept: async () => true, url: async n => base + n, load: async () => {} });
 
@@ -70,7 +74,7 @@ export function bringOcha(onProgress = () => {}) {
     three = await m.openKit(kitUrl(), kit, { outfit: S.wear, hair: S.hair }); if (world) three.world(world);
     if (host) put(host);
     if (soonWorld) ochaWarm(...soonWorld);
-    finer(lightIn = light);
+    lightIn = light; if (fellOver()) { setQuality('light'); setTimeout(() => toast('The game closed by itself last time, so she is back in her light files. You can choose again under Picture quality.'), 4000); } else finer(light);
     return true;
   })().finally(() => { trying = null; });
 }

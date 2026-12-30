@@ -175,7 +175,7 @@ function top() {
       <g transform="translate(12.400 12.400) scale(.8)" fill="none" stroke="#5A4470" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${SYMBOL[p.id] || ''}</g>
       <circle cx="35" cy="35" r="8" fill="url(#rg${i})" stroke="#fff" stroke-width="1.500"/><text x="35" y="38.400" text-anchor="middle" font-size="${lv > 9 ? 8.5 : 9.5}" font-weight="700" fill="#fff">${lv}</text></svg><span>${esc(TAG[p.id] || p.short)}</span></button>`;
   }).join('')}</div>`;
-  const right = $('homeRight'), fine = qualityButton(); if (fine) right.appendChild(fine); right.appendChild(sndBtn || (sndBtn = soundButton())); right.appendChild(fullButton());
+  const right = $('homeRight'); right.appendChild(qualityButton()); right.appendChild(sndBtn || (sndBtn = soundButton())); right.appendChild(fullButton());
 }
 const purse = () => reread($('homeBooks'));
 

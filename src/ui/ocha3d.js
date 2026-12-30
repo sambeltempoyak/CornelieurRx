@@ -32,7 +32,7 @@ import { award, GROUP } from './ocha-award.js';
 import { repaint } from './award-things.js';
 import { jewels } from './ocha-jewels.js';
 import { onWake } from './wake.js';
-import { best } from './device.js';
+import { richLight, onLaptop } from './device.js';
 import { gap, nextPicture, noPicture } from './rest.js';
 
 // camera [x, y, z, look-at height], field of view 28; +x is her left, the side the light falls on.
@@ -239,17 +239,25 @@ export async function openKit(base, from = null, first = {}) {
     const sk = skins[0] && skins[0].skeleton, own = sk && sk.bones[0].matrixWorld.clone().multiply(sk.boneInverses[0]).invert();      // from metres into the outfit's own numbers
     return { f, r, dyes, silks, silk, sparks, spark, seas, blaze, arms, skins, own, human, hb, stand: standOn(f.id, rest, feet), hipBone: hips, inv: hb.matrixWorld.clone().invert(), hips: hips.position.clone(), rest, mix: new T.AnimationMixer(r), clips: {}, legs: legGuard({ r }), round: sheet.hair.some(h => h.live) ? hairBody(r) : null, cloth: f.net ? liveNet(r, f.net, figure) : f.cloth ? liveCloth(r, f.cloth.pieces, figure) : null };
   }).catch(e => { delete worn[f.id]; if (!lights[f.id] || f === lights[f.id]) throw e; console.warn('back to the light one:', f.id, e.message); return loadBody(worse(f.id)); });
-  /* A dense piece takes the place of the light one. Worn right now: it is read first, and she changes into it when she stands still. */
+  /* A dense piece takes the place of the light one. Worn right now: it is read first, and she changes into it when she stands still. plainer(): the light one again. */
+  function plainer(id) {
+    if (!lights[id]) return false; const i = sheet.hair.findIndex(x => x.id === id); if (i < 0) worse(id); else { sheet.hair[i] = lights[id]; for (const [n, p] of finer) if (p.of === id) finer.delete(n); }
+    delete lights[id]; if (!Object.keys(lights).length) { KEEP.worn = 3; KEEP.hairs = 2; } return i < 0 ? swap(id) : swapHair(id);
+  }
   function worse(id) { const f = lights[id]; for (const [n, p] of finer) if (p.of === id) finer.delete(n); sheet.outfits[sheet.outfits.findIndex(x => x.id === id)] = f; return f; }
   function better(id, { files, set, url }) {
     const i = sheet.outfits.findIndex(x => x.id === id); if (i < 0) return betterHair(id, files, url, set);
     const give = n => url(n); give.of = id; lights[id] ||= sheet.outfits[i]; for (const n of files) finer.set(n, give);
-    sheet.outfits[i] = { ...lights[id], ...set }; KEEP.worn = 2;      // a 4K picture holds sixteen times the memory of a 1K one
+    sheet.outfits[i] = { ...lights[id], ...set }; KEEP.worn = onLaptop() ? 2 : 1;      // a 4K picture holds sixteen times the memory of a 1K one
+    return swap(id);
+  }
+  function swap(id) {
+    const row = () => sheet.outfits.find(x => x.id === id);
     const old = worn[id]; if (!old) return true;
     delete worn[id]; for (const k of [id, id + '.more']) if (cloths[k] && !(body && body.f.id === id)) { cloths[k].then(t => { if (t) t.dispose(); }, () => {}); delete cloths[k]; }
     old.then(async b => {
       const nap = ms => new Promise(ok => setTimeout(ok, ms));
-      if (body === b) { await loadBody(sheet.outfits[i]).catch(() => {}); while (body === b && host && (taken() || once || air)) await nap(500); if (body === b) await dress(want.outfit, want.hair); }
+      if (body === b) { await loadBody(row()).catch(() => {}); while (body === b && host && (taken() || once || air)) await nap(500); if (body === b) await dress(want.outfit, want.hair); }
       while (body === b) await nap(500);
       b.mix.stopAllAction(); b.mix.uncacheRoot(b.r); letGo(b.r);
     }).catch(e => console.warn('dense:', id, e.message));
@@ -260,7 +268,10 @@ export async function openKit(base, from = null, first = {}) {
   function betterHair(id, files, url, set) {
     const i = sheet.hair.findIndex(x => x.id === id); if (i < 0) return false;
     const give = n => url(n); give.of = id; lights[id] ||= sheet.hair[i]; for (const n of files) finer.set(n, give);
-    const row = sheet.hair[i] = { ...lights[id], ...set }, old = hairs[id]; if (!old) return true;
+    sheet.hair[i] = { ...lights[id], ...set }; KEEP.hairs = onLaptop() ? 2 : 1; return swapHair(id);
+  }
+  function swapHair(id) {
+    const row = sheet.hair.find(x => x.id === id), old = hairs[id]; if (!old) return true;
     delete hairs[id];
     old.then(async h => {
       const nap = ms => new Promise(ok => setTimeout(ok, ms));
@@ -578,10 +589,12 @@ export async function openKit(base, from = null, first = {}) {
     if (body) { hip.setFromMatrixPosition(body.hipBone.matrixWorld); shadow.position.set(hip.x, 0, hip.z); }   // her steps carry her a little: her shadow goes with her
     faceTick(dt);
   }
+  const paces = [];      // milliseconds between her last pictures
   function frame(now) {
     // about thirty pictures a second is plenty for her, and twelve when nobody has touched the game for a minute (ui/rest.js); while the page moves with her she keeps its pace
     const wait = air ? 12 : gap(30, 80), left = wait - (now - last), no = !host || document.hidden || left > 0;
     raf = nextPicture(frame, no ? left : wait); if (no) return;
+    if (wait > 31) paces.length = 0; else if (wait > 20) { paces.push(now - last); if (paces.length > 60) paces.shift(); }      // only at full pace: at rest she is slow on purpose
     const dt = Math.min(0.1, (now - last) / 1000); last = now;   // a late picture moves her on by the time that really passed
     tick(dt);
     if (yawTo !== null) { yaw += (yawTo - yaw) * Math.min(1, dt * 2.4); if (Math.abs(yawTo - yaw) < 0.004) { yaw = yawTo; yawTo = null; } figure.rotation.y = yaw; }   // a slow turn asked for by a button
@@ -661,7 +674,7 @@ export async function openKit(base, from = null, first = {}) {
   /* the richer light of a laptop (ocha-rays.js): on with the better quality, off without it, at once. A phone never fetches it. */
   let rich = null, richer = 0; const faceAt = new T.Vector3(); const sewn = () => { body.rest.forEach(([o, p, q]) => { o.position.copy(p); o.quaternion.copy(q); }); if (hairOn) hairOn.bones.forEach(([o, q]) => o.quaternion.copy(q)); figure.updateMatrixWorld(true); for (const a of body.arms) a(); };      // the pose her pictures were made in
   async function light() {
-    const n = ++richer, want = !plain && (best() || !!globalThis.CRX_RAYS); if (want === !!rich) return;
+    const n = ++richer, want = !plain && (richLight() || !!globalThis.CRX_RAYS); if (want === !!rich) return;
     if (!want) { rich.end(); rich = null; shadow.visible = !(on && on.mirror); return; }
     const { rays } = await import('./ocha-rays.js'); if (n !== richer || rich) return; const r = rays(R, figure, shadow, scene); if (!r) return; await r.ready([figure], cam); if (n !== richer || !body) { r.end(); return; } rich = r;
     const now = body.rest.map(([o]) => [o, o.position.clone(), o.quaternion.clone()]), locks = hairOn ? hairOn.bones.map(([o]) => [o, o.quaternion.clone()]) : [];
@@ -721,7 +734,9 @@ export async function openKit(base, from = null, first = {}) {
       ahead();
     },
     unmount() { endTrip(); air = null; host = null; noPicture(raf); raf = 0; if (ro) ro.disconnect(); cv.remove(); },
-    dress, better,
+    dress, better, plainer,
+    // how she runs on this device just now: pictures a second, where thirty are wanted, and the triangles in one; null until enough have been counted
+    pace() { const l = [...paces].sort((a, b) => a - b); return l.length < 20 ? null : { fps: Math.min(30, Math.round(1000 / l[l.length >> 1])), slow: Math.round(l[Math.floor(l.length * 0.9)]), tris: R.info.render.triangles }; },
     // the main cloth of each outfit in a colour of the player's own ({ id: '#rrggbb' }; none = as it was made); couture also under 'id.second' and 'id.shoes'
     dye(all) { colours = { ...all }; return body ? paint(body) : Promise.resolve(); },
     // what she wears besides her clothes: { eyes, ears, neck, wrist, finger } with ids of content/jewels.js. under(slot, outfit): what covers that place in those clothes, '' when it shows

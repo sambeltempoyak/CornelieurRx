@@ -8,10 +8,10 @@
 import { ACC, signedIn, post, onAccount } from './account.js';
 
 const NOTE = 'crx-kit';                 // { version, sizes, at } as last told by the server
-// Three kits, each with its own note and its own store on this device: the light one everybody plays with, the dense one that only a laptop asks for,
-// and the finest, for a laptop with "Better quality" on (ui/device.js, docs/laptop.md). They never share a store, so nothing that looks after one can touch another.
-const LIGHT = { which: 'kit', note: NOTE, store: 'her-kit-', memory: new Map() }, DENSE = { which: 'hd', note: NOTE + '-hd', store: 'her-hd-', memory: new Map() },
-  FINEST = { which: 'max', note: NOTE + '-max', store: 'her-max-', memory: new Map() }, KITS = [LIGHT, DENSE, FINEST];
+// Three kits, each with its own note and its own store on this device: the light one everybody plays with, the dense one a laptop asks for,
+// and the finest (ui/device.js says which one this device plays with, docs/laptop.md). era: raised when a store is emptied by hand. They never share a store, so nothing that looks after one can touch another.
+const LIGHT = { era: 0, which: 'kit', note: NOTE, store: 'her-kit-', memory: new Map() }, DENSE = { era: 0, which: 'hd', note: NOTE + '-hd', store: 'her-hd-', memory: new Map() },
+  FINEST = { era: 0, which: 'max', note: NOTE + '-max', store: 'her-max-', memory: new Map() }, KITS = [LIGHT, DENSE, FINEST];
 const CACHE = (k, v) => k.store + v;      // Cache Storage, one per kit version
 const PATH = '/__her/';                 // names inside that cache (never fetched from the network)
 // (memory: where Cache Storage is not available)
@@ -25,6 +25,22 @@ export async function forgetKit() {
   for (const k of KITS) { k.memory.clear(); try { localStorage.removeItem(k.note); } catch (e) { /* fine */ } }
   if (!hasCaches()) return;
   try { for (const k of await caches.keys()) if (KITS.some(x => k.startsWith(x.store))) await caches.delete(k); } catch (e) { /* fine */ }
+}
+
+// What one of the sets weighs and how much of it is on this device already, in bytes; null when nobody can say. Nothing is fetched but the list.
+export async function kitHolds(which) {
+  const k = KITS.find(x => x.which === which), old = note(k); if (!k) return null; let of = 0, here = 0; const sum = o => Object.values(o || {}).reduce((a, n) => a + (+n || 0), 0);
+  if (old) { of = sum(old.sizes); for (const n of Object.keys(old.sizes || {})) if (k.memory.has(n)) here += +old.sizes[n] || 0;
+    if (hasCaches()) try { for (const r of await (await caches.open(CACHE(k, old.version))).keys()) here += +old.sizes[decodeURIComponent(r.url.split(PATH)[1] || '')] || 0; } catch (e) { /* none here */ } }
+  if (kitAllowed()) try { const now = await post('kitInfo', ACC.token, ...(k === LIGHT ? [] : [which])); if (k === LIGHT || now.which === which) of = sum(now.files) || of; } catch (e) { /* no signal: what was told last */ }
+  return of ? { of, here: Math.min(here, of) } : null;
+}
+// Takes one of the two heavy sets off this device. The light one stays, and so does everything that is not a file of hers: a save is nowhere near this.
+export async function clearKit(which) {
+  const k = KITS.find(x => x.which === which); if (!k || k === LIGHT) return false;
+  k.era++; k.memory.clear(); try { localStorage.removeItem(k.note); } catch (e) { /* fine */ }
+  if (hasCaches()) for (const c of await caches.keys()) if (c.startsWith(k.store)) await caches.delete(c);
+  return true;
 }
 
 function bytes(b64) {
@@ -74,6 +90,7 @@ export const openDenseKit = () => openKept(DENSE);
 export const openFinestKit = () => openKept(FINEST);
 async function openKept(k) {
   if (!kitAllowed()) return null;
+  const era = k.era, put = (name, blob) => (k.era === era ? keep(k, info.version, name, blob) : null);      // a parcel still on its way when the set is cleared is not kept
   let info = note(k); const more = k === LIGHT ? [] : [k.which];
   try {
     const fresh = await post('kitInfo', ACC.token, ...more);
@@ -101,7 +118,7 @@ async function openKept(k) {
           const w = batch.get(name); if (!w) continue;
           if (!f) { w.no(new Error('not in the kit: ' + name)); continue; }
           const blob = new Blob([bytes(f.b64)], { type: typeOf(name) });
-          await keep(k, info.version, name, blob); w.ok(blob);
+          await put(name, blob); w.ok(blob);
         }
         const left = (got.left || []).filter(n => batch.has(n));
         if (left.length >= names.length) throw new Error('the server sent nothing');
@@ -149,7 +166,7 @@ async function openKept(k) {
           catch (e) { if (e.code === 'NOT_APPROVED' || e.code === 'SIGNED_OUT' || ++tries > 2) throw e; continue; }
           for (const [name, f] of Object.entries(got.files || {})) {
             if (!f) continue;
-            await keep(k, info.version, name, new Blob([bytes(f.b64)], { type: typeOf(name) }));
+            await put(name, new Blob([bytes(f.b64)], { type: typeOf(name) }));
             done += size(name); onProgress(done, total);
           }
           const left = (got.left || []).filter(n => ask.includes(n));

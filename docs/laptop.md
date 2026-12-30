@@ -1,14 +1,21 @@
-# The laptop version
+# The laptop version, and which files a device plays with
 
-One game, one save, one address. On a laptop the pages are laid out for a wide window and her clothes come in 4K; on a phone nothing changes.
+One game, one save, one address. On a laptop, and on a tablet lying down, the pages are laid out for a wide window. How fine her clothes are is a separate choice, on every device.
 
 ## Two answers, kept apart (`src/ui/device.js`)
-- **`wide()`: the pages.** `html[data-layout=wide]` is set on a laptop whose window has room (940 px wide, 480 high, 1.2 times as wide as high). It follows the window: a narrow one gets the
-  column of the phone back. All of it is `styles/wide.css`, loaded last, every rule under that one mark, plus a few sizes that code works out (`wide()` in counter, games, home, shops, spot).
-- **`dense()`: her files.** The high-quality kit, only on a laptop with at least 4 GB of memory (where the browser tells) and no data saver. It never changes while the game is open.
+- **`wide()`: the pages.** `html[data-layout=wide]` is set on a laptop or a tablet (`tablet()`) whose window has room (940 px wide, 480 high, 1.2 times as wide as high). It follows the window: a narrow or upright one gets
+  the column of the phone back. All of it is `styles/wide.css`, loaded last, every rule under that one mark, plus a few sizes that code works out (`wide()` in counter, games, home, shops, spot).
+- **`quality()`: her files**, `'light'`, `'hd'` or `'max'`. By itself a laptop (4 GB of memory where the browser tells, no data saver) takes `'hd'` and everything else `'light'`. **A phone or a tablet never fetches a heavy file until its player chooses it.**
 - A laptop is a machine with a mouse or trackpad, a screen of 600 px or more, and no sign of Android, iPhone or iPad. An iPad calls itself a Mac, but has a touch screen. In doubt it is a phone.
-- To offer the high-quality files on a phone one day, change `dense()` alone. Before that, measure: one 4K picture takes about 90 MB of a phone's graphics memory.
 - `?layout=wide` and `?layout=phone` show the other pages, for checks. They do not change which files are fetched.
+
+## The choice: "Picture quality" (`src/ui/quality.js`)
+- The gem button beside the full screen, on every device. Three sets with triangles, picture size, megabytes (from the server's own list) and graphics memory; how many pictures a second she makes here and now (`pace()`, half-way value of the
+  last sixty at full pace); and a button that deletes a heavy set that lies here and is not in use.
+- Kept on this device (`crx-set`; the older `crx-best` is still understood), never in her save. `window` hears `crx-quality`, and she changes at once (`better()`, `plainer()` in `src/ui/ocha3d.js`).
+- `clearKit()` in `src/core/kit.js` empties the store and the note of `hd` or `max` only. A save is nowhere near it, and it refuses the light kit.
+- **When a device cannot carry it:** iOS closes a page that takes too much memory without a word. While a heavy set is in use and seen, the mark `crx-heavy` stands (not on a laptop); leaving takes it off. Found at the next opening, the game goes back to the light set and says so.
+- Graphics memory is worked out, not measured: 4 bytes a point, a third more for the small copies: 6 MB for 1024 px, 90 MB for 4096 px. Off a laptop only one outfit stays in memory. No real iPhone or iPad has been measured with the heavy sets yet.
 
 ## The dense kit
 - It lies in Drive `70 PRIVATE/kit-hd`. **Never put a dense file into `kit`:** every phone fetches all that is there. The server (`kitInfo` and `kitFiles` with `'hd'`) serves it behind the same tick;
@@ -20,13 +27,11 @@ One game, one save, one address. On a laptop the pages are laid out for a wide w
 - On the device it has a store of its own (`her-hd-…`, note `crx-kit-hd`), emptied at sign-out like the light one.
 
 ## Better quality
-- The gem button beside the full screen (`src/ui/quality.js`), on laptops only: `best()` in `device.js`, kept on this machine (`crx-best`), never in her save. `window` hears `crx-quality` when it is turned; whatever else makes
-  the picture richer hangs on the same switch.
-- Its files are a third kit, `70 PRIVATE/kit-max`, served as `'max'`: same names, same `hd.json`. On the device: `her-max-…`, note `crx-kit-max`. While a finer piece travels she wears the dense one; what `kit-max` lacks comes from `kit-hd`.
-- Switching back wears the dense set at once and keeps the finer files until sign-out. Trying it: `globalThis.CRX_KIT_MAX` beside `CRX_KIT_HD`.
+- `best()`: the set `'max'`. A third kit, `70 PRIVATE/kit-max`: same names, same `hd.json`. On the device: `her-max-…`, note `crx-kit-max`. While a finer piece travels she wears the dense one, if that is here; what `kit-max` lacks comes from `kit-hd`.
+- Going to another set keeps the files until they are deleted under "Picture quality" or the player signs out. Trying it: `globalThis.CRX_KIT_MAX` beside `CRX_KIT_HD`.
 
 ## The richer light (`src/ui/ocha-rays.js`)
-Comes and goes with "Better quality", at once. Ejak asked for ray tracing as in a laptop game (30 December 2026). A web page has no way to the graphics chip's ray tracing: neither WebGL nor WebGPU offers it. So the same question, "is this
+Comes and goes with "Better quality", at once, on a laptop only (`richLight()`): it is not measured anywhere else. Ejak asked for ray tracing as in a laptop game (30 December 2026). A web page has no way to the graphics chip's ray tracing: neither WebGL nor WebGPU offers it. So the same question, "is this
 point seen from there?", is asked another way, for every picture.
 - **Eight places** round her: the lamp, where the light in her pictures comes from, and seven parts of the room. From each she is drawn as a map of distances, with her own materials: whatever moves a point (bones, nets, arms, waves, a wrap) moves its shadow.
   The lamp's map is 2048, new in every picture; the room's are 512, every other one in turn.

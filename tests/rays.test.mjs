@@ -24,5 +24,5 @@ test('switched on, every material learns it, and switched off it forgets it agai
 });
 test('a graphics chip that cannot do it is left alone', () => { assert.equal(rays({ capabilities: { isWebGL2: false } }, null, null, null), null); });
 test('the file is only fetched when the better quality is on', () => {
-  const s = readFileSync(new URL('../src/ui/ocha3d.js', import.meta.url), 'utf8'); assert.ok(!/^import .*ocha-rays/m.test(s)); assert.ok(s.indexOf('best() ||') > 0 && s.indexOf('best() ||') < s.indexOf("import('./ocha-rays.js')"));
+  const s = readFileSync(new URL('../src/ui/ocha3d.js', import.meta.url), 'utf8'); assert.ok(!/^import .*ocha-rays/m.test(s)); assert.ok(s.indexOf('richLight() ||') > 0 && s.indexOf('richLight() ||') < s.indexOf("import('./ocha-rays.js')"));
 });
