@@ -157,6 +157,8 @@ own shape at rest; a burning edge like paper that runs **down**, not too fast, o
   edge of its own that creeps on unevenly; little holes begin to burn in front of it. The cloth browns, then comes a thin bright thread with a narrow glow, then char with embers, and about 10 cm behind it the cloth is whole again.
 - What is painted red burns, skin and gold do not. Sheer cloth gets denser where it burns, else a glow in it could not be seen.
 - **The swell**: up to 6 cm at the hem where a line passes, a long back and a steep front, less at her sides where her hands hang. The satin's sheen tilts with it. Between two lines the cloth hangs in its own folds.
+- **The aura** (30 December, his wish: "some aura or plasma radiating from her dress", strongest where the line burns): `plasma()` hangs 150 soft tufts of light on the satin and 150 on the sleeves. They stretch away from the cloth, are drawn
+  14 cm behind it (34 cm for a sleeve, which may hang in front of her), so that they stand round her outline and never cover the dress, and read the same `fireLine()`: faint everywhere, wide and bright in a band that goes down with the line. Thin threads run through them, not drawn flames.
 - **The embers**: `embers()`, 110 small squares in one draw, float up round her hips and follow her a little late.
 - Kit field `fire: { wave, much, fast, light }`: how far the cloth lifts (.055 is about 6 cm), how strongly it burns, metres a second, how much light falls beside the line. `flames` and `train` are no longer read.
 - The tailor's colours dye the satin and the gold as on any dress; the ember keeps the colour of fire.
