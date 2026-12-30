@@ -55,6 +55,20 @@ function draw(d) {
     tile(waiting, 'not approved', waiting > 0), tile(d.kit.files, `her files (${(d.kit.kb / 1024).toFixed(1)} MB)`), tile(d.content.medicines ?? 0, 'medicines live'));
   b.append(tiles);
 
+  // The open door: anybody who signs in, until it is closed here.
+  if (d.open) {
+    const o = d.open, obox = el('div', null, 'bar'), ob = el('button', o.on ? 'Close the login' : 'Open the login to anybody', o.on ? '' : 'ghost');
+    b.append(el('h2', o.on ? 'Login: open to anybody' : 'Login: closed'));
+    b.append(el('p', o.on
+      ? `Open${o.since ? ` since ${new Date(o.since).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}` : ''}. Anybody who signs in with Google is let in at once and receives her model. ${o.letIn} let in this way so far. Close it when your friends are in; they stay in.`
+      : `Only your tick or the friends' question lets someone in. Open it, and anybody who signs in with Google comes in at once and receives her model.${o.letIn ? ` ${o.letIn} came in while it was open; untick them below if you wish.` : ''}`, o.on ? 'msg' : 'muted'));
+    ob.onclick = async () => {
+      ob.disabled = true;
+      try { await post('adminOpen', token, !o.on); show(); } catch (e) { ob.textContent = e.message; ob.disabled = false; }
+    };
+    obox.append(ob); b.append(obox);
+  }
+
   b.append(el('h2', 'Status'));
   const f = el('div', null, 'facts');
   f.append(fact('Google sign-in', d.server.google ? 'on' : 'not set on the server'),
@@ -99,6 +113,7 @@ function draw(d) {
     if (!p.google) c1.append(el('span', 'old account', 'tag old'));
     c1.append(el('small', p.email || 'no email'));
     if (/friends' question/.test(p.note || '')) c1.append(el('span', 'by the question', 'tag old'));
+    if (/while the door was open/.test(p.note || '')) c1.append(el('span', 'while open', 'tag old'));
     const c2 = el('td', ago(p.lastLogin)); if (p.devices) c2.append(el('small', `${p.devices} ${p.devices === 1 ? 'device' : 'devices'} signed in`));
     const c5 = el('td', p.rank || ''); c5.append(el('small', `${p.shifts} shifts, ${p.stages} levels`));
     tr.append(c0, c1, c2, el('td', String(p.logins)), el('td', day(p.registered)), c5, el('td', p.savedAt ? ago(p.savedAt) : 'no save'));

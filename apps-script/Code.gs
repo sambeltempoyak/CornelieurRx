@@ -13,7 +13,7 @@
  *                       installAutoPublish()  removeAutoPublish()
  * Web app, POST {fn, args} (accounts and saves, see the PLAYERS section):
  *   google me logout loadSave putSave (which also writes the readable tabs, see THE LEDGER)
- *   kitInfo kitFiles admin adminApprove
+ *   kitInfo kitFiles screen screenAnswer admin adminApprove adminScreen adminOpen
  * Web app (GET, read only):
  *   ?action=ping
  *   ?action=content&have=<version>[&channel=draft&key=<DRAFT_KEY>]
@@ -586,9 +586,31 @@ function screenSet_() {
   return { on: prop_('SCREEN_ON') === '1', ready: ok, question: prop_('SCREEN_QUESTION'), options: opts, answer: norm_(prop_('SCREEN_ANSWER')), names: names };
 }
 function triesLeft_(u) { return Math.max(0, SCREEN_TRIES - (Number(u.screen_tries) || 0)); }
+
+/* ---- The open door ----
+ * While OPEN_ON is 1, any signed-in account is approved the moment it reaches
+ * the door: no name, no question, no tick. Closing it stops new people; those
+ * who came in stay ticked. Somebody the owner unticked by hand is not let back
+ * in by it (KEPT_OUT in the row's note). The switch is on the owner's page.
+ */
+var KEPT_OUT = 'kept out by the owner';
+function open_() { return prop_('OPEN_ON') === '1'; }
+function keptOut_(u) { return String(u.note || '').indexOf(KEPT_OUT) >= 0; }
+function noteWithout_(note) { return String(note || '').split(' · ').filter(function (x) { return x && x !== KEPT_OUT; }).join(' · '); }
+function letInOpen_(token) {
+  return locked_(function () {
+    var u = user_(token); // read again inside the lock: the door or the tick may just have changed
+    if (approved_(u)) return true;
+    if (!open_() || keptOut_(u)) return false;
+    setRow_(u._row, { approved: true, note: ('let in while the door was open ' + new Date().toISOString().slice(0, 10) + (u.note ? ' · ' + u.note : '')).slice(0, 200) });
+    return true;
+  });
+}
+
 function apiScreen(token) {
   var u = user_(token), set = screenSet_();
   if (approved_(u)) return { approved: true };
+  if (open_() && letInOpen_(token)) return { approved: true };
   if (!set.on || !set.ready || !triesLeft_(u)) return { closed: true };
   // The choices come in a new order each time.
   var opts = set.options.slice();
@@ -974,6 +996,8 @@ function apiAdmin(token) {
     time: new Date().toISOString(),
     screen: (function () { var x = screenSet_(); return { on: x.on, ready: x.ready, names: x.names.length,
       letIn: all.filter(function (r) { return /friends' question/.test(String(r.note || '')); }).length }; })(),
+    open: { on: open_(), since: open_() ? iso_(Number(prop_('OPEN_AT')) || '') : '',
+      letIn: all.filter(function (r) { return /while the door was open/.test(String(r.note || '')); }).length },
     server: { google: !!clientId_(), contentVersion: prop_('CONTENT_VERSION') || '', publishedAt: iso_(Number(prop_('PUBLISHED_AT')) || ''), gameUrl: gameUrl_() },
     content: content,
     kit: kit,
@@ -996,7 +1020,8 @@ function apiAdminApprove(token, id, yes) {
   return locked_(function () {
     var u = players_().filter(function (r) { return r.id && String(r.id) === String(id); })[0];
     if (!u) throw new Error('NO_ACCOUNT|No player with that id.');
-    setRow_(u._row, { approved: yes === true });
+    var note = noteWithout_(u.note);
+    setRow_(u._row, { approved: yes === true, note: yes === true ? note : (KEPT_OUT + (note ? ' · ' + note : '')).slice(0, 200) });
     return { id: String(u.id), approved: yes === true || isAdmin_(u) };
   });
 }
@@ -1009,6 +1034,16 @@ function apiAdminScreen(token, on) {
   return { on: x.on, ready: x.ready };
 }
 
+/** The open door: on, anybody who signs in is let in; off, back to the tick and the question. */
+function apiAdminOpen(token, on) {
+  adminUser_(token);
+  return locked_(function () {
+    if (on === true && !open_()) props_().setProperty('OPEN_AT', String(Date.now()));
+    props_().setProperty('OPEN_ON', on === true ? '1' : '0');
+    return { on: open_() };
+  });
+}
+
 /** After her files changed in Drive: read the folder again, so phones fetch the new version. */
 function apiAdminIndexKit(token) {
   adminUser_(token);
@@ -1018,7 +1053,7 @@ function apiAdminIndexKit(token) {
 
 var API_ = { google: apiGoogle, me: apiMe, logout: apiLogout, loadSave: apiLoadSave, putSave: apiPutSave, kitInfo: apiKitInfo, kitFiles: apiKitFiles,
   admin: apiAdmin, adminApprove: apiAdminApprove, adminIndexKit: apiAdminIndexKit,
-  screen: apiScreen, screenAnswer: apiScreenAnswer, adminScreen: apiAdminScreen };
+  screen: apiScreen, screenAnswer: apiScreenAnswer, adminScreen: apiAdminScreen, adminOpen: apiAdminOpen };
 
 function doPost(e) {
   var out;
