@@ -109,7 +109,7 @@ export function rays(R, figure, blob, scene) {
   const shift = new T.Matrix4().set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1); cams.forEach((c, i) => u.rtTo.value[i].copy(shift).multiply(c.projectionMatrix).multiply(new T.Matrix4().copy(c.own).invert()));
 
   const her = new T.Matrix4(), pos = new T.Vector3(), q = new T.Quaternion(), s = new T.Vector3(), ONE = new T.Vector3(1, 1, 1), light = o => o.isMesh && [].concat(o.material).some(m => m.transparent || !m.depthWrite);
-  const taught = new Set(); let dressed = [], thin = [], turnOf = 0, fresh = false, rests = [];
+  const taught = new Set(); let dressed = [], thin = [], turnOf = 0, skip = false, fresh = false, rests = [];
   function look(which) {
     const hidden = thin.filter(o => o.visible), was = R.getRenderTarget(), on = u.rtOn.value; for (const o of hidden) o.visible = false;
     u.rtLamp.value = none; u.rtRoom.value = dim; u.rtOn.value = -1;      // -1: only how far away she is counts, no colour is worked out
@@ -180,10 +180,11 @@ void main() { vec3 n = vec3( 0.0, 1.0, 0.0 ); float turn = 6.2832 * fract( 52.98
       const done = twins; twins = []; setTimeout(() => done.forEach(t => t.dispose()), 3000);      // her own materials hold the programs from now on
     },
     // before every picture of her; face: the middle of it, in the world. The lamp each time; of the room's seven parts every other one in turn: they are soft, and nobody sees them a thirtieth of a second late
-    before(on, ground, face, road = false) {
+    before(on, ground, face, road = false, quick = false) {
       u.rtOn.value = on && dressed.length ? 1 : 0; floor.visible = !!u.rtOn.value && ground; blob.visible = ground && !floor.visible; if (!u.rtOn.value) return;
       floor.position.set(blob.position.x, road ? 0.002 : -0.012, 0);      // a hem lies on it; in the street the road would hide it
-      floor.position.z = blob.position.z; figure.updateMatrixWorld(true); place(); u.rtFace.value.copy(face).applyMatrix4(u.rtHer.value); look(fresh ? [0, 1, 2, 3, 4, 5, 6, 7] : (turnOf ^= 1) ? [0, 1, 3, 5, 7] : [0, 2, 4, 6]); fresh = false;
+      floor.position.z = blob.position.z; if (quick && !fresh && (skip = !skip)) return;      // a page glides by, sixty pictures a second: every other one does with the last maps
+      figure.updateMatrixWorld(true); place(); u.rtFace.value.copy(face).applyMatrix4(u.rtHer.value); look(fresh ? [0, 1, 2, 3, 4, 5, 6, 7] : (turnOf ^= 1) ? [0, 1, 3, 5, 7] : [0, 2, 4, 6]); fresh = false;
     },
     // switched off: her materials are again what they are on a phone
     end() {

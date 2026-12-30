@@ -576,7 +576,7 @@ export async function openKit(base, from = null, first = {}) {
   // a still of it stays behind on the page.
   let world = null, ratio = R.getPixelRatio();
   const here = () => (world && on && on.world ? world : null);
-  function draw(dt = 0) { if (body) { for (const a of body.arms) a(); gems.place(); gems.swing(dt); } const w = air ? null : here(); if (world) world.group.visible = !!w; if (rich) rich.before(!!on && !on.mirror, !!on && !on.mirror, faceAt.set(0, 1.56, 0.08).applyMatrix4(headG.scene.matrixWorld), !!w); if (w) { w.frame(R, scene, cam, figure, dt); if (w.ratio < ratio) fit(); } R.render(scene, cam); }
+  function draw(dt = 0) { if (body) { for (const a of body.arms) a(); gems.place(); gems.swing(dt); } const w = air ? null : here(); if (world) world.group.visible = !!w; if (rich) rich.before(!!on && !on.mirror, !!on && !on.mirror, faceAt.set(0, 1.56, 0.08).applyMatrix4(headG.scene.matrixWorld), !!w, !!air); if (w) { w.frame(R, scene, cam, figure, dt); if (w.ratio < ratio) fit(); } R.render(scene, cam); }
   function still(el, W, H) {
     const ready = world.picture, c = ready && ready.W === W && ready.H === H && ready.of === R.getPixelRatio() && !el.querySelector('.ocha-still') ? ready.c : pictureOf(world, W, H, el.querySelector('.ocha-still')); world.picture = null;
     c.className = 'ocha-still'; Object.assign(c.style, { position: 'absolute', inset: 0, width: '100%', height: '100%' }); world.group.visible = false; el.prepend(c);

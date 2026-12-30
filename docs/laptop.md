@@ -35,6 +35,9 @@ point seen from there?", is asked another way, for every picture.
   Her face keeps its own light nearly whole (`calm` in `rtLay`).
 - Strengths: `rtMix` = shadow, crease, light given back, reflection. Not in the jog: she is mirrored there and quick.
 - Tulle, sparks and other see-through things throw no shadow and take none. Jewels throw one and take none.
+- **What it costs**, measured on the laptop it is made for (Intel Arc 140T, twice the pixels, a box of 480 by 760, half-way value of 32 pictures): a plain dress 6 ms of the chip's time a picture instead of 2, the ocean gown 12, the black crystal gown 18 (one in ten 27).
+  She is drawn thirty times a second, so there are 33 to spend.
+- Windows writes a shader's loops out one by one when they hold a `texture2D` or a list written to by number: six seconds of standing still, once. So neither is in here, and `ready()` has the programs written while she still stands in the old light. The longest stop is now half a second, the first time.
 - A phone never fetches the file, and its shaders are the ones it always had (`tests/rays.test.mjs`). Trying it anywhere: `globalThis.CRX_RAYS = true` before the figure is made.
 - `isXRRenderTarget` on the maps is no mistake: three.js then uses the programs she already has, instead of making each a second time. Look there again if `vendor/three` is replaced.
 
