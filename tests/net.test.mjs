@@ -5,14 +5,14 @@ import * as T from '../vendor/three/three.module.min.js';
 import { liveNet } from '../src/ui/ocha-net.js';
 
 const S = 13, R = 7, TOP = 0.95, DROP = 0.13;
-function her(feel) {
+function her(feel, hang) {
   const figure = new T.Group(), r = new T.Group(), b = {}, bone = (n, up, x, y) => { const o = new T.Bone(); o.name = 'mixamorig:' + n; (up || r).add(o); o.position.set(x, y, 0); return b[n] = o; };
   bone('Hips', null, 0, 1.04); for (const [s, x] of [['Left', 0.09], ['Right', -0.09]]) { bone(s + 'UpLeg', b.Hips, x, -0.08); bone(s + 'Leg', b[s + 'UpLeg'], 0, -0.4); bone(s + 'Foot', b[s + 'Leg'], 0, -0.45); }
   const p = [], out = [], at = [];
   for (let j = 0; j < R; j++) for (let s = 0; s < S; s++) { const a = s / (S - 1) * 2 * Math.PI, wide = 0.17 + 0.015 * j, o = new T.Bone(); o.name = 'net_' + (j * S + s); r.add(o); at.push(o); p.push(Math.sin(a) * wide, TOP - j * DROP, Math.cos(a) * wide); out.push(Math.sin(a), 0, Math.cos(a)); }
   const cones = ['Left', 'Right'].flatMap(s => { const x = s === 'Left' ? 0.09 : -0.09; return [[s + 'UpLeg', x, 0.96, 0, x, 0.56, 0, 0.075, 0.05], [s + 'Leg', x, 0.56, 0, x, 0.11, 0, 0.05, 0.035]]; });
   figure.add(r); figure.updateMatrixWorld(true);
-  const live = liveNet(r, { s: S, r: R, tie: R, p, out, deep: Array(S * R).fill(0), top: { on: ['Hips'], w: Array(S).fill(1) }, cones, feel }, figure);
+  const live = liveNet(r, { s: S, r: R, tie: R, p, out, deep: Array(S * R).fill(0), top: { on: ['Hips'], w: Array(S).fill(1) }, cones, feel, ...(hang && { hang: p.map((v, k) => (k % 3 === 1 ? v : v / (1 + 0.1 * Math.floor(k / 3 / S)))) }) }, figure);
   const where = () => Float64Array.from(live.shown()), far = (a, c) => { let m = 0; for (let k = 0; k < a.length; k += 3) m = Math.max(m, Math.hypot(a[k] - c[k], a[k + 1] - c[k + 1], a[k + 2] - c[k + 2])); return m; };
   return { figure, b, p, live, where, far, run(secs, each = () => {}, dt = 1 / 30) { let most = 0, last = where(); for (let t = dt; t <= secs; t += dt) { each(t); live.step(dt, {}); const now = where(); most = Math.max(most, far(now, last)); last = now; } return most; } };
 }
@@ -32,4 +32,10 @@ test('however hard she kicks, no part of the skirt jumps', () => {
 });
 test('no picture rate or pause tears it', () => {
   for (const dt of [1 / 120, 1 / 60, 1 / 24, 1 / 9, 0.6]) { const h = her(); h.run(2, t => { h.b.LeftUpLeg.rotation.x = Math.sin(t * 6) * 0.7; h.figure.rotation.y = t; }, dt); assert.ok(h.where().every(Number.isFinite)); assert.ok(h.far(h.where(), h.p) < 0.7, 'at ' + dt); }
+});
+test('a fast turn opens a skirt that may fly, a slow one or a shake does not, and it falls again', () => {
+  const wide = h => { const w = h.where(); let m = 0; for (let k = 3 * S * (R - 1); k < w.length; k += 3) m += Math.hypot(w[k], w[k + 2]) / S; return m; };
+  const turned = (feel, turn) => { const h = her(feel, true); h.run(2); const before = wide(h); h.run(1, turn(h)); const open = wide(h) - before; h.run(4); return [open, wide(h) - before]; };
+  const by = v => h => t => { h.figure.rotation.y = v * t; }, [fast, after] = turned({ fly: 1 }, by(7)), [slow] = turned({ fly: 1 }, by(1.5)), [shaken] = turned({ fly: 1 }, h => t => { h.figure.rotation.y = 0.1 * Math.sin(t * 30); }), [never] = turned({}, by(7));
+  assert.ok(fast > 0.04, 'open ' + fast); assert.ok(Math.abs(after) < 0.01, 'after ' + after); assert.ok(slow < 0.02, 'slow ' + slow); assert.ok(shaken < 0.02, 'shaken ' + shaken); assert.ok(never < fast * 0.6, 'never ' + never);
 });
