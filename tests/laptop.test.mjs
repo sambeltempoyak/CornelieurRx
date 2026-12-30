@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { laptop, landscape, wantsDense } from '../src/ui/device.js';
+import { laptop, tablet, landscape, wantsDense, chosen } from '../src/ui/device.js';
 import { whole, dress4k } from '../src/ui/dense.js';
 
 const WIN = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/143.0 Safari/537.36', MAC = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Version/18.0 Safari/605.1.15';
@@ -13,6 +13,7 @@ test('a laptop is known by itself, and so is everything that is not one', () => 
   assert.ok(laptop(pc)); assert.ok(laptop({ ...pc, touches: 10 }), 'a laptop with a touch screen'); assert.ok(laptop({ ...pc, ua: MAC, mobile: undefined }));
   const no = { iphone: { ua: IPHONE, touches: 5, mouse: false, screen: 390 }, android: { ua: DROID, mobile: true, touches: 5, mouse: false, screen: 412 }, 'android with a mouse': { ua: DROID, mobile: true, touches: 5, mouse: true, screen: 800 },
     'android tablet with a mouse': { ua: TAB, mobile: false, touches: 5, mouse: true, screen: 1000 }, 'ipad with a trackpad': { ua: MAC, touches: 5, mouse: true, screen: 1024 }, 'a small window of who knows what': { ua: WIN, touches: 0, mouse: true, screen: 400 }, 'nothing told': { ua: '', touches: 0, mouse: false, screen: 0 } };
+  assert.ok(tablet(no['ipad with a trackpad']) && tablet({ ua: MAC, touches: 5, mouse: false, screen: 820 }) && tablet(no['android tablet with a mouse'])); for (const env of [no.iphone, no.android, pc, { ...pc, ua: MAC }, no['nothing told']]) assert.ok(!tablet(env));
   for (const [name, env] of Object.entries(no)) { assert.equal(laptop(env), false, name); assert.equal(wantsDense(env), false, name + ': heavy files'); }
 });
 test('the heavy files also need memory and a connection that is not being spared', () => {
@@ -48,4 +49,24 @@ test('better quality: the finest that is here, the next best meanwhile, nothing 
   await dress4k(figure, [max, hd], o); assert.deepEqual(log.splice(0), []);
   await dress4k(figure, [hd], o); assert.deepEqual(log.splice(0), ['C001 hd', 'load hd C002', 'C002 hd']);
   let n = 0; await dress4k(figure, [max, hd], { ...o, go: () => n++ < 1 }); assert.equal(log.length, 1, 'it stops when the switch is turned again');
+});
+test('which set a device plays with: its own by itself, any other only by choice', () => {
+  assert.equal(chosen(null, null, false), 'light'); assert.equal(chosen(null, null, true), 'hd'); assert.equal(chosen(null, '1', true), 'max', 'the switch of v1.4 is still understood'); assert.equal(chosen(null, '1', false), 'light');
+  assert.equal(chosen('light', '1', true), 'light'); assert.equal(chosen('max', null, false), 'max'); assert.equal(chosen('something', null, false), 'light');
+});
+// A device with a store of its own, as a browser has it: names, each with its files.
+function device() {
+  const notes = new Map(), stores = new Map();
+  globalThis.localStorage = { getItem: k => notes.get(k) ?? null, setItem: (k, v) => notes.set(k, String(v)), removeItem: k => notes.delete(k) };
+  globalThis.caches = { keys: async () => [...stores.keys()], delete: async k => stores.delete(k), open: async k => { if (!stores.has(k)) stores.set(k, new Map()); const s = stores.get(k); return { match: async p => s.get(p), put: async (p, r) => { s.set(p, r); }, keys: async () => [...s.keys()].map(p => ({ url: 'https://game' + p })) }; } };
+  return { notes, stores };
+}
+test('clearing a heavy set takes its files and nothing else', async () => {
+  const { notes, stores } = device(), { kitHolds, clearKit } = await import('../src/core/kit.js');
+  const put = (store, note, sizes, here) => { notes.set(note, JSON.stringify({ version: 'v', sizes })); stores.set(store, new Map(here.map(n => ['/__her/' + n, 1]))); };
+  put('her-kit-v', 'crx-kit', { 'C001.glb': 5 }, ['C001.glb']); put('her-hd-v', 'crx-kit-hd', { 'C001.glb': 50, 'C002.glb': 60 }, ['C002.glb']); put('her-max-v', 'crx-kit-max', { 'C001.glb': 100 }, ['C001.glb']);
+  for (const k of ['her-hd-older', 'crx-town', 'crx-shell']) stores.set(k, new Map()); notes.set('crx-save', 'her game'); notes.set('crx-account', 'who');
+  assert.deepEqual(await kitHolds('hd'), { of: 110, here: 60 }); assert.equal(await kitHolds('constructor'), null);
+  assert.equal(await clearKit('hd'), true); assert.deepEqual([...stores.keys()].sort(), ['crx-shell', 'crx-town', 'her-kit-v', 'her-max-v']); assert.deepEqual([...notes.keys()].sort(), ['crx-account', 'crx-kit', 'crx-kit-max', 'crx-save']);
+  assert.equal(await kitHolds('hd'), null); assert.equal(await clearKit('kit'), false); assert.equal(await clearKit('light'), false); assert.ok(stores.has('her-kit-v')); assert.equal(notes.get('crx-save'), 'her game');
 });
