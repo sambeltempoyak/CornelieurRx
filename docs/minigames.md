@@ -54,6 +54,9 @@ days in three minutes, so the counter stays the quicker way to build and a board
 With two medium boards after every three shifts, the games by turns, the whole Quarter takes about 130 shifts instead of 209
 (`node tools/journey.mjs careful 0.667`). It is counted in her journal (Record).
 
+Since v1.6.0 a board pays her own purse too: a fee for her time, the same share of her ordinary shift as the gift is of the
+Foundation's day (`boardFee` in `src/sim/economy.js`). Before, boards built the town and left her dresses where they were.
+
 Every tenth board, all games together, also brings a tool of her trade: [tools.md](tools.md).
 
 ## The times

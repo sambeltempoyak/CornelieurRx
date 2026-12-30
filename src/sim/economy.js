@@ -120,10 +120,15 @@ export function priceOrder(L, med, tier, size = 1, r = Math.random()) {
   return { tier, packs: Math.max(10, nice(pay / (packPrice(med) * BULK))), pay };
 }
 // Her own part of an order: two thirds of the first £15, which is her work, and a twentieth
-// of the rest, but never more than £100 from one order. So £10 of a £15 prescription, £100 of
-// a £2,000 hospital order, and £100 of two million as well. The rest is the Foundation's.
-export const HERS = { first: 15, work: 2 / 3, rest: 0.05, most: 100 };
-export const herPart = pay => Math.round(Math.min(HERS.most, Math.min(pay, HERS.first) * HERS.work + Math.max(0, pay - HERS.first) * HERS.rest));
+// of the rest, until that makes £100 (an order of about £1,800). From there her part grows with
+// the fourth root of the order: sixteen times the order doubles it. So £10 of a £15 prescription,
+// £102 of a £2,000 hospital order, £272 of £100,000, £862 of ten million and about £2,170 of
+// £400 million: an ever smaller share, and never a standstill. The rest is the Foundation's.
+// Until v1.5.1 her part stopped at £100, and with it her whole income from 30 buildings on, while
+// her clothes went on getting dearer (docs/economy.md, "The late game").
+export const HERS = { first: 15, work: 2 / 3, rest: 0.05, most: 100, root: 0.25 };
+const TURN = HERS.first + (HERS.most - HERS.first * HERS.work) / HERS.rest;   // the order that leaves her £100
+export const herPart = pay => Math.round(pay <= TURN ? Math.min(pay, HERS.first) * HERS.work + Math.max(0, pay - HERS.first) * HERS.rest : HERS.most * (pay / TURN) ** HERS.root);
 // Healthy years one filled order is worth.
 export const orderHealth = (med, tier) => (1 + 0.4 * med.tier) * (1 + 2 * tier);
 
@@ -160,6 +165,9 @@ export const herDay = (L, clients = CLIENTS) => clients * herPart(orderWorth(L, 
 export const salary = (L, titles) => PAY.salary * L + PAY.honour * titles;
 // What an ordinary shift leaves in her purse.
 export const herShift = (L, titles) => herDay(L) + salary(L, titles);
+// A cleared puzzle board pays her as well: a fee for her time, the same share of her own ordinary shift as the Foundation
+// receives of its day (boardGift). A medium tatami brings her what an ordinary shift brings her.
+export const boardFee = (L, titles, game, level) => Math.round(boardDays(game, level) * herShift(L, titles));
 // A game from before she had a purse opens it with the pay of her last three days: a dress to begin with, not a whole wardrobe at once.
 export const backPay = (L, titles, shifts) => Math.max(START_PURSE, Math.round(Math.min(3, shifts) * herShift(L, titles)));
 

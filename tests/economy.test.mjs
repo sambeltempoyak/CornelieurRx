@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { LADDER, LADDER_LEVELS, PATH, START_MONEY, START_PURSE, ORDERS, TIER_FROM, PAY, WORLD, REST_OF_DAY, gbp, change, folk, investPrice, usualTier, orderWorth, whoComes, clientOrder, priceOrder, herPart, herDay, herShift, backPay,
-  YIELD, boardGift, takingOf, takings, usualDay, heardOf, heardAll, heardFrom, moreKnown, usuallyKnown, likeOf, brings, bringsAll } from '../src/sim/economy.js';
+  YIELD, boardGift, boardFee, takingOf, takings, usualDay, heardOf, heardAll, heardFrom, moreKnown, usuallyKnown, likeOf, brings, bringsAll } from '../src/sim/economy.js';
 import { titlesEarned, knownForTitles } from '../src/sim/campus.js';
 import { shiftPlan } from '../src/sim/balance.js';
 import { PILLARS } from '../src/content/pillars.js';
@@ -37,9 +37,12 @@ test('the 120 prices: each level dearer, and the first gift buys one first build
   assert.ok(START_MONEY >= Math.max(...firsts) && START_MONEY < firsts.reduce((x, y) => x + y, 0));
 });
 
-test('her part of an order: most of a small one, never more than £100', () => {
-  assert.equal(herPart(15), 10); assert.equal(herPart(2000), 100); assert.equal(herPart(2e6), 100); assert.equal(herPart(500), 34);
+test('her part of an order: most of a small one, an ever smaller share of a large one, and never a standstill', () => {
+  assert.equal(herPart(15), 10); assert.equal(herPart(500), 34); assert.equal(herPart(1815), 100); assert.equal(herPart(2000), 102); assert.equal(herPart(1e5), 272); assert.equal(herPart(1e7), 862); assert.equal(herPart(4e8), 2167);
   let was = 0; for (let pay = 1; pay < 5000; pay += 7) { const h = herPart(pay); assert.ok(h >= was && h <= pay, String(pay)); was = h; }
+  // until v1.5.1 it stopped at £100. Now sixteen times the order doubles her part, and her share goes on shrinking
+  for (let pay = 2000; pay < 4e8; pay *= 3) { near(herPart(pay * 16) / herPart(pay), 2, .02); assert.ok(herPart(pay * 3) > herPart(pay) && herPart(pay * 3) / (pay * 3) < herPart(pay) / pay, String(pay)); }
+  assert.ok(herPart(4e8) < 2500, 'the largest order there is leaves her a fee, not a fortune');
 });
 
 test('orders are the size such an order really is, and grow with what she owns', () => {
@@ -90,8 +93,10 @@ test('clothes cost what clothes cost: dearer one by one, kinds in order, and a p
   OUTFITS.forEach((o, i) => { assert.ok(TIERS[o.tier], o.id); if (i) { assert.ok(o.price > OUTFITS[i - 1].price, `${o.id} after ${OUTFITS[i - 1].id}`); assert.ok(o.tier >= OUTFITS[i - 1].tier, o.id); } });
   assert.ok(Math.max(...OUTFITS.map(o => o.price)) <= 130000); assert.ok(HAIR.every(h => h.price <= 120) && DYE_FEE < 60);
   const day = herShift(0, 0); assert.ok(START_PURSE + 3 * day > OUTFITS[1].price, 'a first gym set within three shifts');
-  // and never all at once: the wardrobe is worth far more than she ever has in hand
-  assert.ok(OUTFITS.reduce((n, o) => n + o.price, 0) > 100 * herShift(119, 23));
+  // and never all at once: the wardrobe is worth far more than she ever has in hand, and the dearest gown is many shifts even at the very end
+  assert.ok(OUTFITS.reduce((n, o) => n + o.price, 0) > 50 * herShift(119, 23)); assert.ok(OUTFITS.at(-1).price > 8 * herShift(119, 23) && OUTFITS.at(-1).price < 20 * herShift(119, 23));
+  // her pay goes on growing with the town: until v1.5.1 it stood still from 30 buildings on
+  for (const [L, t, least] of [[45, 7, 1.3], [60, 10, 1.3], [75, 14, 1.3], [95, 20, 1.5], [119, 23, 1.8]]) { const before = { 45: 30, 60: 45, 75: 60, 95: 75, 119: 95 }[L]; assert.ok(herShift(L, t) > least * herShift(before, t), `${L} buildings`); }
 });
 
 test('back pay: three days at the most, a dress and never a whole wardrobe, nothing less than a new game has', () => {
@@ -101,18 +106,18 @@ test('back pay: three days at the most, a dress and never a whole wardrobe, noth
 });
 
 const FINALE = ['C031', 'C033', 'C030', 'C034', 'C032', 'C035'];
-test('the whole journey takes about as long whatever she likes to build, the last dress of the town comes near its end and the finale gowns after it', () => {
+test('the whole journey takes about as long whatever she likes to build, the last dress of the town comes in its last third and the finale gowns around its end', () => {
   for (const player of Object.keys(PLAYERS)) {
-    // the six finale gowns of Hygieia are the reason to go on when the town stands: each may ask a quarter of the journey more (three of them came within three quarters, four within one whole); the living gowns (the fire, the sea), the dearest things in the game, are the last
+    // the six finale gowns of Hygieia come through the last quarter of the town and the dearest just after its last building (since v1.6.0; before, her pay stood still and the last one asked twice the journey more); the living gowns (the fire, the sea) are the last
     const j = journey({ player }), at = i => j.titleAt[i], town = j.clothesAt.filter(([id]) => !FINALE.includes(id)), last = town.at(-1)[1], finale = j.clothesAt.at(-1);
     assert.equal(j.levels, 120, player); assert.ok(j.shifts >= 190 && j.shifts <= 250, `${player}: ${j.shifts} shifts`);
-    assert.equal(j.clothesLeft, 0, player); assert.ok(j.clothesAt[0][1] <= 3); assert.ok(last > 150 && last <= j.shifts, `${player}: the last one after shift ${last}`);
-    assert.ok(FINALE.includes(finale[0]) && finale[1] > j.shifts && finale[1] <= j.shifts * 3, `${player}: the finale after shift ${finale[1]}, the town after ${j.shifts}`);
+    assert.equal(j.clothesLeft, 0, player); assert.ok(j.clothesAt[0][1] <= 3); assert.ok(last > 130 && last <= j.shifts, `${player}: the last one after shift ${last}`);
+    assert.ok(FINALE.includes(finale[0]) && finale[1] > j.shifts && finale[1] <= j.shifts * 1.15 && j.clothesAt.find(([id]) => id === FINALE[0])[1] > j.shifts * .7, `${player}: the finale after shift ${finale[1]}, the town after ${j.shifts}`);
     assert.ok(at(0) <= 40 && j.titleAt.length === 24 && at(23) <= j.shifts, `${player}: titles ${j.titleAt}`);
     // the wait for the next building stays bearable all the way
     const waits = j.levelAt.map((n, i) => n - (j.levelAt[i - 1] || 0)); assert.ok(Math.max(...waits) <= 6, `${player}: ${Math.max(...waits)} shifts for one building`);
     // no purse of hers ever pays for a building: money stays money of its kind
-    assert.ok(j.earned < 8.5e5);      // all her clothes together, six finale gowns among them
+    assert.ok(j.earned < 9.5e5);      // all her clothes and jewels together, six finale gowns among them
   }
 });
 
@@ -144,6 +149,9 @@ test('a puzzle board pays by the thinking it asks for, never less than it did, a
   for (const game in WORK) for (const l of LEVEL) assert.ok(boardFocus(game, l) >= 6 && boardFocus(game, l) < jogFocus(boardMinutes(game, l) * 60) / 2, `${game} ${l}`);
   // the minutes are still what the boards ask for (tools/puzzle-work.mjs); a few boards of each are enough to notice a change
   for (const game in WORK) for (const l of ['easy', 'medium']) { const found = minutes(game, l, 12); assert.ok(Math.abs(found / WORK[game][l] - 1) < .12, `${game} ${l}: ${found.toFixed(1)} minutes found, ${WORK[game][l]} written`); }
+  // a board pays her too, by the same measure: a medium tatami one ordinary shift of hers
+  for (const [L, t] of [[0, 0], [30, 3], [119, 23]]) { near(boardFee(L, t, 'tatami', 'medium'), herShift(L, t), .01); assert.ok(boardFee(L, t, 'sudoku', 'hard') > boardFee(L, t, 'tatami', 'medium') && boardFee(L, t, 'fillomino', 'easy') > 0); }
+  { const j = journey({ boards: 2 / 3 }); assert.ok(j.clothesAt.at(-1)[1] <= j.shifts * 1.15, 'who plays the boards waits no longer for the last gown than who does not'); }
   // two boards after every three shifts, as he sketched it: about a third fewer shifts, and never fewer than half
   const plain = journey({}).shifts, played = journey({ boards: 2 / 3 }).shifts;
   assert.ok(played < plain * .75 && played > plain * .5, `${played} shifts with boards, ${plain} without`);

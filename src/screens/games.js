@@ -12,7 +12,8 @@ import { S, on, patch, clearedBoard, boardsCleared } from '../core/store.js';
 import * as tatami from '../sim/tatami.js';
 import * as sudoku from '../sim/sudoku.js';
 import * as fillomino from '../sim/fillomino.js';
-import { gbp, boardGift } from '../sim/economy.js';
+import { gbp, boardGift, boardFee } from '../sim/economy.js';
+import { stagesBuilt, titlesEarned } from '../sim/campus.js';
 import { $, sheet, closeSheet, reducedMotion } from '../ui/dom.js';
 import { ICON } from '../ui/icons.js';
 import { sfx } from '../ui/sound.js';
@@ -369,7 +370,7 @@ function win(counted) {
   const got = counted ? clearedBoard(kind, level, spent === null ? null : { ms: spent, hints: helped, no: board.no }) : null; keep();
   $('gStage').classList.add('done'); sfx('solved');
   say(G.won, 'cheer');
-  $('gTold').textContent = got ? `Friends of the Foundation give ${gbp(got.coins)}${got.focus >= 1 ? `. Focus +${Math.round(got.focus)}` : ''}.${spent === null ? ' No time for this board: it was begun before the watch came.' : ''}` : '';
+  $('gTold').textContent = got ? `Friends give the Foundation ${gbp(got.coins)}, and her ${gbp(got.purse)}${got.focus >= 1 ? `. Focus +${Math.round(got.focus)}` : ''}.${spent === null ? ' No time for this board: it was begun before the watch came.' : ''}` : '';
   const t = $('gTime'); t.hidden = !got || spent === null;
   if (!t.hidden) { t.innerHTML = `<b class="num">${clock(spent)}</b><span>${placeWords(kind, level, got.place, helped)}</span>`; t.setAttribute('aria-label', `Finished in ${spoken(spent)}. ${placeWords(kind, level, got.place, helped)}. Open the times.`); }
   const tools = counted ? newTools(before, S.cleared, toolsTold()) : [];
@@ -433,7 +434,7 @@ function openRules() {
   const w = 148, el = sheet(`<h2>${G.title}</h2>
     <ol class="gthree">${G.three.map(r => { const c = Math.min(w / r.w, 36); return `<li><div class="gpic" style="width:${c * r.w}px;height:${c * r.h}px;--c:${c}px"><canvas></canvas>${kind === 'fillomino' ? '<canvas></canvas>' : ''}${r.pills.map((n, i) => (n ? `<b class="gp" data-n="${n}" style="left:${(i % r.w) * c}px;top:${Math.floor(i / r.w) * c}px"></b>` : '')).join('')}${r.odd ? `<i class="godd" style="left:${r.odd[0] * c}px;top:${r.odd[1] * c}px;width:${r.odd[2] * c}px;height:${r.odd[3] * c}px"></i>` : ''}</div><span>${r.text}</span></li>`; }).join('')}</ol>
     <p class="gtip">You never have to guess. Ask what cannot stand on a square, and when one number is left, it belongs there. A hint always says why before it places anything.</p>
-    <dl class="glv">${Object.entries(R.LEVELS).map(([id, l]) => `<div><dt>${l.name}</dt><dd>${G.levels[id]} <small>${gbp(boardGift(S.levels, kind, id))} for the Foundation.</small></dd></div>`).join('')}</dl>
+    <dl class="glv">${Object.entries(R.LEVELS).map(([id, l]) => `<div><dt>${l.name}</dt><dd>${G.levels[id]} <small>${gbp(boardGift(S.levels, kind, id))} for the Foundation, ${gbp(boardFee(stagesBuilt(S.levels), titlesEarned(S.levels, S.known).length, kind, id))} for her.</small></dd></div>`).join('')}</dl>
     <p class="gtip">No clock runs while you think. How long it took is told when the board is finished, and the small watch beside the levels keeps the ten best. Every board is a sponsored one: when it is cleared, friends of the Foundation give towards the next building. It is written in her journal, and it clears her head, so a little of her focus comes back. Every tenth board, whatever the game, brings something old or new of her trade for her shelf.</p>
     <button class="btn" id="gPlay">Back to the ${G.place}</button>
     <div class="gends"><button id="gPencil"${won || !board ? ' disabled' : ''}>Fill in notes</button></div>`);

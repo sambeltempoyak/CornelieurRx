@@ -5,7 +5,7 @@ import { OUTFITS, HAIR } from '../content/outfits.js';
 import { JEWELS, JEWEL, SLOTS } from '../content/jewels.js';
 import { FOCUS_START, FOCUS_PER_SHIFT, FOCUS_DECAY_PER_DAY, OFFLINE_DECAY_CAP, clampFocus, jogFocus } from '../sim/focus.js';
 import { boardFocus } from '../sim/puzzle-pay.js';
-import { START_MONEY, START_PURSE, backPay, moreKnown, usuallyKnown, boardGift } from '../sim/economy.js';
+import { START_MONEY, START_PURSE, backPay, moreKnown, usuallyKnown, boardGift, boardFee } from '../sim/economy.js';
 import { RUN, SHIFT, addTime, allTimes, cleanPlayed, cleanTimes } from '../sim/times.js';
 import { levelCost, useBoon, advance, rankOf, stagesBuilt, titlesEarned, knownForTitles, DAY_SECONDS, OFFLINE_CAP_DAYS } from '../sim/campus.js';
 
@@ -265,16 +265,16 @@ export function jogged({ purse, seconds, metres, ms, bag, last, found, toys, her
 }
 
 // A puzzle board finished: it is counted for her journal, a quiet game clears her head a little, and the
-// friends of the Foundation give for it (boardGift in sim/economy.js). Answers what it brought.
+// friends of the Foundation give for it, with a fee for her own time (boardGift, boardFee in sim/economy.js). Answers what it brought.
 // run: { ms, hints, no } when the whole board was timed; place is then where it stands among the ten best, 0 = not there.
 export function clearedBoard(game, level, run = null) {
-  const key = `${game}:${level}`, before = S.focus, coins = boardGift(S.levels, game, level);
+  const key = `${game}:${level}`, before = S.focus, coins = boardGift(S.levels, game, level), purse = boardFee(stagesBuilt(S.levels), titlesEarned(S.levels, S.known).length, game, level);
   const place = timed(key, run);
   S.cleared = { ...S.cleared, [key]: (S.cleared[key] || 0) + 1 };
   S.focus = clampFocus(S.focus + boardFocus(game, level));
-  S.coins += coins;
+  S.coins += coins; S.purse += purse;
   save(); emit('game'); emit('gain');
-  return { focus: S.focus - before, coins, place };
+  return { focus: S.focus - before, coins, purse, place };
 }
 export const boardsCleared = (game, level) => (level ? S.cleared[`${game}:${level}`] || 0 : Object.entries(S.cleared).reduce((a, [k, n]) => a + (k.startsWith(game + ':') ? n : 0), 0));
 
