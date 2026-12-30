@@ -145,13 +145,16 @@ stencil she is drawn as before. Under both gowns lies a plain, full layer in the
 
 ## The fire of Persephone
 The burgundy satin dress (C033) looks as if it burns, softly. No flame is added to it: Ejak saw a version with tongues of fire, sparks and a burning train and found it too much and cheap. The look follows a film he sent
-(30 December 2026): the pattern stays on the cloth and shimmers, and only the cut edges wave. All of it is worked out as it is drawn (`src/ui/ocha-fire.js`).
-- **The cloth**: `fireLocks()` bends the place by one soft cloud, reads a second cloud there, and bends that again (domain warping, iquilezles.org/articles/warp). Cut into steps that rise slowly and fall at once, it becomes
-  locks of glowing silk that lie over one another. They creep a centimetre or two a second and waver; they do not run upwards, that would be a fire again. The satin's own folds stay as light and shade.
-- **The hems**: `burning()` measures how far each point is above the hem. `fireCut()` cuts tongues there with a bright rim, as shaders do for burning paper; the cloth is first drawn out by about 5 cm, so nothing gets
-  shorter. On the see-through sleeves the darker cloth thins away as well.
+(30 December 2026): the pattern stays on the cloth and shimmers. **Her shape stays as it was drawn**, his second wish that day: no hem is cut into flames, nothing is made longer, the cloth only moves a little.
+- **The cloth** (`src/ui/ocha-fire.js`, worked out as it is drawn): `fireLocks()` bends the place by one soft cloud, reads a second cloud there, and bends that again (domain warping, iquilezles.org/articles/warp). Cut into
+  steps that rise slowly and fall at once, it becomes locks of glowing silk that lie over one another. They creep a centimetre or two a second and waver; they do not run upwards, that would be a fire again. The satin's own
+  folds stay as light and shade, and the hems glow brightest (`burning()` measures how far each point is above the hem).
 - What is painted red burns, skin and gold do not. How free a place is comes from the net bones, so the outfit's file needs nothing for it.
-- Kit field `fire: { wave, much, flames, light }`: how far warm air moves the cloth in metres, how much of it glows, how long the tongues are (1 = 5.5 cm), how much light falls on her legs. `train` is no longer read.
+- Kit field `fire: { wave, much, flames, light }`: how far warm air moves the cloth (.055 is about 2 cm), how much of it glows, how much its edges tremble (1 = 7 mm), how much light falls on her legs. `train` is no longer read.
 - The tailor's main colour is the colour of the glow (blue satin burns blue, black burns violet), the second one its bright edges.
 - A phone without the soft light (`plain`) gets the dress as it was.
 - In a shader line that is put together here, never a `//` remark before the closing bracket: it swallows the rest.
+
+**Her hips.** They looked dented at the back and swollen at the sides, though the model is smooth: the skirt's bones did it. `hang` came from a cloth study that let this short draped skirt collapse by 5 cm at the back, and the round of
+her thighs pushed it out by 4 cm at the sides. A short skirt that is drawn close to her keeps its drawn shape: `hang` = `p`, the rows below the belt go with her hips at the sides and the back (`lap` on `Hips`: 1, .6, .15), but not
+in front, where a raised knee must be able to lift the cloth. `lie` tells how near her thigh each joint was drawn, and `feel: { lift: .05, high: [.7, 1], press: .3 }`. To see such a thing, look at the figure in plain grey, beside the model as it was drawn.
