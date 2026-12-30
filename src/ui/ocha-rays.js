@@ -54,17 +54,17 @@ const VERT_AT = `
 const FRAG = `
 uniform float rtOn; uniform vec3 rtFace; uniform mat4 rtHer; uniform vec4 rtMix; varying vec3 vRtP; varying vec4 vRtA, vRtB;
 ${LOOK}
-float rtSeen[8]; vec3 rtN; float rtShade, rtCrease, rtMore;      // what this point found out; the soft light and the shine below read it
+vec4 rtSeenA, rtSeenB; vec3 rtN; float rtShade, rtCrease, rtMore;      // what this point found out; the soft light and the shine below read it
+vec4 rtAt( int i ) { return vec4( equal( ivec4( i ), ivec4( 0, 1, 2, 3 ) ) ); }      // which of four: a list written to by number makes Windows write every loop out, and that takes seconds
 void rtAsk( vec3 n ) {
-  rtShade = rtCrease = rtMore = 0.0; for ( int i = 0; i < 8; i ++ ) rtSeen[i] = 1.0;
+  rtShade = rtCrease = rtMore = 0.0; rtSeenA = rtSeenB = vec4( 1.0 );
   if ( rtOn < 0.01 ) return;
   rtN = normalize( mat3( rtHer ) * ( n * mat3( viewMatrix ) ) );
   float turn = 6.2832 * fract( 52.9829 * fract( dot( gl_FragCoord.xy, vec2( 0.06711, 0.00584 ) ) ) );
-  float was[8] = float[8]( vRtA.x, vRtA.y, vRtA.z, vRtA.w, vRtB.x, vRtB.y, vRtB.z, vRtB.w );
-  float face = dot( rtN, rtFrom[0] ); rtSeen[0] = face > -0.15 ? rtLampSees( vRtP, rtN, turn ) : 0.0;
-  float d = was[0] - rtSeen[0], lit = smoothstep( -0.05, 0.40, face ); rtShade = lit * smoothstep( 0.10, 1.0, d ); rtMore = lit * smoothstep( 0.25, 1.0, - d );
+  float face = dot( rtN, rtFrom[0] ); rtSeenA.x = 0.0; if ( face > -0.15 ) rtSeenA.x = rtLampSees( vRtP, rtN, turn );
+  float d = vRtA.x - rtSeenA.x, lit = smoothstep( -0.05, 0.40, face ); rtShade = lit * smoothstep( 0.10, 1.0, d ); rtMore = lit * smoothstep( 0.25, 1.0, - d );
   float sum = 0.0, all = 0.001;
-  for ( int i = 1; i < 8; i ++ ) { float w = max( dot( rtN, rtFrom[i] ) + 0.15, 0.0 ); if ( w > 0.0 ) { rtSeen[i] = rtRoomSees( i, vRtP, rtN, turn ); sum += w * clamp( was[i] - rtSeen[i], -0.4, 1.0 ); all += w; } }
+  for ( int i = 1; i < 8; i ++ ) { float w = max( dot( rtN, rtFrom[i] ) + 0.15, 0.0 ); if ( w > 0.0 ) { float o = rtRoomSees( i, vRtP, rtN, turn ); vec4 a = rtAt( i ), b = rtAt( i - 4 ); rtSeenA -= a * ( 1.0 - o ); rtSeenB -= b * ( 1.0 - o ); sum += w * clamp( dot( vRtA, a ) + dot( vRtB, b ) - o, -0.4, 1.0 ); all += w; } }
   rtCrease = smoothstep( 0.05, 0.85, sum / all );
 }
 vec3 rtLay( vec3 c ) {
@@ -83,7 +83,7 @@ vec3 rtRoomLook( vec3 r ) {
 // how much of the room that point sees that way: what stands in between is herself
 float rtWay( vec3 r ) {
   vec3 h = normalize( mat3( rtHer ) * ( r * mat3( viewMatrix ) ) ); float s = 0.0, all = 0.001;
-  for ( int i = 0; i < 8; i ++ ) { float w = max( dot( h, rtFrom[i] ), 0.0 ); w *= w; w *= w; s += w * rtSeen[i]; all += w; }
+  for ( int i = 0; i < 8; i ++ ) { float w = max( dot( h, rtFrom[i] ), 0.0 ); w *= w; w *= w; s += w * ( dot( rtSeenA, rtAt( i ) ) + dot( rtSeenB, rtAt( i - 4 ) ) ); all += w; }
   return mix( 0.35, 1.0, clamp( s / all, 0.0, 1.0 ) );
 }
 // fold: how high the cloth lies there (the tailor's picture); its slope bends the mirror along every pleat
@@ -131,7 +131,8 @@ export function rays(R, figure, blob, scene) {
 void main() { float i = float( gl_VertexID ), y = floor( i / ${ROW}.0 ), x = i - y * ${ROW}.0; vP = ( atRest * vec4( position, 1.0 ) ).xyz; vN = mat3( atRest ) * normal; gl_PointSize = 1.0; gl_Position = vec4( ( x + 0.5 ) / ${ROW}.0 * 2.0 - 1.0, ( y * 2.0 + second + 0.5 ) / rows * 2.0 - 1.0, 0.0, 1.0 ); }`,
     fragmentShader: `uniform float second; varying vec3 vP, vN; ${LOOK}
 void main() { vec3 n = normalize( vN ); vec4 o = vec4( 0.0 ); int from = second < 0.5 ? 0 : 4;
-  for ( int i = 0; i < 4; i ++ ) { int k = from + i; o[i] = k == 0 ? 0.0 : rtRoomSees( k, vP, n, 0.0 ); } if ( from == 0 ) o.x = rtLampSees( vP, n, 0.0 ); gl_FragColor = o; }` });
+  for ( int i = 0; i < 4; i ++ ) if ( from + i > 0 ) o += vec4( equal( ivec4( i ), ivec4( 0, 1, 2, 3 ) ) ) * rtRoomSees( from + i, vP, n, 0.0 );
+  if ( from == 0 ) o.x = rtLampSees( vP, n, 0.0 ); gl_FragColor = o; }` });
   const flat = new T.OrthographicCamera(), m4 = new T.Matrix4();
   function remember() {
     for (const t of rests) t.dispose(); rests = []; const was = R.getRenderTarget(), auto = R.autoClear;
