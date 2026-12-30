@@ -1,7 +1,7 @@
 # The couture dresses
 
-Hygieia sells three: the burgundy kebaya (C021, £48,000), the champagne satin gown (C031, £60,000) and the crimson sequin gown (C030, £75,000).
-The two gowns are the finale: at her own pay they come after the last building of the town ([economy.md](economy.md)). What sets the three apart is a
+Hygieia sells four: the burgundy kebaya (C021, £48,000), the champagne satin gown (C031, £60,000), the crimson sequin gown (C030, £75,000) and the
+black crystal gown (C032, £90,000). The three gowns are the finale: at her own pay they come after the last building of the town ([economy.md](economy.md)). What sets the four apart is a
 skirt that moves as one sheet of cloth, and three colours at the tailor.
 
 ## The skirt is a net of small bones
@@ -45,6 +45,16 @@ Every dress of Hygieia is studied before its bones are fitted; the pictures of t
 - The net is then fitted to it: `hang` is its standing shape, `feel` is searched until the joints stay nearest to the cloth's (about 5 cm in a whole jog or whirl; it was 12 and more).
 - Checked at four heights, 80, 60, 40 and 20 cm: how wide is the skirt, standing, against the original? Then every movement for legs, jumps and trembling, on the bones' limits too.
 - The light sheet is looked at as it stands in the game: where a crumple of the original became a torn edge, or two layers cross, it is laid smooth there and nowhere else.
+
+## Tulle and crystals that shine
+The black crystal gown is a short dress with a train of tulle behind it. `src/ui/ocha-sheer.js` and `src/ui/ocha-glow.js`.
+
+- The train is a second mesh in the outfit's file whose material is called `sheer`, on the same bones (its net is open in front: `open: 1`). It is drawn last and hides nothing, so `ocha-tuck.js` leaves her legs alone.
+- How much one sees through it is a gradient, near solid down the middle of her back and thinning to clear edges. It is written at every point of the mesh (the alpha of `COLOR_0`), smoother and lighter than a picture.
+  Where the cloth turns away from the eye it goes darker, as tulle does. Gathers and specks of crystal are worked out in the shader.
+- `sheer: { edge, middle, glow, specks }` beside the outfit in the kit sheet: how close the weave is at the edges and in the middle, how strong the lights round the crystals, how strong the specks.
+- `glow: { map, much }` beside it names the light map (emission map) of the dress: white where it shines by itself. There the light of the room no longer dims it, and it shines in the tailor's colour if it has one.
+- The soft light round a crystal and the flare at its tip are small squares in the tulle's mesh that always face the player; they cost two triangles each and no picture.
 
 ## A bigger budget
 Hygieia's dresses may have more points than any other outfit, so that the glamour stays: up to 50,000 triangles (25,000 quads) against about 17,000, one 2048 picture and

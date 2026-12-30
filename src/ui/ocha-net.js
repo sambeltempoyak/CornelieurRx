@@ -37,7 +37,7 @@ function sheet(r, net, figure, at, under) {
   // places on the net that keep out of her legs: the joints, and half way between them, across, down and in the middle of each patch
   const spots = []; for (let j = 1; j < R; j++) for (let s = 0; s < S; s++) { const i = j * S + s; spots.push([i, i, i, i]); if (s < S - 1) spots.push([i, i + 1, i, i + 1]); spots.push([i, i - S, i, i - S]); if (s < S - 1) spots.push([i, i + 1, i - S, i - S + 1]); }
   const loose = spots.map(p => p.some(i => i >= TIE * S && (i % S < 2 || i % S > S - 3)));      // by the slit the cloth may lie on either side of the leg that shows there; the other leg stays behind it
-  const slit = TIE < R ? P[3 * TIE * S] : 0, shows = net.cones.map(c => !slit || c[0].startsWith(slit > 0 ? 'Left' : 'Right'));
+  const slit = TIE < R ? P[3 * TIE * S] : 0, shows = net.cones.map(c => !slit || net.open || c[0].startsWith(slit > 0 ? 'Left' : 'Right'));
   const K0 = spots.flat(), K = Int16Array.from(K0), K3 = Int32Array.from(K0, i => 3 * i), nK = spots.length, nL = la.length, C = net.cones.length, ends0 = arr(6 * C), ends1 = arr(6 * C), ends = arr(6 * C), rad = arr(2 * C), near = arr(nK * C), held = new Uint8Array(nK * C), kin = arr(3 * nK), kdeep = arr(nK);
   const cones = net.cones.map((c, k) => { const b = hers[c[0]], inv = b.matrixWorld.clone().invert().multiply(r.matrixWorld); rad[2 * k] = c[7]; rad[2 * k + 1] = c[8]; return { b, a: new V(c[1], c[2], c[3]).applyMatrix4(inv), e: new V(c[4], c[5], c[6]).applyMatrix4(inv) }; });
   // a sheet that lies on another: for every place on it the joints of the one below that may come under it, and how far off it was sewn
