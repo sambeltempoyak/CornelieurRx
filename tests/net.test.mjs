@@ -56,3 +56,11 @@ test('a sleeve sewn along an arm keeps the way it faces when its strands hang on
   h.run(1); const was = turned(); h.run(2, t => { h.b.Hips.rotation.y = 0.5 * Math.min(1, t); }); h.run(3); const way = new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), 0.5);
   turned().forEach((q, i) => assert.ok(q.angleTo(way.clone().multiply(was[i])) < 0.35, 'bone ' + i + ' turned ' + q.angleTo(way.clone().multiply(was[i]))));
 });
+
+test('a stole turned about keeps its outside out: its own strands tell the way it faces, not the arm it hangs from', () => {
+  const p = [], out = []; for (let j = 0; j < R; j++) for (let s = 0; s < S; s++) { p.push(0.45, TOP - j * 0.06, 0.05 - s * 0.1 / (S - 1)); out.push(1, 0, 0); }
+  const h = her({}, false, { p, out, open: 1, tie: 0, side: 1, round: 1, cones: [] }), all = []; h.figure.traverse(o => /^net_/.test(o.name) && all.push(o)); const at = i => all[i].getWorldPosition(new T.Vector3());
+  h.run(1); const rest = all.map(o => o.getWorldQuaternion(new T.Quaternion())), across = at(2 * S).sub(at(3 * S - 1)).normalize(); h.run(1, t => { h.b.Hips.rotation.y = 2.6 * Math.min(1, t); }); h.run(3);
+  // however it is turned, the way across its bones is the way across its strands
+  for (let j = 2; j < R - 1; j++) { const i = j * S, now = at(i).sub(at(i + S - 1)).normalize(), told = across.clone().applyQuaternion(all[i + 1].getWorldQuaternion(new T.Quaternion()).multiply(rest[i + 1].clone().invert())); assert.ok(now.dot(told) > 0.5, 'row ' + j + ': ' + now.dot(told).toFixed(2)); }
+});

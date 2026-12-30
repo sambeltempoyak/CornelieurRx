@@ -41,7 +41,7 @@ skin or on the cloth, point by point with the bones each point follows; how far 
 
 That file comes from her private figure, so it stays out of this repository like the rest of the kit. A kit without it shows glasses and earrings only.
 
-- **A place can be covered.** Six outfits have a scarf, a bow or pearls of their own where a necklace would lie, one has sleeves down to the hand. `under` in `jewels.json` says so, the page says it in words
+- **A place can be covered.** Seven outfits have a scarf, a bow or pearls of their own where a necklace would lie, one has sleeves down to the hand. `under` in `jewels.json` says so, the page says it in words
   (`COVERED`), and in the shop she slips into something of hers that shows the piece.
 - **Painted necklaces.** Fifteen outfits came with a fine necklace in the painting itself. Only while she wears one of her own, a small patch (`C012_bare.webp`, a private file too) is laid over it in a
   copy of the picture, and over the tailor's mask where that needs it (`…_bare_dye.webp`). Take the necklace off and the outfit is as it was made.
