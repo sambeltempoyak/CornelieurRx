@@ -15,6 +15,7 @@ One game, one save, one address. On a laptop the pages are laid out for a wide w
   it is read again every ten minutes together with `kit`.
 - Files are named like the light ones they stand in for: the one the game wears (`C021_net.glb`, else `C003_cloth.glb`, else `C001.glb`), and a dye mask only when the picture layout changed.
 - `hd.json`, uploaded last: `{ "v": 1, "pieces": { "C001": { "files": ["C001.glb"], "set": {} } } }`. `set` replaces fields of the outfit's row in `kit.json`, only where the dense mesh needs it.
+- Haircuts are listed the same way: `"B001": { "files": ["B001_locks.glb"] }`. The locks keep the bones of the light file, so `kit.json` still says how they swing; the shadow and the mask on her head stay the light ones.
 - The same bones, names, rest pose, materials, picture layout and packing as the light file; at most 4096 px. When a light outfit is mended, its dense one must be too.
 - On the device it has a store of its own (`her-hd-…`, note `crx-kit-hd`), emptied at sign-out like the light one.
 
@@ -42,7 +43,7 @@ point seen from there?", is asked another way, for every picture.
 - `isXRRenderTarget` on the maps is no mistake: three.js then uses the programs she already has, instead of making each a second time. Look there again if `vendor/three` is replaced.
 
 ## How it arrives (`src/ui/dense.js`, `better()` in `src/ui/ocha3d.js`)
-The light kit first, so the game opens as fast as on a phone. Then one piece at a time: what she wears, what is hers, what is in the shops; nothing travels during a shift or a jog. Next time what is
+The light kit first, so the game opens as fast as on a phone. Then one piece at a time: what she wears, her hair, what is hers, what is in the shops; nothing travels during a shift or a jog. Next time what is
 kept is worn from the start. A piece that is not in the list, not complete or not readable stays light. A server from before the dense kit leaves everything light.
 
 Trying dense files before they are in Drive: `globalThis.CRX_KIT_HD = '/folder/'` beside `CRX_KIT`.
