@@ -77,7 +77,7 @@ export function burning(o, net) {
 
 /* The train, as an entry for the net (ocha-net.js): S strands from one side of her round the back to the other, R joints down each. waist: the skirt's own net, whose cones are her legs */
 export function trainNet(skirt, S = 15, R = 8) {
-  const p = [], hang = [], out = [], r4 = x => Math.round(x * 1e4) / 1e4, wide = [0.172, 0.215, 0.262, 0.300, 0.345, 0.41, 0.49, 0.60], low = [0, 0.13, 0.27, 0.42, 0.58, 0.74, 0.89, 1];
+  const p = [], hang = [], out = [], r4 = x => Math.round(x * 1e4) / 1e4, wide = [0.172, 0.194, 0.250, 0.300, 0.345, 0.41, 0.49, 0.60], low = [0, 0.13, 0.27, 0.42, 0.58, 0.74, 0.89, 1];
   for (let j = 0; j < R; j++) for (let s = 0; s < S; s++) {
     const a = (s / (S - 1) - 0.5) * 2 * 2.12, back = 0.5 + 0.5 * Math.cos(a), d = j / (R - 1), hem = 0.015 + 0.34 * Math.pow(1 - back, 1.5), fold = 0.045 * d * Math.cos(s * Math.PI * 0.86), k = low[j];
     const at = (open, f) => { const rad = 0.168 + (wide[j] - 0.172) * open * (0.62 + 0.75 * back) + fold * f; return [Math.sin(a) * rad, 0.915 - (0.915 - hem) * k, -0.012 - Math.cos(a) * rad * (0.88 + 0.12 * d)]; };
@@ -116,7 +116,7 @@ void main() {
   vec3 n = normalize( cross( dFdx( vView ), dFdy( vView ) ) ); float face = abs( n.z ), h = fireHeat( vBurn.zw ), d = vBurn.y;
   float grain = texture2D( fireTile, vBurn.zw * vec2( 4.0, 2.2 ) - vec2( 0.0, fireTime * 0.5 ) ).r;
   float side = 1.0 - smoothstep( 0.80, 1.0, vEdge.x + 0.42 * ( grain - 0.5 ) ), hem = 1.0 - smoothstep( 0.90, 0.99, d + 0.20 * ( grain - 0.5 ) );      // it has no hem: it frays into flame
-  float fire = smoothstep( 0.10, 0.42, h ), silk = ( 0.80 + 0.18 * ( 1.0 - face ) ) * smoothstep( 0.02, 0.30, d );
+  float fire = smoothstep( 0.10, 0.42, h ), silk = ( 0.80 + 0.18 * ( 1.0 - face ) ) * smoothstep( 0.07, 0.30, d );
   float a = max( fire * smoothstep( 0.16, 0.44, d + 0.3 * ( grain - 0.5 ) ), silk ) * side * hem;
 #ifdef FIRST
   if ( a < 0.06 ) discard; gl_FragColor = vec4( 0.0 ); return;
@@ -206,7 +206,7 @@ export function ignite(f) {
   function rise(r) {
     const add = (o, unit, n, s, side, from, high) => { const d = flames(o, u, n, s, unit, side, from, high); if (d) o.parent.add(d), d.position.copy(o.position), d.quaternion.copy(o.quaternion), d.scale.copy(o.scale); return d; };
     if (net.parts.length > f.net.parts.length) { sheet = train(r, net.parts.at(-1), f.net.parts.reduce((n, p) => n + p.s * p.r, 0), u); if (sheet) add(sheet, { value: new T.Vector4(0, 0, 0, 1) }, 190, 90, (i, e) => four(sheet.geometry.attributes.normal, i, e)); }
-    for (const [o, thin, unit] of laid) { const P = o.geometry.attributes.position, out = i => { const x = P.getX(i) * unit.value.w + unit.value.x, z = P.getZ(i) * unit.value.w + unit.value.z + 0.03, l = Math.hypot(x, z) || 1; return [x / l, 0, z / l]; }; add(o, unit, thin ? 110 : 80, thin ? 40 : 30, (i, e) => (thin ? +(e === 2) : out(i)[e]), thin ? 0.45 : 0.78, thin ? 1 : 0.6); }
+    for (const [o, thin, unit] of laid) { const P = o.geometry.attributes.position, out = i => { const x = P.getX(i) * unit.value.w + unit.value.x, z = P.getZ(i) * unit.value.w + unit.value.z + 0.03, l = Math.hypot(x, z) || 1; return [x / l, 0, z / l]; }; add(o, unit, thin ? 110 : 80, thin ? 40 : 30, (i, e) => (thin ? +(e === 2) : out(i)[e]), thin ? 0.45 : 0.78, thin ? 0.75 : 0.6); }
   }
   const net = f.fire.train === 0 ? f.net : { ...f.net, parts: [...f.net.parts, trainNet(f.net.parts[0])] };
   // the tailor's colours: the main cloth's colour is the colour of the fire, the second one its hottest part

@@ -126,7 +126,7 @@ trials, countries that approve her medicines, doses a year (`REACHED`, checked a
 
 A careful player with well-played shifts owns all 120 buildings after about 210 shifts (ten and a half hours at three
 minutes each), holds all 24 titles by then, and buys the kebaya, the last dress of the town, a few shifts before the last building. The six finale gowns come after it, the
-champagne one about 25 shifts later, the burgundy one about 65, the crimson one about 120, the ivory one about 175, the black crystal one about 235 and the ocean gown, the dearest thing in the game, about 315: something to go on for when the town stands. With two medium
+champagne one about 25 shifts later, the crimson one about 70, the ivory one about 130, the black crystal one about 190, the burning one about 270 and the ocean gown about 350; these last two are the dearest things in the game: something to go on for when the town stands. With two medium
 boards after every three shifts it is about 130 shifts and 86 boards. Until v1.0.0 it was about 270 shifts. To make
 the town quicker or slower, turn `YIELD`; `HEARD` follows it, so that titles keep step with buildings.
 

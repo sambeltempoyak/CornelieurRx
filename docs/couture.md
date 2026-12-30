@@ -1,7 +1,7 @@
 # The couture dresses
 
-Hygieia sells seven: the burgundy kebaya (C021, £48,000), the champagne satin gown (C031, £60,000), the burgundy satin dress (C033, £67,500), the crimson sequin gown (C030, £75,000),
-the ivory satin gown with a white fur stole (C034, £82,500), the black crystal gown (C032, £90,000) and, dearest of all, the ocean wave gown (C035, £120,000). These last six are the finale: at her own pay they come after the last building of the town ([economy.md](economy.md)). What sets the seven apart is a
+Hygieia sells seven: the burgundy kebaya (C021, £48,000), the champagne satin gown (C031, £60,000), the crimson sequin gown (C030, £75,000),
+the ivory satin gown with a white fur stole (C034, £82,500), the black crystal gown (C032, £90,000) and, dearest of all, Persephone, the burgundy satin dress that burns (C033, £120,000), and the ocean wave gown (C035, £120,000). These last six are the finale: at her own pay they come after the last building of the town ([economy.md](economy.md)). What sets the seven apart is a
 skirt that moves as one sheet of cloth, and three colours at the tailor.
 
 ## The skirt is a net of small bones
@@ -119,3 +119,14 @@ stencil she is drawn as before. Under both gowns lies a plain, full layer in the
 - The kit sheet: `game.dye.<ID>` has `map`, `name` and `col` as every outfit has, and `more`, a second picture (red the second cloth, green the shoes, blue the light of both),
   with `second` and `shoes`, each a `name` and a `col`. `lining` in it means the inside of the main cloth, `glint` keeps the sparkle of sequins white.
 - `cloth(id)` of the kit answers as before and adds `parts`, one line for each colour. What is given to `dye` may hold the longer keys too.
+
+## The fire of Persephone
+The burgundy satin dress (C033) burns, and like the sea it is worked out as it is drawn (`src/ui/ocha-fire.js`): no film, no recorded flames, nothing to download.
+- Kit field `fire: { wave, much, flames, light, train }`: how far the heat moves the cloth in metres (a sleeve or a skirt moves up to about once that, the train a third more), how much of the cloth burns, how tall the
+  tongues stand, how much light falls on her legs and the gold, and `train: 0` for no train.
+- The outfit's file needs nothing for it. How free a place is, and how far down its cloth it lies, is read from the net bones it hangs on (`burning()`); what is painted red burns, skin and gold do not.
+- The train is not in the file either. `trainNet()` writes a net of 15 strands by 8 joints from her hips to the floor, open in front, and `train()` makes its bones and its sheet (7,700 triangles). It has a skeleton of
+  its own, so the 256 joints of the dress are not touched. It is drawn twice, first only its depth: without that, folds that lie behind one another show as stripes.
+- Tongues and sparks are strips that face the player and stand upright in the room, whichever way the cloth hangs. They stay low on the skirt, so that the gold belt is seen.
+- The tailor's main colour is the colour of the fire (blue satin burns blue, black burns violet), the second one its hottest part.
+- Cost: 5.4 ms a step at a quarter of this machine's speed, the ocean gown 3.7. A phone without the soft light (`plain`) gets the dress as it was, without fire.
