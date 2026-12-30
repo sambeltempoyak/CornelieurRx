@@ -1,7 +1,7 @@
 # The couture dresses
 
-Hygieia sells five: the burgundy kebaya (C021, £48,000), the champagne satin gown (C031, £60,000), the burgundy satin dress (C033, £67,500), the crimson sequin gown (C030, £75,000) and the
-black crystal gown (C032, £90,000). These last four are the finale: at her own pay they come after the last building of the town ([economy.md](economy.md)). What sets the five apart is a
+Hygieia sells six: the burgundy kebaya (C021, £48,000), the champagne satin gown (C031, £60,000), the burgundy satin dress (C033, £67,500), the crimson sequin gown (C030, £75,000), the
+black crystal gown (C032, £90,000) and, dearest of all, the ocean wave gown (C035, £120,000). These last five are the finale: at her own pay they come after the last building of the town ([economy.md](economy.md)). What sets the six apart is a
 skirt that moves as one sheet of cloth, and three colours at the tailor.
 
 ## The skirt is a net of small bones
@@ -63,6 +63,16 @@ The burgundy satin dress has two long sleeves of thin cloth that hang from her l
 - `sleeves: 1` in `sheer`: the thin cloth on her arm bends round the elbow exactly as the skin in it does (`ocha-arm.js`). Close to the arm the cloth goes with the arm, further down with the net.
 - Her own arm is a few millimetres slimmer inside the sleeve, at the elbow, so that no skin comes through the bend.
 - Where a skirt starts at her hips (the gold belt), the row of the bodice under the belt goes with her hips too; else a gap opens when they tilt.
+
+## The sea in the ocean gown
+Its idle animation is an ocean that is worked out as it is drawn (`src/ui/ocha-sea.js`): no film, no recorded waves, nothing to download. She stands still, the skirt hangs still, and the sea in it moves.
+
+- **The swell** lifts the cloth itself, in the vertex shader, before her bones move it: long low crests travel from her waist to the floor and lean over a little as they go (after Gerstner), with small water between them. A crest is about 22 mm high and passes one spot every nine and a half seconds; the light on the cloth follows its slope.
+- **The surf** rides on the same waves: whole along the front of a crest, torn open into lace behind it. The lace, a slow cloud and the net of light are one 256 picture that the code makes itself when the dress is first worn.
+- **The light** is two nets that slide over each other and shine where they meet, as on the floor of shallow water. The painted water sways under all of it.
+- Kit field `sea: { wave, surf, light, skirt }`: metres, two shares, and how much of the picture the skirt has to itself (its upper part, waist above and hem below, so that the way down the skirt is the way down the picture).
+- The mesh says where: `COLOR_0` red how far the cloth may rise (nothing at the waist and on her skin), alpha 1 on cloth and 0 on her skin and heels. It is never a colour.
+- The foam takes the tailor's second colour, the water the first, the heels the third.
 
 ## A bigger budget
 Hygieia's dresses may have more points than any other outfit, so that the glamour stays: up to 50,000 triangles (25,000 quads) against about 17,000, one 2048 picture and

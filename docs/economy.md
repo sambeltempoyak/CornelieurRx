@@ -119,14 +119,14 @@ trials, countries that approve her medicines, doses a year (`REACHED`, checked a
   real case it names; four texts were corrected. What was missing was not a price but what it costs to run a building and what
   it earns, which is now the share above.
 - **Clothes**: gym sets £95 to £190, casual £210 to £390, smart £520 to £920, designer £2,400 to £8,800, evening £16,000 to
-  £36,000, the couture of Hygieia £48,000, £60,000 and £75,000; hair £55 to £95; the tailor's new colour from £8 to £15,000: a share of the
+  £36,000, the couture of Hygieia £48,000 to £120,000; hair £55 to £95; the tailor's new colour from £8 to £15,000: a share of the
   outfit's price that grows from 7% at £70 to 20% from £1,000 (`tailorFee`), and £35 for the dress she arrived in. A couture dress has three colours, and its second cloth costs half of that, its shoes a quarter. The whole wardrobe is about £305,000 and passes through her purse once.
 
 ## The way through
 
 A careful player with well-played shifts owns all 120 buildings after about 210 shifts (ten and a half hours at three
-minutes each), holds all 24 titles by then, and buys the kebaya, the last dress of the town, a few shifts before the last building. The four finale gowns come after it, the
-champagne one about 25 shifts later, the burgundy one about 65, the crimson one about 120 and the black crystal one about 180: something to go on for when the town stands. With two medium
+minutes each), holds all 24 titles by then, and buys the kebaya, the last dress of the town, a few shifts before the last building. The five finale gowns come after it, the
+champagne one about 25 shifts later, the burgundy one about 65, the crimson one about 120 and the black crystal one about 180 and the ocean gown, the dearest thing in the game, about 260: something to go on for when the town stands. With two medium
 boards after every three shifts it is about 130 shifts and 86 boards. Until v1.0.0 it was about 270 shifts. To make
 the town quicker or slower, turn `YIELD`; `HEARD` follows it, so that titles keep step with buildings.
 
@@ -140,7 +140,7 @@ the town quicker or slower, turn `YIELD`; `HEARD` follows it, so that titles kee
 | 95 | 166 | £12 million | £203 million | £1,360 | 1.6 billion |
 | 119 | 207 | £320 million | £4.5 billion | £1,520 | 8.25 billion |
 
-First gym set after 4 shifts, first smart outfit after 25, first designer piece after 40, first evening dress after 100, the kebaya after about 190, the crimson gown after about 330, the black crystal gown, the last of all, after about 390.
+First gym set after 4 shifts, first smart outfit after 25, first designer piece after 40, first evening dress after 100, the kebaya after about 190, the crimson gown after about 330, the black crystal gown after about 390, the ocean gown, the last of all, after about 470.
 
 The next building is never far: the cheapest one is at most three good shifts away for a careful builder (usually two), and
 no building keeps any kind of builder waiting longer than six.

@@ -127,6 +127,8 @@
 .t-C032 { font-family: "TC032", var(--display); --ts: 1.42; letter-spacing: 0; }
 @font-face { font-family: "TC033"; src: url(../assets/titles/C033.woff2) format('woff2'); font-display: swap; }
 .t-C033 { font-family: "TC033", var(--display); --ts: 1.5; letter-spacing: 0; }
+@font-face { font-family: "TC035"; src: url(../assets/titles/C035.woff2) format('woff2'); font-display: swap; }
+.t-C035 { font-family: "TC035", var(--display); --ts: 1.4; letter-spacing: 0; }
 /* the Fell letters have small old figures, and £80 read as £8o: the barber's prices take their figures from the neighbour */
 @font-face { font-family: "Tfigures"; src: url(../assets/titles/bell.woff2) format('woff2'); font-display: swap; unicode-range: U+2C, U+2E, U+30-39, U+A3; }
 .pay-price.t-barber { font-family: "Tfigures", "Tbarber", var(--display); }

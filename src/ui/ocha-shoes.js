@@ -23,7 +23,7 @@ export const SHOES = {
   C025: shoe('platform trainers', 0, 0, { ball: -28 }), C026: shoe('loafers', 15, 6, { tip: [-1.5, -1.5], ball: -28 }), C027: shoe('pointed flats', 9, 4, { ankle: -16 }),
   C028: shoe('heeled ankle boots', 50, 19, { ankle: 12 }), C029: shoe('heeled boots', 62, 28, { ankle: 22 }),
   C030: shoe('low block-heeled sandals', 20, 7), C031: shoe('high sandals', 89, 35), C032: shoe('high pumps', 86, 36, { ball: -45 }),
-  C033: shoe('high sandals', 80, 36, { ball: -22 }),
+  C033: shoe('high sandals', 80, 36, { ball: -22 }), C035: shoe('high sandals', 89, 35),
 };
 
 const DEG = Math.PI / 180, UP = new V(0, 1, 0), mt = new Matrix4(), v1 = new V(), v2 = new V(), place = o => new V().setFromMatrixPosition(o.matrixWorld), turned = o => { const q = new Q(); o.matrixWorld.decompose(v1, q, v2); return q; };
