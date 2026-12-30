@@ -75,14 +75,21 @@ The ivory gown has a white fur stole over her back and arms, with long ends that
 - The patches of the skirt are cut along its folds as it hangs, not all one way. A fold's edge is a clean line then, and no saw.
 
 ## The sea in the ocean gown
-Its idle animation is an ocean that is worked out as it is drawn (`src/ui/ocha-sea.js`): no film, no recorded waves, nothing to download. She stands still, the skirt hangs still, and the sea in it moves.
+Its idle animation is an ocean that is worked out as it is drawn (`src/ui/ocha-sea.js`): no film, no recorded waves, nothing to download. She stands still, her skirt's bones hang still, and the sea in it moves.
 
-- **The swell** lifts the cloth itself, in the vertex shader, before her bones move it: long low crests travel from her waist to the floor and lean over a little as they go (after Gerstner), with small water between them. A crest is about 22 mm high and passes one spot every nine and a half seconds; the light on the cloth follows its slope.
-- **The surf** rides on the same waves: whole along the front of a crest, torn open into lace behind it. The lace, a slow cloud and the net of light are one 256 picture that the code makes itself when the dress is first worn.
+- **The swell** lifts the cloth itself, in the vertex shader, before her bones move it: waves travel from her waist to the floor and over the wave on her shoulder. A crest has a long back and a short, steep
+  front; its top runs ahead of its foot, so it leans over and spills (after Gerstner). It stands about 7 cm high, three times the kit's `wave`, and one passes every five seconds. They come in sets, a high one here and a
+  low one there, with small water running across. Near the hem the wave runs outwards along the floor. The painted water goes along, forward on a crest and back in a trough.
+- **The white** is no paint that lies still. Where the picture is white, short rollers run through it one behind the other, in the cloth (about 2 cm) and in the colour: a bright lip, a hollow with water in it.
+- **The surf** rides on the big waves: whole along the front of a crest, torn open into lace behind it, with the shadow of the overhang in front and light coming through the thin top. The lace, a slow cloud and
+  the net of light are one 256 picture that the code makes itself when the dress is first worn.
+- **The spray**: 420 drops fly off the breaking crests, each from its own place on the foam, on the same bones as the cloth. One more draw, made from the mesh, nothing to download.
+- Once round the skirt every wave comes out the same (whole turns of `uv.x`), so that the two layers of the wrap move as one. On the bodice both faces of a thick edge move the same way, and cloth close to her
+  skin hardly moves: there is no body under it.
 - **The light** is two nets that slide over each other and shine where they meet, as on the floor of shallow water. The painted water sways under all of it.
-- Kit field `sea: { wave, surf, light, skirt }`: metres, two shares, and how much of the picture the skirt has to itself (its upper part, waist above and hem below, so that the way down the skirt is the way down the picture).
+- Kit field `sea: { wave, surf, light, skirt }`: the height of a ripple in metres, two shares, and how much of the picture the skirt has to itself (its upper part, waist above and hem below, so that the way down the skirt is the way down the picture).
 - The mesh says where: `COLOR_0` red how far the cloth may rise (nothing at the waist and on her skin), alpha 1 on cloth and 0 on her skin and heels. It is never a colour.
-- The foam takes the tailor's second colour, the water the first, the heels the third.
+- The foam takes the tailor's second colour, the water (also the hollows between the rollers) the first, the heels the third.
 
 ## A bigger budget
 Hygieia's dresses may have more points than any other outfit, so that the glamour stays: up to 50,000 triangles (25,000 quads) against about 17,000, one 2048 picture and
