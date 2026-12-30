@@ -175,6 +175,34 @@ test('the question is off unless switched on and filled in; the owner holds the 
   const bare = server({ SCREEN_ON: '1' });
   assert.equal(bare.call('screen', bare.signIn({ sub: '51', given_name: 'Maple' }).result.token).result.closed, true);
 });
+test('the open door lets anybody in until the owner closes it; those inside stay, those put out stay out', () => {
+  const s = server(SCREEN);
+  const owner = s.signIn({ sub: '1', email: 'owner@gmail.com' }).result.token;
+  const a = s.signIn({ sub: '61', email: 'a@gmail.com', given_name: 'Rowan' }).result.token;
+  assert.equal(s.call('adminOpen', a, true).code, 'NOT_OWNER');
+  assert.equal(s.call('adminOpen', '', true).code, 'SIGNED_OUT');
+  assert.ok(s.call('screen', a).result.question);                       // closed: the question, as before
+  assert.equal(s.call('admin', owner).result.open.on, false);
+  assert.equal(s.call('adminOpen', owner, true).result.on, true);
+  assert.equal(s.call('screen', '').code, 'SIGNED_OUT');                // open is still for signed-in accounts only
+  assert.deepEqual(s.call('screen', a).result, { approved: true });
+  assert.equal(s.call('me', a).result.approved, true);
+  assert.notEqual(s.call('kitInfo', a).code, 'NOT_APPROVED');
+  const d = s.call('admin', owner).result;
+  assert.equal(d.open.letIn, 1); assert.ok(d.open.since);
+  // unticked by hand while it is open: not let back in, until ticked again
+  const id = d.players.find(p => p.email === 'a@gmail.com').id;
+  s.call('adminApprove', owner, id, false);
+  assert.ok(!s.call('screen', a).result.approved);
+  s.call('adminApprove', owner, id, true); s.call('adminApprove', owner, id, true);
+  assert.equal(s.call('screen', a).result.approved, true);
+  // closed again: a new account waits, the one inside stays
+  assert.equal(s.call('adminOpen', owner, false).result.on, false);
+  const b = s.signIn({ sub: '62', email: 'b@gmail.com', given_name: 'Hazel' }).result.token;
+  assert.ok(!s.call('screen', b).result.approved);
+  assert.equal(s.call('kitInfo', b).code, 'NOT_APPROVED');
+  assert.equal(s.call('me', a).result.approved, true);
+});
 test('running setup again keeps the ticks and packs players at the top', () => {
   const s = server();
   const owner = s.signIn({ sub: '1', email: 'owner@gmail.com' }).result.token;
