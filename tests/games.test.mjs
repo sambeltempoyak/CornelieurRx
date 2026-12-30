@@ -6,7 +6,7 @@ import * as tatami from '../src/sim/tatami.js';
 import * as sudoku from '../src/sim/sudoku.js';
 import * as fillomino from '../src/sim/fillomino.js';
 import { boardFocus, boardDays } from '../src/sim/puzzle-pay.js';
-import { boardGift, usualDay } from '../src/sim/economy.js';
+import { boardGift, boardFee, usualDay } from '../src/sim/economy.js';
 import { S, replaceState, migrate, clearedBoard, boardsCleared, jogged, timedShift, playedAt } from '../src/core/store.js';
 import { RUN, SHIFT, TOP, addTime, allPlayed, allTimes, clock, each, longest, spoken, stretch } from '../src/sim/times.js';
 import { covers } from '../src/core/autosave.js';
@@ -127,10 +127,10 @@ test('a garden: beds of the same size never touch, none is larger than its level
 });
 
 test('a cleared board is counted, clears her head and pays the Foundation, and a save from before knows none', () => {
-  replaceState({ v: 5, coins: 100, focus: 50, levels: { rnd: 2, commercial: 1 } });
+  replaceState({ v: 5, coins: 100, purse: 7, focus: 50, levels: { rnd: 2, commercial: 1 } });
   assert.deepEqual(S.cleared, {}); assert.equal(boardsCleared('tatami'), 0);
   const day = usualDay(S.levels), a = clearedBoard('tatami', 'easy');
-  assert.deepEqual(a, { focus: boardFocus('tatami', 'easy'), coins: boardGift(S.levels, 'tatami', 'easy'), place: 0 }); assert.equal(S.coins, 100 + a.coins); assert.equal(S.focus, 50 + boardFocus('tatami', 'easy'));
+  assert.deepEqual(a, { focus: boardFocus('tatami', 'easy'), coins: boardGift(S.levels, 'tatami', 'easy'), purse: boardFee(3, 0, 'tatami', 'easy'), place: 0 }); assert.equal(S.coins, 100 + a.coins); assert.ok(a.purse > 0); assert.equal(S.purse, 7 + a.purse); assert.equal(S.focus, 50 + boardFocus('tatami', 'easy'));
   const b = clearedBoard('tatami', 'hard'), c = clearedBoard('sudoku', 'medium'); clearedBoard('tatami', 'easy');
   assert.ok(c.coins > b.coins && b.coins > a.coins && Math.abs(c.coins / day - boardDays('sudoku', 'medium')) < .06);
   assert.deepEqual(S.cleared, { 'tatami:easy': 2, 'tatami:hard': 1, 'sudoku:medium': 1 });

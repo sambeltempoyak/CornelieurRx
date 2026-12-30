@@ -1,11 +1,11 @@
-# The economy (since v0.18.0; the pace since v1.0.1)
+# The economy (since v0.18.0; the pace since v1.0.1; her late pay since v1.6.0)
 
 Three things are counted, and each has one job.
 
 | Reading | In the save | Comes from | Is for |
 | --- | --- | --- | --- |
 | **Foundation** | `coins` | the orders, the day's other prescriptions, her buildings, gifts, puzzle boards | buildings |
-| **Her purse** | `purse` | her part of each order, fees, a salary, coins on a jog | clothes, hair, the tailor |
+| **Her purse** | `purse` | her part of each order, fees, a salary, puzzle boards, coins on a jog | clothes, hair, the tailor |
 | **Popularity** | `known` | buildings, orders, answers to dilemmas; it never goes down | titles |
 
 The round is closed: an order pays both purses, the Foundation builds, a building pays the Foundation and adds to her
@@ -35,12 +35,14 @@ All numbers are in `src/sim/economy.js`; clothes in `src/content/outfits.js`; ti
 | --- | --- | --- | --- | --- |
 | 0 to 7 | a person | £11 to £48 | £7 to £12 | one pack and the work of dispensing it |
 | 8 to 29 | clinic, pharmacy | £150 to £2,000 | £17 to £100 | some months of one medicine for one pharmacy |
-| 30 to 59 | hospital, city | £2,000 to £100,000 | £100 | up to a few years of one medicine for one hospital |
-| 60 to 94 | national body | £100,000 to £10 million | £100 | one medicine for a whole country |
-| 95 to 120 | world organisation | £10 million to £400 million | £100 | UNICEF bought supplies for 5.7 billion dollars in 2025 |
+| 30 to 59 | hospital, city | £2,000 to £100,000 | £100 to £270 | up to a few years of one medicine for one hospital |
+| 60 to 94 | national body | £100,000 to £10 million | £270 to £860 | one medicine for a whole country |
+| 95 to 120 | world organisation | £10 million to £400 million | £860 to £2,170 | UNICEF bought supplies for 5.7 billion dollars in 2025 |
 
-Her part (`herPart`) is two thirds of the first £15, which is her work, and a twentieth of the rest, never more than £100
-from one order. £15 leaves her £10, £500 leaves her £34, £2,000 and anything larger £100.
+Her part (`herPart`) is two thirds of the first £15, which is her work, and a twentieth of the rest until that makes £100,
+at an order of about £1,800. From there it grows with the fourth root of the order (`HERS.root`): sixteen times the order
+doubles her part. £15 leaves her £10, £500 leaves her £34, £2,000 leaves £102, £100,000 leaves £272, £10 million £862 and
+£400 million about £2,170. Her share shrinks all the way, from two thirds to 0.0005%, and her part never stands still.
 
 The comparisons for a pharmacy and a hospital are a rough division: what England spends on medicines (£22.2 billion in 2025, half of it
 in hospitals), over about 10,400 pharmacies or 200 hospital trusts, over a stock of one or two thousand medicines.
@@ -87,7 +89,8 @@ The building sheet shows how the part earns, with one real case and its source (
 
 | | Pays | Real example |
 | --- | --- | --- |
-| Her part of an order | £7 to £100 | |
+| Her part of an order | £7 to about £2,170 | pay grows far more slowly than what is run: see "The late game" |
+| A cleared puzzle board | a share of her ordinary shift: 0.58 for an easy fillomino, 1 for a medium tatami, 2.17 for a hard sudoku (`boardFee`) | a fee for her time, by the measure the Foundation's gift has |
 | "Which class?" answered right the first time | £14 | England pays a pharmacist £14 for a talk about a new medicine |
 | The condition slip answered right | £17 | England pays £17 for treating a common illness |
 | A dilemma in the town, whatever she answers | £28, £83, £165, £325 by reach | public members of a research panel get £27.50 an hour, £82.50 for half a day, £165 for a day; a meeting of the Commission on Human Medicines pays £325 |
@@ -125,22 +128,45 @@ trials, countries that approve her medicines, doses a year (`REACHED`, checked a
 ## The way through
 
 A careful player with well-played shifts owns all 120 buildings after about 210 shifts (ten and a half hours at three
-minutes each), holds all 24 titles by then, and buys the kebaya, the last dress of the town, a few shifts before the last building. The six finale gowns come after it, the
-champagne one about 25 shifts later, the crimson one about 70, the ivory one about 145, the black crystal one about 225, the burning one about 310 and the ocean gown about 400; these four are the dearest things in the game: something to go on for when the town stands. With two medium
-boards after every three shifts it is about 130 shifts and 86 boards. Until v1.0.0 it was about 270 shifts. To make
-the town quicker or slower, turn `YIELD`; `HEARD` follows it, so that titles keep step with buildings.
+minutes each) and holds all 24 titles by then. She buys the kebaya at about shift 150 and the six finale gowns through the
+last quarter of the town: the champagne one at about 160, the crimson one 172, the ivory one 187, the black crystal one 200,
+the burning one 210 and the ocean gown, the dearest thing in the game, at about 219, ten shifts after the last building.
+This is for someone who buys every piece and every jewel, cheapest first (`tools/journey.mjs` counts the jewels since
+v1.6.0, never the tailor). With two medium boards after every three shifts it is about 130 shifts and 86 boards, and the
+ocean gown at about 135. Until v1.0.0 the town took about 270 shifts. To make the town quicker or slower, turn `YIELD`;
+`HEARD` follows it, so that titles keep step with buildings. To bring the gowns sooner or later, turn `HERS.root`.
 
 | Buildings | After shift | One order | The Foundation a shift | Her a shift | Popularity |
 | --- | --- | --- | --- | --- | --- |
 | 5 | 8 | £44 | £1,500 | £82 | 1,700 |
 | 12 | 21 | £220 | £4,200 | £230 | 10,000 |
 | 20 | 36 | £690 | £12,300 | £410 | 59,000 |
-| 30 | 53 | £2,200 | £41,000 | £810 | 530,000 |
-| 60 | 105 | £111,000 | £2 million | £1,090 | 73 million |
-| 95 | 166 | £12 million | £203 million | £1,360 | 1.6 billion |
-| 119 | 207 | £320 million | £4.5 billion | £1,520 | 8.25 billion |
+| 30 | 53 | £2,200 | £41,000 | £830 | 530,000 |
+| 60 | 105 | £111,000 | £2 million | £2,130 | 73 million |
+| 95 | 166 | £12 million | £203 million | £5,750 | 1.6 billion |
+| 119 | 207 | £340 million | £4.8 billion | £13,100 | 8.25 billion |
 
-First gym set after 4 shifts, first smart outfit after 25, first designer piece after 40, first evening dress after 100, the kebaya after about 190, the crimson gown after about 330, the ivory gown after about 380, the black crystal gown after about 440, the ocean gown, the last of all, after about 525.
+First gym set after 4 shifts, first smart outfit after 25, first designer piece after 40 (with the jewels bought too, about 50), first evening dress after about 115, the kebaya after about 150, the ocean gown, the last of all, after about 219.
+
+## The late game (v1.6.0, 30 December 2026)
+
+Until v1.5.1 her part of an order stopped at £100. She reached that at about 30 buildings, and from there a shift left her
+£800 to £1,560 whatever she ran, while the Foundation's shift grew 117,000 times and her clothes 140 times. The whole
+wardrobe (£801,000, and £36,000 of jewels) stood against £209,000 earned while the town was built, so the ocean gown came
+at about shift 630, three times the journey. Puzzle boards paid only the Foundation, which widened the gap for whoever
+played them.
+
+Two rules were changed and no price: her part grows with the fourth root of a large order, and a board pays her a fee.
+The first 42 shifts are exactly as before. At the end she earns about £13,000 a shift, about £2.9 million a year if a shift
+is a working day: twice the base salary of the head of GSK (£1.4 million in 2025), a fifth of that person's whole pay
+(£15.6 million), below Wellcome's head of investments (about £5 million). A stronger root (0.3) gave every gown before the
+town was finished, which is too easy for the finale.
+
+No save changed: both rules only decide what the next shift or board pays. Nobody was given back pay.
+
+Left as it is: the salary (£5 a building, as much for a corner pharmacy as for a vaccine plant), the tailor (a new colour
+for the ocean gown is £26,000, far above any real dyeing), and the Foundation, which has nothing to buy after the last
+building.
 
 The next building is never far: the cheapest one is at most three good shifts away for a careful builder (usually two), and
 no building keeps any kind of builder waiting longer than six.
@@ -174,6 +200,7 @@ Looked up on 23 December 2026.
 - What a German pharmacy and wholesaler may add: [Bundesgesundheitsministerium](https://www.bundesgesundheitsministerium.de/arzneimittelpreise)
 - Panel fees: [NIHR ARC East of England, 2026](https://arc-eoe.nihr.ac.uk/sites/default/files/documents/ARC%20EoE%20Public%20Contributor%20Reimbursement%20Guide%20June%202026.%20Version%206.pdf); the £325: [public appointments, Commission on Human Medicines](https://apply-for-public-appointment.service.gov.uk/roles/8984)
 - Gifts to NHS staff: [NHS England](https://england.nhs.uk/long-read/managing-conflicts-of-interest-in-the-nhs)
+- Pay of the heads of GSK and AstraZeneca in 2025: [the Guardian, by inkl](https://www.inkl.com/news/emma-walmsley-s-pay-rose-almost-50-to-15-6m-in-final-year-as-gsk-boss); Wellcome's head of investments: [the Guardian, by inkl](https://inkl.com/news/wellcome-trust-criticised-over-11m-in-payouts-to-senior-investment-team); NHS pay bands 2026 to 2027: [NHS Employers](https://www.nhsemployers.org/articles/pay-scales-202627) (looked up on 30 December 2026)
 - Charity pay: [Civil Society](https://civilsociety.co.uk/news/average-ceo-pay-at-uks-largest-charities-rises-to-192000.html)
 - Foundations that hold companies: [Wellcome](https://wellcome.org/about-us/history-wellcome), [Novo Nordisk Foundation](https://novonordiskfonden.dk/en/who-we-are/ownership/)
 - How each part earns: links in `src/content/earns.js`

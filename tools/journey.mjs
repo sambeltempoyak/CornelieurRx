@@ -1,13 +1,14 @@
 // Plays the whole game on paper, one shift after another, with the numbers of
 // src/sim/economy.js: what the Foundation receives, what she receives, who has
-// heard of her, when the buildings, the titles and the clothes come.
+// heard of her, when the buildings, the titles, the clothes and the jewels come.
 //   node tools/journey.mjs [careful|money|name|even] [medium puzzle boards cleared for every shift, 0 if left out]
 // Used by tests/economy.test.mjs, so a changed price that breaks the pace is noticed.
-import { LADDER, LADDER_LEVELS, YIELD, SEEN, START_MONEY, START_PURSE, PAY, REST_OF_DAY, salary, levelsOwned, clientOrder, herPart, herDay, takings, usualDay, boardGift, heardAll, heardFrom, heardJudged, moreKnown, gbp, folk } from '../src/sim/economy.js';
-import { WORK } from '../src/sim/puzzle-pay.js';
+import { LADDER, LADDER_LEVELS, YIELD, SEEN, START_MONEY, START_PURSE, PAY, REST_OF_DAY, salary, herShift, levelsOwned, clientOrder, herPart, herDay, takings, usualDay, boardGift, heardAll, heardFrom, heardJudged, moreKnown, gbp, folk } from '../src/sim/economy.js';
+import { WORK, boardDays } from '../src/sim/puzzle-pay.js';
 import { shiftPlan, DAYS, dayFor } from '../src/sim/balance.js';
 import { titlesEarned, rankOf } from '../src/sim/campus.js';
 import { OUTFITS, HAIR } from '../src/content/outfits.js';
+import { JEWELS } from '../src/content/jewels.js';
 
 const IDS = Object.keys(LADDER), GAMES = Object.keys(WORK);
 // How each kind of player picks the next building.
@@ -25,7 +26,7 @@ const EXTRA = { foundation: 0.2, thanks: 0.11, spare: 8, flair: 0.08, right: 0.7
 // The journey goes on after the last building until the last dress is bought; `shifts` is when the last building stood.
 export function journey({ player = 'careful', shop = true, max = 900, boards = 0 } = {}) {
   const lv = Object.fromEntries(IDS.map(id => [id, 0])), next = PLAYERS[player];
-  const clothes = [...OUTFITS, ...HAIR].filter(o => o.price).sort((a, b) => a.price - b.price);
+  const clothes = [...OUTFITS, ...HAIR, ...JEWELS].filter(o => o.price).sort((a, b) => a.price - b.price);
   let coins = START_MONEY, purse = START_PURSE, heard = 0, earned = 0, n = 0, seed = 0.5, built = 0;
   const all = IDS.length * LADDER_LEVELS;
   const log = [], levelAt = [], titleAt = [], clothesAt = [];
@@ -41,7 +42,8 @@ export function journey({ player = 'careful', shop = true, max = 900, boards = 0
     const quick = herDay(L, plan.clients) * (EXTRA.spare * PAY.spareMove + EXTRA.flair);
     const dilemma = levelsOwned(lv) >= 2 * (log.filter(x => x.dilemma).length + 1) ? PAY.committee[rankOf(L).ix] : 0;
     if (dilemma) people += heardJudged(lv, ['good', 'fair', 'other'][log.length % 3]);
-    const mine = hers + asked + quick + salary(L, titles) + dilemma, take = takings(lv);
+    const fees = boards * GAMES.reduce((a, g) => a + boardDays(g, 'medium'), 0) / GAMES.length * herShift(L, titles);   // what the boards pay her
+    const mine = hers + asked + quick + salary(L, titles) + dilemma + fees, take = takings(lv);
     const foundation = orders - hers + REST_OF_DAY + take + EXTRA.foundation * usualDay(lv) + EXTRA.thanks * orders;
     coins += foundation + boards * GAMES.reduce((a, g) => a + boardGift(lv, g, 'medium'), 0) / GAMES.length; purse += mine; earned += mine; heard = moreKnown(heard, people); n++;
     build(); dress(); if (!built && levelAt.length >= all) built = n;
