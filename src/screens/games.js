@@ -7,6 +7,7 @@
 // board she is on is kept on this phone (KEY), so she can leave in the middle of one; what she has finished is in the save.
 //
 // Each game wears one of the looks in ui/board-skins.js, changed with the little board at the top right.
+import { wide } from '../ui/device.js';
 import { S, on, patch, clearedBoard, boardsCleared } from '../core/store.js';
 import * as tatami from '../sim/tatami.js';
 import * as sudoku from '../sim/sudoku.js';
@@ -198,8 +199,9 @@ function measure() {
   const st = $('gStage'), w = st.clientWidth, h = st.clientHeight; if (!w || !h) return;
   const n = R.N, lv = $('gRow'), head = lv.offsetTop + lv.offsetHeight, foot = parseFloat(getComputedStyle(st.querySelector('.gdesk')).paddingBottom) || 12;
   const desk = (R.NUMS.length > 4 ? 101 : 60) + 44 + 16 + foot + 52, room = h - head - 29;      // the pills, the tools and two lines of her words
-  C = Math.max(22, Math.min(54, Math.floor(Math.min(w - 34, room - desk) / n)));
-  const left = room - C * n - desk - 40;
+  if (wide()) C = Math.max(30, Math.min(92, Math.floor(Math.min(w - 640, room - 26) / n)));      // the pills and tools stand beside the board
+  else C = Math.max(22, Math.min(54, Math.floor(Math.min(w - 34, room - desk) / n)));
+  const left = wide() ? 0 : room - C * n - desk - 40;
   st.style.setProperty('--c', C + 'px'); st.style.setProperty('--n', n); st.style.setProperty('--moon', (left >= 64 ? Math.min(128, left) : 0) + 'px');
   lay();
 }

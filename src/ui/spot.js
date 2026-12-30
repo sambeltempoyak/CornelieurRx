@@ -3,6 +3,7 @@
 //
 // Only the frame of the town is scaled, so nothing is painted on the way. When it stands still, that one spot is drawn
 // once more at its new size (town-bake.js, shot) and laid over it, so it is sharp.
+import { wide } from './device.js';
 import { $, esc, reducedMotion } from './dom.js';
 import { onBack } from './back.js';
 
@@ -16,10 +17,11 @@ export const spotted = () => !!now;
 export function openSpot(at, card, env) {
   closeSpot(true);
   const box = $('homeCity'), town = $('homeTown'), k = env.scale, W = box.clientWidth, H = box.clientHeight, calm = reducedMotion();
-  const z = Math.max(1.15, Math.min(2.4, W * 0.9 / (2 * at.r * k), H * 0.4 / (at.h * k)));
-  const from = box.scrollLeft, to = Math.max(0, Math.min(box.scrollWidth - W, at.x * k - W / 2));
+  const beside = wide(), cx = beside ? 0.31 : 0.5;            // on a laptop the card stands beside the building, not under it
+  const z = Math.max(1.15, Math.min(2.4, W * (beside ? 0.5 : 0.9) / (2 * at.r * k), H * (beside ? 0.6 : 0.4) / (at.h * k)));
+  const from = box.scrollLeft, to = Math.max(0, Math.min(box.scrollWidth - W, at.x * k - W * cx));
   const px = at.x * k - to, py = (at.y - at.h * 0.42) * k, keep = (v, min) => Math.max(min, Math.min(0, v));
-  const tx = keep(W / 2 - z * px, W - z * W), ty = keep(H * 0.29 - z * py, H * (at.deep || 0.62) - z * H);   // its lower edge may rise as far as the card, which hides it
+  const tx = keep(W * cx - z * px, W - z * W), ty = keep(H * (beside ? 0.52 : 0.29) - z * py, H * (beside ? 1 : at.deep || 0.62) - z * H);   // its lower edge may rise as far as the card, which hides it
   const close = `translate3d(${tx.toFixed(2)}px,${ty.toFixed(2)}px,0) scale(${z.toFixed(4)})`, far = 'translate3d(0,0,0) scale(1)', o = { duration: calm ? 0 : MS, easing: EASE, fill: 'both' };
   const me = now = { off: null, close, env };
   env.look((to + W / 2) / k);

@@ -4,6 +4,7 @@
 // Tiles are formulary classes (ATC main groups), each with a colour and a
 // shape. Patients ask for real medicines; the player matches the class the
 // medicine belongs to.
+import { wide } from '../ui/device.js';
 import { S, on, gain, tire, patch, timedShift } from '../core/store.js';
 import { focusBand } from '../sim/focus.js';
 import { CLASS, MED, MEDS, NAMES } from '../content/formulary.js';
@@ -590,7 +591,7 @@ function size(inTurn) {
   // The counter fills the screen without scrolling: the shelf takes whatever
   // room the slips leave, as a square, never wider than the column.
   const h = wrap.clientHeight > 120 ? wrap.clientHeight : Infinity;
-  CELL = Math.max(22, Math.floor(Math.min((Math.min(440, wrap.clientWidth) - RIM) / COLS, (Math.min(560, h) - RIM) / ROWS)));
+  CELL = Math.max(22, Math.floor(Math.min((Math.min(wide() ? 860 : 440, wrap.clientWidth) - RIM) / COLS, (Math.min(wide() ? 860 : 560, h) - RIM) / ROWS)));
   const dpr = Math.min(3, window.devicePixelRatio || 1);
   cv.width = CELL * COLS * dpr; cv.height = CELL * ROWS * dpr;
   cv.style.width = CELL * COLS + 'px'; cv.style.height = CELL * ROWS + 'px';
