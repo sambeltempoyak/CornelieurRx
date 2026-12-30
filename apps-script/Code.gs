@@ -863,13 +863,20 @@ function buildings_(sh, id, who, town, at) {
 var KIT_FOLDER = 'kit';
 var KIT_BUDGET = 3500000; // bytes of files in one answer; a bigger file travels alone
 var KIT_CACHE = 'crx-kit-index';
+// The dense files for laptops, in a folder of their own: a phone fetches everything that is in `kit`, so they must never lie there.
+var KIT_HD = 'kit-hd';
 
 /** Reads 70 PRIVATE/kit once and remembers what is in it. Run after every change to that folder. */
 function indexKit() {
   var priv = DriveApp.getFolderById(prop_('FOLDER_PRIVATE', true));
   child_(priv, KIT_FOLDER);
+  // Trouble with the dense files must not hold up the ones everybody needs.
+  try { if (priv.getFoldersByName(KIT_HD).hasNext()) indexFolder_(priv, KIT_HD, 'KIT_HD_INDEX_ID', 'kit-hd-index.json', KIT_CACHE + '-hd'); } catch (e) { Logger.log('kit-hd was not read: ' + e.message); }
+  return indexFolder_(priv, KIT_FOLDER, 'KIT_INDEX_ID', 'kit-index.json', KIT_CACHE);
+}
+function indexFolder_(priv, folder, idProp, indexName, cacheKey) {
   // Drive allows two folders of one name (an upload beside the one setup() made): read them all, the newest file of a name wins.
-  var files = {}, sig = [], dirs = priv.getFoldersByName(KIT_FOLDER);
+  var files = {}, sig = [], dirs = priv.getFoldersByName(folder);
   while (dirs.hasNext()) {
     var it = dirs.next().getFiles();
     while (it.hasNext()) {
@@ -881,18 +888,18 @@ function indexKit() {
   Object.keys(files).sort().forEach(function (n) { sig.push(n + ':' + files[n].size + ':' + files[n].at); });
   var index = { version: sha_(sig.join('|')).replace(/[^A-Za-z0-9]/g, '').slice(0, 12), files: files };
   var json = JSON.stringify(index);
-  props_().setProperty('KIT_INDEX_ID', putFile_(priv, 'kit-index.json', json));
-  if (json.length < 95000) CacheService.getScriptCache().put(KIT_CACHE, json, CACHE_SECONDS);
-  Logger.log('Her kit: ' + sig.length + ' files, version ' + index.version + (sig.length ? '' : '. The folder 70 PRIVATE/kit is empty: put her files in it and run indexKit() again.'));
+  props_().setProperty(idProp, putFile_(priv, indexName, json));
+  if (json.length < 95000) CacheService.getScriptCache().put(cacheKey, json, CACHE_SECONDS); else CacheService.getScriptCache().remove(cacheKey);
+  Logger.log('Her kit: ' + sig.length + ' files, version ' + index.version + (sig.length ? '' : '. The folder 70 PRIVATE/' + folder + ' is empty: put her files in it and run indexKit() again.'));
   return index;
 }
-function kitIndex_() {
-  var cache = CacheService.getScriptCache(), json = cache.get(KIT_CACHE);
+function kitIndex_(which) {
+  var hd = which === 'hd', key = hd ? KIT_CACHE + '-hd' : KIT_CACHE, cache = CacheService.getScriptCache(), json = cache.get(key);
   if (json) return JSON.parse(json);
-  var id = prop_('KIT_INDEX_ID');
-  if (!id) return indexKit();
+  var id = prop_(hd ? 'KIT_HD_INDEX_ID' : 'KIT_INDEX_ID');
+  if (!id) return hd ? { version: '', files: {} } : indexKit();
   json = DriveApp.getFileById(id).getBlob().getDataAsString();
-  if (json.length < 95000) cache.put(KIT_CACHE, json, CACHE_SECONDS);
+  if (json.length < 95000) cache.put(key, json, CACHE_SECONDS);
   return JSON.parse(json);
 }
 function kitUser_(token) {
@@ -902,17 +909,17 @@ function kitUser_(token) {
 }
 
 /** What the kit holds: a version, each file's size and when it was last replaced, so a phone fetches only what changed. No Drive id leaves the script. */
-function apiKitInfo(token) {
+function apiKitInfo(token, which) {
   kitUser_(token);
-  var index = kitIndex_(), sizes = {}, at = {};
+  var index = kitIndex_(which), sizes = {}, at = {};
   Object.keys(index.files).forEach(function (n) { sizes[n] = index.files[n].size; at[n] = index.files[n].at; });
-  return { version: index.version, files: sizes, at: at };
+  return { version: index.version, files: sizes, at: at, which: which === 'hd' ? 'hd' : 'kit' };
 }
 
 /** A few files by name, as base64. `left` lists the names that did not fit in this answer. */
-function apiKitFiles(token, names) {
+function apiKitFiles(token, names, which) {
   kitUser_(token);
-  var index = kitIndex_(), out = {}, left = [], used = 0;
+  var index = kitIndex_(which), out = {}, left = [], used = 0;
   (Array.isArray(names) ? names : []).slice(0, 60).forEach(function (n) {
     n = String(n);
     var f = Object.prototype.hasOwnProperty.call(index.files, n) ? index.files[n] : null;

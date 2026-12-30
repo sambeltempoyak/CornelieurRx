@@ -29,6 +29,7 @@ import { installTip } from './ui/install.js';
 import { wireWake } from './ui/wake.js';
 import { every, wireRest } from './ui/rest.js';
 import { watch } from './ui/watch.js';
+import { initDevice } from './ui/device.js';
 
 const VERSION = 'v1.1.0';
 document.documentElement.dataset.ver = VERSION;
@@ -101,6 +102,7 @@ function intro(then) {
 const PREVIEW = globalThis.CRX_PREVIEW;
 
 function start(hot) {
+  initDevice();  // phone or laptop, before any page is made
   bootContent(); // last content this phone saved; instant, no network
   load(hot);
   initSheet();

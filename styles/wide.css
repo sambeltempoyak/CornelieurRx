@@ -1,0 +1,83 @@
+/* The landscape pages of a laptop (docs/laptop.md). Loaded last. Everything here hangs on html[data-layout=wide], which src/ui/device.js sets,
+   so a phone's pages are untouched by it. The pages are the same ones, with the same parts, laid out for a wide window. */
+[data-layout=wide] {
+  #app { max-width: none; box-shadow: none; }
+
+  /* cards stand in the middle of the window instead of rising from its lower edge */
+  .scrim { align-items: center; justify-content: center; }
+  .sheet { width: min(580px, 92%); max-height: min(86%, 860px); border-radius: 24px; padding: 14px 28px 26px; box-shadow: 0 30px 80px rgba(40,20,70,.45), inset 0 1px 0 #fff; }
+  .sheet .grab { margin-inline: -28px; margin-top: -14px; }
+  .toast { max-width: 520px; }
+  button:not(:disabled), a, summary { cursor: pointer; }
+
+  /* ---------- the town: one line on top, the rest of the window is hers ---------- */
+  .hometop { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px 22px; padding: 14px 22px 26px; background: linear-gradient(180deg, rgba(52,30,96,.5), rgba(52,30,96,0)); }
+  .homebar { display: contents; }
+  .hometitle { order: 0; flex: 0 1 auto; }
+  .homebooks { order: 1; flex: 0 1 430px; }
+  .rings { order: 2; flex: 1 1 500px; max-width: 640px; margin-left: auto; padding: 0; justify-content: space-between; }
+  .homeright { order: 3; }
+  .homeocha { left: 12px; width: 300px; height: min(52%, 460px); }
+  .homesay { left: 262px; bottom: min(33%, 292px); max-width: 300px; font-size: 14.5px; padding: 10px 28px 11px 14px; }
+  .homesay .eyebrow { font-size: 10px; } .homesay em { font-size: 11px; }
+  .wherehint { right: 26px; bottom: 26px; height: 58px; font-size: 20px; padding-right: 24px; }
+  .askpill { right: 26px; bottom: 98px; }
+  .where .homeocha, .wheremenu { --tall: min(76vh, 720px); height: var(--tall); width: calc(var(--tall) * .68); left: calc(50% - var(--tall) * .4); }
+  .homeveil { background: radial-gradient(60% 80% at 50% 70%, rgba(60,34,100,.3), rgba(40,22,74,.74)); }
+  .spotveil { background: linear-gradient(270deg, rgba(48,24,84,.86) 0%, rgba(66,34,104,.62) 30%, rgba(88,46,118,.24) 50%, rgba(255,180,140,0) 80%); }
+  .spotlight { background: radial-gradient(40% 60% at 31% 48%, rgba(255,238,205,.42) 0%, rgba(255,226,190,.2) 48%, rgba(255,214,180,0) 100%); }
+  .spotcard, .spotcard.long { left: auto; right: 4vw; bottom: auto; top: 14%; width: 430px; max-width: none; height: min(66%, 540px); padding: 24px 26px 14px; border-radius: 24px; }
+  .spotcard h2 { font-size: 28px; } .sp-over { font-size: 13px; } .sp-pages { margin-inline: -26px; } .sp-page { padding-inline: 26px; } .sp-page p { font-size: 15px; } .sp-page .sp-stage { font-size: 18px; } .sp-t { font-size: 14px; }
+  .spot .homeocha { left: auto; right: calc(4vw + 392px); width: 270px; height: min(48%, 420px); }
+
+  /* ---------- the pharmacy: the shelf in the middle, she at its left, the orders in a column at its right ---------- */
+  main.full #scr-counter.on { --side: clamp(300px, 27vw, 430px); display: grid; grid-template: auto minmax(0, 1fr) / minmax(220px, 1fr) auto var(--side); gap: 0 26px; padding: 0 28px 0 0; }
+  #scr-counter .story { grid-area: 1 / 2; justify-self: center; margin: 14px 0 0; }
+  #scr-counter .boardwrap { grid-area: 2 / 2; margin-bottom: 20px; width: min(calc(100vh - 138px), calc(100vw - var(--side) - 330px)); }
+  #scr-counter .desk { display: contents; }
+  #scr-counter .booth { grid-area: 1 / 1 / 3 / 2; margin: 0; align-self: end; height: min(66vh, 620px); position: relative; }
+  #scr-counter .who, #scr-counter .who[data-live], #scr-counter .desk.three .who[data-live] { bottom: 0; height: 100%; }
+  #scr-counter .slips { grid-area: 1 / 3 / 3 / 4; grid-template: none !important; grid-auto-flow: row; grid-auto-rows: minmax(0, 250px); align-content: center; gap: 18px; padding: 76px 0 24px; }
+  #scr-counter .slip { grid-template: minmax(0, 1fr) / minmax(0, 1fr) 128px; gap: 12px; align-items: stretch; }
+  #scr-counter .slip .paper { margin: 0; grid-template-rows: 28px minmax(0, 1fr) 32px; } #scr-counter .slip .words { font-size: calc(15px * var(--k, 1)); }
+  #scr-counter .slip .glass { align-self: end; height: min(100%, 150px); }
+  .tools { top: 78px; } .tools button { left: 22px; } .tools [data-tool="shaker"] { left: 78px; right: auto; }
+  .leave:not(.help) { left: 20px; top: 18px; } .leave.help { right: 26px; top: 18px; }
+  .m3card { width: 380px; } #app.at-counter .toast { top: 118px; }
+
+  /* ---------- the puzzle room: her at the left, the board, and what she plays with at the right ---------- */
+  .gstage { display: grid; grid-template: auto auto minmax(0, 1fr) / minmax(300px, 1fr) auto minmax(300px, 1fr); align-items: center; justify-items: center; padding-top: 14px; }
+  .ghead { grid-area: 1 / 1 / 2 / 4; padding: 0 22px; } .grow { grid-area: 2 / 1 / 3 / 4; }
+  .gwatch { left: 22px; } #gLook { right: 22px; } .glooks { right: 18px; } .gmoon { display: none; }
+  .gbox { grid-area: 3 / 2; margin: 0; }
+  .gdesk { display: contents; }
+  .gher { grid-area: 3 / 1; align-self: end; width: min(100%, 420px); height: min(64vh, 600px); margin: 0; }
+  .gside { grid-area: 3 / 3; justify-self: start; width: min(100% - 64px, 340px); margin-left: 32px; gap: 14px; justify-content: center; }
+  .gsaybox { flex: none; min-height: 84px; } .gsay, .gsay.long { font-size: 15px; line-height: 1.35; padding: 12px 16px 13px; }
+  .gnums { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; } .gnums button, [data-keys="nine"] .gnums button { height: 76px; } .gnums .gp, [data-keys="nine"] .gnums .gp { width: 46px; height: 46px; } .gnums span, [data-keys="nine"] .gnums span { font-size: 12px; }
+  .gtools { gap: 9px; } .gtools button { height: 54px; font-size: 12px; }
+
+  /* ---------- her wardrobe: the room goes on at both sides ---------- */
+  .wr .rm-art::before, .wr .rm-art::after { content: ""; position: absolute; top: 0; width: 100%; height: 100%; background: url(../assets/room/dressing.webp) center / 100% 100%; transform: scaleX(-1); }
+  .wr .rm-art::before { right: calc(100% - 1px); } .wr .rm-art::after { left: calc(100% - 1px); }
+  .rm-wing { position: absolute; top: 0; width: 100%; height: 100%; transform: scaleX(-1); } .rm-wing.l { right: calc(100% - 1px); } .rm-wing.r { left: calc(100% - 1px); }
+  .rm-arrow.l { left: calc(50% - 330px); } .rm-arrow.r { right: calc(50% - 330px); }
+  .rm-kinds { left: 22px; } .rm-kinds button:not(.on) span { display: inline; } .rm-side { right: 22px; }
+  .perch { right: calc(50% - 326px); }
+  .mhead { padding: 14px 22px 8px; }
+
+  /* ---------- her journal: a shelf two rooms wide; what is read keeps the width of a page ---------- */
+  .mtabs { width: min(640px, 100%); padding-inline: 22px; }
+  .den .dk { padding-inline: max(32px, calc(50% - 400px)); } .dk-sheet { width: 70%; }
+  .den .rc-page, .den > .rc { width: min(760px, 92%); margin-inline: auto; }
+  .den .st-top, .den .st-chest { width: min(1080px, 94%); margin-inline: auto; } .den .st-drawers { grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .den .shelfhead { padding-inline: 28px; }
+  .den .shelf { display: grid; grid-template-columns: 1fr 1fr; column-gap: 0; }
+
+  /* ---------- the ledger: an open book ---------- */
+  .lg-top { max-width: 1120px; } .lg-book { max-width: 1040px; }
+  .lg-page { background: linear-gradient(90deg, rgba(120,60,110,.26) 0, rgba(120,60,110,.07) 14px, transparent 30px, transparent calc(44% - 34px), rgba(120,60,110,.2) 44%, transparent calc(44% + 34px)), linear-gradient(200deg, #FFF9F0 0%, #FFF1E8 42%, #F9E6EC 100%); }
+  .lg-part:not(:empty) { display: grid; grid-template-columns: 44% minmax(0, 1fr); grid-template-rows: auto auto auto auto auto 1fr; padding: 34px 40px 44px 0; min-height: 100%; }
+  .lg-part > * { grid-column: 1; margin-inline: 40px 44px; } .lg-part > .lg-lines { grid-area: 1 / 2 / 7 / 3; margin: 0 0 0 44px; }
+  .lg-part header { padding-right: 150px; } .lg-seal { right: -20px; }
+}

@@ -3,6 +3,7 @@
 // pillar is its own building: she taps an empty plot and chooses what to build
 // there, and a long press moves a building to another plot. The eight measures
 // stay on top, and Ocha and the two ways to play stay at the bottom.
+import { wide } from '../ui/device.js';
 import { PAPERS, HISTORY } from '../content/paper-links.js';
 import { S, on, upgrade, swapLots, newTitles, toldTitles, MANSION, LOTS } from '../core/store.js';
 import { PILLARS, PILLAR, MAX_LEVEL, TOTAL_LEVELS } from '../content/pillars.js';
@@ -147,11 +148,11 @@ function sync() {
   if (life) life.set({ lively: stagesBuilt(S.levels) / LOTS });
 }
 // Where a plot should sit on the screen so she never stands in front of it: the lower rows go to her right.
-const hidden = (q, box) => q.y * scale > box.clientHeight * 0.5;
+const hidden = (q, box) => !wide() && q.y * scale > box.clientHeight * 0.5;
 function centreOn(ix) {
   const box = cityEl(), q = ix < 0 ? CITY.mansion : CITY.plots[ix], aim = hidden(q, box) ? 0.82 : 0.5;
   const to = Math.max(0, Math.min(box.scrollWidth - box.clientWidth, q.x * scale - box.clientWidth * aim));
-  const sx = q.x * scale - box.scrollLeft, clear = sx > box.clientWidth * (hidden(q, box) ? 0.7 : 0.12) && sx < box.clientWidth * 0.92;
+  const sx = q.x * scale - box.scrollLeft, clear = sx > box.clientWidth * (hidden(q, box) ? 0.7 : wide() ? 0.26 : 0.12) && sx < box.clientWidth * 0.92;
   if (clear) return;
   cancelAnimationFrame(glide);
   const from = box.scrollLeft, t0 = performance.now();

@@ -31,5 +31,6 @@ Players get `index.html`, `dist/` and `sw.js`. All three are written by `npm run
 - A clock or a picture that repeats goes through `src/ui/rest.js`, so that nothing runs in the background (`docs/battery.md`).
 - The offline worker deletes only its own stores. Read the first comment of `tools/sw.src.js` and `docs/build.md` before
   changing what a phone keeps or removes.
+- The laptop has pages and files of its own: read `docs/laptop.md` before changing a page's layout, and look at it at 1366x650 too.
 - `src/` and `vendor/` stay published beside the packed game: the career app Cornelieur draws its coach with them. Before renaming or
   removing anything of `src/ui/ocha3d.js`, `src/content/outfits.js` or the server's actions, read `docs/shared-figure.md`.

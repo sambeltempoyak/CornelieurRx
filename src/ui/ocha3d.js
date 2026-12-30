@@ -143,7 +143,8 @@ const FACE16 = {
 // base: a folder address. from: instead of a folder, { url(name) } that resolves each file's address (the private kit, core/kit.js).
 // first: { outfit, hair } she arrives in, so nothing else has to be read for it.
 export async function openKit(base, from = null, first = {}) {
-  const at = f => (from ? from.url(f) : Promise.resolve(base + encodeURIComponent(f)));
+  const finer = new Map(), lights = {};      // the dense files of a laptop: by name, who gives their address; and the light row of each such outfit (better(), ui/dense.js)
+  const at = f => (finer.has(f) ? finer.get(f)(f) : from ? from.url(f) : Promise.resolve(base + encodeURIComponent(f)));
   const sheet = await at('kit.json').then(u => fetch(u)).then(r => { if (!r.ok) throw new Error('no kit at ' + base); return r.json(); });
   const L = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), TL = new T.TextureLoader();
   const plain = globalThis.CRX_LIGHT === 'none';   // for checks: build her without the soft light at all
@@ -235,7 +236,23 @@ export async function openKit(base, from = null, first = {}) {
     const rest = []; r.traverse(o => { if (o.isBone) rest.push([o, o.position.clone(), o.quaternion.clone()]); });
     const sk = skins[0] && skins[0].skeleton, own = sk && sk.bones[0].matrixWorld.clone().multiply(sk.boneInverses[0]).invert();      // from metres into the outfit's own numbers
     return { f, r, dyes, silks, silk, sparks, spark, seas, blaze, arms, skins, own, human, hb, stand: standOn(f.id, rest, feet), hipBone: hips, inv: hb.matrixWorld.clone().invert(), hips: hips.position.clone(), rest, mix: new T.AnimationMixer(r), clips: {}, legs: legGuard({ r }), round: sheet.hair.some(h => h.live) ? hairBody(r) : null, cloth: f.net ? liveNet(r, f.net, figure) : f.cloth ? liveCloth(r, f.cloth.pieces, figure) : null };
-  }).catch(e => { delete worn[f.id]; throw e; });
+  }).catch(e => { delete worn[f.id]; if (!lights[f.id] || f === lights[f.id]) throw e; console.warn('back to the light one:', f.id, e.message); return loadBody(worse(f.id)); });
+  /* A dense piece takes the place of the light one. Worn right now: it is read first, and she changes into it when she stands still. */
+  function worse(id) { const f = lights[id]; for (const [n, p] of finer) if (p.of === id) finer.delete(n); sheet.outfits[sheet.outfits.findIndex(x => x.id === id)] = f; return f; }
+  function better(id, { files, set, url }) {
+    const i = sheet.outfits.findIndex(x => x.id === id); if (i < 0) return false;
+    const give = n => url(n); give.of = id; lights[id] ||= sheet.outfits[i]; for (const n of files) finer.set(n, give);
+    sheet.outfits[i] = { ...lights[id], ...set }; KEEP.worn = 2;      // a 4K picture holds sixteen times the memory of a 1K one
+    const old = worn[id]; if (!old) return true;
+    delete worn[id]; for (const k of [id, id + '.more']) if (cloths[k] && !(body && body.f.id === id)) { cloths[k].then(t => { if (t) t.dispose(); }, () => {}); delete cloths[k]; }
+    old.then(async b => {
+      const nap = ms => new Promise(ok => setTimeout(ok, ms));
+      if (body === b) { await loadBody(sheet.outfits[i]).catch(() => {}); while (body === b && host && (taken() || once || air)) await nap(500); if (body === b) await dress(want.outfit, want.hair); }
+      while (body === b) await nap(500);
+      b.mix.stopAllAction(); b.mix.uncacheRoot(b.r); letGo(b.r);
+    }).catch(e => console.warn('dense:', id, e.message));
+    return true;
+  }
   /* the tailor: another colour for the main cloth of an outfit (ocha-dye.js). colours = { outfit id: '#rrggbb' };
      the couture dresses take two more, under 'id.second' and 'id.shoes' */
   let colours = {}; const cloths = {};
@@ -676,7 +693,7 @@ export async function openKit(base, from = null, first = {}) {
       ahead();
     },
     unmount() { endTrip(); air = null; host = null; noPicture(raf); raf = 0; if (ro) ro.disconnect(); cv.remove(); },
-    dress,
+    dress, better,
     // the main cloth of each outfit in a colour of the player's own ({ id: '#rrggbb' }; none = as it was made); couture also under 'id.second' and 'id.shoes'
     dye(all) { colours = { ...all }; return body ? paint(body) : Promise.resolve(); },
     // what she wears besides her clothes: { eyes, ears, neck, wrist, finger } with ids of content/jewels.js. under(slot, outfit): what covers that place in those clothes, '' when it shows
