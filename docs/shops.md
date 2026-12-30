@@ -60,6 +60,12 @@ They face down the street, in true perspective, each fixed to its own front. At 
 page's title and purse, down to a page of 360 x 640; the smallest capital is about 10 px there. Before changing a size, look at 412 x 892 and
 360 x 640. Weight: about 142,000 triangles, 38 draws and 23 textures for the whole street (each sign is two draws of its own, so that it can swing); a sign stays under 9,000 triangles.
 
+## Nothing in the same place twice
+Two pieces whose faces lie in exactly the same place blink: the graphics chip cannot tell which is in front and decides anew at every breath of the camera. Ejak saw it on 30 December 2026, worst on the
+arches of Sapphire Prescription; the street had some 7,000 such places (pairs of triangles). Now `box` makes every box larger by a hair (2 to 8 mm), a different one for each of the eleven that follow each other. By hand: what lies on a box stands
+at least 12 mm off it, what lies on a sign's plate at least 5 mm. The camera sees from 20 cm on (`near`), no closer: the nearer that is, the coarser the depth of everything far away.
+`tests/street.test.mjs` finds every such pair, on the street, the cars and all signs. The street is one piece of code for phone, laptop and every picture quality, so one repair serves them all.
+
 ## Silk, pearl and leather
 Some cloth shines: soft bands that slide over the folds as she turns (`src/ui/ocha-silk.js`). It is worked out from the way the cloth faces the player and
 bent by the folds in the green of the tailor's mask, so an outfit needs that mask first. No extra picture, no extra draw; outfits not named are untouched.

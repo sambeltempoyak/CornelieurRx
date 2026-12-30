@@ -10,7 +10,7 @@
 // Never her private files (her-kit-…, core/kit.js), the painted town (crx-town) or anything else:
 // a player's game is not in any of these, it is in the phone's storage and on the server.
 const FILES = {
- "index.html": "f57cbaa16b",
+ "index.html": "12c9008e25",
  "dist/app-028925A8.css": "028925a8bd",
  "dist/c/award-PSNZOGPQ.js": "bb7a55d529",
  "dist/c/chunk-2VMD3LQW.js": "5c7fe87421",
@@ -41,7 +41,7 @@ const FILES = {
  "dist/c/herb-notes-ZFAX4DV3.js": "de121122f1",
  "dist/c/herb-parts-6ULRGH2E.js": "6d165c0817",
  "dist/c/herb-photos-QSGSMQLI.js": "f755e17a3f",
- "dist/c/main-JOZBM27P.js": "f7db279c21",
+ "dist/c/main-GGLJPS7W.js": "5cd36b47ab",
  "dist/c/medicine-stories-CPRXA2IA.js": "36a96afcc6",
  "dist/c/moves-compare-NBZA5SXG.js": "3978bcf10d",
  "dist/c/ocha-rays-OTSGKNP4.js": "87c827f310",
@@ -57,9 +57,9 @@ const FILES = {
  "assets/pill3-192.png": "23cbdd3e20",
  "assets/fonts/fraunces.woff2": "a13be4a478",
  "assets/fonts/inter.woff2": "b7d69bafd0",
- "assets/street.webp": "00b3217447",
- "assets/street-l.webp": "21f4dc50a3",
- "assets/street-r.webp": "4bec0bf559",
+ "assets/street.webp": "f7933d30a5",
+ "assets/street-l.webp": "d17b3a86dd",
+ "assets/street-r.webp": "8f6c952d9e",
  "assets/room/dressing.webp": "76cd73cd73",
  "assets/games/pills.webp": "99c1e489c4",
  "assets/games/pills-ink.webp": "9d57197119",
