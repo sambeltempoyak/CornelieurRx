@@ -5,14 +5,14 @@ import * as T from '../vendor/three/three.module.min.js';
 import { liveNet } from '../src/ui/ocha-net.js';
 
 const S = 13, R = 7, TOP = 0.95, DROP = 0.13;
-function her(feel, hang) {
+function her(feel, hang, more) {
   const figure = new T.Group(), r = new T.Group(), b = {}, bone = (n, up, x, y) => { const o = new T.Bone(); o.name = 'mixamorig:' + n; (up || r).add(o); o.position.set(x, y, 0); return b[n] = o; };
   bone('Hips', null, 0, 1.04); for (const [s, x] of [['Left', 0.09], ['Right', -0.09]]) { bone(s + 'UpLeg', b.Hips, x, -0.08); bone(s + 'Leg', b[s + 'UpLeg'], 0, -0.4); bone(s + 'Foot', b[s + 'Leg'], 0, -0.45); }
   const p = [], out = [], at = [];
   for (let j = 0; j < R; j++) for (let s = 0; s < S; s++) { const a = s / (S - 1) * 2 * Math.PI, wide = 0.17 + 0.015 * j, o = new T.Bone(); o.name = 'net_' + (j * S + s); r.add(o); at.push(o); p.push(Math.sin(a) * wide, TOP - j * DROP, Math.cos(a) * wide); out.push(Math.sin(a), 0, Math.cos(a)); }
   const cones = ['Left', 'Right'].flatMap(s => { const x = s === 'Left' ? 0.09 : -0.09; return [[s + 'UpLeg', x, 0.96, 0, x, 0.56, 0, 0.075, 0.05], [s + 'Leg', x, 0.56, 0, x, 0.11, 0, 0.05, 0.035]]; });
   figure.add(r); figure.updateMatrixWorld(true);
-  const live = liveNet(r, { s: S, r: R, tie: R, p, out, deep: Array(S * R).fill(0), top: { on: ['Hips'], w: Array(S).fill(1) }, cones, feel, ...(hang && { hang: p.map((v, k) => (k % 3 === 1 ? v : v / (1 + 0.1 * Math.floor(k / 3 / S)))) }) }, figure);
+  const live = liveNet(r, { s: S, r: R, tie: R, p, out, deep: Array(S * R).fill(0), top: { on: ['Hips'], w: Array(S).fill(1) }, cones, feel, ...(hang && { hang: p.map((v, k) => (k % 3 === 1 ? v : v / (1 + 0.1 * Math.floor(k / 3 / S)))) }), ...more }, figure);
   const where = () => Float64Array.from(live.shown()), far = (a, c) => { let m = 0; for (let k = 0; k < a.length; k += 3) m = Math.max(m, Math.hypot(a[k] - c[k], a[k + 1] - c[k + 1], a[k + 2] - c[k + 2])); return m; };
   return { figure, b, p, live, where, far, run(secs, each = () => {}, dt = 1 / 30) { let most = 0, last = where(); for (let t = dt; t <= secs; t += dt) { each(t); live.step(dt, {}); const now = where(); most = Math.max(most, far(now, last)); last = now; } return most; } };
 }
@@ -38,4 +38,15 @@ test('a fast turn opens a skirt that may fly, a slow one or a shake does not, an
   const turned = (feel, turn) => { const h = her(feel, true); h.run(2); const before = wide(h); h.run(1, turn(h)); const open = wide(h) - before; h.run(4); return [open, wide(h) - before]; };
   const by = v => h => t => { h.figure.rotation.y = v * t; }, [fast, after] = turned({ fly: 1 }, by(7)), [slow] = turned({ fly: 1 }, by(1.5)), [shaken] = turned({ fly: 1 }, h => t => { h.figure.rotation.y = 0.1 * Math.sin(t * 30); }), [never] = turned({}, by(7));
   assert.ok(fast > 0.04, 'open ' + fast); assert.ok(Math.abs(after) < 0.01, 'after ' + after); assert.ok(slow < 0.02, 'slow ' + slow); assert.ok(shaken < 0.02, 'shaken ' + shaken); assert.ok(never < fast * 0.6, 'never ' + never);
+});
+test('a wrap goes where its thigh goes, and the other leg leaves it alone', () => {
+  const plain = her(), i = 2 * S + 10, at = [plain.p[3 * i], plain.p[3 * i + 1], plain.p[3 * i + 2]];      // a place on the right thigh, at the front
+  const lap = { on: ['RightUpLeg', 'RightLeg'], at: [[i, 1, 0, ...at]] }, up = leg => h => { h.run(1); h.run(2, t => { h.b[leg].rotation.x = -0.9 * Math.min(1, t); }); const w = h.where(); return [w[3 * i], w[3 * i + 1], w[3 * i + 2]]; };
+  const held = up('RightUpLeg')(her({}, false, { lap })), other = up('LeftUpLeg')(her({}, false, { lap })), loose = up('RightUpLeg')(her());
+  const carried = new T.Vector3(...at).sub(new T.Vector3(-0.09, 0.96, 0)).applyAxisAngle(new T.Vector3(1, 0, 0), -0.9).add(new T.Vector3(-0.09, 0.96, 0)), off = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+  const goal = carried.toArray(); assert.ok(off(held, goal) < 0.05 && off(held, goal) < off(loose, goal) * 0.6, 'held ' + off(held, goal) + ' loose ' + off(loose, goal)); assert.ok(off(other, at) < 0.03, 'other ' + off(other, at));
+});
+test('a skirt that is known to lie closer than her measure is not blown up by it', () => {
+  const tight = more => { const h = her({ thin: 0.012 }, false, more); h.run(2); return h; }, close = S * R, wide = tight(), near = tight({ lie: Array(close).fill(-30) });
+  assert.ok(near.far(near.where(), near.p) <= wide.far(wide.where(), wide.p) + 1e-6); near.run(1, t => { near.b.LeftUpLeg.rotation.x = -0.9 * Math.min(1, t * 2); }); assert.ok(near.where().every(Number.isFinite)); near.b.LeftUpLeg.rotation.x = 0; near.run(4); assert.ok(near.run(1) < 0.001, 'still');
 });
