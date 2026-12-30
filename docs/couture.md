@@ -144,12 +144,14 @@ stencil she is drawn as before. Under both gowns lies a plain, full layer in the
 - `cloth(id)` of the kit answers as before and adds `parts`, one line for each colour. What is given to `dye` may hold the longer keys too.
 
 ## The fire of Persephone
-The burgundy satin dress (C033) burns, and like the sea it is worked out as it is drawn (`src/ui/ocha-fire.js`): no film, no recorded flames, nothing to download.
-- Kit field `fire: { wave, much, flames, light, train }`: how far the heat moves the cloth in metres (a sleeve or a skirt moves up to about once that, the train a third more), how much of the cloth burns, how tall the
-  tongues stand, how much light falls on her legs and the gold, and `train: 0` for no train.
-- The outfit's file needs nothing for it. How free a place is, and how far down its cloth it lies, is read from the net bones it hangs on (`burning()`); what is painted red burns, skin and gold do not.
-- The train is not in the file either. `trainNet()` writes a net of 15 strands by 8 joints from her hips to the floor, open in front, and `train()` makes its bones and its sheet (7,700 triangles). It has a skeleton of
-  its own, so the 256 joints of the dress are not touched. It is drawn twice, first only its depth: without that, folds that lie behind one another show as stripes.
-- Tongues and sparks are strips that face the player and stand upright in the room, whichever way the cloth hangs. They stay low on the skirt, so that the gold belt is seen.
-- The tailor's main colour is the colour of the fire (blue satin burns blue, black burns violet), the second one its hottest part.
-- Cost: 5.4 ms a step at a quarter of this machine's speed, the ocean gown 3.7. A phone without the soft light (`plain`) gets the dress as it was, without fire.
+The burgundy satin dress (C033) looks as if it burns, softly. No flame is added to it: Ejak saw a version with tongues of fire, sparks and a burning train and found it too much and cheap. The look follows a film he sent
+(30 December 2026): the pattern stays on the cloth and shimmers, and only the cut edges wave. All of it is worked out as it is drawn (`src/ui/ocha-fire.js`).
+- **The cloth**: `fireLocks()` bends the place by one soft cloud, reads a second cloud there, and bends that again (domain warping, iquilezles.org/articles/warp). Cut into steps that rise slowly and fall at once, it becomes
+  locks of glowing silk that lie over one another. They creep a centimetre or two a second and waver; they do not run upwards, that would be a fire again. The satin's own folds stay as light and shade.
+- **The hems**: `burning()` measures how far each point is above the hem. `fireCut()` cuts tongues there with a bright rim, as shaders do for burning paper; the cloth is first drawn out by about 5 cm, so nothing gets
+  shorter. On the see-through sleeves the darker cloth thins away as well.
+- What is painted red burns, skin and gold do not. How free a place is comes from the net bones, so the outfit's file needs nothing for it.
+- Kit field `fire: { wave, much, flames, light }`: how far warm air moves the cloth in metres, how much of it glows, how long the tongues are (1 = 5.5 cm), how much light falls on her legs. `train` is no longer read.
+- The tailor's main colour is the colour of the glow (blue satin burns blue, black burns violet), the second one its bright edges.
+- A phone without the soft light (`plain`) gets the dress as it was.
+- In a shader line that is put together here, never a `//` remark before the closing bracket: it swallows the rest.
