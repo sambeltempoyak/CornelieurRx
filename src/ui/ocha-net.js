@@ -10,7 +10,7 @@ const V = T.Vector3, M = T.Matrix4, bare = o => o.name.replace(/^mixamorig:?/, '
 const hyp = (x, y, z) => Math.sqrt(x * x + y * y + z * z);      // Math.hypot is many times slower
 const soft = (x, a, b) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 // per sixtieth of a second; pairs are [at the waist, at the hem]
-const FEEL = { pull: [0.5, 0.022], air: [0.16, 0.2], calm: 0.5, carry: 0.6, whirl: 0.7, still: 0.0012, swift: 0.035, show: [0.85, 0.28], step: 0.022, link: 0.12, slack: 0.55, give: 1.03, wind: 2.2, front: 0.12, thin: 0.008, press: 0.3, drag: 0.3, turn: 0.4, hug: 0, times: 2 };
+const FEEL = { pull: [0.5, 0.022], air: [0.16, 0.2], calm: 0.5, carry: 0.6, whirl: 0.7, still: 0.0012, swift: 0.035, show: [0.85, 0.28], step: 0.022, link: 0.12, slack: 0.55, give: 1.03, wind: 2.2, front: 0.12, thin: 0.008, press: 0.3, drag: 0.3, turn: 0.4, fly: 0, flare: 0.8, hug: 0, times: 2 };
 
 /* r: the outfit's scene, standing as it was sewn. net: its entry in the sheet { s, r, tie, p, out, deep, top, cones, feel }: s strands, r joints on each, the first `tie`
    rows closed all round (below them the slit is open), p where every joint is, out which way is outwards there, deep how far the folds go in from it, top which of her bones
@@ -67,7 +67,7 @@ function sheet(r, net, figure, at, under) {
   for (let i = 0; i < N; i++) { frame(P, i, f0, 9 * i); len0[2 * i] = ft; len0[2 * i + 1] = fb; }
   const face = Float64Array.from(net.out), side0 = arr(N); x.set(P); for (let i = 0; i < N; i++) side0[i] = Math.sign(out[3 * i] * f0[9 * i + 3] + out[3 * i + 1] * f0[9 * i + 4] + out[3 * i + 2] * f0[9 * i + 5]) || 1;      // which way each patch looks now
 
-  let knot = 0, fresh = true, clock = Math.random() * 60, yaw = 0, hip0 = 0, hip1 = 0, spin = 0, hp = 1 / 60, lx = 0, ly = 0, lz = 0;
+  let knot = 0, fresh = true, clock = Math.random() * 60, yaw = 0, hip0 = 0, hip1 = 0, spin = 0, hp = 1 / 60, lx = 0, ly = 0, lz = 0, whirls = 0, fly = 0, G = H;
   // where the waist is now, and how every piece hangs from the one above when nothing pushes it: as sewn to her at the hips, upright below them
   function aims(first) {
     top0.set(top1); seg0.set(seg1); ends0.set(ends1); figure.updateMatrixWorld(true); place(ends1); easing();
@@ -77,10 +77,18 @@ function sheet(r, net, figure, at, under) {
     const h = hips.m.elements, a = Math.atan2(h[8], h[10]), c = Math.cos(a), t = Math.sin(a); hip0 = hip1; hip1 = a;
     for (let i = 0; i < N; i++) {
       const k = 3 * i, g = upright[i], ox = out[k], oz = out[k + 2]; way[k] = c * ox + t * oz; way[k + 1] = out[k + 1]; way[k + 2] = c * oz - t * ox; if (i < S) continue;
-      const X = H[k] - H[k - 3 * S], Y = H[k + 1] - H[k - 3 * S + 1], Z = H[k + 2] - H[k - 3 * S + 2];
+      const X = G[k] - G[k - 3 * S], Y = G[k + 1] - G[k - 3 * S + 1], Z = G[k + 2] - G[k - 3 * S + 2];
       seg1[k] = (h[0] * X + h[4] * Y + h[8] * Z) * (1 - g) + (c * X + t * Z) * g; seg1[k + 1] = (h[1] * X + h[5] * Y + h[9] * Z) * (1 - g) + Y * g; seg1[k + 2] = (h[2] * X + h[6] * Y + h[10] * Z) * (1 - g) + (c * Z - t * X) * g;
     }
     if (first) { top0.set(top1); seg0.set(seg1); ends0.set(ends1); hip0 = hip1; } spin = Math.atan2(Math.sin(hip1 - hip0), Math.cos(hip1 - hip0)) * F.whirl;
+  }
+  // A fast turn opens the skirt (`fly`): from the way it falls to the way it was drawn, wide and lifted, and rounder than that by `flare`. A slow turn, a jog or a step does not: it is the speed that
+  // lasts which counts, not a shake to and fro. It rises quickly and falls slowly. The open shape is built once: every row as wide as it was drawn on its widest side, as far as its cloth reaches
+  const open = F.fly ? arr(3 * N) : null, half = open && arr(3 * N); if (open) { G = half; half.set(H); open.set(P); for (let j = TIE - 1; j < R; j++) { let cx = 0, cz = 0, most = 0; for (let s = 0; s < S; s++) { cx += P[3 * s] / S; cz += P[3 * s + 2] / S; } const q = j * S; for (let s = 0; s < S; s++) most += hyp(P[3 * (q + s)] - cx, 0, P[3 * (q + s) + 2] - cz) / S;
+    for (let s = 0; s < S; s++) { const k = 3 * (q + s), X = P[k] - cx, Z = P[k + 2] - cz, l = hyp(X, 0, Z) || 1, g = 1 + F.flare * Math.max(0, most / l - 1); open[k] = cx + X * g; open[k + 2] = cz + Z * g; } } }
+  function flying(dt, by) {
+    if (!open) return; whirls += (by / dt - whirls) * (1 - Math.exp(-dt / 0.08)); const to = F.fly * soft(Math.abs(whirls), 2.5, 6); fly += (to - fly) * (1 - Math.exp(-dt / (to > fly ? 0.11 : 0.95))); if (fly < 0.002) fly = 0;
+    for (let k = 0; k < 3 * N; k++) half[k] = H[k] + (open[k] - H[k]) * fly;
   }
   function shove(o, sx, sy, sz) { for (let m = 0; m < 4; m++) { const j = K3[o + m]; if (j < 3 * S || (m > 0 && K[o + m] === K[o]) || (m > 1 && K[o + m] === K[o + 1])) continue; x[j] += sx; x[j + 1] += sy; x[j + 2] += sz;
       // a leg moves the cloth but does not throw it: of the speed this push would give it outwards a tenth is left. Cloth that only lies on her keeps none
@@ -136,13 +144,13 @@ function sheet(r, net, figure, at, under) {
     for (let i = 0; i < 3 * S; i++) { old[i] = x[i]; x[i] = top0[i] + (top1[i] - top0[i]) * u; }
     for (let i = 0; i < 6 * C; i++) ends[i] = ends0[i] + (ends1[i] - ends0[i]) * u;
     const wx = (wind.x || 0) * F.wind, wy = (wind.y || 0) * F.wind, wz = (wind.z || 0) * F.wind, gust = (wind.gust || 0) * F.wind;
-    for (let j = 0; j < R; j++) { slowed[j] = Math.pow(keep[j], e); drawn[j] = 1 - Math.pow(1 - pull[j], e * e); }
+    for (let j = 0; j < R; j++) { slowed[j] = Math.pow(keep[j], e * (1 - 0.7 * fly)); drawn[j] = 1 - Math.pow(1 - pull[j], e * e); }
     // she takes the skirt with her: of every step of her hips the cloth is given a part at once, and only the rest has to be caught up with
     let hx = 0, hy = 0, hz = 0, ox = 0, oz = 0; for (let s = 1; s < S; s++) { ox += old[3 * s]; oz += old[3 * s + 2]; } ox /= S - 1; oz /= S - 1;
     if (whirl) { const s = Math.sin(whirl), c = Math.cos(whirl); for (const l of [x, old]) for (let k = 3 * S; k < 3 * N; k += 3) { const X = l[k] - ox, Z = l[k + 2] - oz; l[k] = ox + c * X + s * Z; l[k + 2] = oz + c * Z - s * X; } }      // and of every turn: a whirl opens the skirt, it does not wind it round her
     for (let s = 1; s < S; s++) { hx += x[3 * s] - old[3 * s]; hy += x[3 * s + 1] - old[3 * s + 1]; hz += x[3 * s + 2] - old[3 * s + 2]; } const c0 = F.carry / (S - 1); hx *= c0; hy *= c0; hz *= c0;
     for (let i = S; i < N; i++) {      // its own speed, held back by the air; what is hardly moving comes to rest
-      const k = 3 * i, kp = slowed[(i / S) | 0]; let vx = (x[k] - old[k]) * go, vy = (x[k + 1] - old[k + 1]) * go, vz = (x[k + 2] - old[k + 2]) * go; const l = hyp(vx, vy, vz), most = F.swift * e, g = kp * (l > most ? most / l : l < F.still * e ? 0.5 + 0.5 * l / (F.still * e) : 1);
+      const k = 3 * i, kp = slowed[(i / S) | 0]; let vx = (x[k] - old[k]) * go, vy = (x[k + 1] - old[k + 1]) * go, vz = (x[k + 2] - old[k + 2]) * go; const l = hyp(vx, vy, vz), most = F.swift * e * (1 + fly), g = kp * (l > most ? most / l : l < F.still * e ? 0.5 + 0.5 * l / (F.still * e) : 1);
       vel[k] = vx * g; vel[k + 1] = vy * g; vel[k + 2] = vz * g;
     }
     const m1 = F.calm * Math.min(1, e), m0 = 1 - m1;
@@ -178,7 +186,7 @@ function sheet(r, net, figure, at, under) {
     let ax = 0, az = 0, ay = 0, bx = 0, by = 0, bz = 0; for (let s = 1; s < S; s++) { const k = 3 * s; ax += y[k]; ay += y[k + 1]; az += y[k + 2]; bx += x[k]; by += x[k + 1]; bz += x[k + 2]; } const n = 1 / (S - 1); ax *= n; ay *= n; az *= n; bx *= n; by *= n; bz *= n;
     const d = Math.atan2(Math.sin(hip1 - hip0), Math.cos(hip1 - hip0)), s = Math.sin(d), c = Math.cos(d); for (let k = 0; k < 3 * S; k++) y[k] = x[k];
     for (let i = S; i < N; i++) { const k = 3 * i, X = y[k] - ax, Z = y[k + 2] - az; y[k] = bx + c * X + s * Z; y[k + 1] += by - ay; y[k + 2] = bz + c * Z - s * X;
-      let g = 1 - Math.pow(1 - rate[(i / S) | 0], e); const dx = x[k] - y[k], dy = x[k + 1] - y[k + 1], dz = x[k + 2] - y[k + 2], l = hyp(dx, dy, dz) * g, most = F.step * e; if (l > most) g *= most / l; y[k] += dx * g; y[k + 1] += dy * g; y[k + 2] += dz * g; }
+      let g = 1 - Math.pow(1 - rate[(i / S) | 0], e); const dx = x[k] - y[k], dy = x[k + 1] - y[k + 1], dz = x[k + 2] - y[k + 2], l = hyp(dx, dy, dz) * g, most = F.step * e * (1 + fly); if (l > most) g *= most / l; y[k] += dx * g; y[k + 1] += dy * g; y[k + 2] += dz * g; }
   }
   function pose() {
     for (let i = 0; i < N; i++) {
@@ -189,14 +197,14 @@ function sheet(r, net, figure, at, under) {
     }
   }
   function settle(wind = {}) {
-    aims(true); for (let i = 0; i < 3 * S; i++) x[i] = top1[i]; for (let i = 3 * S; i < 3 * N; i++) x[i] = x[i - 3 * S] + seg1[i]; old.set(x); flat.fill(1); hp = 1 / 60; for (let i = 0; i < 60; i++) { if (i % 2 === 0) meeting(); sub(1, 1 / 60, wind); }
+    whirls = fly = 0; if (open) half.set(H); aims(true); for (let i = 0; i < 3 * S; i++) x[i] = top1[i]; for (let i = 3 * S; i < 3 * N; i++) x[i] = x[i - 3 * S] + seg1[i]; old.set(x); flat.fill(1); hp = 1 / 60; for (let i = 0; i < 60; i++) { if (i % 2 === 0) meeting(); sub(1, 1 / 60, wind); }
     y.set(x); pose(); r.updateMatrixWorld(); yaw = figure.rotation.y; lx = top1[0]; ly = top1[1]; lz = top1[2]; fresh = false;
   }
   function step(dt, wind = {}) {
     if (dt <= 0) return; if (fresh || dt > 0.4) { settle(wind); return; }
-    aims(false);
+    flying(dt, Math.atan2(Math.sin(figure.rotation.y - yaw + hip1 - hip0), Math.cos(figure.rotation.y - yaw + hip1 - hip0))); aims(false);
     // she is turned on the spot: seen from her, the skirt stays behind for a moment
-    const turn = Math.atan2(Math.sin(figure.rotation.y - yaw), Math.cos(figure.rotation.y - yaw)) * F.turn; yaw = figure.rotation.y;
+    const turn = Math.atan2(Math.sin(figure.rotation.y - yaw), Math.cos(figure.rotation.y - yaw)) * (F.turn + (0.8 - F.turn) * fly); yaw = figure.rotation.y;
     if (Math.abs(turn) > 1e-5 && Math.abs(turn) < 1.2) { const s = Math.sin(-turn), c = Math.cos(-turn); for (const l of [x, old]) for (let k = 0; k < l.length; k += 3) { const X = l[k], Z = l[k + 2]; l[k] = c * X + s * Z; l[k + 2] = c * Z - s * X; } }
     // a jump no hips make (another place, another clip): the skirt goes with her
     const jx = top1[0] - top0[0], jy = top1[1] - top0[1], jz = top1[2] - top0[2]; if (hyp(jx, jy, jz) > 0.04 + 4 * dt) { settle(wind); return; }
@@ -204,7 +212,7 @@ function sheet(r, net, figure, at, under) {
     let torn = 0; for (let n = 0; n < nL; n++) if (lk[n] !== 2 && d3(x, la[n], lb[n]) > 2 * ll[n]) torn++; knot = torn > 0.02 * nL ? knot + 1 : 0; if (knot > 6) { knot = 0; settle(wind); return; }      // wound up beyond help (a very rare thing): hung anew
     glide(dt * 60); pose(); r.updateMatrixWorld();
   }
-  return { step, settle, reset() { fresh = true; }, joints: () => x, shown: () => y, face: () => face, legs: () => ends, off: () => { let m = 0; for (let i = S; i < N; i++) m = Math.max(m, hyp(x[3 * i] - x[3 * (i - S)] - seg[3 * i], x[3 * i + 1] - x[3 * (i - S) + 1] - seg[3 * i + 1], x[3 * i + 2] - x[3 * (i - S) + 2] - seg[3 * i + 2])); return m; } };
+  return { step, settle, reset() { fresh = true; }, joints: () => x, shown: () => y, fly: () => fly, face: () => face, legs: () => ends, off: () => { let m = 0; for (let i = S; i < N; i++) m = Math.max(m, hyp(x[3 * i] - x[3 * (i - S)] - seg[3 * i], x[3 * i + 1] - x[3 * (i - S) + 1] - seg[3 * i + 1], x[3 * i + 2] - x[3 * (i - S) + 2] - seg[3 * i + 2])); return m; } };
 }
 
 /* The look of a one-sheet skirt: its inside is darker than its outside, as the inside of a skirt is. (Its light is in its picture, like everything she wears.) Call after softLight, before dyeable. */

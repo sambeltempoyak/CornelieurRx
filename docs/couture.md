@@ -24,6 +24,9 @@ skirt that moves as one sheet of cloth, and three colours at the tailor.
 - A leg moves the cloth but never throws it: `shove()` takes away nearly all the speed a push would give. Before that the slit's edge whipped about for ever, even
   while she stood, because each push gave a little more than the last one took. If a skirt ever trembles again, look there first.
 - What is drawn (`glide`) follows the net a moment later and at most `step` a sixtieth of a second, so a stamp or a whirl shows as cloth that glides over.
+- `fly` in a dress's `feel` (the champagne gown has 1, the others 0) opens the skirt in a fast turn, by a finger or in a dance: from the way it falls to the way it was
+  drawn, about a metre wide with the hem lifted, and rounder than that by `flare`. It starts at about 140 degrees a second and is full at 340. A shake to and fro, a jog
+  or a slow turn does not count. When she stops it swings on a little and falls in about a second.
 - C021 keeps its older `cloth` beside its `net`: a copy of the game from before nets still finds everything it asks for.
 
 - `hang` in a net (optional): how the skirt falls when nothing holds it out. The crimson gown was drawn with a wide back, so held to its drawing it stood
