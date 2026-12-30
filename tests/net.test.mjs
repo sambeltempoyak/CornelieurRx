@@ -64,3 +64,11 @@ test('a stole turned about keeps its outside out: its own strands tell the way i
   // however it is turned, the way across its bones is the way across its strands
   for (let j = 2; j < R - 1; j++) { const i = j * S, now = at(i).sub(at(i + S - 1)).normalize(), told = across.clone().applyQuaternion(all[i + 1].getWorldQuaternion(new T.Quaternion()).multiply(rest[i + 1].clone().invert())); assert.ok(now.dot(told) > 0.5, 'row ' + j + ': ' + now.dot(told).toFixed(2)); }
 });
+test('a fur stole is a spine with limits: however her arm swings, no bone turns about against the one above or beside it', () => {
+  const p = [], out = []; for (let j = 0; j < R; j++) for (let s = 0; s < S; s++) { p.push(0.45, TOP - j * 0.09, 0.08 - s * 0.16 / (S - 1)); out.push(1, 0, 0); }
+  const h = her({ pull: [0.5, 0.035] }, false, { p, out, open: 1, tie: 0, side: 1, round: 1, cones: [], top: { on: ['LeftUpLeg'], w: Array(S).fill(1) } }), all = []; h.figure.traverse(o => /^net_/.test(o.name) && all.push(o)); const q = i => new T.Quaternion().setFromRotationMatrix(new T.Matrix4().extractRotation(all[i].matrix)), limb = h.b.LeftUpLeg;
+  h.run(1); const rest = all.map((_, i) => q(i).invert()), turned = i => q(i).multiply(rest[i]); let bend = 0, beside = 0;
+  h.run(8, t => { limb.rotation.z = 1.5 - 1.5 * Math.cos(5 * t); limb.rotation.x = 1.6 * Math.sin(7.3 * t); limb.rotation.y = 1.2 * Math.sin(3.1 * t); h.b.Hips.rotation.y = 2 * Math.sin(2 * t); for (let j = 0; j < R; j++) { const i = j * S; if (j) bend = Math.max(bend, turned(i).angleTo(turned(i - S))); beside = Math.max(beside, turned(i).angleTo(turned(i + S - 1))); } });
+  assert.ok(beside < 0.6, 'side by side ' + beside.toFixed(2)); assert.ok(bend < 1.9, 'one below the other ' + bend.toFixed(2)); h.run(4); assert.ok(h.run(1) < 0.4);
+  limb.rotation.set(0, 0, 0); h.b.Hips.rotation.y = 0; h.run(4); assert.ok(h.run(1) < 0.001, 'at rest again');
+});

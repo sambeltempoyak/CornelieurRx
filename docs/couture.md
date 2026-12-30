@@ -1,7 +1,7 @@
 # The couture dresses
 
-Hygieia sells seven: the burgundy kebaya (C021, £48,000), the champagne satin gown (C031, £60,000), the burgundy satin dress (C033, £67,500), the crimson sequin gown (C030, £75,000),
-the ivory satin gown with a white fur stole (C034, £82,500), and, dearest of all at £120,000 each, the black crystal gown (C032) and the ocean wave gown (C035). These last six are the finale: at her own pay they come after the last building of the town ([economy.md](economy.md)). What sets the seven apart is a
+Hygieia sells seven: the burgundy kebaya (C021, £48,000), the champagne satin gown (C031, £60,000), the crimson sequin gown (C030, £75,000),
+the ivory satin gown with a white fur stole (C034, £82,500), and, dearest of all at £120,000 each, the three that are alive: Nyx, the black crystal gown with a night in it (C032), Persephone, the burgundy satin dress that burns (C033), and Amphitrite, the ocean wave gown (C035). These last six are the finale: at her own pay they come after the last building of the town ([economy.md](economy.md)). What sets the seven apart is a
 skirt that moves as one sheet of cloth, and three colours at the tailor.
 
 ## The skirt is a net of small bones
@@ -67,11 +67,15 @@ The burgundy satin dress has two long sleeves of thin cloth that hang from her l
 ## A stole that hangs from her elbows
 The ivory gown has a white fur stole over her back and arms, with long ends that hang from her elbows. Each end is a part of `net.parts`, 3 strands of 10 joints, sewn to her upper and lower arm.
 
-- `side: 1` as for a sleeve, so that the ends never hide a leg (`ocha-tuck.js`), and `round: 1`: a stole is thick, with a skin all round. Turned about like a sheet it would show its inside, so here its own strands tell the way it faces.
+- `side: 1` as for a sleeve, so that the ends never hide a leg (`ocha-tuck.js`), and `round: 1`: a stole is thick, with a skin all round. Its three strands are not free: each row across the fur is one piece, and the rows are a spine with limits as her own joints have them (`spine` in
+  `ocha-net.js`, `limits: [bend, turn]` in radians from row to row, .95 and .45). Left to themselves the strands changed places in 177 of her 211 moves; the bones there turned right about and the fur between them was crushed. What is
+  drawn follows the net piece by piece, each turning towards the net's own.
+- The first row asks the arm which way it looks, stands half way between the arm and what hangs from it, and stays clear of her hips: so the fur goes over her elbow in a round.
+- A row is one piece, so a point of the fur needs only its middle bone; that leaves room among its four bones for both arm bones, and the fur by her elbow no longer tears into points.
 - `over: 1`: the ends lie on the skirt and are kept out of it. `floor` is how high above the ground the net stays, for something thicker than cloth.
 - `inside` tells where the skirt lies in the picture. Only there the back of the cloth is darkened (`lining`); a bit of fur that turns over stays as light as the rest.
 - `seam: 1` on the skirt: the last row that is sewn all round looks up only. Below it the two edges of the wrap go their own ways, and without this the seam opened by a finger.
-- On her arms the stole goes no more than two thirds with the arm itself: something laid over an arm bends with it but does not turn with it.
+- Up on her arms the stole goes no more than two thirds with the arm itself, by her elbow nine tenths, and there more with the upper arm than with the forearm: something laid over an arm bends with it but does not turn with it.
 - The patches of the skirt are cut along its folds as it hangs, not all one way. A fold's edge is a clean line then, and no saw.
 
 ## The sea in the ocean gown
@@ -138,3 +142,14 @@ stencil she is drawn as before. Under both gowns lies a plain, full layer in the
 - The kit sheet: `game.dye.<ID>` has `map`, `name` and `col` as every outfit has, and `more`, a second picture (red the second cloth, green the shoes, blue the light of both),
   with `second` and `shoes`, each a `name` and a `col`. `lining` in it means the inside of the main cloth, `glint` keeps the sparkle of sequins white.
 - `cloth(id)` of the kit answers as before and adds `parts`, one line for each colour. What is given to `dye` may hold the longer keys too.
+
+## The fire of Persephone
+The burgundy satin dress (C033) burns, and like the sea it is worked out as it is drawn (`src/ui/ocha-fire.js`): no film, no recorded flames, nothing to download.
+- Kit field `fire: { wave, much, flames, light, train }`: how far the heat moves the cloth in metres (a sleeve or a skirt moves up to about once that, the train a third more), how much of the cloth burns, how tall the
+  tongues stand, how much light falls on her legs and the gold, and `train: 0` for no train.
+- The outfit's file needs nothing for it. How free a place is, and how far down its cloth it lies, is read from the net bones it hangs on (`burning()`); what is painted red burns, skin and gold do not.
+- The train is not in the file either. `trainNet()` writes a net of 15 strands by 8 joints from her hips to the floor, open in front, and `train()` makes its bones and its sheet (7,700 triangles). It has a skeleton of
+  its own, so the 256 joints of the dress are not touched. It is drawn twice, first only its depth: without that, folds that lie behind one another show as stripes.
+- Tongues and sparks are strips that face the player and stand upright in the room, whichever way the cloth hangs. They stay low on the skirt, so that the gold belt is seen.
+- The tailor's main colour is the colour of the fire (blue satin burns blue, black burns violet), the second one its hottest part.
+- Cost: 5.4 ms a step at a quarter of this machine's speed, the ocean gown 3.7. A phone without the soft light (`plain`) gets the dress as it was, without fire.

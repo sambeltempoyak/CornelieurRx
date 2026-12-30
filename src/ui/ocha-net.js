@@ -65,13 +65,13 @@ function sheet(r, net, figure, at, under) {
   // the net as it was sewn: which way each patch lay, to turn the bones by
   const f0 = arr(9 * N), f = arr(9), len0 = arr(2 * N); let ft = 1, fb = 1;
   // A hanging sleeve (`side`): when her arm is down, all its strands hang one behind the other, and the way across the cloth is lost. So the way it looks is told by the arm it is sewn to,
-  // turned as far as can be seen to stand upright under that arm. A stole is a thick band with an inside of its own (`round`): it must never be turned about, so its own strands tell the way it looks
-  const look = net.side && !net.round ? arr(3 * S) : null; if (look) for (let k = 0; k < 3 * S; k++) look[k] = net.out[k];
+  // turned as far as can be seen to stand upright under that arm. A stole (`round`) asks the same of the arm for its first row; the rows below follow from it, see `band`
+  const look = net.side ? arr(3 * S) : null; if (look) for (let k = 0; k < 3 * S; k++) look[k] = net.out[k];
   function looks() { const W = net.top.w, n = sewn.length; for (let s = 0; s < S; s++) { let X = 0, Y = 0, Z = 0; for (let k = 0; k < n; k++) { const g = W[s * n + k], e = sewn[k].m.elements, a = out[3 * s], b = out[3 * s + 1], c = out[3 * s + 2]; X += g * (e[0] * a + e[4] * b + e[8] * c); Y += g * (e[1] * a + e[5] * b + e[9] * c); Z += g * (e[2] * a + e[6] * b + e[10] * c); } const l = hyp(X, Y, Z) || 1; look[3 * s] = X / l; look[3 * s + 1] = Y / l; look[3 * s + 2] = Z / l; } }
   function frame(a, i, into, at) {      // down the strand, out of the cloth, across it
     const s = i % S, j = (i - s) / S, u = j ? i - S : i, d = j < R - 1 && !(net.seam && j === TIE - 1) ? i + S : i, closed = j < TIE; let l = s ? i - 1 : closed ? i + S - 2 : i, m = s < S - 1 ? i + 1 : closed ? i - S + 2 : i;
     let tx = a[3 * d] - a[3 * u], ty = a[3 * d + 1] - a[3 * u + 1], tz = a[3 * d + 2] - a[3 * u + 2], n = hyp(tx, ty, tz) || 1, w = 0; const tl = n; tx /= n; ty /= n; tz /= n;
-    if (look) {
+    if (look && !net.round) {
       const p = 3 * (s ? s - 1 : 0), q = 3 * (s < S - 1 ? s + 1 : s); let ax = a[q] - a[p], ay = a[q + 1] - a[p + 1], az = a[q + 2] - a[p + 2]; n = hyp(ax, ay, az) || 1; ax /= n; ay /= n; az /= n;
       const lx = look[3 * s], ly = look[3 * s + 1], lz = look[3 * s + 2]; let nx = ay * tz - az * ty, ny = az * tx - ax * tz, nz = ax * ty - ay * tx; const g = nx * lx + ny * ly + nz * lz; nx = nx * g + 0.3 * lx; ny = ny * g + 0.3 * ly; nz = nz * g + 0.3 * lz;
       w = nx * tx + ny * ty + nz * tz; nx -= tx * w; ny -= ty * w; nz -= tz * w; n = hyp(nx, ny, nz) || 1; nx /= n; ny /= n; nz /= n;
@@ -79,6 +79,55 @@ function sheet(r, net, figure, at, under) {
     }
     let bx = a[3 * m] - a[3 * l], by = a[3 * m + 1] - a[3 * l + 1], bz = a[3 * m + 2] - a[3 * l + 2]; w = bx * tx + by * ty + bz * tz; bx -= tx * w; by -= ty * w; bz -= tz * w; n = hyp(bx, by, bz) || 1; bx /= n; by /= n; bz /= n;
     into[at] = tx; into[at + 1] = ty; into[at + 2] = tz; into[at + 3] = ty * bz - tz * by; into[at + 4] = tz * bx - tx * bz; into[at + 5] = tx * by - ty * bx; into[at + 6] = bx; into[at + 7] = by; into[at + 8] = bz; ft = tl; fb = n;
+  }
+  // A thick band, a fur stole, is not a sheet of loose strands: left to themselves its strands change places when an arm swings, the bones there turn right about and the fur between them is crushed. So each
+  // row across it is one piece, and the rows are a spine with limits as her own joints have them: from one row to the next it bends and turns so far and no further (`limits`, in radians). The first row is
+  // told by the arm which way it looks, from two sides at once (across the band and out of it), so that it is never lost; when both fail, arm straight up, it keeps to the way it was
+  const band = net.round ? spine() : null;
+  function spine() {
+    const [BEND, TWIST] = net.limits || [0.95, 0.45], wide = arr(N), long = arr(R), c = arr(3 * R), t = arr(3 * R), phi = arr(R), b = arr(3 * R), dc = arr(3 * R), dt = arr(3 * R), db = arr(3 * R);
+    let known = false; const T0 = new V(P[3 * S] - P[0], P[3 * S + 1] - P[1], P[3 * S + 2] - P[2]), B0 = new V(P[3 * S - 3] - P[0], P[3 * S - 2] - P[1], P[3 * S - 1] - P[2]), sign = Math.sign(T0.cross(B0).dot(v.set(out[0], out[1], out[2]))) || 1;
+    for (let j = 0; j < R; j++) for (let s = 0; s < S; s++) wide[j * S + s] = d3(j ? H : P, j * S, j * S + S - 1) * (s / (S - 1) - 0.5);
+    for (let j = 1; j < R; j++) { let q = 0; for (let m = 0; m < 3; m++) { let d = 0; for (let s = 0; s < S; s++) d += P[3 * (j * S + s) + m] - P[3 * ((j - 1) * S + s) + m]; q += (d / S) ** 2; } long[j] = Math.sqrt(q); }      // how far apart the rows were sewn
+    let ux = 0, uy = 0, uz = 0; const unit = (x, y, z) => { const l = hyp(x, y, z); if (l < 1e-7) return false; ux = x / l; uy = y / l; uz = z / l; return true; };
+    // (vx, vy, vz) turned about the axis (ax, ay, az) by the angle a -> u
+    const about = (vx, vy, vz, ax, ay, az, a) => { const co = Math.cos(a), si = Math.sin(a), d = (ax * vx + ay * vy + az * vz) * (1 - co); ux = vx * co + (ay * vz - az * vy) * si + ax * d; uy = vy * co + (az * vx - ax * vz) * si + ay * d; uz = vz * co + (ax * vy - ay * vx) * si + az * d; };
+    // most: how far a row may turn since the last time. The places a moment ago go along, so that being put right throws nothing
+    return { reset() { known = false; phi.fill(0); },
+      fit(most) {
+        const a = x, speed = old;
+        for (let j = 0; j < R; j++) for (let m = 0; m < 3; m++) { let q = 0; for (let s = 0; s < S; s++) q += a[3 * (j * S + s) + m]; c[3 * j + m] = q / S; }
+        // the first row stands half way between the arm and what hangs from it, and away from her when the arm is up: so the fur goes over her elbow in a round, not in a crease
+        let ax = 0, ay = -1, az = 0; const mid = 3 * (S >> 1), n = sewn.length, dx = P[mid + 3 * S] - P[mid], dy = P[mid + 3 * S + 1] - P[mid + 1], dz = P[mid + 3 * S + 2] - P[mid + 2], dl = hyp(dx, dy, dz), hm = hips.m.elements, sx = Math.sign(P[mid]);
+        for (let k = 0; k < n; k++) { const g = net.top.w[k] / dl, m = sewn[k].m.elements; ax += g * (m[0] * dx + m[4] * dy + m[8] * dz); ay += g * (m[1] * dx + m[5] * dy + m[9] * dz); az += g * (m[2] * dx + m[6] * dy + m[10] * dz); }
+        const aw = 0.3 * sx * (ay + 2);
+        unit(ax + aw * hm[0], ay + aw * hm[1], az + aw * hm[2]); t[0] = ux; t[1] = uy; t[2] = uz;
+        for (let j = 1; j < R; j++) { const k = 3 * j; let sx = c[k] - c[k - 3], sy = c[k + 1] - c[k - 2], sz = c[k + 2] - c[k - 1]; const l1 = hyp(sx, sy, sz) || 1e-6, l = Math.min(1.05 * long[j], Math.max(0.92 * long[j], l1)); sx /= l1; sy /= l1; sz /= l1;
+          { const px = t[k - 3], py = t[k - 2], pz = t[k - 1], q = Math.acos(Math.max(-1, Math.min(1, sx * px + sy * py + sz * pz))); if (q > BEND) { const g = (px * sx + py * sy + pz * sz); if (!unit(sx - px * g, sy - py * g, sz - pz * g)) { ux = b[k]; uy = b[k + 1]; uz = b[k + 2]; } const co = Math.cos(BEND), si = Math.sin(BEND); sx = px * co + ux * si; sy = py * co + uy * si; sz = pz * co + uz * si; } }
+          c[k] = c[k - 3] + sx * l; c[k + 1] = c[k - 2] + sy * l; c[k + 2] = c[k - 1] + sz * l;
+          t[k] = sx; t[k + 1] = sy; t[k + 2] = sz; }
+        let bx = 0, by = 0, bz = 0;
+        for (let j = 0; j < R; j++) { const k = 3 * j, i = 3 * j * S, e = i + 3 * (S - 1), tx = t[k], ty = t[k + 1], tz = t[k + 2]; let mx, my, mz;
+          if (!j) { unit(top1[e] - top1[0], top1[e + 1] - top1[1], top1[e + 2] - top1[2]); const n = 3 * (S >> 1), lx = look[n] * sign, ly = look[n + 1] * sign, lz = look[n + 2] * sign, g = known ? 0.4 : 0; mx = ux + ly * tz - lz * ty + b[0] * g; my = uy + lz * tx - lx * tz + b[1] * g; mz = uz + lx * ty - ly * tx + b[2] * g; }
+          else { mx = a[e] - a[i]; my = a[e + 1] - a[i + 1]; mz = a[e + 2] - a[i + 2]; const px = t[k - 3], py = t[k - 2], pz = t[k - 1], ax = py * tz - pz * ty, ay = pz * tx - px * tz, az = px * ty - py * tx, sn = hyp(ax, ay, az); if (sn > 1e-6) { about(bx, by, bz, ax / sn, ay / sn, az / sn, Math.atan2(sn, px * tx + py * ty + pz * tz)); bx = ux; by = uy; bz = uz; } }
+          let g = mx * tx + my * ty + mz * tz; if (!unit(mx - tx * g, my - ty * g, mz - tz * g)) { ux = bx; uy = by; uz = bz; }
+          if (j) { const cx = ty * bz - tz * by, cy = tz * bx - tx * bz, cz = tx * by - ty * bx; let q = Math.atan2(ux * cx + uy * cy + uz * cz, ux * bx + uy * by + uz * bz); if (Math.abs(q) > 2.4 && q * phi[j] < 0) q = -q; q = Math.max(-TWIST, Math.min(TWIST, q * 0.85)); phi[j] = q; about(bx, by, bz, tx, ty, tz, q); }
+          if (known) { let ox = b[k], oy = b[k + 1], oz = b[k + 2]; g = ox * tx + oy * ty + oz * tz; const nx = ux, ny = uy, nz = uz; if (unit(ox - tx * g, oy - ty * g, oz - tz * g)) { ox = ux; oy = uy; oz = uz; const cx = ty * oz - tz * oy, cy = tz * ox - tx * oz, cz = tx * oy - ty * ox, q = Math.atan2(nx * cx + ny * cy + nz * cz, nx * ox + ny * oy + nz * oz); if (Math.abs(q) > most) about(ox, oy, oz, tx, ty, tz, Math.sign(q) * most); else { ux = nx; uy = ny; uz = nz; } } else { ux = nx; uy = ny; uz = nz; } }
+          bx = ux; by = uy; bz = uz; b[k] = bx; b[k + 1] = by; b[k + 2] = bz;
+          for (let s = 0; s < S; s++) { const q = i + 3 * s, h = wide[j * S + s], X = c[k] + bx * h, Y = c[k + 1] + by * h, Z = c[k + 2] + bz * h; speed[q] += X - a[q]; speed[q + 1] += Y - a[q + 1]; speed[q + 2] += Z - a[q + 2]; a[q] = X; a[q + 1] = Y; a[q + 2] = Z; } }
+        known = true;
+      },
+      // What is drawn follows piece by piece, each turning towards the net's own: never place by place, for a spine drawn between two places of a swing would be crumpled
+      follow(e) {
+        const d = Math.atan2(Math.sin(hip1 - hip0), Math.cos(hip1 - hip0)), si = Math.sin(d), co = Math.cos(d);
+        for (let j = 0; j < R; j++) { const k = 3 * j, g = e ? 1 - Math.pow(1 - rate[j], e) : 1; let l = 0; if (!j) { dc[0] = c[0]; dc[1] = c[1]; dc[2] = c[2]; for (let m = 0; m < 3; m++) dt[m] = t[m]; }
+          else { const sx = c[k] - c[k - 3], sy = c[k + 1] - c[k - 2], sz = c[k + 2] - c[k - 1]; l = hyp(sx, sy, sz); let X = co * dt[k] + si * dt[k + 2], Y = dt[k + 1], Z = co * dt[k + 2] - si * dt[k]; if (!unit(X + (sx / l - X) * g, Y + (sy / l - Y) * g, Z + (sz / l - Z) * g)) unit(sx, sy, sz); dt[k] = ux; dt[k + 1] = uy; dt[k + 2] = uz; dc[k] = dc[k - 3] + ux * l; dc[k + 1] = dc[k - 2] + uy * l; dc[k + 2] = dc[k - 1] + uz * l; } }
+        for (let j = 0; j < R; j++) { const k = 3 * j, g = e ? 1 - Math.pow(1 - rate[j], e) : 1, tx = dt[k], ty = dt[k + 1], tz = dt[k + 2]; let X = co * db[k] + si * db[k + 2], Y = db[k + 1], Z = co * db[k + 2] - si * db[k]; X += (b[k] - X) * g; Y += (b[k + 1] - Y) * g; Z += (b[k + 2] - Z) * g; let q = X * tx + Y * ty + Z * tz;
+          if (!unit(X - tx * q, Y - ty * q, Z - tz * q)) { q = b[k] * tx + b[k + 1] * ty + b[k + 2] * tz; unit(b[k] - tx * q, b[k + 1] - ty * q, b[k + 2] - tz * q); } db[k] = ux; db[k + 1] = uy; db[k + 2] = uz; for (let s = 0; s < S; s++) { const n = 3 * (j * S + s), h = wide[j * S + s]; y[n] = dc[k] + ux * h; y[n + 1] = dc[k + 1] + uy * h; y[n + 2] = dc[k + 2] + uz * h; } }
+      },
+      // the bones of a row all turn alike: down the middle of the band, across it, out of it
+      row(j, into) { const k = 3 * j, d = j < R - 1 ? k + 3 : k, w = db; if (!j) unit(dt[0], dt[1], dt[2]); else unit(dt[k] + dt[d], dt[k + 1] + dt[d + 1], dt[k + 2] + dt[d + 2]); const tx = ux, ty = uy, tz = uz, g = w[k] * tx + w[k + 1] * ty + w[k + 2] * tz; unit(w[k] - tx * g, w[k + 1] - ty * g, w[k + 2] - tz * g);
+        into[0] = tx; into[1] = ty; into[2] = tz; into[3] = ty * uz - tz * uy; into[4] = tz * ux - tx * uz; into[5] = tx * uy - ty * ux; into[6] = ux; into[7] = uy; into[8] = uz; } };
   }
   for (let i = 0; i < N; i++) { frame(P, i, f0, 9 * i); len0[2 * i] = ft; len0[2 * i + 1] = fb; }
   const face = Float64Array.from(net.out), side0 = arr(N); x.set(P); for (let i = 0; i < N; i++) side0[i] = Math.sign(out[3 * i] * f0[9 * i + 3] + out[3 * i + 1] * f0[9 * i + 4] + out[3 * i + 2] * f0[9 * i + 5]) || 1;      // which way each patch looks now
@@ -92,6 +141,10 @@ function sheet(r, net, figure, at, under) {
     if (lap) { lap0.set(lap1); for (const e of lap.legs) e.m.multiplyMatrices(inv, e.b.matrixWorld).multiply(e.rest); for (const [i, , g, px, py, pz] of lap.at) { const k = 3 * i; v.set(px, py, pz).applyMatrix4(lap.legs[0].m); const X = v.x, Y = v.y, Z = v.z; v.set(px, py, pz).applyMatrix4(lap.legs[1].m); lap1[k] = X + (v.x - X) * g; lap1[k + 1] = Y + (v.y - Y) * g; lap1[k + 2] = Z + (v.z - Z) * g; } }
     const W = net.top.w, n = sewn.length;
     for (let s = 0; s < S; s++) { let X = 0, Y = 0, Z = 0; for (let k = 0; k < n; k++) { const g = W[s * n + k]; if (!g) continue; v.set(P[3 * s], P[3 * s + 1], P[3 * s + 2]).applyMatrix4(sewn[k].m); X += v.x * g; Y += v.y * g; Z += v.z * g; } top1[3 * s] = X; top1[3 * s + 1] = Y; top1[3 * s + 2] = Z; }
+    if (net.round) {      // a band as thick as this lies round her arm on the outside: where the arm hangs close to her, its first row stays clear of her too
+      const q = 3 * (S >> 1); let X = 0, Y = 0, Z = 0; for (let k = 0; k < C; k++) { const l = gap(ends1, k, top1[q] + X, top1[q + 1] + Y, top1[q + 2] + Z) || 1e-6, m = gr + F.thin + deep[S] - l; if (m > 0) { X += gx / l * m; Y += gy / l * m; Z += gz / l * m; } }
+      for (let s = 0; s < S; s++) { top1[3 * s] += X; top1[3 * s + 1] += Y; top1[3 * s + 2] += Z; }
+    }
     const h = hips.m.elements, a = Math.atan2(h[8], h[10]), c = Math.cos(a), t = Math.sin(a); hip0 = hip1; hip1 = a;
     for (let i = 0; i < N; i++) {
       const k = 3 * i, g = upright[i], ox = out[k], oz = out[k + 2]; way[k] = c * ox + t * oz; way[k + 1] = out[k + 1]; way[k + 2] = c * oz - t * ox; if (i < S) continue;
@@ -191,8 +244,10 @@ function sheet(r, net, figure, at, under) {
         x[a] += dx * s1; x[a + 1] += dy * s1; x[a + 2] += dz * s1; if (b >= 3 * S) { x[b] -= dx * s2; x[b + 1] -= dy * s2; x[b + 2] -= dz * s2; }
       }
       for (let j = 1; j < TIE; j++) { const a = 3 * j * S, b = a + 3 * (S - 1);  for (let m = 0; m < 3; m++) x[a + m] = x[b + m] = (x[a + m] + x[b + m]) / 2; }
+      if (band) band.fit(0.2 * e);
       if (last) room.fill(1); clear(last); if (under) lie(it === 0);
     }
+    if (band) band.fit(0.2 * e);
     const slow = 1 - Math.pow(1 - F.drag, e);
     for (let i = S; i < N; i++) { const k = 3 * i, low = Math.min(P[k + 1], net.floor || 0.012); if (x[k + 1] < low) { x[k + 1] = low; old[k + 1] = low; old[k] += (x[k] - old[k]) * slow; old[k + 2] += (x[k + 2] - old[k + 2]) * slow; } }
     for (let j = 0; j < TIE; j++) { const a = j * S, b = a + S - 1; room[a] = room[b] = Math.min(room[a], room[b]); }
@@ -202,6 +257,7 @@ function sheet(r, net, figure, at, under) {
   // and what one sees is still a cloth that glides there. It goes with her hips at once, so it is only the swing that is smoothed. (Her legs are hidden meanwhile: ocha-tuck.js.)
   const y = arr(3 * N), rate = arr(R); for (let j = 0; j < R; j++) rate[j] = mix(F.show, j / (R - 1));
   function glide(e) {
+    if (band) { band.follow(e); return; }
     let ax = 0, az = 0, ay = 0, bx = 0, by = 0, bz = 0; for (let s = 1; s < S; s++) { const k = 3 * s; ax += y[k]; ay += y[k + 1]; az += y[k + 2]; bx += x[k]; by += x[k + 1]; bz += x[k + 2]; } const n = 1 / (S - 1); ax *= n; ay *= n; az *= n; bx *= n; by *= n; bz *= n;
     const d = Math.atan2(Math.sin(hip1 - hip0), Math.cos(hip1 - hip0)), s = Math.sin(d), c = Math.cos(d); for (let k = 0; k < 3 * S; k++) y[k] = x[k];
     for (let i = S; i < N; i++) { const k = 3 * i, X = y[k] - ax, Z = y[k + 2] - az; y[k] = bx + c * X + s * Z; y[k + 1] += by - ay; y[k + 2] = bz + c * Z - s * X;
@@ -209,15 +265,15 @@ function sheet(r, net, figure, at, under) {
   }
   function pose() {
     for (let i = 0; i < N; i++) {
-      frame(y, i, f, 0); const o = 9 * i, t = Math.min(1.12, Math.max(0.85, ft / len0[2 * i])), b = Math.min(1.12, Math.max(0.6, fb / len0[2 * i + 1])), n = flat[i], e = bones[i].matrix.elements;
+      frame(y, i, f, 0); if (band) { band.row((i / S) | 0, f); fb = len0[2 * i + 1]; } const o = 9 * i, t = Math.min(1.12, Math.max(0.85, ft / len0[2 * i])), b = Math.min(1.12, Math.max(0.6, fb / len0[2 * i + 1])), n = flat[i], e = bones[i].matrix.elements;
       for (let c = 0; c < 3; c++) for (let m = 0; m < 3; m++) e[4 * c + m] = f[m] * f0[o + c] * t + f[3 + m] * f0[o + 3 + c] * n + f[6 + m] * f0[o + 6 + c] * b;
       for (let m = 0; m < 3; m++) face[3 * i + m] = f[3 + m] * side0[i];
       e[12] = y[3 * i]; e[13] = y[3 * i + 1]; e[14] = y[3 * i + 2]; bones[i].matrixWorldNeedsUpdate = true;
     }
   }
   function settle(wind = {}) {
-    whirls = fly = 0; if (open) half.set(H); aims(true); for (let i = 0; i < 3 * S; i++) x[i] = top1[i]; for (let i = 3 * S; i < 3 * N; i++) x[i] = x[i - 3 * S] + seg1[i]; old.set(x); flat.fill(1); hp = 1 / 60; for (let i = 0; i < 60; i++) { if (i % 2 === 0) meeting(); sub(1, 1 / 60, wind); }
-    y.set(x); pose(); r.updateMatrixWorld(); yaw = figure.rotation.y; lx = top1[0]; ly = top1[1]; lz = top1[2]; fresh = false;
+    whirls = fly = 0; if (band) band.reset(); if (open) half.set(H); aims(true); for (let i = 0; i < 3 * S; i++) x[i] = top1[i]; for (let i = 3 * S; i < 3 * N; i++) x[i] = x[i - 3 * S] + seg1[i]; old.set(x); flat.fill(1); hp = 1 / 60; for (let i = 0; i < 60; i++) { if (i % 2 === 0) meeting(); sub(1, 1 / 60, wind); }
+    y.set(x); if (band) band.follow(0); pose(); r.updateMatrixWorld(); yaw = figure.rotation.y; lx = top1[0]; ly = top1[1]; lz = top1[2]; fresh = false;
   }
   function step(dt, wind = {}) {
     if (dt <= 0) return; if (fresh || dt > 0.4) { settle(wind); return; }

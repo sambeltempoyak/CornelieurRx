@@ -47,10 +47,10 @@ export const OUTFITS = [
   fit('C004', 'Cochineal', 5, 36000, 'coat', '#7E1F2B', '#E9D3BE', '#571019'),
   fit('C021', 'Kebaya Dewi', 5, 48000, 'dress', '#7A1526', null, '#C08A3E'),
   fit('C031', 'Aglaia', 5, 60000, 'dress', '#E6D3C6', null, '#CDB3A4', 'none'),
-  fit('C033', 'Persephone', 5, 67500, 'dress', '#7A1020', null, '#B8893E', 'none'),
   fit('C030', 'Eos', 5, 75000, 'dress', '#8A0F22', null, '#5C0A17', 'short'),
   fit('C034', 'Selene', 5, 82500, 'dress', '#EFE4D2', null, '#A8805A', 'none'),
   fit('C032', 'Nyx', 5, 120000, 'dress', '#17161B', null, '#DCD8E4', 'none'),
+  fit('C033', 'Persephone', 5, 120000, 'dress', '#7A1020', null, '#B8893E', 'none'),
   fit('C035', 'Amphitrite', 5, 120000, 'dress', '#4F8FA6', null, '#E9F4F6', 'none'),
 ];
 // Which shop sells what goes by what she wears it for, not by its tier: Jacob Bell casual and sporty, Dorothy Hodgkin for the office, Mauveine for dates,
@@ -59,7 +59,7 @@ const RAILS = {
   bell: ['C014', 'C007', 'C008', 'C006', 'C025', 'C002', 'C011', 'C020', 'C012', 'C017', 'C018', 'C026'],
   dorothy: ['C027', 'C015', 'C013', 'C016', 'C019', 'C003', 'C024'],
   mauveine: ['C009', 'C022', 'C028', 'C023', 'C029', 'C005', 'C010', 'C004'],
-  hygieia: ['C021', 'C031', 'C033', 'C030', 'C034', 'C032', 'C035'],
+  hygieia: ['C021', 'C031', 'C030', 'C034', 'C032', 'C033', 'C035'],
 };
 export const SOLD_AT = Object.fromEntries(Object.entries(RAILS).flatMap(([shop, ids]) => ids.map(id => [id, shop])));
 // The cloth the tailor can dye: the trousers, skirt or shorts of these, everything on those, the upper piece of the rest.
