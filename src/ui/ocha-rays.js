@@ -187,11 +187,11 @@ void main() { vec3 n = vec3( 0.0, 1.0, 0.0 ); float turn = 6.2832 * fract( 52.98
     },
     // switched off: her materials are again what they are on a phone
     end() {
-      for (const m of taught) { delete m.userData.rest; const { OCHA_RAYS: _, ...d } = m.defines; m.defines = d; m.needsUpdate = true; } taught.clear(); for (const t of rests) t.dispose(); rests = []; dressed = []; thin = []; floor.removeFromParent(); floor.geometry.dispose(); floor.material.dispose(); ask.dispose(); for (const t of [lamp, room]) { t.depthTexture.dispose(); t.dispose(); } dim.dispose(); RAYS.on = null;
+      for (const m of taught) { delete m.userData.rest; const { OCHA_RAYS: _, ...d } = m.defines; m.defines = d; m.needsUpdate = true; } taught.clear(); for (const t of rests) t.dispose(); rests = []; dressed = []; thin = []; floor.removeFromParent(); floor.geometry.dispose(); floor.material.dispose(); ask.dispose(); for (const t of [lamp, room]) { t.depthTexture.dispose(); t.dispose(); } dim.dispose(); twins.forEach(t => t.dispose()); if (RAYS.on === mine) RAYS.on = null;
     },
     // a picture of the place without her
     hush() { floor.visible = false; },
   };
-  RAYS.on = { uniforms: u, vert: VERT, at: VERT_AT, frag: FRAG };
+  const mine = RAYS.on = { uniforms: u, vert: VERT, at: VERT_AT, frag: FRAG };
   return api;
 }
