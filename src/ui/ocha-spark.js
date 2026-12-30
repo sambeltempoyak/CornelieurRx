@@ -25,6 +25,9 @@ vec3 ochaSpark( vec3 c, vec2 uv ) {
     shine += mix( own, vec3( 1.0, 0.95, 0.90 ), 0.55 ) * mix( flash, 0.03, far ) * sparkOn.y;
   }
   shine = min( shine, vec3( 1.0 ) ); vec3 lit = c * ( 1.0 - 0.16 * ( 1.0 - min( lamp + pane, 1.0 ) ) );
+  #ifdef OCHA_RAYS
+    shine *= 1.0 - 0.7 * rtShade; return rtShine( mix( c, lit + shine * ( 1.0 - lit ), on ), d.b, on * 0.6 );
+  #endif
   return mix( c, lit + shine * ( 1.0 - lit ), on );
 }`;
 

@@ -13,7 +13,7 @@ export function qualityButton() {
   btn.addEventListener('click', e => { e.stopPropagation(); openQuality(); }); window.addEventListener('crx-quality', paint); paint();
   return btn;
 }
-export const words = (on, f) => (!on ? 'Her clothes are in 4K, as on every laptop. Better quality brings a finer set, about 100 MB, once.'
+export const words = (on, f) => (!on ? 'Her clothes are in 4K, as on every laptop. Better quality brings a finer set, about 100 MB, once, and richer light: soft shadows and reflections.'
   : f.none ? 'The finer clothes are not here yet. They come by themselves another day, when you open the game.'
     : !f.of || f.here < f.of ? `The finer clothes are coming${f.of ? `: ${f.here} of ${f.of}` : ''}. You can play on.` : 'Every outfit is in its finest set.');
 function openQuality() {

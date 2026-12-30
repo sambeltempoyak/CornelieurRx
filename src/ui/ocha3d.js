@@ -32,6 +32,7 @@ import { award, GROUP } from './ocha-award.js';
 import { repaint } from './award-things.js';
 import { jewels } from './ocha-jewels.js';
 import { onWake } from './wake.js';
+import { best } from './device.js';
 import { gap, nextPicture, noPicture } from './rest.js';
 
 // camera [x, y, z, look-at height], field of view 28; +x is her left, the side the light falls on.
@@ -575,14 +576,14 @@ export async function openKit(base, from = null, first = {}) {
   // a still of it stays behind on the page.
   let world = null, ratio = R.getPixelRatio();
   const here = () => (world && on && on.world ? world : null);
-  function draw(dt = 0) { if (body) { for (const a of body.arms) a(); gems.place(); gems.swing(dt); } const w = air ? null : here(); if (world) world.group.visible = !!w; if (w) { w.frame(R, scene, cam, figure, dt); if (w.ratio < ratio) fit(); } R.render(scene, cam); }
+  function draw(dt = 0) { if (body) { for (const a of body.arms) a(); gems.place(); gems.swing(dt); } const w = air ? null : here(); if (world) world.group.visible = !!w; if (rich) rich.before(!!on && !on.mirror, !!on && !on.mirror, faceAt.set(0, 1.56, 0.08).applyMatrix4(headG.scene.matrixWorld), !!w); if (w) { w.frame(R, scene, cam, figure, dt); if (w.ratio < ratio) fit(); } R.render(scene, cam); }
   function still(el, W, H) {
     const ready = world.picture, c = ready && ready.W === W && ready.H === H && ready.of === R.getPixelRatio() && !el.querySelector('.ocha-still') ? ready.c : pictureOf(world, W, H, el.querySelector('.ocha-still')); world.picture = null;
     c.className = 'ocha-still'; Object.assign(c.style, { position: 'absolute', inset: 0, width: '100%', height: '100%' }); world.group.visible = false; el.prepend(c);
   }
   function pictureOf(w, W, H, c) {
     const dpr = R.getPixelRatio(); c ||= document.createElement('canvas'); c.width = Math.round(W * dpr); c.height = Math.round(H * dpr);
-    R.setSize(W, H, false); figure.visible = shadow.visible = false; w.group.visible = true; w.fit(cam, W, H); w.frame(R, scene, cam, null, 0); R.render(scene, cam); c.getContext('2d').drawImage(cv, 0, 0, c.width, c.height);
+    R.setSize(W, H, false); figure.visible = shadow.visible = false; if (rich) rich.hush(); w.group.visible = true; w.fit(cam, W, H); w.frame(R, scene, cam, null, 0); R.render(scene, cam); c.getContext('2d').drawImage(cv, 0, 0, c.width, c.height);
     figure.visible = shadow.visible = true; w.group.visible = false; return c;
   }
   /* The place she may go to next (Oxford Street) is made ready while she is somewhere else, so that the phone has nothing to wait for at the moment the page changes: first
@@ -640,6 +641,16 @@ export async function openKit(base, from = null, first = {}) {
     if (host) { host.appendChild(cv); fit(); draw(); const c = host.querySelector('.ocha-still'); if (c) c.remove(); }
     if (done) done();
   }
+  /* the richer light of a laptop (ocha-rays.js): on with the better quality, off without it, at once. A phone never fetches it. */
+  let rich = null, richer = 0; const faceAt = new T.Vector3(); const sewn = () => { body.rest.forEach(([o, p, q]) => { o.position.copy(p); o.quaternion.copy(q); }); if (hairOn) hairOn.bones.forEach(([o, q]) => o.quaternion.copy(q)); figure.updateMatrixWorld(true); for (const a of body.arms) a(); };      // the pose her pictures were made in
+  async function light() {
+    const n = ++richer, want = !plain && (best() || !!globalThis.CRX_RAYS); if (want === !!rich) return;
+    if (!want) { rich.end(); rich = null; shadow.visible = !(on && on.mirror); return; }
+    const { rays } = await import('./ocha-rays.js'); if (n !== richer || rich) return; rich = rays(R, figure, shadow, scene); if (!rich || !body) return;
+    const now = body.rest.map(([o]) => [o, o.position.clone(), o.quaternion.clone()]), locks = hairOn ? hairOn.bones.map(([o]) => [o, o.quaternion.clone()]) : [];
+    rich.wear(sewn); now.forEach(([o, p, q]) => { o.position.copy(p); o.quaternion.copy(q); }); locks.forEach(([o, q]) => o.quaternion.copy(q)); figure.updateMatrixWorld(true);
+  }
+  window.addEventListener('crx-quality', () => { light().catch(e => console.warn('light:', e.message)); });
   async function dress(outfit, hair) {
     want = { outfit, hair };
     const f = sheet.outfits.find(x => x.id === outfit) || sheet.outfits[0], h = sheet.hair.find(x => x.id === hair) || sheet.hair.find(x => x.id === 'B001') || sheet.hair[0];
@@ -651,7 +662,7 @@ export async function openKit(base, from = null, first = {}) {
     const t = act ? act.time : 0;
     if (body !== b) { if (body) { body.mix.stopAllAction(); figure.remove(body.r); } body = b; figure.add(b.r); b.inv.decompose(headRig.position, headRig.quaternion, headRig.scale); b.hb.add(headRig); }
     if (hr.live) hr.live.wear(b.round);
-    gems.fit(b);
+    gems.fit(b); if (rich) rich.wear(sewn);
     restPose(); const a = start(loopCode, { fade: 0 }); if (a) a.time = t;
     keepFew(); ahead();
   }
@@ -681,7 +692,7 @@ export async function openKit(base, from = null, first = {}) {
   cv.addEventListener('pointermove', e => { if (dragX !== null) { yaw += (e.clientX - dragX) * 0.012; dragX = e.clientX; figure.rotation.y = yaw; } });
   cv.addEventListener('pointerup', () => { dragX = null; }); cv.addEventListener('pointercancel', () => { dragX = null; });
 
-  await dress(first.outfit || null, first.hair || null);
+  await dress(first.outfit || null, first.hair || null); light().catch(e => console.warn('light:', e.message));
   return {
     sheet,
     mount(el, { scene: name = 'home', outfit, hair } = {}) {
@@ -795,5 +806,7 @@ export async function openKit(base, from = null, first = {}) {
     tilt() { if (!body) return 0; body.r.updateWorldMatrix(true, true); const v = new T.Vector3(0, 0, 1).applyQuaternion(body.hb.getWorldQuaternion(new T.Quaternion())); return -Math.asin(v.y) * 180 / Math.PI; },
     // the soft light: light() tells, light(true|false) switches and remembers
     light: lightOn, gl: R,
+    // for checks: the richer light, on or not
+    rich: () => rich,
   };
 }

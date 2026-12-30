@@ -26,6 +26,9 @@ export const LIGHT = {
   shade: { value: 0.14 },
 };
 
+// The richer light of a laptop (ocha-rays.js) puts its questions in here while it is on; on every other device this stays empty.
+export const RAYS = { on: null };
+
 const KEY = 'crx-light';
 try { if (localStorage.getItem(KEY) === '0') LIGHT.amount.value = 0; } catch (e) { /* no storage: stay on */ }
 export function lightOn(v) {
@@ -42,6 +45,9 @@ vec3 ochaLight( vec3 c ) {
   vec3 n = normalize( vOlN ); if ( ! gl_FrontFacing ) n = -n;
   float k = smoothstep( -0.25, 1.0, dot( n, olKeyDir ) );            // wrapped, so it never cuts a hard line
   float f = smoothstep( -0.10, 1.0, dot( n, olFillDir ) );
+  #ifdef OCHA_RAYS
+    k *= 1.0 - 0.7 * rtShade;      // where her arm keeps the lamp off, there is no warm light either
+  #endif
   float edge = 1.0 - clamp( n.z, 0.0, 1.0 ); edge *= edge * edge;    // surfaces turning away from the player
   // where on the screen this pixel is: 1 at the top right, 0 at the lower left
   float up = clamp( 0.5 + 0.42 * vOlP.y + 0.20 * vOlP.x + 0.22 * n.y, 0.0, 1.0 );
@@ -67,6 +73,7 @@ vec3 ochaLight( vec3 c ) {
 
 // Give a material the light. Call before any other onBeforeCompile is set on it, and chain that one after.
 export function softLight(m) {
+  m.userData.soft = true;
   m.onBeforeCompile = p => {
     Object.assign(p.uniforms, { olAmount: LIGHT.amount, olShade: LIGHT.shade, olKeyDir: LIGHT.keyDir, olFillDir: LIGHT.fillDir, olKeyCol: LIGHT.keyCol, olKeyCol2: LIGHT.keyCol2, olFillCol: LIGHT.fillCol, olFillCol2: LIGHT.fillCol2, olMix: LIGHT.mix });
     // skinned pieces already carry a skinned normal in this shader; rigid ones get theirs here
@@ -75,6 +82,11 @@ export function softLight(m) {
       .replace('#include <begin_vertex>', '#ifndef USE_SKINNING\n  vec3 transformedNormal = normalMatrix * vec3( normal );\n#endif\n  vOlN = transformedNormal;\n#include <begin_vertex>');
     p.fragmentShader = p.fragmentShader.replace('#include <common>', '#include <common>' + FRAG_HEAD)
       .replace('#include <opaque_fragment>', 'outgoingLight = ochaLight( outgoingLight );\n#include <opaque_fragment>');
+    const r = m.defines && m.defines.OCHA_RAYS && RAYS.on; if (!r) return;
+    Object.assign(p.uniforms, r.uniforms, { rtRest: m.userData.rest });
+    p.vertexShader = p.vertexShader.replace('#include <common>', '#include <common>' + r.vert).replace('#include <project_vertex>', '#include <project_vertex>' + r.at);
+    p.fragmentShader = p.fragmentShader.replace('varying vec3 vOlN; varying vec2 vOlP;', 'varying vec3 vOlN; varying vec2 vOlP;' + r.frag)
+      .replace('outgoingLight = ochaLight( outgoingLight );', 'rtAsk( normalize( vOlN ) * ( gl_FrontFacing ? 1.0 : - 1.0 ) ); outgoingLight = rtLay( outgoingLight );\noutgoingLight = ochaLight( outgoingLight );');
   };
   m.customProgramCacheKey = () => 'ocha-light:' + m.name;
   return m;
