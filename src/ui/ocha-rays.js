@@ -32,16 +32,17 @@ vec2 rtDisc( int i, float n, float turn ) { float a = float( i ) * 2.39996 + tur
 // the lamp: first how far away what stands between is, then as wide an edge as a lamp of that size throws from there
 float rtLampSees( vec3 p, vec3 n, float turn ) {
   float slope = 1.0 - clamp( dot( n, rtFrom[0] ), 0.0, 1.0 ); vec3 q = ( rtTo[0] * vec4( p + n * ( 0.004 + 0.006 * slope ), 1.0 ) ).xyz; float z = q.z - 0.0009, far = 0.0, hit = 0.0;
-  for ( int i = 0; i < 8; i ++ ) { float d = texture2D( rtLamp, q.xy + rtDisc( i, 8.0, turn ) * 0.011 ).r; if ( d < z ) { far += z - d; hit += 1.0; } }
+  for ( int i = 0; i < 8; i ++ ) { float d = textureLod( rtLamp, q.xy + rtDisc( i, 8.0, turn ) * 0.011, 0.0 ).r;      // Lod: a plain look in a loop makes Windows write the loop out, and that takes seconds
+    if ( d < z ) { far += z - d; hit += 1.0; } }
   if ( hit < 0.5 ) return 1.0;
   float wide = clamp( far / hit * ${DEEP.toFixed(2)} * 0.055, 0.0022, 0.018 ), s = 0.0; z -= wide * 0.12;
-  for ( int i = 0; i < 32; i ++ ) s += rtOpen( rtLamp, q.xy + rtDisc( i, 32.0, turn ) * wide, z, vec2( ${LAMP}.0 ) );
-  return s / 32.0;
+  for ( int i = 0; i < 20; i ++ ) s += rtOpen( rtLamp, q.xy + rtDisc( i, 20.0, turn ) * wide, z, vec2( ${LAMP}.0 ) );
+  return s / 20.0;
 }
 float rtRoomSees( int k, vec3 p, vec3 n, float turn ) {
   vec3 q = ( rtTo[k] * vec4( p + n * 0.010, 1.0 ) ).xyz; float s = 0.0; vec2 at = vec2( mod( float( k ), 4.0 ), float( k / 4 ) );
-  for ( int i = 0; i < 9; i ++ ) s += rtOpen( rtRoom, ( clamp( q.xy + rtDisc( i, 9.0, turn ) * 0.010, 0.004, 0.996 ) + at ) * vec2( 0.25, 0.5 ), q.z - 0.0028, vec2( ${TILE * 4}.0, ${TILE * 2}.0 ) );
-  return s / 9.0;
+  for ( int i = 0; i < 5; i ++ ) s += rtOpen( rtRoom, ( clamp( q.xy + rtDisc( i, 5.0, turn ) * 0.010, 0.004, 0.996 ) + at ) * vec2( 0.25, 0.5 ), q.z - 0.0028, vec2( ${TILE * 4}.0, ${TILE * 2}.0 ) );
+  return s / 5.0;
 }`;
 
 const VERT = `
@@ -129,7 +130,8 @@ export function rays(R, figure, blob, scene) {
     vertexShader: `uniform mat4 atRest; uniform float rows, second; varying vec3 vP, vN;
 void main() { float i = float( gl_VertexID ), y = floor( i / ${ROW}.0 ), x = i - y * ${ROW}.0; vP = ( atRest * vec4( position, 1.0 ) ).xyz; vN = mat3( atRest ) * normal; gl_PointSize = 1.0; gl_Position = vec4( ( x + 0.5 ) / ${ROW}.0 * 2.0 - 1.0, ( y * 2.0 + second + 0.5 ) / rows * 2.0 - 1.0, 0.0, 1.0 ); }`,
     fragmentShader: `uniform float second; varying vec3 vP, vN; ${LOOK}
-void main() { vec3 n = normalize( vN ); gl_FragColor = second < 0.5 ? vec4( rtLampSees( vP, n, 0.0 ), rtRoomSees( 1, vP, n, 0.0 ), rtRoomSees( 2, vP, n, 0.0 ), rtRoomSees( 3, vP, n, 0.0 ) ) : vec4( rtRoomSees( 4, vP, n, 0.0 ), rtRoomSees( 5, vP, n, 0.0 ), rtRoomSees( 6, vP, n, 0.0 ), rtRoomSees( 7, vP, n, 0.0 ) ); }` });
+void main() { vec3 n = normalize( vN ); vec4 o = vec4( 0.0 ); int from = second < 0.5 ? 0 : 4;
+  for ( int i = 0; i < 4; i ++ ) { int k = from + i; o[i] = k == 0 ? 0.0 : rtRoomSees( k, vP, n, 0.0 ); } if ( from == 0 ) o.x = rtLampSees( vP, n, 0.0 ); gl_FragColor = o; }` });
   const flat = new T.OrthographicCamera(), m4 = new T.Matrix4();
   function remember() {
     for (const t of rests) t.dispose(); rests = []; const was = R.getRenderTarget(), auto = R.autoClear;
