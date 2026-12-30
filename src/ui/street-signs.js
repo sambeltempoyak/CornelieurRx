@@ -61,16 +61,17 @@ function arm(B, s, x, y, z, w = .13) { stroke(B, [[s * HALF, y], [x, y]], w, z, 
 const curl2 = (ox, oy, R, dir, turns = 2.2, a0 = 0) => Array.from({ length: 24 }, (_, i) => { const q = i / 23, a = a0 + dir * q * turns * Math.PI, k = R * (1 - .8 * q); return [ox + Math.cos(a) * k, oy + Math.sin(a) * k]; });
 
 /* ---------- the signs ---------- */
-// Dorothy's: a milk-bar sign of 1951. A long enamel pan with round ends, the name written in one glass tube, and her crystal on a disc of its own.
+// Dorothy Hodgkin: a milk-bar sign of 1951. A long enamel pan with round ends, the name written in glass tube on two lines, and her crystal on a disc of its own.
 function neon(B, G, s, shop, { z: d, w, y0, y1 }) {
   B.shop = shop; const z = -d, [x0, x1] = reach(s, .5, w), r = (y1 - y0) / 2, m = (y0 + y1) / 2, t = .34, free = s < 0 ? x1 : x0, NAVY = '#14306E', ICE = '#F2FAFF', BLUE = '#2F8CFF', CORAL = '#FF7C68', SUN = '#FFD66B';
   for (const q of [.3, .7]) stroke(B, [[s * HALF, y1 + 2.1], [x0 + w * q, y1 - .1]], .05, z - t / 2, IRON, .8);                    // rods to the wall
   for (const y of [y0 + .35, y1 - .35]) stroke(B, [[s * HALF, y], [(x0 + x1) / 2, y]], .14, z - t / 2, IRON, .8);
   const pan = [...round(x1 - r, m, r, 9, -Math.PI / 2, Math.PI / 2), ...round(x0 + r, m, r, 9, Math.PI / 2, Math.PI * 1.5)]; slab(B, pan, z, t, .09, '#E8EEF8', '#7F90B4', NAVY, .55); band(B, pan, .13, .19, z + .03, CORAL, 1.12);
   // the name, rising as a sports shirt has it, and the stroke under it
-  const cap = (w - 2 * r * .55) / wide("Dorothy's", 1), W = wide("Dorothy's", cap), th = .075, c = Math.cos(th), sn = Math.sin(th), bx = (x0 + x1) / 2 - W / 2 * c + .02, by = m - cap * .30 - W / 2 * sn, to = dz => (x, y) => V(bx + x * c - y * sn, by + x * sn + y * c, z + dz);
-  for (const [ox, oy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) word(B, "Dorothy's", (x, y) => to(.035)(x + ox * cap * .042, y + oy * cap * .042), cap, BLUE, .8);
-  word(B, "Dorothy's", to(.06), cap, ICE, 1.25);
+  const cap = r * .54, W = wide('Dorothy', cap) + cap * .75, th = .06, c = Math.cos(th), sn = Math.sin(th), bx = (x0 + x1) / 2 - W / 2 * c - s * .42, by = m - cap * .80 - W / 2 * sn, to = dz => (x, y) => V(bx + x * c - y * sn, by + x * sn + y * c, z + dz);
+  for (const [name, u, v] of [['Dorothy', 0, cap * 1.16], ['Hodgkin', cap * .75, 0]]) {
+    for (const [ox, oy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) word(B, name, (x, y) => to(.035)(u + x + ox * cap * .042, v + y + oy * cap * .042), cap, BLUE, .8);
+    word(B, name, (x, y) => to(.06)(u + x, v + y), cap, ICE, 1.25); }
   { const n = 9, a = W * .2, b = W * .97, up = [], dn = []; for (let i = 0; i <= n; i++) { const q = i / n, x = a + (b - a) * q, y = -cap * (.27 + .05 * Math.sin(q * Math.PI)), h = cap * (.012 + .05 * Math.sin(Math.min(1, q * 1.5) * Math.PI) ** .8); up.push(to(.05)(x, y + h)); dn.push(to(.05)(x, y - h)); } for (let i = 0; i < n; i++) B.quad(dn[i], dn[i + 1], up[i + 1], up[i], CORAL, { n: V(0, 0, 1), own: 1.12, kind: 2 }); }
   for (let i = 0; i < 4; i++) G.add(x0 + r + (w - 2 * r) * i / 3, m, z + .12, 2.3, '#16357E', 0, shop);
   // the crystal: six round a ring, as her insulin pattern was printed in 1951
@@ -150,9 +151,9 @@ function board(B, G, s, shop, { z: d, w, y0, y1 }) {
     plate(B, [[x - .2, y1 - .1], [x + .2, y1 - .1], [x + .09, y1 + .13], [x - .09, y1 + .13]], z + .32, '#E3B65C', { own: .9, kind: 2 }); G.add(x, y1 - .14, z + .36, .42, '#FFE9B8', 0, shop); G.add(x, y1 - .5, z + .2, 1.4, '#33290F', 0, shop); }
   B.shop = 0;
 }
-// Dorothy's: her name as a molecule. Eight lamps of coloured glass, bonded in a zigzag; the apostrophe is the smallest atom.
+// Dorothy Hodgkin: her name as a molecule. Eight lamps of coloured glass, bonded in a zigzag: DOROTHY and the H of Hodgkin.
 function atoms(B, G, s, shop, { z: d, w, y0, y1 }) {
-  B.shop = shop; const z = -d, [x0, x1] = reach(s, .55, w), m = (x0 + x1) / 2, r = .60, L = LETTERS['atoms:DOROTHYS'], NAVY = '#14235C', n = 8, step = (y1 - y0 - 2 * r) / 7, amp = w / 2 - r, P = L.map((g, i) => [m + (i % 2 ? 1 : -1) * amp * -s, y1 - r - i * step]);
+  B.shop = shop; const z = -d, [x0, x1] = reach(s, .55, w), m = (x0 + x1) / 2, r = .60, L = LETTERS['atoms:DOROTHYH'], NAVY = '#14235C', n = 8, step = (y1 - y0 - 2 * r) / 7, amp = w / 2 - r, P = L.map((g, i) => [m + (i % 2 ? 1 : -1) * amp * -s, y1 - r - i * step]);
   const GL = { sun: ['#F2A21E', '#FFCB4D', '#FFF3C2'], ice: ['#C3D4F4', '#EFF6FF', '#FFFFFF'], coral: ['#F0533F', '#FF8F78', '#FFE0CF'], sky: ['#2F86E8', '#79BDFF', '#E2F4FF'] }, seq = ['sun', 'ice', 'coral', 'sky', 'ice', 'sun', 'coral', 'sky'];
   for (const y of [P[1][1], P[6][1]]) arm(B, s, m, y, z - .25);
   for (let i = 0; i < n - 1; i++) { const [a, b] = [P[i], P[i + 1]], L2 = Math.hypot(b[0] - a[0], b[1] - a[1]), nx = -(b[1] - a[1]) / L2, ny = (b[0] - a[0]) / L2, two = i % 3 === 1; for (const q of two ? [-.13, .13] : [0]) { const A = [a[0] + nx * q, a[1] + ny * q], C = [b[0] + nx * q, b[1] + ny * q]; stroke(B, [A, C], two ? .13 : .19, z - .14, '#3A3E72', .8); stroke(B, [A, C], two ? .075 : .12, z - .13, '#F4F1FF', 1); } }
@@ -162,11 +163,9 @@ function atoms(B, G, s, shop, { z: d, w, y0, y1 }) {
   P.forEach(([x, y], i) => { const g = L[i], c = GL[seq[i]], cap = .66, D = round(x, y, r, 32); slab(B, D, z, .26, .075, '#FFF1D6', '#7F86B4', NAVY, .62); skin(B, 5, 32, (t, u) => { const a = TAU * u; return [V(x + Math.cos(a) * r * .97 * t, y + Math.sin(a) * r * .97 * t, z + .02), mix3('#27479E', '#182F78', '#0F1F54', t)]; }, .9);
     band(B, D, .085, .165, z + .04, c[0], 1); band(B, D, .108, .142, z + .05, c[2], 1.2); const gx = x - g[0] / 200 * cap, gy = y - cap / 2; letter(B, g, (a, b) => V(gx + a + .03, gy + b - .03, z + .05), cap, '#060D2C', .7); letter(B, g, (a, b) => V(gx + a, gy + b, z + .08), cap, '#FFF6DE', 1.15);
     G.add(x, y, z + .3, 2.9, ['#3A270C', '#1E2740', '#3E1812', '#0C2648'][['sun', 'ice', 'coral', 'sky'].indexOf(seq[i])], 0, shop); });
-  // the apostrophe
-  { const a = P[6], b = P[7], x = b[0] - (b[0] > a[0] ? .16 : -.16), y = a[1] + .10; stroke(B, [a, [x, y]], .075, z - .15, '#D9DDF2', .85); globe(B, x, y, z + .02, .17, ...GL.sun, 1.15); G.add(x, y, z + .2, .8, '#4A3210', 0, shop); }
   B.shop = 0;
 }
-// Dorothy's: the pattern itself as a lamp. The insulin figure of 1951 in rings on a great disc, her name thrown across it like the script on a sports shirt.
+// Dorothy Hodgkin: the pattern itself as a lamp. The insulin figure of 1951 in rings on a great disc, her name thrown across it like the script on a sports shirt.
 function crystal(B, G, s, shop, { z: d, w, y0, y1 }) {
   B.shop = shop; const z = -d, [x0, x1] = reach(s, .45, w), cx = (x0 + x1) / 2, R = (y1 - y0) / 2, cy = (y0 + y1) / 2, NAVY = '#122A66', ICE = '#EAF3FF', SUN = '#FFC93F', CORAL = '#FF6A52', SKY = '#58A9FF';
   for (const q of [.45, -.45]) arm(B, s, cx, cy + R * q, z - .3); const D = round(cx, cy, R, 44); slab(B, D, z, .4, .1, '#FFF1D6', '#8A93B8', NAVY, .6);
@@ -179,10 +178,10 @@ function crystal(B, G, s, shop, { z: d, w, y0, y1 }) {
   for (let i = 0; i < 36; i++) dot(...pol(TAU * i / 36, .87), R * (i % 3 ? .026 : .046), i % 3 ? ICE : SUN);
   for (let i = 0; i < 30; i++) { const a = TAU * i / 30; G.add(cx + Math.cos(a) * (R + .05), cy + Math.sin(a) * (R + .05), z + .1, .24, '#FFE0A6', 0, shop); }
   // the name on its flash
-  const L = LETTERS["script:Dorothy's"], th = .115, c = Math.cos(th), sn = Math.sin(th), cap = (w - .95) / DW(L, 1), W = DW(L, cap), hh = cap * .72, to = dz => (x, y) => V(cx + x * c - y * sn, cy + x * sn + y * c, z + dz), F = [];
+  const L = [LETTERS['script:Dorothy'], LETTERS['script:Hodgkin']], th = .115, c = Math.cos(th), sn = Math.sin(th), cap = (w - 1.35) / Math.max(...L.map(l => DW(l, 1))) * .76, hh = cap * 1.42, to = dz => (x, y) => V(cx + x * c - y * sn, cy + x * sn + y * c, z + dz), F = [];
   const top = t => hh * (.86 + .14 * Math.sin(t * Math.PI)), bot = t => -hh * (.80 + .1 * Math.sin(t * Math.PI)); for (let i = 0; i <= 14; i++) { const t = i / 14; F.push([-w / 2 + t * w + .16, top(t)]); } F.push([w / 2 + .32, .12]); for (let i = 14; i >= 0; i--) { const t = i / 14; F.push([-w / 2 + t * w - .16, bot(t)]); }
   const sh = F.map(([x, y]) => { const p = to(0)(x, y); return [p.x, p.y]; }); slab(B, sh, z + .34, .2, .075, '#FFF1D6', '#A33A2C', CORAL, .92); band(B, sh, .09, .125, z + .37, '#FFE9C8', 1);
-  line(B, L, (x, y) => to(.375)(x - W / 2 - .02 + cap * .05, y - cap * .36 - cap * .05), cap, '#8E2418', .8); line(B, L, (x, y) => to(.40)(x - W / 2 - .02, y - cap * .36), cap, '#FFFDF4', 1.18);
+  L.forEach((l, i) => { const u = -DW(l, cap) / 2 + (i ? .28 : -.28), v = i ? -cap * .86 : cap * .30; line(B, l, (x, y) => to(.375)(u + x + cap * .05, v + y - cap * .05), cap, '#8E2418', .8); line(B, l, (x, y) => to(.40)(u + x, v + y), cap, '#FFFDF4', 1.18); });
   for (const t of [.12, .37, .62, .87]) { const p = to(.5)(-w / 2 + w * t, 0); G.add(p.x, p.y, p.z, 1.9, '#4A1A12', 0, shop); }
   B.shop = 0;
 }
