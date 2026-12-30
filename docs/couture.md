@@ -15,7 +15,7 @@ skirt that moves as one sheet of cloth, and three colours at the tailor.
   thigh, knee and shin) and above the floor. How it was sewn is kept in the way each joint hangs from the one above, so the drawing comes back when she stands still.
 - What it costs: about 3 ms a step on a processor slowed four times (her fur coat 1.5, a plain dress 0.8). It was 15 to 25 at first; most of that was asking
   every place about every part of her legs, so `meeting()` now sorts out once a step which of them can touch at all. Measure again after a change in the loops.
-- The three carry a 2048 picture, the other outfits 1024: sequins, satin and batik need it, and only one dress is loaded at a time (360 to 790 KB).
+- The three carry a 2048 picture, the other outfits 1024: sequins, satin and batik need it, and only one dress is loaded at a time (360 to 800 KB).
 - Nothing is loaded for it but the dress. It rests with the rest of her (`rest.js`).
 - `feel` in the sheet says how a cloth behaves (heavy sequins, light satin, stiff batik); the defaults are `FEEL` in the file.
 - It falls while she stands and sways once, slowly, when she moves. What keeps it so (all in `FEEL`): `air` is strong, `pull` towards the drawing is weak at the hem, and
@@ -24,20 +24,38 @@ skirt that moves as one sheet of cloth, and three colours at the tailor.
 - A leg moves the cloth but never throws it: `shove()` takes away nearly all the speed a push would give. Before that the slit's edge whipped about for ever, even
   while she stood, because each push gave a little more than the last one took. If a skirt ever trembles again, look there first.
 - What is drawn (`glide`) follows the net a moment later and at most `step` a sixtieth of a second, so a stamp or a whirl shows as cloth that glides over.
-- `fly` in a dress's `feel` (the champagne gown has 1, the others 0) opens the skirt in a fast turn, by a finger or in a dance: from the way it falls to the way it was
+- `fly` in a dress's `feel` (the champagne gown has 1, the crimson gown 0.6, the kebaya 0) opens the skirt in a fast turn, by a finger or in a dance: from the way it falls to the way it was
   drawn, about a metre wide with the hem lifted, and rounder than that by `flare`. It starts at about 140 degrees a second and is full at 340. A shake to and fro, a jog
   or a slow turn does not count. When she stops it swings on a little and falls in about a second.
 - C021 keeps its older `cloth` beside its `net`: a copy of the game from before nets still finds everything it asks for.
 
-- `hang` in a net (optional): how the skirt falls when nothing holds it out. The crimson gown was drawn with a wide back, so held to its drawing it stood
-  round her like a crinoline; with `hang` it falls straight, rests on her right leg and lays its train on the floor. Without it a net hangs as it was drawn.
-  On the slit's side the front panel may swing free of her leg; on the other side it stays in front of it.
+- `hang` in a net (optional): how the skirt falls when nothing holds it out. Both gowns were drawn with the skirt blown wide, so held to their drawing they stood
+  round her like a crinoline. The shape in `hang` comes from a study of the whole dress as fine cloth (below): it wraps her right leg and
+  opens softly to the hem. Without it a net hangs as it was drawn.
+- `lap` (optional): the wrap lies on her right thigh and is carried by it. `on` names the thigh and the lower leg, `at` lists the joints: how firmly each is held (most at the
+  hip, nothing below the knee), how much of its place the lower leg gives, and that place. The fabric sways from the thigh, it does not stand off it.
+- `lie` (optional, with `lap`): for every place on the net how near it may come to the round of her leg, in mm, measured on the fine cloth. The cones round her legs are a little
+  fatter than her legs, and without it they blow a close skirt up. When a thigh leaves the place it stood in the cloth gets more room, `lift` and, for a high knee, `high`.
+- A net without `lap` and `lie` (the kebaya) moves as it did before them.
+
+## How a skirt is studied
+Every dress of Hygieia is studied before its bones are fitted; the pictures of the front alone once hid that a skirt hung like a tube.
+
+- The skirt of the original high model becomes a fine sheet (600 by 150 points) and falls and moves as cloth over her real legs, in three takes from the game: a fast turn, a whirl and a jog.
+- The net is then fitted to it: `hang` is its standing shape, `feel` is searched until the joints stay nearest to the cloth's (about 5 cm in a whole jog or whirl; it was 12 and more).
+- Checked at four heights, 80, 60, 40 and 20 cm: how wide is the skirt, standing, against the original? Then every movement for legs, jumps and trembling, on the bones' limits too.
+- The light sheet is looked at as it stands in the game: where a crumple of the original became a torn edge, or two layers cross, it is laid smooth there and nowhere else.
+
+## A bigger budget
+Hygieia's dresses may have more points than any other outfit, so that the glamour stays: up to 50,000 triangles (25,000 quads) against about 17,000, one 2048 picture and
+under 1 MB for the file. About half of them are the skirt, a grid with its lines where the folds are; the rest goes to her hands, legs and sandals, which show in the slit.
+It costs a phone little, because only one outfit is loaded and it stays one draw. More than 65,535 points would double the size of its index.
 
 ## Her legs never come through
 The net is coarse and she is quick, so a heel or a knee can still pass through the cloth. `src/ui/ocha-tuck.js` does not draw that piece: the graphics chip
 keeps a note beside every point where the outside of the skirt is seen (the stencil), and her legs are drawn only where no note forbids it. Only the leg that
 steps out of the slit may stand in front. The outfit is drawn in five to ten parts for it, all on the same bones, points and picture. Without a
-stencil she is drawn as before. Under both gowns she wears shorts in the main cloth, dyed along with it.
+stencil she is drawn as before. Under both gowns lies a plain, full layer in the main cloth, dyed along with it, so high under the wrap that no movement shows it.
 
 ## Reflection
 - The main cloth has the live shine of [shops.md](shops.md), "Silk, pearl and leather": the champagne gown `satin`, the crimson gown and the kebaya
