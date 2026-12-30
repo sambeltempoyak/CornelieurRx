@@ -18,6 +18,12 @@ One game, one save, one address. On a laptop the pages are laid out for a wide w
 - The same bones, names, rest pose, materials, picture layout and packing as the light file; at most 4096 px. When a light outfit is mended, its dense one must be too.
 - On the device it has a store of its own (`her-hd-…`, note `crx-kit-hd`), emptied at sign-out like the light one.
 
+## Better quality
+- The gem button beside the full screen (`src/ui/quality.js`), on laptops only: `best()` in `device.js`, kept on this machine (`crx-best`), never in her save. `window` hears `crx-quality` when it is turned; whatever else makes
+  the picture richer hangs on the same switch.
+- Its files are a third kit, `70 PRIVATE/kit-max`, served as `'max'`: same names, same `hd.json`. On the device: `her-max-…`, note `crx-kit-max`. While a finer piece travels she wears the dense one; what `kit-max` lacks comes from `kit-hd`.
+- Switching back wears the dense set at once and keeps the finer files until sign-out. Trying it: `globalThis.CRX_KIT_MAX` beside `CRX_KIT_HD`.
+
 ## How it arrives (`src/ui/dense.js`, `better()` in `src/ui/ocha3d.js`)
 The light kit first, so the game opens as fast as on a phone. Then one piece at a time: what she wears, what is hers, what is in the shops; nothing travels during a shift or a jog. Next time what is
 kept is worn from the start. A piece that is not in the list, not complete or not readable stays light. A server from before the dense kit leaves everything light.

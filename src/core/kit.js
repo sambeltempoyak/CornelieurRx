@@ -8,9 +8,10 @@
 import { ACC, signedIn, post, onAccount } from './account.js';
 
 const NOTE = 'crx-kit';                 // { version, sizes, at } as last told by the server
-// Two kits, each with its own note and its own store on this device: the light one everybody plays with, and the dense one that only a laptop asks
-// for (ui/device.js, docs/laptop.md). They never share a store, so nothing that looks after the one can touch the other.
-const LIGHT = { which: 'kit', note: NOTE, store: 'her-kit-', memory: new Map() }, DENSE = { which: 'hd', note: NOTE + '-hd', store: 'her-hd-', memory: new Map() };
+// Three kits, each with its own note and its own store on this device: the light one everybody plays with, the dense one that only a laptop asks for,
+// and the finest, for a laptop with "Better quality" on (ui/device.js, docs/laptop.md). They never share a store, so nothing that looks after one can touch another.
+const LIGHT = { which: 'kit', note: NOTE, store: 'her-kit-', memory: new Map() }, DENSE = { which: 'hd', note: NOTE + '-hd', store: 'her-hd-', memory: new Map() },
+  FINEST = { which: 'max', note: NOTE + '-max', store: 'her-max-', memory: new Map() }, KITS = [LIGHT, DENSE, FINEST];
 const CACHE = (k, v) => k.store + v;      // Cache Storage, one per kit version
 const PATH = '/__her/';                 // names inside that cache (never fetched from the network)
 // (memory: where Cache Storage is not available)
@@ -21,9 +22,9 @@ const note = k => { try { return JSON.parse(localStorage.getItem(k.note) || 'nul
 const hasCaches = () => typeof caches !== 'undefined';
 
 export async function forgetKit() {
-  for (const k of [LIGHT, DENSE]) { k.memory.clear(); try { localStorage.removeItem(k.note); } catch (e) { /* fine */ } }
+  for (const k of KITS) { k.memory.clear(); try { localStorage.removeItem(k.note); } catch (e) { /* fine */ } }
   if (!hasCaches()) return;
-  try { for (const k of await caches.keys()) if (k.startsWith(LIGHT.store) || k.startsWith(DENSE.store)) await caches.delete(k); } catch (e) { /* fine */ }
+  try { for (const k of await caches.keys()) if (KITS.some(x => k.startsWith(x.store))) await caches.delete(k); } catch (e) { /* fine */ }
 }
 
 function bytes(b64) {
@@ -70,12 +71,13 @@ async function moveOn(k, old, now) {
 // openDenseKit() is the same for the dense files: null too when there are none, or when the server is one that does not know of them yet.
 export const openPrivateKit = () => openKept(LIGHT);
 export const openDenseKit = () => openKept(DENSE);
+export const openFinestKit = () => openKept(FINEST);
 async function openKept(k) {
   if (!kitAllowed()) return null;
-  let info = note(k); const more = k === DENSE ? [k.which] : [];
+  let info = note(k); const more = k === LIGHT ? [] : [k.which];
   try {
     const fresh = await post('kitInfo', ACC.token, ...more);
-    if (k === DENSE && fresh.which !== k.which) return null;      // an older server answers with the light kit
+    if (k !== LIGHT && fresh.which !== k.which) return null;      // an older server answers with the light kit
     const now = { version: fresh.version, sizes: fresh.files, at: fresh.at };
     if (info && info.version !== now.version) await moveOn(k, info, now);
     info = now;
@@ -118,7 +120,7 @@ async function openKept(k) {
     return fetching.get(name);
   }
   return {
-    version: info.version,
+    version: info.version, which: k.which,
     kept: async name => !!(await kept(k, info.version, name)),
     has: name => Object.prototype.hasOwnProperty.call(info.sizes, name),
     // A short-lived address for a loader. The picture or model is read from it once.

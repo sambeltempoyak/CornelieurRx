@@ -38,3 +38,14 @@ test('what she wears comes first, what is here already at once, and all after th
   const n = await dress4k({ better: id => { log.push(id); return true; } }, kit, { want: () => ['C003', 'C002'], light: { then(ok) { log.push('light'); ok(); } } });
   assert.equal(n, 4); assert.deepEqual(log.filter(x => !/^load/.test(x)), ['C004', 'light', 'C003', 'C002', 'C001']); assert.deepEqual(log.slice(2, 4), ['load C003.glb', 'C003']);
 });
+test('better quality: the finest that is here, the next best meanwhile, nothing twice, and back again', async t => {
+  const lists = { max: ['C001', 'C002'], hd: ['C001', 'C002', 'C003'] }, got = new Set(['hdC001.glb', 'hdC003.glb']), log = [], now = new Map(), told = [];
+  t.mock.method(globalThis, 'fetch', async u => ({ json: async () => ({ v: 1, pieces: Object.fromEntries(lists[u].map(id => [id, { files: [id + '.glb'] }])) }) }));
+  const kit = which => ({ which, has: () => true, kept: async n => got.has(which + n), url: async n => (n === 'hd.json' ? which : which + ':' + n), load: async want => { for (const id of lists[which]) if (want(id + '.glb')) { got.add(which + id + '.glb'); log.push('load ' + which + ' ' + id); } } });
+  const max = kit('max'), hd = kit('hd'), figure = { better: (id, { url }) => { log.push(id + (url === max.url ? ' max' : ' hd')); return true; } }, o = { want: () => ['C002'], now, tell: (a, b) => told.push([a, b]) };
+  await dress4k(figure, [max, hd], o);
+  assert.deepEqual(log.splice(0), ['C001 hd', 'C003 hd', 'load max C002', 'C002 max', 'load max C001', 'C001 max']); assert.deepEqual(told, [[1, 3], [2, 3], [3, 3]]);
+  await dress4k(figure, [max, hd], o); assert.deepEqual(log.splice(0), []);
+  await dress4k(figure, [hd], o); assert.deepEqual(log.splice(0), ['C001 hd', 'load hd C002', 'C002 hd']);
+  let n = 0; await dress4k(figure, [max, hd], { ...o, go: () => n++ < 1 }); assert.equal(log.length, 1, 'it stops when the switch is turned again');
+});

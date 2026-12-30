@@ -28,6 +28,12 @@ let is = null, dens = null;
 export const wide = () => document.documentElement.dataset.layout === 'wide';
 export const dense = () => (dens ??= wantsDense());
 
+// "Better quality" (ui/quality.js): the finest clothes and the richer light, only on a laptop and only once it is chosen there. It belongs to this
+// machine, not to her save. window hears 'crx-quality' when it changes.
+const BEST = 'crx-best';
+export const best = () => { try { return dense() && localStorage.getItem(BEST) === '1'; } catch (e) { return false; } };
+export function setBest(on) { try { localStorage.setItem(BEST, on ? '1' : '0'); } catch (e) { return false; } window.dispatchEvent(new Event('crx-quality')); return true; }
+
 // ?layout=wide or ?layout=phone looks at the other one, for checks; it is not kept, and it does not change which files are fetched.
 export function initDevice() {
   const asked = new URLSearchParams(location.search).get('layout'); is = laptop();

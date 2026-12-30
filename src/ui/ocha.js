@@ -7,8 +7,8 @@
 // Scenes: home, wardrobe, cards, jog. Moods: smile, wink, think, proud, soft, cheer.
 import { S } from '../core/store.js';
 import { CFG } from '../core/config.js';
-import { kitAllowed, openPrivateKit, openDenseKit } from '../core/kit.js';
-import { dense } from './device.js';
+import { kitAllowed, openPrivateKit, openDenseKit, openFinestKit } from '../core/kit.js';
+import { dense, best } from './device.js';
 import { OUTFITS } from '../content/outfits.js';
 import { toast } from './dom.js';
 
@@ -31,15 +31,22 @@ async function follow(kit, rest, tries = 0) {
   try { await kit.load(n => rest(n) && hers(n), () => {}, 1, quiet); await kit.load(rest, () => {}, 1, quiet); }
   catch (e) { if (tries < 6 && e.code !== 'NOT_APPROVED' && e.code !== 'SIGNED_OUT') { await new Promise(ok => setTimeout(ok, 30000 * (tries + 1))); return follow(kit, rest, tries + 1); } }
 }
-// On a laptop her clothes come once more, dense and in 4K (ui/dense.js). A phone never gets as far as asking for them.
+// On a laptop her clothes come once more, dense and in 4K (ui/dense.js), or finer still where "Better quality" is on. A phone never gets as far as asking.
+const wornFrom = new Map(); let round = 0, lightIn = null;
+export const finerState = { here: 0, of: 0, best: false, none: false };      // for the sheet of ui/quality.js; window hears 'crx-finer'
 async function finer(light, tries = 0) {
+  const mine = ++round, go = () => mine === round, say = o => { if (go()) { Object.assign(finerState, o); window.dispatchEvent(new Event('crx-finer')); } };
   try {
-    const kit = globalThis.CRX_KIT_HD ? folderKit(globalThis.CRX_KIT_HD) : dense() ? await openDenseKit() : null;
-    if (kit && three.better && (!kit.has || kit.has('hd.json'))) await (await import('./dense.js')).dress4k(three, kit, { want: () => [S.wear, ...S.owned, ...OUTFITS.map(o => o.id)], light, calm: quiet });
-  } catch (e) { console.warn('the dense clothes wait:', e.message); if (tries < 4 && e.code !== 'NOT_APPROVED' && e.code !== 'SIGNED_OUT') setTimeout(() => finer(null, tries + 1), 60000 * (tries + 1)); }
+    const top = best(), test = (base, which) => (base ? folderKit(base, which) : null), usable = k => k && (!k.has || k.has('hd.json'));
+    const max = top ? test(globalThis.CRX_KIT_MAX, 'max') || (globalThis.CRX_KIT_HD ? null : await openFinestKit()) : null;
+    const hd = test(globalThis.CRX_KIT_HD, 'hd') || (dense() ? await openDenseKit() : null), kits = [max, hd].filter(usable);
+    say({ here: 0, of: 0, best: top, none: top && !usable(max) });
+    if (go() && kits.length && three.better) await (await import('./dense.js')).dress4k(three, kits, { want: () => [S.wear, ...S.owned, ...OUTFITS.map(o => o.id)], light, calm: quiet, now: wornFrom, go, tell: (here, of) => say({ here, of }) });
+  } catch (e) { console.warn('the dense clothes wait:', e.message); if (go() && tries < 4 && e.code !== 'NOT_APPROVED' && e.code !== 'SIGNED_OUT') setTimeout(() => go() && finer(null, tries + 1), 60000 * (tries + 1)); }
 }
+if (typeof window !== 'undefined') window.addEventListener('crx-quality', () => { if (three) finer(lightIn); });
 // a folder of dense files, for trying them before they are in the private kit
-const folderKit = base => ({ has: () => true, kept: async () => true, url: async n => base + n, load: async () => {} });
+const folderKit = (base, which) => ({ which, has: () => true, kept: async () => true, url: async n => base + n, load: async () => {} });
 
 // Bring her in, once. With a kit folder her files are read from it as they are
 // needed; from the server she comes first, in what she wears (onProgress(done, total) in
@@ -63,7 +70,7 @@ export function bringOcha(onProgress = () => {}) {
     three = await m.openKit(kitUrl(), kit, { outfit: S.wear, hair: S.hair }); if (world) three.world(world);
     if (host) put(host);
     if (soonWorld) ochaWarm(...soonWorld);
-    finer(light);
+    finer(lightIn = light);
     return true;
   })().finally(() => { trying = null; });
 }

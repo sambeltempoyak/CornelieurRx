@@ -27,6 +27,7 @@ import { reading, reread, openBooks, tellPurses } from '../ui/books.js';
 import { townBake } from '../ui/town-bake.js';
 import { sfx, soundButton } from '../ui/sound.js';
 import { fullButton } from '../ui/fullscreen.js';
+import { qualityButton } from '../ui/quality.js';
 import { onBack } from '../ui/back.js';
 import { toast } from '../ui/dom.js';
 import { CASE, WHO, caseDue, drawCase, answerCase } from './committee.js';
@@ -174,7 +175,7 @@ function top() {
       <g transform="translate(12.400 12.400) scale(.8)" fill="none" stroke="#5A4470" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${SYMBOL[p.id] || ''}</g>
       <circle cx="35" cy="35" r="8" fill="url(#rg${i})" stroke="#fff" stroke-width="1.500"/><text x="35" y="38.400" text-anchor="middle" font-size="${lv > 9 ? 8.5 : 9.5}" font-weight="700" fill="#fff">${lv}</text></svg><span>${esc(TAG[p.id] || p.short)}</span></button>`;
   }).join('')}</div>`;
-  const right = $('homeRight'); right.appendChild(sndBtn || (sndBtn = soundButton())); right.appendChild(fullButton());
+  const right = $('homeRight'), fine = qualityButton(); if (fine) right.appendChild(fine); right.appendChild(sndBtn || (sndBtn = soundButton())); right.appendChild(fullButton());
 }
 const purse = () => reread($('homeBooks'));
 
