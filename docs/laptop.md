@@ -15,7 +15,7 @@ One game, one save, one address. On a laptop the pages are laid out for a wide w
   it is read again every ten minutes together with `kit`.
 - Files are named like the light ones they stand in for: the one the game wears (`C021_net.glb`, else `C003_cloth.glb`, else `C001.glb`), and a dye mask only when the picture layout changed.
 - `hd.json`, uploaded last: `{ "v": 1, "pieces": { "C001": { "files": ["C001.glb"], "set": {} } } }`. `set` replaces fields of the outfit's row in `kit.json`, only where the dense mesh needs it.
-- Haircuts are listed the same way: `"B001": { "files": ["B001_locks.glb"] }`. The locks keep the bones of the light file, so `kit.json` still says how they swing; the shadow and the mask on her head stay the light ones.
+- Haircuts are listed the same way, with a rig of their own in `set`: `"B001": { "files": ["B001_fine.glb"], "set": { "rig": "B001_fine.glb", "live": { … } } }`. `live` has the same shape as in `kit.json`: more and thinner locks, and calmer springs (`pull`, `air`, `along`, `reach`, `link`), because on a big screen the phone's looser hair looks restless. The phone's hair stays as `kit.json` says. The shadow and the mask on her head stay the light ones. A file that can't be read: back to the light haircut.
 - The same bones, names, rest pose, materials, picture layout and packing as the light file; at most 4096 px. When a light outfit is mended, its dense one must be too.
 - On the device it has a store of its own (`her-hd-…`, note `crx-kit-hd`), emptied at sign-out like the light one.
 

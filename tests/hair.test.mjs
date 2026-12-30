@@ -5,7 +5,7 @@ import * as T from '../vendor/three/three.module.min.js';
 import { liveHair } from '../src/ui/ocha-hair.js';
 
 const LEN = 0.12, BONES = 4, AT = [-0.12, -0.04, 0.04, 0.12];
-function her() {
+function her(dials = {}) {
   const figure = new T.Group(), chest = new T.Bone(), head = new T.Bone(), hair = new T.Group(), root = new T.Bone(); figure.add(chest); chest.position.set(0, 1.2, 0); chest.add(head); head.position.set(0, 0.25, 0);
   head.add(hair); hair.position.set(0, -1.45, 0); hair.add(root); root.name = 'hair_root';
   const locks = AT.map((x, i) => {
@@ -15,7 +15,7 @@ function her() {
   figure.updateMatrixWorld(true);
   const a = new T.Vector3(-0.15, 1.2, -0.02), b = new T.Vector3(0.15, 1.2, -0.02), inv = chest.matrixWorld.clone().invert();
   const body = { chest, chestInv: inv.clone(), round: [{ bone: chest, line: new T.Line3(a, b), a: a.clone().applyMatrix4(inv), b: b.clone().applyMatrix4(inv), r: 0.12, firm: 1 }] };
-  const live = liveHair(hair, { root: [0, 0, 0], locks, chest: [1.42, 1.27] }, figure); live.wear(body);
+  const live = liveHair(hair, { root: [0, 0, 0], locks, chest: [1.42, 1.27], ...dials }, figure); live.wear(body);
   // where each joint is, read from the bones, as it would be drawn
   const joints = () => { figure.updateMatrixWorld(true); return locks.map((_, i) => { const l = []; for (let k = 1; k <= BONES; k++) l.push(new T.Vector3().setFromMatrixPosition(hair.getObjectByName(`hair_lock${i}_0${k}`).matrixWorld)); l.push(new T.Vector3(0, -LEN, 0).applyMatrix4(hair.getObjectByName(`hair_lock${i}_0${BONES}`).matrixWorld)); return l; }); };
   return { figure, chest, head, live, joints };
@@ -29,6 +29,11 @@ test('the ends come along late, swing past and come to rest', () => {
   const h = her(); run(h, 0.5); const tip = () => h.joints()[1][BONES].x; const from = tip(), seen = [];
   run(h, 3, t => { h.chest.position.x = Math.min(0.2, t); seen.push(tip() - from); });
   assert.ok(seen[5] < 0.13, 'late'); assert.ok(Math.max(...seen) > 0.205, 'past it'); assert.ok(Math.abs(seen.at(-1) - 0.2) < 0.004, 'at rest again');
+});
+test("a laptop's own dials: it comes along late too, but hardly swings back", () => {
+  const swing = dials => { const h = her(dials); run(h, 0.5); const tip = () => h.joints()[1][BONES].x, from = tip(), seen = []; run(h, 3, t => { h.chest.position.x = Math.min(0.2, t); seen.push(tip() - from); }); return seen; };
+  const phone = swing(), laptop = swing({ pull: [0.2, 0.05], air: 0.22, along: 0.16, reach: [0.012, 0.075], link: 0.45 }), past = l => Math.max(...l) - 0.2;
+  assert.ok(laptop[5] < 0.155, 'late ' + laptop[5]); assert.ok(past(laptop) < past(phone) * 0.6, past(laptop) + ' against ' + past(phone)); assert.ok(Math.abs(laptop.at(-1) - 0.2) < 0.004, 'at rest');
 });
 test('turned by a finger, her hair stays behind for a moment', () => {
   const h = her(); run(h, 0.5); let most = 0; run(h, 0.3, t => { h.figure.rotation.y = t * 4; most = Math.max(most, h.live.off()); }); assert.ok(most > 0.03 && most < 0.16, String(most)); run(h, 3); assert.ok(h.live.off() < 0.004);
