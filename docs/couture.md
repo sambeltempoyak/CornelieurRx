@@ -144,13 +144,14 @@ stencil she is drawn as before. Under both gowns lies a plain, full layer in the
 - `cloth(id)` of the kit answers as before and adds `parts`, one line for each colour. What is given to `dye` may hold the longer keys too.
 
 ## The fire of Persephone
-The burgundy satin dress (C033) burns as a sheet of paper does. Ejak's wishes, 30 December 2026: no flames, sparks or train ("too much and cheap"); **the drape stays as it was drawn**; the satin and the sheer sleeves keep their own look;
-a burning edge like paper that runs fast along the satin; small glowing things that float round her, as Nyx has her stars.
-- **The line** (`src/ui/ocha-fire.js`, worked out as it is drawn): `fireLine()` tells how long ago a line passed a place. Two are on their way at once, 56 cm apart, half a metre a second, from hem to neckline, each with a slant and a ragged
-  edge of its own. In front of it the cloth browns, then comes a thin bright thread with a narrow glow, then a little char with a few embers, and about 7 cm behind it the satin is whole again.
-- What is painted red burns, skin and gold do not, and the sheer sleeves are never touched. The skirt lifts by about 1.5 cm where a line passes.
+The burgundy satin dress (C033) burns as a sheet of paper does. Ejak's wishes, 30 December 2026: no flames, sparks or train ("too much and cheap"), no picture of fire, all of it procedural; the satin keeps its own look and the dress its
+own shape at rest; a burning edge like paper that runs **down**, not too fast, over the satin **and the sheer sleeves**; the cloth moves with it like the waves of the ocean gown; small glowing things float round her, as Nyx has her stars.
+- **The line** (`src/ui/ocha-fire.js`, worked out as it is drawn): `fireLine()` tells how long ago a line passed a place. Two are on their way at once, 56 cm apart, 24 cm a second, from neckline to hem, each with a slant and a ragged
+  edge of its own that creeps on unevenly; little holes begin to burn in front of it. The cloth browns, then comes a thin bright thread with a narrow glow, then char with embers, and about 10 cm behind it the cloth is whole again.
+- What is painted red burns, skin and gold do not. Sheer cloth gets denser where it burns, else a glow in it could not be seen.
+- **The swell**: up to 6 cm at the hem where a line passes, a long back and a steep front, less at her sides where her hands hang. The satin's sheen tilts with it. Between two lines the cloth hangs in its own folds.
 - **The embers**: `embers()`, 110 small squares in one draw, float up round her hips and follow her a little late.
-- Kit field `fire: { wave, much, fast, light }`: how far the cloth lifts (.055 is about 1.5 cm), how strongly it burns, metres a second, how much light falls beside the line. `flames` and `train` are no longer read.
+- Kit field `fire: { wave, much, fast, light }`: how far the cloth lifts (.055 is about 6 cm), how strongly it burns, metres a second, how much light falls beside the line. `flames` and `train` are no longer read.
 - The tailor's colours dye the satin and the gold as on any dress; the ember keeps the colour of fire.
 - A phone without the soft light (`plain`) gets the dress as it was.
 - In a shader line that is put together here, never a `//` remark before the closing bracket: it swallows the rest.

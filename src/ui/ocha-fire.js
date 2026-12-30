@@ -1,42 +1,67 @@
-// The fire of Persephone, the burgundy satin dress: she burns as a sheet of paper does. Thin glowing lines run fast up the satin, from the hem to the neckline; the satin before and behind them is the satin as it was painted.
+// The fire of Persephone, the burgundy satin dress: she burns as a sheet of paper does. Thin glowing lines eat their way down the satin and the sheer sleeves, from the neckline to the hems; before and behind them the cloth is as it was painted.
+// All of it is worked out anew for each picture, from the clock and from a cloud pattern made by code; there is no picture of fire.
 //   The line         a white-hot thread with a narrow orange glow, ragged as paper burns. In front of it the cloth browns for a finger's breadth, behind it lies a little char with a few embers, and then the satin is whole again.
-//   Its way          each line has a slant and an edge of its own, drawn from the clock alone; no two are alike.
+//   Its way          each line has a slant and an edge of its own, creeps on in some places and hangs back in others, and little holes begin to burn in front of it and run into it; no two are alike.
 //   Around her       small embers come off the burning cloth and float up round her like fireflies, each on a way of its own; when she walks they are left behind a little.
-//   The movement     the skirt lifts by a centimetre or two where a line passes. Nothing is cut off, nothing is made longer.
-// Only the satin burns: her skin, the gold and the sheer sleeves stay as they are.
+//   The movement     hot air rolls the free cloth outwards by up to six centimetres where a line passes, as the waves do in the ocean gown, and the satin's sheen rolls with it; then it falls back into its own folds. Nothing is cut off, nothing is made longer.
+// Only cloth burns: her skin and the gold stay as they are.
 import * as T from '../../vendor/three/three.module.min.js';
 
 const SHARED = `
 uniform float fireTime; uniform vec4 fireOf;                                                        // how far the cloth lifts in metres, how strongly it burns, how fast in metres a second, how much light falls beside it
 const float FIRE_GAP = 0.56;                                                                          // one line follows the other at this distance
 float fireSeed( float k ) { return fract( ( floor( fireTime * fireOf.z / FIRE_GAP ) - k ) * 0.618034 ) * 6.2832; }
-float fireLine( float k, vec3 at ) {                                                                  // metres since line k went over this place; below 0 it has still to come
-  float s = fireSeed( k ), a = atan( at.x, at.z + 0.03 );
-  return 0.42 + ( fract( fireTime * fireOf.z / FIRE_GAP ) + k ) * FIRE_GAP - at.y + 0.085 * sin( a + s ) + 0.035 * sin( 2.0 * a + 2.7 * s ) + 0.018 * sin( 5.0 * a + 5.1 * s );
+float fireLine( float k, vec3 at ) {                                                                  // metres since line k went over this place on its way down; below 0 it has still to come
+  float s = fireSeed( k );
+#ifdef FIRE_SLEEVE
+  float a = at.x * 5.0;
+#else
+  float a = atan( at.x, at.z + 0.03 );
+#endif
+  return at.y - 1.44 + ( fract( fireTime * fireOf.z / FIRE_GAP ) + k ) * FIRE_GAP + 0.080 * sin( a + s ) + 0.040 * sin( 2.0 * a + 2.7 * s + 0.9 * fireTime ) + 0.020 * sin( 5.0 * a + 5.1 * s - 1.6 * fireTime );
 }`;
+// fireRoll: the swell that goes with a line, a long back and a steep front, and how steep it is there
 const MOVE = `
-  float fireD0 = fireLine( 0.0, vFireAt ) / 0.07, fireD1 = fireLine( 1.0, vFireAt ) / 0.07;
-  vec3 fireMove = fireOf.x * burn * burn * ( 3.0 - 2.0 * burn ) * normalize( vec3( vFireAt.x, 0.0, vFireAt.z + 0.03 ) + 1e-4 ) * ( exp( - fireD0 * fireD0 ) + exp( - fireD1 * fireD1 ) );
+  vec2 fireRoll = vec2( 0.0 ); for ( int i = 0; i < 2; i ++ ) { float d = fireLine( float( i ), vFireAt ), w = d > 0.0 ? 0.13 : 0.055, h = exp( - d * d / ( w * w ) ); fireRoll += vec2( h, - 2.0 * d / ( w * w ) * h ); }
+  float fireFree = burn * burn * ( 3.0 - 2.0 * burn ) * fireOf.x;
+#ifdef FIRE_SLEEVE
+  vec3 fireSide = vec3( 0.0, 0.0, sin( vFireAt.x * 9.0 + 0.8 * fireTime ) );
+#else
+  vec3 fireSide = normalize( vec3( vFireAt.x, 0.0, vFireAt.z + 0.03 ) + 1e-4 ) + vec3( 0.0, 0.15, 0.0 ); fireSide *= 1.0 - 0.65 * smoothstep( 0.55, 0.95, abs( fireSide.x ) );      // less at her sides, where her hands hang
+#endif
+  fireSide += 0.25 * cross( vec3( 0.0, 1.0, 0.0 ), fireSide ) * sin( vFireAt.y * 14.0 + 2.2 * fireTime );
+  vec3 fireMove = fireFree * fireSide * ( fireRoll.x + 0.12 * sin( vFireAt.y * 17.0 + 2.4 * fireTime + 7.0 * vFireAt.x ) );
 `;
 const PASS = `
 attribute float burn; varying vec3 vFireAt; uniform vec4 fireUnit;${SHARED}`;
 const ON = `
 varying vec3 vFireAt;${SHARED}
 uniform sampler2D fireTile; uniform vec3 fireHot, fireCore;
+
+#ifdef FIRE_SLEEVE
+#define FIRE_TORN 0.13
+#else
+#define FIRE_TORN 0.24
+#endif
 float fireAcross() {                                                                                  // the way round her in whole turns; where it starts again no seam may show, and a fold that stands away from her is a way across too
+  
+#ifdef FIRE_SLEEVE
+  return vFireAt.x * 1.15 + vFireAt.z * 0.5;
+#else
   float a = atan( vFireAt.x, vFireAt.z + 0.03 ) / 6.2832, b = fract( a ); return ( fwidth( a ) <= fwidth( b ) + 1e-5 ? a : b ) + 0.55 * length( vFireAt.xz + vec2( 0.0, 0.03 ) );
+#endif
 }
 vec4 fireBurn( float u, float v ) {                                                                   // the thread, its glow, the char, the light it throws
   vec4 sum = vec4( 0.0 );
   for ( int i = 0; i < 2; i ++ ) {
     float k = float( i ), s = fireSeed( k ), far = fireLine( k, vFireAt );
-    vec2 big = texture2D( fireTile, vec2( u * 3.0 + s, v * 1.3 + 1.7 * s ) ).rb - 0.5, small = texture2D( fireTile, vec2( u * 11.0 + 2.3 * s, v * 4.6 + s ) ).rb - 0.5, fine = texture2D( fireTile, vec2( u * 31.0 + s, v * 14.0 ) ).rb - 0.5;
-    float d = far + 0.16 * big.x - 0.075 * abs( small.x ) + 0.018 * small.y + 0.014 * fine.x, px = min( fwidth( d ), 0.02 ), w = 0.0034 + 0.0024 * small.x + 0.6 * px, after = max( d, 0.0 ), before = max( - d, 0.0 );
+    vec2 big = texture2D( fireTile, vec2( u * 3.0 + s, v * 1.3 + 1.7 * s + 0.035 * fireTime ) ).rb - 0.5, small = texture2D( fireTile, vec2( u * 11.0 + 2.3 * s, v * 4.6 + s ) ).rb - 0.5, fine = texture2D( fireTile, vec2( u * 31.0 + s, v * 14.0 ) ).rb - 0.5;
+    float d = far + FIRE_TORN * big.x - 0.075 * abs( small.x ) + 0.018 * small.y + 0.014 * fine.x, px = min( fwidth( d ), 0.02 ), w = 0.0034 + 0.0024 * small.x + 0.6 * px, after = max( d, 0.0 ), before = max( - d, 0.0 );
     float live = 0.72 + 0.28 * sin( fireTime * 9.0 + 14.0 * big.y + 8.0 * small.x );                      // the draught in the glow
     sum.x = max( sum.x, exp( - d * d / ( w * w ) ) * ( 0.75 + 0.25 * live ) );
-    float ember = smoothstep( 0.10, 0.26, small.y + 0.5 * fine.y + 0.05 * sin( fireTime * 6.0 + 9.0 * big.x ) ) * step( 0.0, d ) * exp( - after / 0.030 );
-    sum.y = max( sum.y, max( exp( - after / 0.014 - before / 0.008 ) * live, 0.75 * ember ) );
-    sum.z = max( sum.z, 0.92 * smoothstep( -0.002, 0.004, d ) * exp( - after * after / 0.0021 ) + 0.60 * smoothstep( -0.026, 0.0, d ) * step( d, 0.0 ) );
+    float ember = smoothstep( -0.02, 0.42, small.y + 0.9 * fine.y + 0.06 * sin( fireTime * 3.0 + 9.0 * big.x ) ) * step( 0.0, d ) * exp( - after / 0.045 );
+    sum.y = max( sum.y, max( exp( - after / 0.014 - before / 0.008 ) * live, 0.70 * ember ) );
+    sum.z = max( sum.z, 0.92 * smoothstep( -0.002, 0.004, d ) * exp( - after * after / 0.0036 ) + 0.60 * smoothstep( -0.026, 0.0, d ) * step( d, 0.0 ) );
     sum.w = max( sum.w, exp( - far * far / 0.012 ) );
   }
   return sum;
@@ -84,23 +109,24 @@ void main() {
   const d = new T.Mesh(g, m); d.name = 'embers'; d.frustumCulled = false; d.renderOrder = 6; d.raycast = () => {}; return d;
 }
 
-/* f: the outfit's entry, with `fire: { wave, much, fast, light }`. Call ignite() once per outfit, then lay(mesh) on its satin after every other material change. */
+/* f: the outfit's entry, with `fire: { wave, much, fast, light }`. Call ignite() once per outfit, then lay(mesh, thin) on its satin and its sheer cloth (thin) after every other material change. */
 export function ignite(f) {
-  const { wave = 0.055, much = 1, fast = 0.5, light = 1 } = f.fire, u = { fireTime: { value: 0 }, fireOf: { value: new T.Vector4(wave * 0.3, much, fast, light) }, fireHeart: { value: new T.Vector3() }, fireTile: { value: pattern() }, fireHot: { value: new T.Color('#ff4d06') }, fireCore: { value: new T.Color('#ffd27a') } };
-  function lay(o) {
+  const { wave = 0.055, much = 1, fast = 0.24, light = 1 } = f.fire, u = { fireTime: { value: 0 }, fireOf: { value: new T.Vector4(wave * 1.2, much, fast, light) }, fireHeart: { value: new T.Vector3() }, fireTile: { value: pattern() }, fireHot: { value: new T.Color('#ff4d06') }, fireCore: { value: new T.Color('#ffd27a') } };
+  function lay(o, thin) {
     if (!o.isSkinnedMesh) return; burning(o, f.net); const m = o.material, unit = { value: new T.Vector4(o.position.x, o.position.y, o.position.z, o.scale.x) }, before = m.onBeforeCompile, key = m.customProgramCacheKey();
-    m.customProgramCacheKey = () => key + ':fire';
+    m.customProgramCacheKey = () => key + ':fire' + (thin ? 1 : 0); const kind = thin ? '#define FIRE_SLEEVE\n' : '';
     m.onBeforeCompile = p => {
       before(p); Object.assign(p.uniforms, u, { fireUnit: unit });
-      p.vertexShader = p.vertexShader.replace('#include <common>', '#include <common>' + PASS)
-        .replace('#include <begin_vertex>', `#include <begin_vertex>\n  vFireAt = position * fireUnit.w + fireUnit.xyz;${MOVE}  transformed += fireMove / fireUnit.w;`);
-      p.fragmentShader = p.fragmentShader.replace('#include <common>', '#include <common>' + ON)
+      p.vertexShader = kind + p.vertexShader.replace('#include <common>', '#include <common>' + PASS)
+        .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>\n  vFireAt = position * fireUnit.w + fireUnit.xyz;${MOVE}  objectNormal = normalize( normalize( objectNormal ) - vec3( 0.0, 1.0, 0.0 ) * clamp( fireFree * fireRoll.y, -0.8, 0.8 ) );`)
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\n  transformed += fireMove / fireUnit.w;');
+      p.fragmentShader = kind + p.fragmentShader.replace('#include <common>', '#include <common>' + ON)
         .replace('#include <map_fragment>', '#include <map_fragment>\n  vec3 firePaint = texture2D( map, vMapUv ).rgb;')
         .replace('#include <opaque_fragment>', `
-  { float top = max( firePaint.r, 0.02 ), red = ( 1.0 - smoothstep( 0.20, 0.36, firePaint.g / top ) ) * fireOf.y; vec4 k = fireBurn( fireAcross(), vFireAt.y );      // what is painted red burns; skin and gold do not
+  { float top = max( firePaint.r, 0.02 ), red = ${thin ? '1.0' : '( 1.0 - smoothstep( 0.20, 0.36, firePaint.g / top ) )'} * fireOf.y; vec4 k = fireBurn( fireAcross(), vFireAt.y );      // what is painted red burns; skin and gold do not
     outgoingLight *= 1.0 + fireOf.w * k.w * ( 0.25 - 0.10 * red ) * vec3( 1.0, 0.42, 0.12 );
     outgoingLight = mix( outgoingLight, outgoingLight * 0.10 + vec3( 0.006, 0.003, 0.002 ), red * k.z );
-    outgoingLight = mix( outgoingLight, fireHot, red * min( k.y, 1.0 ) ); outgoingLight = mix( outgoingLight, fireCore, red * min( k.x, 1.0 ) ); }
+    outgoingLight = mix( outgoingLight, fireHot, red * min( k.y, 1.0 ) ); outgoingLight = mix( outgoingLight, fireCore, red * min( k.x, 1.0 ) );${thin ? ' diffuseColor.a = max( diffuseColor.a, red * min( 1.0, max( k.x, max( 0.9 * k.y, 0.72 * k.z ) ) ) );' : ''} }
 #include <opaque_fragment>`);
     };
   }
