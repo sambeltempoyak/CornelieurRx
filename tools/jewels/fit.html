@@ -86,7 +86,7 @@ export function finger(o) {
   return { mid: three(mid), way: three(way), back: three(back), R: fix(l.reduce((s, r) => s + r, 0) / RAYS * .7 + Math.max(...l) * .3), min: fix(Math.min(...l)), max: fix(Math.max(...l)) };
 }
 /* all of an outfit, packed for the game */
-const UNDER = { C003: 'scarf', C005: 'pearls', C009: 'scarf', C011: 'scarf', C015: 'bow', C019: 'scarf' }, SLEEVE = { C023: 'sleeve' };
+const UNDER = { C003: 'scarf', C005: 'pearls', C034: 'pearls', C009: 'scarf', C011: 'scarf', C015: 'bow', C019: 'scarf' }, SLEEVE = { C023: 'sleeve' };
 export async function fit(id, all = false) {
   const o = await read(id), names = window.names ||= []; const code = n => { let i = names.indexOf(n); if (i < 0) i = names.push(n) - 1; return i; };
   const pack = c => { const b = new DataView(new ArrayBuffer(N * 20)); let k = 0; for (const q of c.pts) { for (const x of q.p) { b.setInt16(k, Math.round(x * 1e4), true); k += 2; } for (const x of q.n) { b.setInt16(k, Math.round(x * 32000), true); k += 2; } for (let i = 0; i < 4; i++) b.setUint8(k++, q.w[i] ? code(q.w[i][0]) : 0); const s = q.w.reduce((t, w) => t + w[1], 0) || 1; for (let i = 0; i < 4; i++) b.setUint8(k++, q.w[i] ? Math.round(q.w[i][1] / s * 255) : 0); } return { n: N, drop: c.drop, long: c.long, lean: c.lean, push: c.push, pts: btoa(String.fromCharCode(...new Uint8Array(b.buffer))) }; };

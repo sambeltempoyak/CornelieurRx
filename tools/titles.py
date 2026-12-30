@@ -21,7 +21,7 @@ FACE = {
   'C012': ('delius-swash-caps', '400-normal', .96, 0, ''), 'C016': ('cabin-sketch', '700-normal', .98, 0, ''), 'C017': ('monoton', '400-normal', .86, 0, ''),
   'C018': ('amatic-sc', '700-normal', 1.45, '.04em', ''), 'C021': ('cinzel-decorative', '700-normal', .92, 0, ''), 'C022': ('metal-mania', '400-normal', 1.12, '.02em', ''),
   'C023': ('parisienne', '400-normal', 1.2, 0, ''), 'C024': ('stardos-stencil', '700-normal', 1, '.02em', ''), 'C026': ('oleo-script', '700-normal', 1.1, 0, ''),
-  'C030': ('rochester', '400-normal', 1.14, 0, ''), 'C031': ('pinyon-script', '400-normal', 1.2, 0, '-webkit-text-stroke:.35px currentColor'), 'C032': ('italianno', '400-normal', 1.42, 0, ''), 'C033': ('tangerine', '700-normal', 1.5, 0, ''), 'C035': ('allura', '400-normal', 1.4, 0, ''),
+  'C030': ('rochester', '400-normal', 1.14, 0, ''), 'C031': ('pinyon-script', '400-normal', 1.2, 0, '-webkit-text-stroke:.35px currentColor'), 'C032': ('italianno', '400-normal', 1.42, 0, ''), 'C033': ('tangerine', '700-normal', 1.5, 0, ''), 'C034': ('alex-brush', '400-normal', 1.3, 0, ''), 'C035': ('allura', '400-normal', 1.4, 0, ''),
   'C028': ('mountains-of-christmas', '700-normal', 1.18, 0, ''), 'C029': ('gabriela', '400-normal', .98, 0, ''),
   'B001': ('great-vibes', '400-normal', 1.35, 0, ''), 'B004': ('poiret-one', '400-normal', 1.12, '.04em', '-webkit-text-stroke:.6px currentColor'), 'B005': ('lobster-two', '700-italic', 1.1, 0, ''), 'B003': ('chewy', '400-normal', 1.1, 0, ''),
   # the glasses and jewellery (docs/jewels.md)

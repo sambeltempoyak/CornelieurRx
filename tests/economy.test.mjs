@@ -100,19 +100,19 @@ test('back pay: three days at the most, a dress and never a whole wardrobe, noth
   assert.ok(herDay(0) >= 4 * 10 && shiftPlan(0).clients >= 3);
 });
 
-const FINALE = ['C031', 'C033', 'C030', 'C032', 'C035'];
+const FINALE = ['C031', 'C033', 'C030', 'C034', 'C032', 'C035'];
 test('the whole journey takes about as long whatever she likes to build, the last dress of the town comes near its end and the finale gowns after it', () => {
   for (const player of Object.keys(PLAYERS)) {
-    // the finale gowns of Hygieia are the reason to go on when the town stands; the ocean gown, the dearest thing in the game, is a journey of its own
+    // the six finale gowns of Hygieia are the reason to go on when the town stands: each may ask a quarter of the journey more (three of them came within three quarters, four within one whole); the ocean gown, the dearest thing in the game, is the last
     const j = journey({ player }), at = i => j.titleAt[i], town = j.clothesAt.filter(([id]) => !FINALE.includes(id)), last = town.at(-1)[1], finale = j.clothesAt.at(-1);
     assert.equal(j.levels, 120, player); assert.ok(j.shifts >= 190 && j.shifts <= 250, `${player}: ${j.shifts} shifts`);
     assert.equal(j.clothesLeft, 0, player); assert.ok(j.clothesAt[0][1] <= 3); assert.ok(last > 150 && last <= j.shifts, `${player}: the last one after shift ${last}`);
-    assert.ok(FINALE.includes(finale[0]) && finale[1] > j.shifts && finale[1] <= j.shifts * 2.4, `${player}: the finale after shift ${finale[1]}, the town after ${j.shifts}`);
+    assert.ok(FINALE.includes(finale[0]) && finale[1] > j.shifts && finale[1] <= j.shifts * 2.6, `${player}: the finale after shift ${finale[1]}, the town after ${j.shifts}`);
     assert.ok(at(0) <= 40 && j.titleAt.length === 24 && at(23) <= j.shifts, `${player}: titles ${j.titleAt}`);
     // the wait for the next building stays bearable all the way
     const waits = j.levelAt.map((n, i) => n - (j.levelAt[i - 1] || 0)); assert.ok(Math.max(...waits) <= 6, `${player}: ${Math.max(...waits)} shifts for one building`);
     // no purse of hers ever pays for a building: money stays money of its kind
-    assert.ok(j.earned < 7e5);
+    assert.ok(j.earned < 7.2e5);      // all her clothes together, six finale gowns among them
   }
 });
 

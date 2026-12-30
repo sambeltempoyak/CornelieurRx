@@ -58,18 +58,18 @@ function sheet(r, net, figure, at, under) {
   place(ends0);
   for (let n = 0; n < nK; n++) { const a = K[4 * n], b = K[4 * n + 1], c = K[4 * n + 2], d = K[4 * n + 3]; for (let m = 0; m < 3; m++) kin[3 * n + m] = (P[3 * a + m] + P[3 * b + m] + P[3 * c + m] + P[3 * d + m]) / 4; kdeep[n] = (deep[a] + deep[b] + deep[c] + deep[d]) / 4; for (let k = 0; k < C; k++) near[n * C + k] = gap(ends0, k, kin[3 * n], kin[3 * n + 1], kin[3 * n + 2]) * 0.98; }
   if (lap) { const w = arr(N); for (const [i, g] of lap.at) w[i] = g; for (let n = 0; n < nK; n++) if (w[K[4 * n]] + w[K[4 * n + 1]] + w[K[4 * n + 2]] + w[K[4 * n + 3]] > 2) for (let k = 0; k < C; k++) if (net.cones[k][0] === net.lap.on[0]) held[n * C + k] = 1; }
-  if (under) { const U = under.joints(), out0 = under.face(); for (let n = 0; n < nK; n++) { const px = kin[3 * n], py = kin[3 * n + 1], pz = kin[3 * n + 2], o = [...Array(U.length / 3).keys()].map(i => [i, hyp(U[3 * i] - px, U[3 * i + 1] - py, U[3 * i + 2] - pz)]).sort((a, b) => a[1] - b[1]).slice(0, nU); o.forEach((e, k) => { below[n * nU + k] = e[0]; }); const i = 3 * o[0][0]; rise[n] = Math.min(F.thin + kdeep[n] * F.press, (px - U[i]) * out0[i] + (py - U[i + 1]) * out0[i + 1] + (pz - U[i + 2]) * out0[i + 2]); } }
+  if (under) { const U = under.joints(), out0 = under.face(); for (let n = 0; n < nK; n++) { const px = kin[3 * n], py = kin[3 * n + 1], pz = kin[3 * n + 2], o = [...Array(U.length / 3).keys()].map(i => [i, hyp(U[3 * i] - px, U[3 * i + 1] - py, U[3 * i + 2] - pz)]).sort((a, b) => a[1] - b[1]).slice(0, nU); o.forEach((e, k) => { below[n * nU + k] = e[0]; }); const i = 3 * o[0][0]; rise[n] = net.round ? F.thin + kdeep[n] : Math.min(F.thin + kdeep[n] * F.press, (px - U[i]) * out0[i] + (py - U[i + 1]) * out0[i + 1] + (pz - U[i + 2]) * out0[i + 2]); } }
   // where the gown is cut close, the cloth may lie as near to her as it was sewn; once a thigh has left the place it stood in then, it gets its full round
   const ease = arr(C), lift = arr(C), turned = new T.Quaternion(), hipsNow = new T.Quaternion(), pivot = cones.map(c => (/^(Left|Right)/.test(c.b.name.replace(/^mixamorig:?/, '')) ? hers[bare(c.b).replace(/(UpLeg|Leg|Foot)$/, '') + 'UpLeg'] : null)), stood = pivot.map(b => b && hers.Hips.getWorldQuaternion(new T.Quaternion()).invert().multiply(b.getWorldQuaternion(new T.Quaternion())));
   const easing = () => { hers.Hips.getWorldQuaternion(hipsNow).invert(); for (let k = 0; k < C; k++) if (pivot[k]) { pivot[k].getWorldQuaternion(turned).premultiply(hipsNow); const a = turned.angleTo(stood[k]); ease[k] = 0.06 * soft(a, 0.03, 0.3); lift[k] = F.lift * ease[k] + 0.07 * soft(a, F.high[0], F.high[1]); } };
   // the net as it was sewn: which way each patch lay, to turn the bones by
   const f0 = arr(9 * N), f = arr(9), len0 = arr(2 * N); let ft = 1, fb = 1;
   // A hanging sleeve (`side`): when her arm is down, all its strands hang one behind the other, and the way across the cloth is lost. So the way it looks is told by the arm it is sewn to,
-  // turned as far as can be seen to stand upright under that arm
-  const look = net.side ? arr(3 * S) : null; if (look) for (let k = 0; k < 3 * S; k++) look[k] = net.out[k];
+  // turned as far as can be seen to stand upright under that arm. A stole is a thick band with an inside of its own (`round`): it must never be turned about, so its own strands tell the way it looks
+  const look = net.side && !net.round ? arr(3 * S) : null; if (look) for (let k = 0; k < 3 * S; k++) look[k] = net.out[k];
   function looks() { const W = net.top.w, n = sewn.length; for (let s = 0; s < S; s++) { let X = 0, Y = 0, Z = 0; for (let k = 0; k < n; k++) { const g = W[s * n + k], e = sewn[k].m.elements, a = out[3 * s], b = out[3 * s + 1], c = out[3 * s + 2]; X += g * (e[0] * a + e[4] * b + e[8] * c); Y += g * (e[1] * a + e[5] * b + e[9] * c); Z += g * (e[2] * a + e[6] * b + e[10] * c); } const l = hyp(X, Y, Z) || 1; look[3 * s] = X / l; look[3 * s + 1] = Y / l; look[3 * s + 2] = Z / l; } }
   function frame(a, i, into, at) {      // down the strand, out of the cloth, across it
-    const s = i % S, j = (i - s) / S, u = j ? i - S : i, d = j < R - 1 ? i + S : i, closed = j < TIE; let l = s ? i - 1 : closed ? i + S - 2 : i, m = s < S - 1 ? i + 1 : closed ? i - S + 2 : i;
+    const s = i % S, j = (i - s) / S, u = j ? i - S : i, d = j < R - 1 && !(net.seam && j === TIE - 1) ? i + S : i, closed = j < TIE; let l = s ? i - 1 : closed ? i + S - 2 : i, m = s < S - 1 ? i + 1 : closed ? i - S + 2 : i;
     let tx = a[3 * d] - a[3 * u], ty = a[3 * d + 1] - a[3 * u + 1], tz = a[3 * d + 2] - a[3 * u + 2], n = hyp(tx, ty, tz) || 1, w = 0; const tl = n; tx /= n; ty /= n; tz /= n;
     if (look) {
       const p = 3 * (s ? s - 1 : 0), q = 3 * (s < S - 1 ? s + 1 : s); let ax = a[q] - a[p], ay = a[q + 1] - a[p + 1], az = a[q + 2] - a[p + 2]; n = hyp(ax, ay, az) || 1; ax /= n; ay /= n; az /= n;
@@ -194,7 +194,7 @@ function sheet(r, net, figure, at, under) {
       if (last) room.fill(1); clear(last); if (under) lie(it === 0);
     }
     const slow = 1 - Math.pow(1 - F.drag, e);
-    for (let i = S; i < N; i++) { const k = 3 * i, low = Math.min(P[k + 1], 0.012); if (x[k + 1] < low) { x[k + 1] = low; old[k + 1] = low; old[k] += (x[k] - old[k]) * slow; old[k + 2] += (x[k + 2] - old[k + 2]) * slow; } }
+    for (let i = S; i < N; i++) { const k = 3 * i, low = Math.min(P[k + 1], net.floor || 0.012); if (x[k + 1] < low) { x[k + 1] = low; old[k + 1] = low; old[k] += (x[k] - old[k]) * slow; old[k + 2] += (x[k + 2] - old[k + 2]) * slow; } }
     for (let j = 0; j < TIE; j++) { const a = j * S, b = a + S - 1; room[a] = room[b] = Math.min(room[a], room[b]); }
     for (let i = 0; i < N; i++) { const to = Math.max(F.press, room[i]); flat[i] += (to - flat[i]) * (to < flat[i] ? 0.5 : 0.12) * Math.min(1, e); }      // folds drawn over a leg are pressed flat, and come back
   }
@@ -234,10 +234,11 @@ function sheet(r, net, figure, at, under) {
   return { step, settle, reset() { fresh = true; }, joints: () => x, shown: () => y, fly: () => fly, face: () => face, legs: () => ends, off: () => { let m = 0; for (let i = S; i < N; i++) m = Math.max(m, hyp(x[3 * i] - x[3 * (i - S)] - seg[3 * i], x[3 * i + 1] - x[3 * (i - S) + 1] - seg[3 * i + 1], x[3 * i + 2] - x[3 * (i - S) + 2] - seg[3 * i + 2])); return m; } };
 }
 
-/* The look of a one-sheet skirt: its inside is darker than its outside, as the inside of a skirt is. (Its light is in its picture, like everything she wears.) Call after softLight, before dyeable. */
+/* The look of a one-sheet skirt: its inside is darker than its outside, as the inside of a skirt is. Where the outfit also has something thick with a skin all round (a fur stole), only the skirt may
+   be darkened: `inside` tells where the skirt lies in the picture, [its middle, its lowest edge, then half its width at nine even heights from the top down to that edge]. (Its light is in its picture, like everything she wears.) Call after softLight, before dyeable. */
 export function netCloth(m, net) {
   if (m.map) m.map.anisotropy = 8;      // the skirt's picture is drawn out along the hem: read slantwise, or its sequins run into stripes
-  const before = m.onBeforeCompile, key = m.customProgramCacheKey && m.customProgramCacheKey.bind(m), lining = { value: net.lining || 0.55 };
-  m.onBeforeCompile = (p, g) => { before.call(m, p, g); p.uniforms.netLining = lining; p.fragmentShader = p.fragmentShader.replace('#include <common>', '#include <common>\nuniform float netLining;').replace('#include <map_fragment>', '#include <map_fragment>\n  if ( ! gl_FrontFacing ) diffuseColor.rgb *= netLining;'); };
-  m.customProgramCacheKey = () => (key ? key() : '') + ':net'; return m;
+  const before = m.onBeforeCompile, key = m.customProgramCacheKey && m.customProgramCacheKey.bind(m), lining = { value: net.lining || 0.55 }, where = net.inside ? { value: net.inside } : null;
+  m.onBeforeCompile = (p, g) => { before.call(m, p, g); p.uniforms.netLining = lining; if (where) p.uniforms.netInside = where; p.fragmentShader = p.fragmentShader.replace('#include <common>', '#include <common>\nuniform float netLining;' + (where ? '\nuniform float netInside[ 11 ];\nbool netIsIn( vec2 u ) { float a = u.y / netInside[ 1 ] * 8.; if ( a < 0. || a > 8. ) return false; int i = int( min( a, 7.99 ) ); return abs( u.x - netInside[ 0 ] ) < mix( netInside[ i + 2 ], netInside[ i + 3 ], a - float( i ) ); }' : '')).replace('#include <map_fragment>', '#include <map_fragment>\n  if ( ! gl_FrontFacing' + (where ? ' && netIsIn( vMapUv )' : '') + ' ) diffuseColor.rgb *= netLining;'); };
+  m.customProgramCacheKey = () => (key ? key() : '') + ':net' + (where ? 'in' : ''); return m;
 }

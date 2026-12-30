@@ -28,6 +28,7 @@ export function tuckLegs(o, net) {
   // slit is its inside, and the turned edge of a fold there says nothing about her legs. Beside the slit and in front a leg may step out; at the back it may not.
   const parts = net.parts || [net], sector = new Int8Array(names.length).fill(-1), round = [], EACH = 4; let at = 0, own = null;
   for (const p of parts) {
+    if (p.side) { at += p.s * p.r; continue; }      // a stole or a sleeve hangs from her arms: it says nothing about her legs
     const slit = p.tie && p.tie < p.r, first = round.length, many = slit ? Math.ceil(p.s / EACH) : 1; if (slit) own = p.p[3 * p.tie * p.s] > 0 ? 'Left' : 'Right';
     for (let k = 0; k < many; k++) round.push({ rows: [], see: slit ? [] : null, ref: slit && (k === 0 || k >= many - 2) ? OTHER : OTHER | OWN });
     for (let i = 0; i < p.s * p.r; i++) { const b = names.indexOf('net_' + String(at + i).padStart(3, '0')), q = round[first + (slit ? Math.floor(i % p.s / EACH) : 0)]; sector[b] = round.indexOf(q); const j = Math.floor(i / p.s); if (q.see && j > 1 && j < p.r - 2) q.see.push([o.skeleton.bones[b], new T.Vector3(p.out[3 * i], p.out[3 * i + 1], p.out[3 * i + 2])]); }
