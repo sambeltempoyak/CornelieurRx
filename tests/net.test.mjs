@@ -50,3 +50,9 @@ test('a skirt that is known to lie closer than her measure is not blown up by it
   const tight = more => { const h = her({ thin: 0.012 }, false, more); h.run(2); return h; }, close = S * R, wide = tight(), near = tight({ lie: Array(close).fill(-30) });
   assert.ok(near.far(near.where(), near.p) <= wide.far(wide.where(), wide.p) + 1e-6); near.run(1, t => { near.b.LeftUpLeg.rotation.x = -0.9 * Math.min(1, t * 2); }); assert.ok(near.where().every(Number.isFinite)); near.b.LeftUpLeg.rotation.x = 0; near.run(4); assert.ok(near.run(1) < 0.001, 'still');
 });
+test('a sleeve sewn along an arm keeps the way it faces when its strands hang one behind the other', () => {
+  const p = [], out = []; for (let j = 0; j < R; j++) for (let s = 0; s < S; s++) { p.push(0.45, TOP - j * 0.06 - s * 0.012, 0.002 * (s % 2)); out.push(1, 0, 0); }      // the arm is down: every strand under the one before it
+  const h = her({}, false, { p, out, open: 1, tie: 0, side: 1, cones: [] }), all = []; h.figure.traverse(o => /^net_/.test(o.name) && all.push(o)); const turned = () => all.map(o => o.getWorldQuaternion(new T.Quaternion()));
+  h.run(1); const was = turned(); h.run(2, t => { h.b.Hips.rotation.y = 0.5 * Math.min(1, t); }); h.run(3); const way = new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), 0.5);
+  turned().forEach((q, i) => assert.ok(q.angleTo(way.clone().multiply(was[i])) < 0.35, 'bone ' + i + ' turned ' + q.angleTo(way.clone().multiply(was[i]))));
+});

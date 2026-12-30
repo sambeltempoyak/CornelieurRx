@@ -10,7 +10,7 @@ const sheet = await (await fetch(KIT + 'kit.json')).json(), L = new GLTFLoader()
 async function read(id) {
   const f = sheet.outfits.find(o => o.id === id), r = (await L.loadAsync(KIT + (f.cloth ? f.cloth.glb : f.glb))).scene; placeElbows(r, ELBOWS[id]); placeFeet(r, SHOES[id]); r.updateMatrixWorld(true);
   const b = {}, P = [], W = [], I = []; r.traverse(o => { if (o.isBone) b[short(o.name)] ||= o; });
-  r.traverse(o => { if (!o.isSkinnedMesh) return; const g = o.geometry, p = g.attributes.position, J = g.attributes.skinIndex, w = g.attributes.skinWeight, base = P.length, m = o.skeleton.bones.map((x, i) => x.matrixWorld.clone().multiply(o.skeleton.boneInverses[i]).multiply(o.bindMatrix)), v = V(), s = V();
+  r.traverse(o => { if (!o.isSkinnedMesh || o.material.name === 'sheer') return; const g = o.geometry, p = g.attributes.position, J = g.attributes.skinIndex, w = g.attributes.skinWeight, base = P.length, m = o.skeleton.bones.map((x, i) => x.matrixWorld.clone().multiply(o.skeleton.boneInverses[i]).multiply(o.bindMatrix)), v = V(), s = V();
     for (let i = 0; i < p.count; i++) { s.set(0, 0, 0); const l = []; for (let k = 0; k < 4; k++) { const a = w.getComponent(i, k); if (!a) continue; const j = J.getComponent(i, k); v.fromBufferAttribute(p, i).applyMatrix4(m[j]); s.addScaledVector(v, a); l.push([short(o.skeleton.bones[j].name), a]); } P.push(s.clone()); W.push(l); }
     for (let i = 0; i < g.index.count; i++) I.push(base + g.index.getX(i)); });
   const joint = n => V().setFromMatrixPosition(b[n].matrixWorld); return { id, P, W, I, joint, b };

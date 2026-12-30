@@ -64,9 +64,19 @@ function sheet(r, net, figure, at, under) {
   const easing = () => { hers.Hips.getWorldQuaternion(hipsNow).invert(); for (let k = 0; k < C; k++) if (pivot[k]) { pivot[k].getWorldQuaternion(turned).premultiply(hipsNow); const a = turned.angleTo(stood[k]); ease[k] = 0.06 * soft(a, 0.03, 0.3); lift[k] = F.lift * ease[k] + 0.07 * soft(a, F.high[0], F.high[1]); } };
   // the net as it was sewn: which way each patch lay, to turn the bones by
   const f0 = arr(9 * N), f = arr(9), len0 = arr(2 * N); let ft = 1, fb = 1;
+  // A hanging sleeve (`side`): when her arm is down, all its strands hang one behind the other, and the way across the cloth is lost. So the way it looks is told by the arm it is sewn to,
+  // turned as far as can be seen to stand upright under that arm
+  const look = net.side ? arr(3 * S) : null; if (look) for (let k = 0; k < 3 * S; k++) look[k] = net.out[k];
+  function looks() { const W = net.top.w, n = sewn.length; for (let s = 0; s < S; s++) { let X = 0, Y = 0, Z = 0; for (let k = 0; k < n; k++) { const g = W[s * n + k], e = sewn[k].m.elements, a = out[3 * s], b = out[3 * s + 1], c = out[3 * s + 2]; X += g * (e[0] * a + e[4] * b + e[8] * c); Y += g * (e[1] * a + e[5] * b + e[9] * c); Z += g * (e[2] * a + e[6] * b + e[10] * c); } const l = hyp(X, Y, Z) || 1; look[3 * s] = X / l; look[3 * s + 1] = Y / l; look[3 * s + 2] = Z / l; } }
   function frame(a, i, into, at) {      // down the strand, out of the cloth, across it
     const s = i % S, j = (i - s) / S, u = j ? i - S : i, d = j < R - 1 ? i + S : i, closed = j < TIE; let l = s ? i - 1 : closed ? i + S - 2 : i, m = s < S - 1 ? i + 1 : closed ? i - S + 2 : i;
     let tx = a[3 * d] - a[3 * u], ty = a[3 * d + 1] - a[3 * u + 1], tz = a[3 * d + 2] - a[3 * u + 2], n = hyp(tx, ty, tz) || 1, w = 0; const tl = n; tx /= n; ty /= n; tz /= n;
+    if (look) {
+      const p = 3 * (s ? s - 1 : 0), q = 3 * (s < S - 1 ? s + 1 : s); let ax = a[q] - a[p], ay = a[q + 1] - a[p + 1], az = a[q + 2] - a[p + 2]; n = hyp(ax, ay, az) || 1; ax /= n; ay /= n; az /= n;
+      const lx = look[3 * s], ly = look[3 * s + 1], lz = look[3 * s + 2]; let nx = ay * tz - az * ty, ny = az * tx - ax * tz, nz = ax * ty - ay * tx; const g = nx * lx + ny * ly + nz * lz; nx = nx * g + 0.3 * lx; ny = ny * g + 0.3 * ly; nz = nz * g + 0.3 * lz;
+      w = nx * tx + ny * ty + nz * tz; nx -= tx * w; ny -= ty * w; nz -= tz * w; n = hyp(nx, ny, nz) || 1; nx /= n; ny /= n; nz /= n;
+      into[at] = tx; into[at + 1] = ty; into[at + 2] = tz; into[at + 3] = nx; into[at + 4] = ny; into[at + 5] = nz; into[at + 6] = ny * tz - nz * ty; into[at + 7] = nz * tx - nx * tz; into[at + 8] = nx * ty - ny * tx; ft = tl; fb = 1; return;
+    }
     let bx = a[3 * m] - a[3 * l], by = a[3 * m + 1] - a[3 * l + 1], bz = a[3 * m + 2] - a[3 * l + 2]; w = bx * tx + by * ty + bz * tz; bx -= tx * w; by -= ty * w; bz -= tz * w; n = hyp(bx, by, bz) || 1; bx /= n; by /= n; bz /= n;
     into[at] = tx; into[at + 1] = ty; into[at + 2] = tz; into[at + 3] = ty * bz - tz * by; into[at + 4] = tz * bx - tx * bz; into[at + 5] = tx * by - ty * bx; into[at + 6] = bx; into[at + 7] = by; into[at + 8] = bz; ft = tl; fb = n;
   }
@@ -78,6 +88,7 @@ function sheet(r, net, figure, at, under) {
   function aims(first) {
     top0.set(top1); seg0.set(seg1); ends0.set(ends1); figure.updateMatrixWorld(true); place(ends1); easing();
     for (const e of [...sewn, hips]) e.m.multiplyMatrices(inv, e.b.matrixWorld).multiply(e.rest);
+    if (look) looks();
     if (lap) { lap0.set(lap1); for (const e of lap.legs) e.m.multiplyMatrices(inv, e.b.matrixWorld).multiply(e.rest); for (const [i, , g, px, py, pz] of lap.at) { const k = 3 * i; v.set(px, py, pz).applyMatrix4(lap.legs[0].m); const X = v.x, Y = v.y, Z = v.z; v.set(px, py, pz).applyMatrix4(lap.legs[1].m); lap1[k] = X + (v.x - X) * g; lap1[k + 1] = Y + (v.y - Y) * g; lap1[k + 2] = Z + (v.z - Z) * g; } }
     const W = net.top.w, n = sewn.length;
     for (let s = 0; s < S; s++) { let X = 0, Y = 0, Z = 0; for (let k = 0; k < n; k++) { const g = W[s * n + k]; if (!g) continue; v.set(P[3 * s], P[3 * s + 1], P[3 * s + 2]).applyMatrix4(sewn[k].m); X += v.x * g; Y += v.y * g; Z += v.z * g; } top1[3 * s] = X; top1[3 * s + 1] = Y; top1[3 * s + 2] = Z; }

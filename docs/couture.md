@@ -1,7 +1,7 @@
 # The couture dresses
 
-Hygieia sells four: the burgundy kebaya (C021, £48,000), the champagne satin gown (C031, £60,000), the crimson sequin gown (C030, £75,000) and the
-black crystal gown (C032, £90,000). The three gowns are the finale: at her own pay they come after the last building of the town ([economy.md](economy.md)). What sets the four apart is a
+Hygieia sells five: the burgundy kebaya (C021, £48,000), the champagne satin gown (C031, £60,000), the burgundy satin dress (C033, £67,500), the crimson sequin gown (C030, £75,000) and the
+black crystal gown (C032, £90,000). These last four are the finale: at her own pay they come after the last building of the town ([economy.md](economy.md)). What sets the five apart is a
 skirt that moves as one sheet of cloth, and three colours at the tailor.
 
 ## The skirt is a net of small bones
@@ -55,6 +55,14 @@ The black crystal gown is a short dress with a train of tulle behind it. `src/ui
 - `sheer: { edge, middle, glow, specks }` beside the outfit in the kit sheet: how close the weave is at the edges and in the middle, how strong the lights round the crystals, how strong the specks.
 - `glow: { map, much }` beside it names the light map (emission map) of the dress: white where it shines by itself. There the light of the room no longer dims it, and it shines in the tailor's colour if it has one.
 - The soft light round a crystal and the flare at its tip are small squares in the tulle's mesh that always face the player; they cost two triangles each and no picture.
+
+## Hanging sleeves
+The burgundy satin dress has two long sleeves of thin cloth that hang from her lower arms. Each is a net of its own (`net.parts`), 8 strands of 6 joints, beside the 20 by 5 of the short skirt.
+
+- `side: 1` in a part says that the sheet is sewn along an arm. When the arm hangs down its strands lie one behind the other and nothing in them says which way the cloth faces, so it is told by the arm.
+- `sleeves: 1` in `sheer`: the thin cloth on her arm bends round the elbow exactly as the skin in it does (`ocha-arm.js`). Close to the arm the cloth goes with the arm, further down with the net.
+- Her own arm is a few millimetres slimmer inside the sleeve, at the elbow, so that no skin comes through the bend.
+- Where a skirt starts at her hips (the gold belt), the row of the bodice under the belt goes with her hips too; else a gap opens when they tilt.
 
 ## A bigger budget
 Hygieia's dresses may have more points than any other outfit, so that the glamour stays: up to 50,000 triangles (25,000 quads) against about 17,000, one 2048 picture and
