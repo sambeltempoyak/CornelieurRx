@@ -1,7 +1,7 @@
 # The couture dresses
 
 Hygieia sells seven: the burgundy kebaya (C021, £48,000), the champagne satin gown (C031, £60,000), the crimson sequin gown (C030, £75,000),
-the ivory satin gown with a white fur stole (C034, £82,500), and, dearest of all at £120,000 each, the three that are alive: Nyx, the black crystal gown with a night in it (C032), Persephone, the burgundy satin dress that burns (C033), and Amphitrite, the ocean wave gown (C035). These last six are the finale: at her own pay they come after the last building of the town ([economy.md](economy.md)). What sets the seven apart is a
+and, dearest of all, the four that are alive: Selene, the ivory satin gown with a white fur stole in which it snows (C034, £110,000), Nyx, the black crystal gown with a night in it (C032, £120,000), Persephone, the burgundy satin dress that burns (C033, £125,000), and Amphitrite, the ocean wave gown (C035, £130,000). These last six are the finale: at her own pay they come after the last building of the town ([economy.md](economy.md)). What sets the seven apart is a
 skirt that moves as one sheet of cloth, and three colours at the tailor.
 
 ## The skirt is a net of small bones

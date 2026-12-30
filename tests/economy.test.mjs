@@ -87,8 +87,8 @@ test('a dilemma pays for her time, whatever she answers; a good answer is talked
 
 test('clothes cost what clothes cost: dearer one by one, kinds in order, and a purse can reach the first at once', () => {
   assert.equal(outfitCost(OUTFITS[0].id), 0); assert.equal(hairCost(HAIR[0].id), 0);
-  OUTFITS.forEach((o, i) => { assert.ok(TIERS[o.tier], o.id); if (i) { assert.ok(o.price > OUTFITS[i - 1].price || o.price === 120000 && o.price === OUTFITS[i - 1].price, `${o.id} after ${OUTFITS[i - 1].id}`); assert.ok(o.tier >= OUTFITS[i - 1].tier, o.id); } });
-  assert.ok(Math.max(...OUTFITS.map(o => o.price)) <= 120000); assert.ok(HAIR.every(h => h.price <= 120) && DYE_FEE < 60);
+  OUTFITS.forEach((o, i) => { assert.ok(TIERS[o.tier], o.id); if (i) { assert.ok(o.price > OUTFITS[i - 1].price, `${o.id} after ${OUTFITS[i - 1].id}`); assert.ok(o.tier >= OUTFITS[i - 1].tier, o.id); } });
+  assert.ok(Math.max(...OUTFITS.map(o => o.price)) <= 130000); assert.ok(HAIR.every(h => h.price <= 120) && DYE_FEE < 60);
   const day = herShift(0, 0); assert.ok(START_PURSE + 3 * day > OUTFITS[1].price, 'a first gym set within three shifts');
   // and never all at once: the wardrobe is worth far more than she ever has in hand
   assert.ok(OUTFITS.reduce((n, o) => n + o.price, 0) > 100 * herShift(119, 23));
@@ -112,7 +112,7 @@ test('the whole journey takes about as long whatever she likes to build, the las
     // the wait for the next building stays bearable all the way
     const waits = j.levelAt.map((n, i) => n - (j.levelAt[i - 1] || 0)); assert.ok(Math.max(...waits) <= 6, `${player}: ${Math.max(...waits)} shifts for one building`);
     // no purse of hers ever pays for a building: money stays money of its kind
-    assert.ok(j.earned < 8e5);      // all her clothes together, six finale gowns among them
+    assert.ok(j.earned < 8.5e5);      // all her clothes together, six finale gowns among them
   }
 });
 

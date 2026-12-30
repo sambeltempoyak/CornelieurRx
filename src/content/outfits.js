@@ -48,10 +48,10 @@ export const OUTFITS = [
   fit('C021', 'Kebaya Dewi', 5, 48000, 'dress', '#7A1526', null, '#C08A3E'),
   fit('C031', 'Aglaia', 5, 60000, 'dress', '#E6D3C6', null, '#CDB3A4', 'none'),
   fit('C030', 'Eos', 5, 75000, 'dress', '#8A0F22', null, '#5C0A17', 'short'),
-  fit('C034', 'Selene', 5, 82500, 'dress', '#EFE4D2', null, '#A8805A', 'none'),
+  fit('C034', 'Selene', 5, 110000, 'dress', '#EFE4D2', null, '#A8805A', 'none'),
   fit('C032', 'Nyx', 5, 120000, 'dress', '#17161B', null, '#DCD8E4', 'none'),
-  fit('C033', 'Persephone', 5, 120000, 'dress', '#7A1020', null, '#B8893E', 'none'),
-  fit('C035', 'Amphitrite', 5, 120000, 'dress', '#4F8FA6', null, '#E9F4F6', 'none'),
+  fit('C033', 'Persephone', 5, 125000, 'dress', '#7A1020', null, '#B8893E', 'none'),
+  fit('C035', 'Amphitrite', 5, 130000, 'dress', '#4F8FA6', null, '#E9F4F6', 'none'),
 ];
 // Which shop sells what goes by what she wears it for, not by its tier: Jacob Bell casual and sporty, Dorothy Hodgkin for the office, Mauveine for dates,
 // dinners and events, Hygieia the couture she reaches last. Every outfit with a price is in one list; the shops are in ui/shop-art.js.
