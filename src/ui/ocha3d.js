@@ -241,7 +241,7 @@ export async function openKit(base, from = null, first = {}) {
   /* A dense piece takes the place of the light one. Worn right now: it is read first, and she changes into it when she stands still. */
   function worse(id) { const f = lights[id]; for (const [n, p] of finer) if (p.of === id) finer.delete(n); sheet.outfits[sheet.outfits.findIndex(x => x.id === id)] = f; return f; }
   function better(id, { files, set, url }) {
-    const i = sheet.outfits.findIndex(x => x.id === id); if (i < 0) return false;
+    const i = sheet.outfits.findIndex(x => x.id === id); if (i < 0) return betterHair(id, files, url);
     const give = n => url(n); give.of = id; lights[id] ||= sheet.outfits[i]; for (const n of files) finer.set(n, give);
     sheet.outfits[i] = { ...lights[id], ...set }; KEEP.worn = 2;      // a 4K picture holds sixteen times the memory of a 1K one
     const old = worn[id]; if (!old) return true;
@@ -254,6 +254,19 @@ export async function openKit(base, from = null, first = {}) {
     }).catch(e => console.warn('dense:', id, e.message));
     return true;
   }
+  // the same for a haircut: finer locks and a 4K picture on the same bones; its shadow and its mask on her head stay the light ones
+  function betterHair(id, files, url) {
+    const row = sheet.hair.find(x => x.id === id); if (!row) return false;
+    for (const n of files) finer.set(n, url); const old = hairs[id]; if (!old) return true;
+    delete hairs[id];
+    old.then(async h => {
+      const nap = ms => new Promise(ok => setTimeout(ok, ms));
+      if (hairOn === h) { await loadHair(row).catch(() => {}); while (hairOn === h && host && (taken() || once || air)) await nap(500); if (hairOn === h) await dress(want.outfit, want.hair); }
+      while (hairOn === h) await nap(500);
+      dropHair(h);
+    }).catch(e => console.warn('dense:', id, e.message));
+    return true;
+  }
   /* the tailor: another colour for the main cloth of an outfit (ocha-dye.js). colours = { outfit id: '#rrggbb' };
      the couture dresses take two more, under 'id.second' and 'id.shoes' */
   let colours = {}; const cloths = {};
@@ -262,6 +275,7 @@ export async function openKit(base, from = null, first = {}) {
   const lately = { worn: [], hairs: [] }, KEEP = { worn: 3, hairs: 2 }; let asked = {};
   const wornNow = (kind, id) => { const l = lately[kind], i = l.indexOf(id); if (i >= 0) l.splice(i, 1); l.unshift(id); };
   const letGo = o => o.traverse(x => { if (x.isMesh) { x.geometry.dispose(); if (x.skeleton) x.skeleton.dispose();   /* its bones are a small picture too */ for (const m of [].concat(x.material)) { if (m.map) m.map.dispose(); m.dispose(); } } });
+  const dropHair = h => { letGo(h.o); for (const t of [h.sf, h.sh, h.mf, h.mh]) if (t) t.dispose(); };
   function keepFew() {
     for (const id of lately.worn.splice(KEEP.worn)) {
       if ((body && body.f.id === id) || asked.outfit === id) { lately.worn.push(id); continue; }
@@ -272,7 +286,7 @@ export async function openKit(base, from = null, first = {}) {
     for (const id of lately.hairs.splice(KEEP.hairs)) {
       if ((hairOn && hairOn.id === id) || asked.hair === id) { lately.hairs.push(id); continue; }
       const p = hairs[id]; delete hairs[id];
-      if (p) p.then(h => { letGo(h.o); for (const t of [h.sf, h.sh, h.mf, h.mh]) if (t) t.dispose(); }, () => {});
+      if (p) p.then(dropHair, () => {});
     }
   }
   const clothOf = id => (sheet.game.dye || {})[id];

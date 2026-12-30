@@ -41,7 +41,7 @@ async function finer(light, tries = 0) {
     const max = top ? test(globalThis.CRX_KIT_MAX, 'max') || (globalThis.CRX_KIT_HD ? null : await openFinestKit()) : null;
     const hd = test(globalThis.CRX_KIT_HD, 'hd') || (dense() ? await openDenseKit() : null), kits = [max, hd].filter(usable);
     say({ here: 0, of: 0, best: top, none: top && !usable(max) });
-    if (go() && kits.length && three.better) await (await import('./dense.js')).dress4k(three, kits, { want: () => [S.wear, ...S.owned, ...OUTFITS.map(o => o.id)], light, calm: quiet, now: wornFrom, go, tell: (here, of) => say({ here, of }) });
+    if (go() && kits.length && three.better) await (await import('./dense.js')).dress4k(three, kits, { want: () => [S.wear, S.hair, ...S.hairs, ...S.owned, ...OUTFITS.map(o => o.id)], light, calm: quiet, now: wornFrom, go, tell: (here, of) => say({ here, of }) });
   } catch (e) { console.warn('the dense clothes wait:', e.message); if (go() && tries < 4 && e.code !== 'NOT_APPROVED' && e.code !== 'SIGNED_OUT') setTimeout(() => go() && finer(null, tries + 1), 60000 * (tries + 1)); }
 }
 if (typeof window !== 'undefined') window.addEventListener('crx-quality', () => { if (three) finer(lightIn); });
