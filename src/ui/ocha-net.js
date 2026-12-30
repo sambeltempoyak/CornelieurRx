@@ -10,7 +10,7 @@ const V = T.Vector3, M = T.Matrix4, bare = o => o.name.replace(/^mixamorig:?/, '
 const hyp = (x, y, z) => Math.sqrt(x * x + y * y + z * z);      // Math.hypot is many times slower
 const soft = (x, a, b) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 // per sixtieth of a second; pairs are [at the waist, at the hem]
-const FEEL = { pull: [0.55, 0.05], air: [0.1, 0.035], link: 0.12, slack: 0.55, give: 1.03, wind: 2.2, front: 0.12, thin: 0.008, press: 0.3, drag: 0.3, turn: 1, hug: 0, times: 2 };
+const FEEL = { pull: [0.5, 0.022], air: [0.16, 0.2], calm: 0.5, carry: 0.6, whirl: 0.7, still: 0.0012, swift: 0.035, show: [0.85, 0.28], step: 0.022, link: 0.12, slack: 0.55, give: 1.03, wind: 2.2, front: 0.12, thin: 0.008, press: 0.3, drag: 0.3, turn: 0.4, hug: 0, times: 2 };
 
 /* r: the outfit's scene, standing as it was sewn. net: its entry in the sheet { s, r, tie, p, out, deep, top, cones, feel }: s strands, r joints on each, the first `tie`
    rows closed all round (below them the slit is open), p where every joint is, out which way is outwards there, deep how far the folds go in from it, top which of her bones
@@ -18,7 +18,7 @@ const FEEL = { pull: [0.55, 0.05], air: [0.1, 0.035], link: 0.12, slack: 0.55, g
    figure: what she stands in. -> { step(dt, wind), settle(wind), reset(), off() } as liveCloth */
 export function liveNet(r, net, figure) {
   const all = []; let at = 0; for (const p of net.parts || [net]) { all.push(sheet(r, p, figure, at, p.over ? all[0] : null)); at += p.s * p.r; } if (all.length === 1) return all[0];
-  return { step(dt, wind) { for (const p of all) p.step(dt, wind); }, settle(wind) { for (const p of all) p.settle(wind); }, reset() { for (const p of all) p.reset(); }, parts: all, joints: all[0].joints, legs: all[0].legs, off: () => Math.max(...all.map(p => p.off())) };
+  return { step(dt, wind) { for (const p of all) p.step(dt, wind); }, settle(wind) { for (const p of all) p.settle(wind); }, reset() { for (const p of all) p.reset(); }, parts: all, joints: all[0].joints, shown: all[0].shown, legs: all[0].legs, off: () => Math.max(...all.map(p => p.off())) };
 }
 function sheet(r, net, figure, at, under) {
   const F = { ...FEEL, ...net.feel }, S = net.s, R = net.r, N = S * R, TIE = net.tie, hers = {}, bones = new Array(N); r.updateMatrixWorld(true);
@@ -67,22 +67,24 @@ function sheet(r, net, figure, at, under) {
   for (let i = 0; i < N; i++) { frame(P, i, f0, 9 * i); len0[2 * i] = ft; len0[2 * i + 1] = fb; }
   const face = Float64Array.from(net.out), side0 = arr(N); x.set(P); for (let i = 0; i < N; i++) side0[i] = Math.sign(out[3 * i] * f0[9 * i + 3] + out[3 * i + 1] * f0[9 * i + 4] + out[3 * i + 2] * f0[9 * i + 5]) || 1;      // which way each patch looks now
 
-  let knot = 0, fresh = true, clock = Math.random() * 60, yaw = 0, hp = 1 / 60, lx = 0, ly = 0, lz = 0;
+  let knot = 0, fresh = true, clock = Math.random() * 60, yaw = 0, hip0 = 0, hip1 = 0, spin = 0, hp = 1 / 60, lx = 0, ly = 0, lz = 0;
   // where the waist is now, and how every piece hangs from the one above when nothing pushes it: as sewn to her at the hips, upright below them
   function aims(first) {
     top0.set(top1); seg0.set(seg1); ends0.set(ends1); figure.updateMatrixWorld(true); place(ends1); easing();
     for (const e of [...sewn, hips]) e.m.multiplyMatrices(inv, e.b.matrixWorld).multiply(e.rest);
     const W = net.top.w, n = sewn.length;
     for (let s = 0; s < S; s++) { let X = 0, Y = 0, Z = 0; for (let k = 0; k < n; k++) { const g = W[s * n + k]; if (!g) continue; v.set(P[3 * s], P[3 * s + 1], P[3 * s + 2]).applyMatrix4(sewn[k].m); X += v.x * g; Y += v.y * g; Z += v.z * g; } top1[3 * s] = X; top1[3 * s + 1] = Y; top1[3 * s + 2] = Z; }
-    const h = hips.m.elements, a = Math.atan2(h[8], h[10]), c = Math.cos(a), t = Math.sin(a);
+    const h = hips.m.elements, a = Math.atan2(h[8], h[10]), c = Math.cos(a), t = Math.sin(a); hip0 = hip1; hip1 = a;
     for (let i = 0; i < N; i++) {
       const k = 3 * i, g = upright[i], ox = out[k], oz = out[k + 2]; way[k] = c * ox + t * oz; way[k + 1] = out[k + 1]; way[k + 2] = c * oz - t * ox; if (i < S) continue;
       const X = H[k] - H[k - 3 * S], Y = H[k + 1] - H[k - 3 * S + 1], Z = H[k + 2] - H[k - 3 * S + 2];
       seg1[k] = (h[0] * X + h[4] * Y + h[8] * Z) * (1 - g) + (c * X + t * Z) * g; seg1[k + 1] = (h[1] * X + h[5] * Y + h[9] * Z) * (1 - g) + Y * g; seg1[k + 2] = (h[2] * X + h[6] * Y + h[10] * Z) * (1 - g) + (c * Z - t * X) * g;
     }
-    if (first) { top0.set(top1); seg0.set(seg1); ends0.set(ends1); }
+    if (first) { top0.set(top1); seg0.set(seg1); ends0.set(ends1); hip0 = hip1; } spin = Math.atan2(Math.sin(hip1 - hip0), Math.cos(hip1 - hip0)) * F.whirl;
   }
-  function shove(o, sx, sy, sz) { for (let m = 0; m < 4; m++) { const j = K3[o + m]; if (j < 3 * S || (m > 0 && K[o + m] === K[o]) || (m > 1 && K[o + m] === K[o + 1])) continue; x[j] += sx; x[j + 1] += sy; x[j + 2] += sz; old[j] += sx * 0.9; old[j + 1] += sy * 0.9; old[j + 2] += sz * 0.9; } }
+  function shove(o, sx, sy, sz) { for (let m = 0; m < 4; m++) { const j = K3[o + m]; if (j < 3 * S || (m > 0 && K[o + m] === K[o]) || (m > 1 && K[o + m] === K[o + 1])) continue; x[j] += sx; x[j + 1] += sy; x[j + 2] += sz;
+      // a leg moves the cloth but does not throw it: of the speed this push would give it outwards a tenth is left. Cloth that only lies on her keeps none
+      const vo = (x[j] - old[j]) * sx + (x[j + 1] - old[j + 1]) * sy + (x[j + 2] - old[j + 2]) * sz; if (vo > 0) { const q = 0.9 * vo / (sx * sx + sy * sy + sz * sz + 1e-12); old[j] += sx * q; old[j + 1] += sy * q; old[j + 2] += sz * q; } } }
   const mid = arr(3 * R), moved = arr(C), meet = new Int32Array(nK * C), first = new Int32Array(nK + 1), REACH = 0.1;
   const line = arr(9 * C);      // each part of her legs: where it begins, where it goes, one over its length squared, its round there and how much it changes
   function lines(e) { for (let k = 0; k < C; k++) { const o = 6 * k, l = 9 * k, bx = e[o + 3] - e[o], by = e[o + 4] - e[o + 1], bz = e[o + 5] - e[o + 2]; line[l] = e[o]; line[l + 1] = e[o + 1]; line[l + 2] = e[o + 2]; line[l + 3] = bx; line[l + 4] = by; line[l + 5] = bz; line[l + 6] = 1 / (bx * bx + by * by + bz * bz); line[l + 7] = rad[2 * k]; line[l + 8] = rad[2 * k + 1] - rad[2 * k]; } }
@@ -128,16 +130,26 @@ function sheet(r, net, figure, at, under) {
       let push = rise[n] - ((px - U[i]) * n0[i] + (py - U[i + 1]) * n0[i + 1] + (pz - U[i + 2]) * n0[i + 2]); if (push <= 0) continue; push = Math.min(push, 0.05); shove(o, n0[i] * push, n0[i + 1] * push, n0[i + 2] * push);
     }
   }
-  const wide = F.wide || F.give, slowed = arr(R), drawn = arr(R);
-  function sub(u, h, wind) {
+  const wide = F.wide || F.give, slowed = arr(R), drawn = arr(R), vel = arr(3 * N);
+  function sub(u, h, wind, whirl = 0) {
     const e = h * 60, go = h / hp; hp = h; clock += h;
     for (let i = 0; i < 3 * S; i++) { old[i] = x[i]; x[i] = top0[i] + (top1[i] - top0[i]) * u; }
     for (let i = 0; i < 6 * C; i++) ends[i] = ends0[i] + (ends1[i] - ends0[i]) * u;
     const wx = (wind.x || 0) * F.wind, wy = (wind.y || 0) * F.wind, wz = (wind.z || 0) * F.wind, gust = (wind.gust || 0) * F.wind;
-    for (let j = 0; j < R; j++) { slowed[j] = Math.pow(keep[j], e) * go; drawn[j] = 1 - Math.pow(1 - pull[j], e * e); }
-    for (let i = S; i < N; i++) {      // its own speed, held back a little by the air
-      const k = 3 * i, kp = slowed[(i / S) | 0]; let vx = (x[k] - old[k]) * kp, vy = (x[k + 1] - old[k + 1]) * kp, vz = (x[k + 2] - old[k + 2]) * kp; const l = hyp(vx, vy, vz), most = 0.08 * e; if (l > most) { vx *= most / l; vy *= most / l; vz *= most / l; }
-      old[k] = x[k]; old[k + 1] = x[k + 1]; old[k + 2] = x[k + 2]; x[k] += vx; x[k + 1] += vy; x[k + 2] += vz;
+    for (let j = 0; j < R; j++) { slowed[j] = Math.pow(keep[j], e); drawn[j] = 1 - Math.pow(1 - pull[j], e * e); }
+    // she takes the skirt with her: of every step of her hips the cloth is given a part at once, and only the rest has to be caught up with
+    let hx = 0, hy = 0, hz = 0, ox = 0, oz = 0; for (let s = 1; s < S; s++) { ox += old[3 * s]; oz += old[3 * s + 2]; } ox /= S - 1; oz /= S - 1;
+    if (whirl) { const s = Math.sin(whirl), c = Math.cos(whirl); for (const l of [x, old]) for (let k = 3 * S; k < 3 * N; k += 3) { const X = l[k] - ox, Z = l[k + 2] - oz; l[k] = ox + c * X + s * Z; l[k + 2] = oz + c * Z - s * X; } }      // and of every turn: a whirl opens the skirt, it does not wind it round her
+    for (let s = 1; s < S; s++) { hx += x[3 * s] - old[3 * s]; hy += x[3 * s + 1] - old[3 * s + 1]; hz += x[3 * s + 2] - old[3 * s + 2]; } const c0 = F.carry / (S - 1); hx *= c0; hy *= c0; hz *= c0;
+    for (let i = S; i < N; i++) {      // its own speed, held back by the air; what is hardly moving comes to rest
+      const k = 3 * i, kp = slowed[(i / S) | 0]; let vx = (x[k] - old[k]) * go, vy = (x[k + 1] - old[k + 1]) * go, vz = (x[k + 2] - old[k + 2]) * go; const l = hyp(vx, vy, vz), most = F.swift * e, g = kp * (l > most ? most / l : l < F.still * e ? 0.5 + 0.5 * l / (F.still * e) : 1);
+      vel[k] = vx * g; vel[k + 1] = vy * g; vel[k + 2] = vz * g;
+    }
+    const m1 = F.calm * Math.min(1, e), m0 = 1 - m1;
+    for (let i = S; i < N; i++) {      // one sheet moves as one: every joint takes half its speed from those round it, so a sway goes through the skirt and a flutter dies
+      const k = 3 * i, s = i % S, j = (i / S) | 0, l = 3 * (s ? i - 1 : j < TIE ? i + S - 2 : i), r1 = 3 * (s < S - 1 ? i + 1 : j < TIE ? i - S + 2 : i), u = j > 1 ? k - 3 * S : k, d = j < R - 1 ? k + 3 * S : k;
+      old[k] = x[k] + hx; old[k + 1] = x[k + 1] + hy; old[k + 2] = x[k + 2] + hz;
+      x[k] = old[k] + vel[k] * m0 + (vel[l] + vel[r1] + vel[u] + vel[d]) * m1 / 4; x[k + 1] = old[k + 1] + vel[k + 1] * m0 + (vel[l + 1] + vel[r1 + 1] + vel[u + 1] + vel[d + 1]) * m1 / 4; x[k + 2] = old[k + 2] + vel[k + 2] * m0 + (vel[l + 2] + vel[r1 + 2] + vel[u + 2] + vel[d + 2]) * m1 / 4;
     }
     for (let i = S; i < N; i++) {      // it hangs from the joint above, the way it was sewn
       const k = 3 * i, g = drawn[(i / S) | 0], a = gust ? Math.atan2(way[k], way[k + 2]) : 0, b = !gust ? 0 : gust * (0.62 * Math.sin(1.55 * clock - 1.1 * a - 0.5 * ((i / S) | 0)) + 0.38 * Math.sin(2.75 * clock + 1.9 * a + 1)), w = blow[i] * (0.4 + 1.2 * ((i / S) | 0) / (R - 1));
@@ -159,17 +171,26 @@ function sheet(r, net, figure, at, under) {
     for (let j = 0; j < TIE; j++) { const a = j * S, b = a + S - 1; room[a] = room[b] = Math.min(room[a], room[b]); }
     for (let i = 0; i < N; i++) { const to = Math.max(F.press, room[i]); flat[i] += (to - flat[i]) * (to < flat[i] ? 0.5 : 0.12) * Math.min(1, e); }      // folds drawn over a leg are pressed flat, and come back
   }
+  // What is drawn follows the net a moment later and never by more than `step` a sixtieth: she may stamp or whirl, the net may be thrown from one side of her leg to the other,
+  // and what one sees is still a cloth that glides there. It goes with her hips at once, so it is only the swing that is smoothed. (Her legs are hidden meanwhile: ocha-tuck.js.)
+  const y = arr(3 * N), rate = arr(R); for (let j = 0; j < R; j++) rate[j] = mix(F.show, j / (R - 1));
+  function glide(e) {
+    let ax = 0, az = 0, ay = 0, bx = 0, by = 0, bz = 0; for (let s = 1; s < S; s++) { const k = 3 * s; ax += y[k]; ay += y[k + 1]; az += y[k + 2]; bx += x[k]; by += x[k + 1]; bz += x[k + 2]; } const n = 1 / (S - 1); ax *= n; ay *= n; az *= n; bx *= n; by *= n; bz *= n;
+    const d = Math.atan2(Math.sin(hip1 - hip0), Math.cos(hip1 - hip0)), s = Math.sin(d), c = Math.cos(d); for (let k = 0; k < 3 * S; k++) y[k] = x[k];
+    for (let i = S; i < N; i++) { const k = 3 * i, X = y[k] - ax, Z = y[k + 2] - az; y[k] = bx + c * X + s * Z; y[k + 1] += by - ay; y[k + 2] = bz + c * Z - s * X;
+      let g = 1 - Math.pow(1 - rate[(i / S) | 0], e); const dx = x[k] - y[k], dy = x[k + 1] - y[k + 1], dz = x[k + 2] - y[k + 2], l = hyp(dx, dy, dz) * g, most = F.step * e; if (l > most) g *= most / l; y[k] += dx * g; y[k + 1] += dy * g; y[k + 2] += dz * g; }
+  }
   function pose() {
     for (let i = 0; i < N; i++) {
-      frame(x, i, f, 0); const o = 9 * i, t = Math.min(1.12, Math.max(0.85, ft / len0[2 * i])), b = Math.min(1.12, Math.max(0.6, fb / len0[2 * i + 1])), n = flat[i], e = bones[i].matrix.elements;
+      frame(y, i, f, 0); const o = 9 * i, t = Math.min(1.12, Math.max(0.85, ft / len0[2 * i])), b = Math.min(1.12, Math.max(0.6, fb / len0[2 * i + 1])), n = flat[i], e = bones[i].matrix.elements;
       for (let c = 0; c < 3; c++) for (let m = 0; m < 3; m++) e[4 * c + m] = f[m] * f0[o + c] * t + f[3 + m] * f0[o + 3 + c] * n + f[6 + m] * f0[o + 6 + c] * b;
       for (let m = 0; m < 3; m++) face[3 * i + m] = f[3 + m] * side0[i];
-      e[12] = x[3 * i]; e[13] = x[3 * i + 1]; e[14] = x[3 * i + 2]; bones[i].matrixWorldNeedsUpdate = true;
+      e[12] = y[3 * i]; e[13] = y[3 * i + 1]; e[14] = y[3 * i + 2]; bones[i].matrixWorldNeedsUpdate = true;
     }
   }
   function settle(wind = {}) {
     aims(true); for (let i = 0; i < 3 * S; i++) x[i] = top1[i]; for (let i = 3 * S; i < 3 * N; i++) x[i] = x[i - 3 * S] + seg1[i]; old.set(x); flat.fill(1); hp = 1 / 60; for (let i = 0; i < 60; i++) { if (i % 2 === 0) meeting(); sub(1, 1 / 60, wind); }
-    pose(); r.updateMatrixWorld(); yaw = figure.rotation.y; lx = top1[0]; ly = top1[1]; lz = top1[2]; fresh = false;
+    y.set(x); pose(); r.updateMatrixWorld(); yaw = figure.rotation.y; lx = top1[0]; ly = top1[1]; lz = top1[2]; fresh = false;
   }
   function step(dt, wind = {}) {
     if (dt <= 0) return; if (fresh || dt > 0.4) { settle(wind); return; }
@@ -179,11 +200,11 @@ function sheet(r, net, figure, at, under) {
     if (Math.abs(turn) > 1e-5 && Math.abs(turn) < 1.2) { const s = Math.sin(-turn), c = Math.cos(-turn); for (const l of [x, old]) for (let k = 0; k < l.length; k += 3) { const X = l[k], Z = l[k + 2]; l[k] = c * X + s * Z; l[k + 2] = c * Z - s * X; } }
     // a jump no hips make (another place, another clip): the skirt goes with her
     const jx = top1[0] - top0[0], jy = top1[1] - top0[1], jz = top1[2] - top0[2]; if (hyp(jx, jy, jz) > 0.04 + 4 * dt) { settle(wind); return; }
-    meeting(); const n = Math.min(6, Math.max(1, Math.round(dt * 60))); for (let i = 1; i <= n; i++) sub(i / n, dt / n, wind);
+    meeting(); const n = Math.min(6, Math.max(1, Math.round(dt * 60))); for (let i = 1; i <= n; i++) sub(i / n, dt / n, wind, Math.abs(spin) < 1.5 ? spin / n : 0);
     let torn = 0; for (let n = 0; n < nL; n++) if (lk[n] !== 2 && d3(x, la[n], lb[n]) > 2 * ll[n]) torn++; knot = torn > 0.02 * nL ? knot + 1 : 0; if (knot > 6) { knot = 0; settle(wind); return; }      // wound up beyond help (a very rare thing): hung anew
-    pose(); r.updateMatrixWorld();
+    glide(dt * 60); pose(); r.updateMatrixWorld();
   }
-  return { step, settle, reset() { fresh = true; }, joints: () => x, face: () => face, legs: () => ends, off: () => { let m = 0; for (let i = S; i < N; i++) m = Math.max(m, hyp(x[3 * i] - x[3 * (i - S)] - seg[3 * i], x[3 * i + 1] - x[3 * (i - S) + 1] - seg[3 * i + 1], x[3 * i + 2] - x[3 * (i - S) + 2] - seg[3 * i + 2])); return m; } };
+  return { step, settle, reset() { fresh = true; }, joints: () => x, shown: () => y, face: () => face, legs: () => ends, off: () => { let m = 0; for (let i = S; i < N; i++) m = Math.max(m, hyp(x[3 * i] - x[3 * (i - S)] - seg[3 * i], x[3 * i + 1] - x[3 * (i - S) + 1] - seg[3 * i + 1], x[3 * i + 2] - x[3 * (i - S) + 2] - seg[3 * i + 2])); return m; } };
 }
 
 /* The look of a one-sheet skirt: its inside is darker than its outside, as the inside of a skirt is. (Its light is in its picture, like everything she wears.) Call after softLight, before dyeable. */

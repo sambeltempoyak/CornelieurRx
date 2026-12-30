@@ -1,0 +1,35 @@
+// The great skirts of the couture dresses (src/ui/ocha-net.js): made-up hips, legs and a net of cloth. Nothing here comes from her real model.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as T from '../vendor/three/three.module.min.js';
+import { liveNet } from '../src/ui/ocha-net.js';
+
+const S = 13, R = 7, TOP = 0.95, DROP = 0.13;
+function her(feel) {
+  const figure = new T.Group(), r = new T.Group(), b = {}, bone = (n, up, x, y) => { const o = new T.Bone(); o.name = 'mixamorig:' + n; (up || r).add(o); o.position.set(x, y, 0); return b[n] = o; };
+  bone('Hips', null, 0, 1.04); for (const [s, x] of [['Left', 0.09], ['Right', -0.09]]) { bone(s + 'UpLeg', b.Hips, x, -0.08); bone(s + 'Leg', b[s + 'UpLeg'], 0, -0.4); bone(s + 'Foot', b[s + 'Leg'], 0, -0.45); }
+  const p = [], out = [], at = [];
+  for (let j = 0; j < R; j++) for (let s = 0; s < S; s++) { const a = s / (S - 1) * 2 * Math.PI, wide = 0.17 + 0.015 * j, o = new T.Bone(); o.name = 'net_' + (j * S + s); r.add(o); at.push(o); p.push(Math.sin(a) * wide, TOP - j * DROP, Math.cos(a) * wide); out.push(Math.sin(a), 0, Math.cos(a)); }
+  const cones = ['Left', 'Right'].flatMap(s => { const x = s === 'Left' ? 0.09 : -0.09; return [[s + 'UpLeg', x, 0.96, 0, x, 0.56, 0, 0.075, 0.05], [s + 'Leg', x, 0.56, 0, x, 0.11, 0, 0.05, 0.035]]; });
+  figure.add(r); figure.updateMatrixWorld(true);
+  const live = liveNet(r, { s: S, r: R, tie: R, p, out, deep: Array(S * R).fill(0), top: { on: ['Hips'], w: Array(S).fill(1) }, cones, feel }, figure);
+  const where = () => Float64Array.from(live.shown()), far = (a, c) => { let m = 0; for (let k = 0; k < a.length; k += 3) m = Math.max(m, Math.hypot(a[k] - c[k], a[k + 1] - c[k + 1], a[k + 2] - c[k + 2])); return m; };
+  return { figure, b, p, live, where, far, run(secs, each = () => {}, dt = 1 / 30) { let most = 0, last = where(); for (let t = dt; t <= secs; t += dt) { each(t); live.step(dt, {}); const now = where(); most = Math.max(most, far(now, last)); last = now; } return most; } };
+}
+
+test('standing still, the great skirt hangs as it was sewn and does not stir', () => {
+  const h = her(); h.run(2); assert.ok(h.far(h.where(), h.p) < 0.03, 'as sewn'); assert.ok(h.run(2) < 0.0004, 'still');
+});
+test('after a step it sways and is at rest again within three seconds', () => {
+  const h = her(); h.run(1); h.run(0.6, t => { h.b.LeftUpLeg.rotation.x = -0.8 * Math.sin(t / 0.6 * Math.PI); h.b.Hips.position.x = 0.05 * Math.sin(t / 0.6 * Math.PI); }); h.b.LeftUpLeg.rotation.x = 0; h.b.Hips.position.x = 0;
+  h.run(3); assert.ok(h.run(1) < 0.0006, 'still');
+});
+test('a leg that lies against the cloth does not set it shaking', () => {
+  const h = her(); h.run(1, t => { h.b.LeftUpLeg.rotation.x = -0.9 * Math.min(1, t); h.b.LeftLeg.rotation.x = 0.7 * Math.min(1, t); }); h.run(3); assert.ok(h.run(2) < 0.001);
+});
+test('however hard she kicks, no part of the skirt jumps', () => {
+  const h = her(); h.run(1); const most = h.run(1.2, t => { h.b.LeftUpLeg.rotation.x = Math.sin(t * 14) * 1.2; h.b.RightUpLeg.rotation.x = -Math.sin(t * 14) * 1.2; }); assert.ok(most < 0.05, 'most ' + most);
+});
+test('no picture rate or pause tears it', () => {
+  for (const dt of [1 / 120, 1 / 60, 1 / 24, 1 / 9, 0.6]) { const h = her(); h.run(2, t => { h.b.LeftUpLeg.rotation.x = Math.sin(t * 6) * 0.7; h.figure.rotation.y = t; }, dt); assert.ok(h.where().every(Number.isFinite)); assert.ok(h.far(h.where(), h.p) < 0.7, 'at ' + dt); }
+});
