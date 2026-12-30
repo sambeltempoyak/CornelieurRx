@@ -106,6 +106,13 @@ The black crystal gown carries a starry night that is worked out as it is drawn 
 - Its two pictures are made by the code when the dress is first worn; nothing to download. Kit field `night: { sky, stars }`, two strengths.
 - The tailor's main colour tints the sky, the second colour the stars, the third the heels.
 
+## The snow in Selene
+It snows on the ivory satin: every flake is worked out as it is drawn (`src/ui/ocha-snow.js`), as the night in Nyx is. Only a pattern in the cloth: nothing is added to the dress and its shape is not touched.
+- Four depths of flakes fall down the cloth with a little sway, the near ones faster than the far ones; now and then one is a crystal with six arms. Snow gathers along the hem and glitters as she moves.
+- White flakes need something darker behind them, so slow clouds of moonlit blue pass over the ivory: hardly any on the bodice, more down the skirt. On a dyed satin the dusk is quieter, for the cloth has a colour of its own.
+- A flake is round to the eye wherever it lies, because its distance is measured on the screen. Where the cloth is seen from its edge there are none, or they would be splinters.
+- It lies where the red of the tailor's mask is, the same picture the shine reads: nothing to download. An outfit without `shine` gets no snow. Kit field `snow: { flakes, dusk }`, two strengths.
+
 ## A short skirt that wraps her legs
 Skin weights carry a narrow skirt where it was sewn, over legs that stand apart; when she crosses them it hangs round her like a box, 5 to 8 cm off her thighs. `src/ui/ocha-wrap.js` lays it on her instead, in the
 vertex shader after her bones have moved it: between her two thighs runs one sheet, and every point stands as far from it as her own leg is round there and a few millimetres more.
