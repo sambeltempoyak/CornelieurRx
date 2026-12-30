@@ -38,7 +38,7 @@ is, how high the heel stands over the ball of the foot, how the sole slopes, and
 
 | On her feet | Outfits | Heel over ball, mm |
 |---|---|---|
-| high heels | C001 C004 C005 C010 C012 C013 C015 C017 C020 C021 C023 C024 C031 C032 C033 C034 | 52 to 92 |
+| high heels | C001 C004 C005 C010 C012 C013 C015 C017 C020 C021 C023 C024 C031 C032 C033 C034 C035 | 52 to 92 |
 | heeled boots | C003 C009 C016 C028 C029 | 50 to 65 |
 | low heels | C019 C030 | 20 to 30 |
 | flats: trainers, loafers, walking and lace-up boots, pointed flats | C002 C006 C007 C008 C011 C014 C018 C022 C025 C026 C027 | 0 to 25 |

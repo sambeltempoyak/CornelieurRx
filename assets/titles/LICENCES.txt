@@ -66,6 +66,7 @@ C031  Champagne satin gown  ->  pinyon-script 400-normal: Copyright 2024 The Pin
 C032  Black crystal gown  ->  italianno 400-normal: Copyright 2009 The Italianno Project Authors (https://github.com/googlefonts/italianno) (SIL Open Font Licence 1.1)
 C033  Burgundy satin dress  ->  tangerine 700-normal: Copyright (c) 2010, Toshi Omagari (tosche@mac.com) (SIL Open Font Licence 1.1)
 C034  Ivory satin gown  ->  alex-brush 400-normal: Copyright 2011 The Alex Brush Project Authors (https://github.com/googlefonts/alex-brush) (SIL Open Font Licence 1.1)
+C035  Ocean wave gown  ->  allura 400-normal: Copyright 2010 The Allura Project Authors (https://github.com/googlefonts/allura) (SIL Open Font Licence 1.1)
 street signs  ->  im-fell-double-pica 400-normal: The Fell Types, digitally reproduced by Igino Marini (www.iginomarini.com), Copyright (c) 2010 Igino Marini (SIL Open Font Licence 1.1)
 street signs  ->  im-fell-double-pica 400-italic: The Fell Types, digitally reproduced by Igino Marini (www.iginomarini.com), Copyright (c) 2010 Igino Marini (SIL Open Font Licence 1.1)
 street signs  ->  paytone-one 400-normal: Copyright 2011 The Paytone Project Authors (https://github.com/googlefonts/paytoneFont), (SIL Open Font Licence 1.1)

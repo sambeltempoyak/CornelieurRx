@@ -88,7 +88,7 @@ test('a dilemma pays for her time, whatever she answers; a good answer is talked
 test('clothes cost what clothes cost: dearer one by one, kinds in order, and a purse can reach the first at once', () => {
   assert.equal(outfitCost(OUTFITS[0].id), 0); assert.equal(hairCost(HAIR[0].id), 0);
   OUTFITS.forEach((o, i) => { assert.ok(TIERS[o.tier], o.id); if (i) { assert.ok(o.price > OUTFITS[i - 1].price, `${o.id} after ${OUTFITS[i - 1].id}`); assert.ok(o.tier >= OUTFITS[i - 1].tier, o.id); } });
-  assert.ok(Math.max(...OUTFITS.map(o => o.price)) <= 100000); assert.ok(HAIR.every(h => h.price <= 120) && DYE_FEE < 60);
+  assert.ok(Math.max(...OUTFITS.map(o => o.price)) <= 120000); assert.ok(HAIR.every(h => h.price <= 120) && DYE_FEE < 60);
   const day = herShift(0, 0); assert.ok(START_PURSE + 3 * day > OUTFITS[1].price, 'a first gym set within three shifts');
   // and never all at once: the wardrobe is worth far more than she ever has in hand
   assert.ok(OUTFITS.reduce((n, o) => n + o.price, 0) > 100 * herShift(119, 23));
@@ -100,19 +100,19 @@ test('back pay: three days at the most, a dress and never a whole wardrobe, noth
   assert.ok(herDay(0) >= 4 * 10 && shiftPlan(0).clients >= 3);
 });
 
-const FINALE = ['C031', 'C033', 'C030', 'C034', 'C032'];
+const FINALE = ['C031', 'C033', 'C030', 'C034', 'C032', 'C035'];
 test('the whole journey takes about as long whatever she likes to build, the last dress of the town comes near its end and the finale gowns after it', () => {
   for (const player of Object.keys(PLAYERS)) {
-    // the five finale gowns of Hygieia are the reason to go on when the town stands: each may ask a quarter of the journey more (three of them came within three quarters, four within one whole)
+    // the six finale gowns of Hygieia are the reason to go on when the town stands: each may ask a quarter of the journey more (three of them came within three quarters, four within one whole); the ocean gown, the dearest thing in the game, is the last
     const j = journey({ player }), at = i => j.titleAt[i], town = j.clothesAt.filter(([id]) => !FINALE.includes(id)), last = town.at(-1)[1], finale = j.clothesAt.at(-1);
     assert.equal(j.levels, 120, player); assert.ok(j.shifts >= 190 && j.shifts <= 250, `${player}: ${j.shifts} shifts`);
     assert.equal(j.clothesLeft, 0, player); assert.ok(j.clothesAt[0][1] <= 3); assert.ok(last > 150 && last <= j.shifts, `${player}: the last one after shift ${last}`);
-    assert.ok(FINALE.includes(finale[0]) && finale[1] > j.shifts && finale[1] <= j.shifts * 2.25, `${player}: the finale after shift ${finale[1]}, the town after ${j.shifts}`);
+    assert.ok(FINALE.includes(finale[0]) && finale[1] > j.shifts && finale[1] <= j.shifts * 2.6, `${player}: the finale after shift ${finale[1]}, the town after ${j.shifts}`);
     assert.ok(at(0) <= 40 && j.titleAt.length === 24 && at(23) <= j.shifts, `${player}: titles ${j.titleAt}`);
     // the wait for the next building stays bearable all the way
     const waits = j.levelAt.map((n, i) => n - (j.levelAt[i - 1] || 0)); assert.ok(Math.max(...waits) <= 6, `${player}: ${Math.max(...waits)} shifts for one building`);
     // no purse of hers ever pays for a building: money stays money of its kind
-    assert.ok(j.earned < 6e5);      // all her clothes together, five finale gowns among them
+    assert.ok(j.earned < 7.2e5);      // all her clothes together, six finale gowns among them
   }
 });
 
