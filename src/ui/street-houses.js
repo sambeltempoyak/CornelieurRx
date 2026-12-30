@@ -99,7 +99,7 @@ function* sapphire(B, G, L, { garland }) {
 
 /* ---------- Hygieia ---------- */
 // Her own small temple, for three gowns: ivory marble, fluted columns, the name cut in the band over them. One great window, for the dresses that are the
-// last ones she will ever need to buy (C030, C031 and the kebaya C021 of content/outfits.js), each on a step of its own before blush silk.
+// last ones she will ever need to buy (C030 to C033 and the kebaya C021 of content/outfits.js), each on a step of its own before blush silk.
 const IVORY = '#FFF3E4', IVORY_D = '#D9C2B2';
 // a gown on a form of ivory linen: rings of the skirt and the bodice, metres above its step
 const form = (B, u, y, w) => { lathe(B, u, w, [[.10, y + 1.36, .75], [.062, y + 1.43], [.058, y + 1.52], [.07, y + 1.54], [.01, y + 1.56]], plain('#F6E4CF'), { seg: 12 }); bead(B, u, y + 1.60, w, .045, '#F0C668'); };
