@@ -2,6 +2,7 @@
 // All of it is worked out anew for each picture, from the clock and from a cloud pattern made by code; there is no picture of fire.
 //   The line         a white-hot thread with a narrow orange glow, ragged as paper burns. In front of it the cloth browns for a finger's breadth, behind it lies a little char with a few embers, and then the satin is whole again.
 //   Its way          each line has a slant and an edge of its own, creeps on in some places and hangs back in others, and little holes begin to burn in front of it and run into it; no two are alike.
+//   The aura         plasma streams off satin and sleeves, soft and thin everywhere, and flares where a line is burning, so that a bright band of it goes down her with the line.
 //   Around her       small embers come off the burning cloth and float up round her like fireflies, each on a way of its own; when she walks they are left behind a little.
 //   The movement     hot air rolls the free cloth outwards by up to six centimetres where a line passes, as the waves do in the ocean gown, and the satin's sheen rolls with it; then it falls back into its own folds. Nothing is cut off, nothing is made longer.
 // Only cloth burns: her skin and the gold stay as they are.
@@ -109,11 +110,53 @@ void main() {
   const d = new T.Mesh(g, m); d.name = 'embers'; d.frustumCulled = false; d.renderOrder = 6; d.raycast = () => {}; return d;
 }
 
+/* The aura: soft tufts of light that hang on points of the cloth and stretch away from it. They are drawn a little behind her, so that they stand round her outline and never lie over the dress.
+   One draw for the satin and one for the sleeves; the threads in it come from the same cloud pattern as the burning. */
+const TUFTS = 150;
+function aura(o, u, unit, thin) {
+  const G = o.geometry.attributes, P = G.position, part = (a, i, e) => (e ? e === 1 ? a.getY(i) : e === 2 ? a.getZ(i) : a.getW(i) : a.getX(i)), name = o.skeleton.bones.map(b => b.name), ok = []; if (!G.normal) return null;
+  for (let i = 0; i < P.count; i++) { let k = 0; for (let e = 1; e < 4; e++) if (part(G.skinWeight, i, e) > part(G.skinWeight, i, k)) k = e; if ((thin || /^net_|Hips$|Spine\d?$/.test(name[part(G.skinIndex, i, k)])) && P.getY(i) * o.scale.x + o.position.y < 1.36) ok.push(i); }
+  if (!ok.length) return null; let seed = thin ? 31 : 17; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  // spread evenly: of a few places tried by chance, the one farthest from those there are already
+  const at = [], far = (i, j) => (P.getX(i) - P.getX(j)) ** 2 + (P.getY(i) - P.getY(j)) ** 2 + (P.getZ(i) - P.getZ(j)) ** 2;
+  for (let n = 0; n < TUFTS; n++) { let best = ok[ok.length * rnd() | 0], d = -1; for (let q = 0; q < 6; q++) { const i = ok[ok.length * rnd() | 0]; let m = 9e9; for (const j of at) m = Math.min(m, far(i, j)); if (m > d) { d = m; best = i; } } at.push(best); }
+  const N = TUFTS, g = new T.BufferGeometry(), luck = at.map(() => [rnd(), rnd()]), four = (k, f, A = Float32Array) => new T.BufferAttribute(A.from({ length: N * 4 * k }, (_, i) => f(i / (4 * k) | 0, (i / k | 0) % 4, i % k)), k);
+  g.setAttribute('position', four(3, (d, c, e) => part(P, at[d], e))); g.setAttribute('normal', four(3, (d, c, e) => part(G.normal, at[d], e))); g.setAttribute('skinIndex', four(4, (d, c, e) => part(G.skinIndex, at[d], e), Uint16Array)); g.setAttribute('skinWeight', four(4, (d, c, e) => part(G.skinWeight, at[d], e)));
+  g.setAttribute('luck', four(2, (d, c, e) => luck[d][e])); g.setAttribute('corner', four(2, (d, c, e) => ((e ? c > 1 : c === 1 || c === 2) ? 1 : -1))); g.setIndex(Array.from({ length: N * 6 }, (_, i) => [0, 1, 2, 0, 2, 3][i % 6] + 4 * (i / 6 | 0)));
+  const m = new T.ShaderMaterial({ uniforms: { ...u, fireUnit: unit }, transparent: true, depthWrite: false, vertexShader: `${thin ? '#define FIRE_SLEEVE\n' : ''}#include <common>
+#include <skinning_pars_vertex>
+attribute vec2 luck, corner; uniform vec4 fireUnit; varying vec2 vC, vP; varying float vA, vHot;${SHARED}
+void main() {
+  vec3 vFireAt = position * fireUnit.w + fireUnit.xyz, objectNormal = normal, transformed = position; float near = 0.0;
+  for ( int i = 0; i < 2; i ++ ) { float d = fireLine( float( i ), vFireAt ), w = d > 0.0 ? 0.15 : 0.06; near = max( near, exp( - d * d / ( w * w ) ) ); }
+  #include <skinbase_vertex>
+  #include <skinnormal_vertex>
+  #include <skinning_vertex>
+  vec4 mvPosition = modelViewMatrix * vec4( transformed, 1.0 ); vec3 n = normalize( normalMatrix * objectNormal );
+  float breath = 0.5 + 0.5 * sin( fireTime * ( 1.1 + luck.x ) + 40.0 * luck.y ), high = ${thin ? '0.0' : 'smoothstep( 0.92, 1.10, vFireAt.y )'}, long1 = mix( 0.060, 0.135, near ) * ( 1.0 - 0.38 * high ) * ( 0.8 + 0.4 * luck.x ) * ( 0.88 + 0.24 * breath ), wide = long1 * 0.72;
+  vec2 way = normalize( n.xy + vec2( 0.0, 0.45 ) + 1e-4 ), side = vec2( way.y, - way.x );                            // away from the cloth, and up a little as heat goes
+  float seen = step( n.z, 0.80 ); vHot = near; vA = fireOf.w * mix( 0.15, 0.60, near ) * ( 1.0 - 0.45 * high ) * ( 0.75 + 0.25 * breath );
+  mvPosition.xy += seen * ( way * ( corner.y * long1 + 0.45 * long1 ) + side * corner.x * wide ); mvPosition.z -= ${thin ? '0.34' : '0.14'}; vC = corner; vP = mvPosition.xy;
+  gl_Position = projectionMatrix * mvPosition;
+}`, fragmentShader: `uniform sampler2D fireTile; uniform vec3 fireHot, fireCore; uniform float fireTime; varying vec2 vC, vP; varying float vA, vHot;
+void main() {
+  float r = dot( vC, vC ); if ( r > 1.0 ) discard; float soft1 = ( 1.0 - r ) * ( 1.0 - r );
+  vec2 slow = texture2D( fireTile, vP * 0.9 - vec2( 0.03, 0.10 ) * fireTime ).rb - 0.5, fast = texture2D( fireTile, vP * vec2( 2.6, 1.7 ) + 0.55 * slow - vec2( 0.0, 0.34 * fireTime ) ).rb - 0.5;
+  vec2 fine = texture2D( fireTile, vP * vec2( 5.6, 3.4 ) + 0.9 * slow + 0.25 * fast - vec2( 0.0, 0.62 * fireTime ) ).rb - 0.5;
+  float thread = max( exp( - 1500.0 * fast.x * fast.x ) * smoothstep( -0.05, 0.20, slow.x + fast.y ), 0.75 * exp( - 700.0 * fine.x * fine.x ) * smoothstep( 0.0, 0.25, fine.y - slow.y ) ), veil = smoothstep( -0.30, 0.30, fast.y + slow.y ), heat = clamp( thread * ( 0.35 + 0.65 * vHot ) + 0.45 * vHot * soft1, 0.0, 1.0 );
+  vec3 c = mix( vec3( 0.86, 0.085, 0.040 ), fireHot, smoothstep( 0.0, 0.5, heat ) ); c = mix( c, fireCore, smoothstep( 0.55, 1.0, heat ) );
+  gl_FragColor = vec4( c, vA * soft1 * ( 0.26 + 0.62 * veil * ( 0.7 + 1.2 * abs( fine.y ) ) + 0.55 * thread ) );
+#include <colorspace_fragment>
+}` });
+  const d = new T.SkinnedMesh(g, m); d.name = 'aura'; d.bind(o.skeleton, o.bindMatrix); d.frustumCulled = false; d.renderOrder = -1; d.raycast = () => {}; return d;
+}
+
 /* f: the outfit's entry, with `fire: { wave, much, fast, light }`. Call ignite() once per outfit, then lay(mesh, thin) on its satin and its sheer cloth (thin) after every other material change. */
 export function ignite(f) {
   const { wave = 0.055, much = 1, fast = 0.24, light = 1 } = f.fire, u = { fireTime: { value: 0 }, fireOf: { value: new T.Vector4(wave * 1.2, much, fast, light) }, fireHeart: { value: new T.Vector3() }, fireTile: { value: pattern() }, fireHot: { value: new T.Color('#ff4d06') }, fireCore: { value: new T.Color('#ffd27a') } };
+  const lit = [];
   function lay(o, thin) {
-    if (!o.isSkinnedMesh) return; burning(o, f.net); const m = o.material, unit = { value: new T.Vector4(o.position.x, o.position.y, o.position.z, o.scale.x) }, before = m.onBeforeCompile, key = m.customProgramCacheKey();
+    if (!o.isSkinnedMesh) return; burning(o, f.net); const m = o.material, unit = { value: new T.Vector4(o.position.x, o.position.y, o.position.z, o.scale.x) }, before = m.onBeforeCompile, key = m.customProgramCacheKey(); lit.push([o, unit, thin]);
     m.customProgramCacheKey = () => key + ':fire' + (thin ? 1 : 0); const kind = thin ? '#define FIRE_SLEEVE\n' : '';
     m.onBeforeCompile = p => {
       before(p); Object.assign(p.uniforms, u, { fireUnit: unit });
@@ -136,5 +179,7 @@ export function ignite(f) {
     d.onBeforeRender = () => { r.worldToLocal(hips.getWorldPosition(now)); const t = u.fireTime.value, dt = last === null ? 9 : Math.abs(t - last); last = t; if (dt > 0.5 || now.distanceTo(heart) > 0.6) heart.copy(now); else heart.lerp(now, 1 - Math.exp(-5 * dt)); };
     r.add(d); return d;
   }
-  return { uniforms: u, net: f.net, lay, embers, tick(t) { u.fireTime.value = t; } };
+  // plasma(): hangs the aura on the meshes that were laid; call when the round through her meshes is over
+  const plasma = () => lit.map(([o, unit, thin]) => { const d = aura(o, u, unit, thin); if (d) o.add(d); return d; });
+  return { uniforms: u, net: f.net, lay, embers, plasma, tick(t) { u.fireTime.value = t; } };
 }
