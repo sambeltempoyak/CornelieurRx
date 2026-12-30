@@ -67,11 +67,15 @@ The burgundy satin dress has two long sleeves of thin cloth that hang from her l
 ## A stole that hangs from her elbows
 The ivory gown has a white fur stole over her back and arms, with long ends that hang from her elbows. Each end is a part of `net.parts`, 3 strands of 10 joints, sewn to her upper and lower arm.
 
-- `side: 1` as for a sleeve, so that the ends never hide a leg (`ocha-tuck.js`), and `round: 1`: a stole is thick, with a skin all round. Turned about like a sheet it would show its inside, so here its own strands tell the way it faces.
+- `side: 1` as for a sleeve, so that the ends never hide a leg (`ocha-tuck.js`), and `round: 1`: a stole is thick, with a skin all round. Its three strands are not free: each row across the fur is one piece, and the rows are a spine with limits as her own joints have them (`spine` in
+  `ocha-net.js`, `limits: [bend, turn]` in radians from row to row, .95 and .45). Left to themselves the strands changed places in 177 of her 211 moves; the bones there turned right about and the fur between them was crushed. What is
+  drawn follows the net piece by piece, each turning towards the net's own.
+- The first row asks the arm which way it looks, stands half way between the arm and what hangs from it, and stays clear of her hips: so the fur goes over her elbow in a round.
+- A row is one piece, so a point of the fur needs only its middle bone; that leaves room among its four bones for both arm bones, and the fur by her elbow no longer tears into points.
 - `over: 1`: the ends lie on the skirt and are kept out of it. `floor` is how high above the ground the net stays, for something thicker than cloth.
 - `inside` tells where the skirt lies in the picture. Only there the back of the cloth is darkened (`lining`); a bit of fur that turns over stays as light as the rest.
 - `seam: 1` on the skirt: the last row that is sewn all round looks up only. Below it the two edges of the wrap go their own ways, and without this the seam opened by a finger.
-- On her arms the stole goes no more than two thirds with the arm itself: something laid over an arm bends with it but does not turn with it.
+- Up on her arms the stole goes no more than two thirds with the arm itself, by her elbow nine tenths, and there more with the upper arm than with the forearm: something laid over an arm bends with it but does not turn with it.
 - The patches of the skirt are cut along its folds as it hangs, not all one way. A fold's edge is a clean line then, and no saw.
 
 ## The sea in the ocean gown
