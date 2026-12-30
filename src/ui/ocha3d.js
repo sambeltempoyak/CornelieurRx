@@ -576,7 +576,7 @@ export async function openKit(base, from = null, first = {}) {
   // a still of it stays behind on the page.
   let world = null, ratio = R.getPixelRatio();
   const here = () => (world && on && on.world ? world : null);
-  function draw(dt = 0) { if (body) { for (const a of body.arms) a(); gems.place(); gems.swing(dt); } const w = air ? null : here(); if (world) world.group.visible = !!w; if (rich) rich.before(!!on && !on.mirror, !!on && !on.mirror, faceAt.set(0, 1.56, 0.08).applyMatrix4(headG.scene.matrixWorld), !!w); if (w) { w.frame(R, scene, cam, figure, dt); if (w.ratio < ratio) fit(); } R.render(scene, cam); }
+  function draw(dt = 0) { if (body) { for (const a of body.arms) a(); gems.place(); gems.swing(dt); } const w = air ? null : here(); if (world) world.group.visible = !!w; if (rich) rich.before(!!on && !on.mirror, !!on && !on.mirror, faceAt.set(0, 1.56, 0.08).applyMatrix4(headG.scene.matrixWorld), !!w, !!air); if (w) { w.frame(R, scene, cam, figure, dt); if (w.ratio < ratio) fit(); } R.render(scene, cam); }
   function still(el, W, H) {
     const ready = world.picture, c = ready && ready.W === W && ready.H === H && ready.of === R.getPixelRatio() && !el.querySelector('.ocha-still') ? ready.c : pictureOf(world, W, H, el.querySelector('.ocha-still')); world.picture = null;
     c.className = 'ocha-still'; Object.assign(c.style, { position: 'absolute', inset: 0, width: '100%', height: '100%' }); world.group.visible = false; el.prepend(c);
@@ -646,7 +646,7 @@ export async function openKit(base, from = null, first = {}) {
   async function light() {
     const n = ++richer, want = !plain && (best() || !!globalThis.CRX_RAYS); if (want === !!rich) return;
     if (!want) { rich.end(); rich = null; shadow.visible = !(on && on.mirror); return; }
-    const { rays } = await import('./ocha-rays.js'); if (n !== richer || rich) return; rich = rays(R, figure, shadow, scene); if (!rich || !body) return;
+    const { rays } = await import('./ocha-rays.js'); if (n !== richer || rich) return; const r = rays(R, figure, shadow, scene); if (!r) return; await r.ready([figure], cam); if (n !== richer || !body) { r.end(); return; } rich = r;
     const now = body.rest.map(([o]) => [o, o.position.clone(), o.quaternion.clone()]), locks = hairOn ? hairOn.bones.map(([o]) => [o, o.quaternion.clone()]) : [];
     rich.wear(sewn); now.forEach(([o, p, q]) => { o.position.copy(p); o.quaternion.copy(q); }); locks.forEach(([o, q]) => o.quaternion.copy(q)); figure.updateMatrixWorld(true);
   }
@@ -656,7 +656,7 @@ export async function openKit(base, from = null, first = {}) {
     const f = sheet.outfits.find(x => x.id === outfit) || sheet.outfits[0], h = sheet.hair.find(x => x.id === hair) || sheet.hair.find(x => x.id === 'B001') || sheet.hair[0];
     asked = { outfit: f.id, hair: h.id }; wornNow('worn', f.id); wornNow('hairs', h.id);
     const [b, hr] = await Promise.all([loadBody(f), loadHair(h)]);
-    await paint(b);
+    await paint(b); if (rich) await rich.ready([b.r, hr.o], cam);
     if (want.outfit !== outfit || want.hair !== hair) return;
     if (hairOn !== hr) { if (hairOn) headRig.remove(hairOn.o); hairOn = hr; headRig.add(hr.o); U.F4_M_Face.sh.value = hr.sf; U.F4_M_BackHead.sh.value = hr.sh; U.F4_M_Face.mk.value = hr.mf; U.F4_M_BackHead.mk.value = hr.mh; }
     const t = act ? act.time : 0;
