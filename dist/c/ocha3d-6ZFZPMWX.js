@@ -286,7 +286,7 @@ void main() {
   float fire = smoothstep( 0.10, 0.42, h ), silk = ( 0.80 + 0.18 * ( 1.0 - face ) ) * smoothstep( 0.07, 0.30, d );
   float a = max( fire * smoothstep( 0.16, 0.44, d + 0.3 * ( grain - 0.5 ) ), silk ) * side * hem;
 #ifdef FIRST
-  if ( a < 0.06 ) discard; gl_FragColor = vec4( 0.0 ); return;
+  if ( a < 0.06 || side * hem < 0.75 ) discard; gl_FragColor = vec4( 0.0 ); return;
 #endif
   if ( a < 0.02 ) discard;
   vec3 c = mix( fireDeep * ( 0.55 + 1.1 * face * face ), fireRamp( h ) * ( 0.52 + 0.55 * face ) * fireBeat(), fire );
