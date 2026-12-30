@@ -1,19 +1,19 @@
 // The fire of Persephone, the burgundy satin dress. No flame is added to her: the cloth itself looks as if it burns, softly. All of it is worked out anew for each picture, from the clock alone.
 //   In the cloth     locks of glowing silk lie over one another, as feathers do, each dark at its root and bright along its edge. They belong to the cloth and stay where they are; they only waver and breathe.
-//   At the hems      skirt and sleeves end in tongues of cloth, cut like flames, with a thin bright rim. They wave like ribbons.
-//   The movement     slow folds of warm air lift the cloth at every point of the mesh, before her bones move it.
+//   At the hems      it glows brightest along the edge. Nothing is cut off and nothing is made longer: skirt and sleeves keep the shape they were drawn in.
+//   The movement     warm air lifts the cloth by a centimetre or two and its edges tremble a little, at every point of the mesh, before her bones move it.
 // Where the cloth is free, how far down it a place lies and how far from the hem are read from the outfit as it is, so its own file needs nothing new.
 import * as T from '../../vendor/three/three.module.min.js';
 
 const SHARED = `
-uniform float fireTime; uniform vec4 fireOf;                                                        // how far the cloth moves in metres, how much it glows, how long the tongues are in metres, how much light falls on her
+uniform float fireTime; uniform vec4 fireOf;                                                        // how far the cloth moves in metres, how much it glows, how far its edges tremble in metres, how much light falls on her
 float fireCrest( float p ) { float x = fract( p ); return exp( - 9.0 * ( x - 0.45 ) * ( x - 0.45 ) ); }      // a fold of warm air under the cloth, 0 to 1`;
 // burn: how free the cloth is, how far down it (1 = the hem), and its place in metres, across and up. fireHem: metres above the hem. fireSide: which way is out
 const MOVE = `
   float fireFree = burn.x * burn.x * ( 3.0 - 2.0 * burn.x ), fireBay = 0.33 * sin( burn.z * 9.0 + 0.8 * sin( fireTime * 0.23 ) ) + 0.12 * sin( burn.z * 21.0 - fireTime * 0.6 );
-  float fireH = fireCrest( burn.y * 1.1 + fireBay + fireTime * 0.27 ), fireEnd = fireFree * ( 1.0 - smoothstep( 0.0, 0.05 + 1.5 * fireOf.z, fireHem ) ), fireTurn = fireHem * 26.0 + fireTime * 3.1;
-  vec3 fireMove = fireOf.x * fireFree * fireSide * ( fireH - 0.30 ) - vec3( 0.0, fireOf.z * fireEnd, 0.0 )
-    + fireOf.z * fireEnd * fireEnd * ( fireSide * ( 0.35 + 0.42 * sin( fireTurn + burn.z * 17.0 ) ) + cross( vec3( 0.0, 1.0, 0.0 ), fireSide ) * 0.36 * sin( fireTurn * 0.8 + burn.z * 11.0 + 1.0 ) );
+  float fireH = fireCrest( burn.y * 1.1 + fireBay + fireTime * 0.27 ), fireEnd = fireFree * ( 1.0 - smoothstep( 0.0, 0.14, fireHem ) ), fireTurn = fireHem * 26.0 + fireTime * 2.6;
+  vec3 fireMove = fireOf.x * fireFree * fireSide * ( fireH - 0.35 )
+    + fireOf.z * fireEnd * ( fireSide * sin( fireTurn + burn.z * 17.0 ) + 0.8 * cross( vec3( 0.0, 1.0, 0.0 ), fireSide ) * sin( fireTurn * 0.8 + burn.z * 11.0 + 1.0 ) );
 `;
 const PASS = `
 attribute vec4 burn; attribute float fireHem; varying vec4 vBurn; varying vec3 vFireAt; varying vec2 vFireH; uniform vec4 fireUnit;${SHARED}`;
@@ -37,15 +37,9 @@ vec2 fireLocks( float u, float v ) {                                            
   float big = fireSaw( a * 2.6 + 0.5 * b + fireTime * 0.05 ), small = fireSaw( b * 2.6 + 0.9 * a - fireTime * 0.04 ), much = smoothstep( 0.26, 0.74, 0.5 + 1.0 * slow.y + 0.7 * one.x + 0.10 * sin( fireTime * 0.7 + slow.x * 12.0 ) );
   return vec2( 0.52 * big * big + 0.26 * small * small * ( 0.3 + 0.7 * big ) + 0.34 * smoothstep( 0.72, 0.98, big ), much );
 }
-float fireCut( float u, float d ) {                                                                   // above 0 there is cloth: tongues that end in points, of many lengths; d: metres from the lowest tip
-  float s = d / max( fireOf.z, 1e-3 ), n = texture2D( fireTile, vec2( u * 2.0, 0.37 + d * 0.8 ) ).r - 0.5, x = u * 18.0 + n * 0.9 + 0.20 * sin( s * 3.4 + fireTime * 2.0 + n * 7.0 );
-  float c = abs( fract( x ) - 0.5 ) * 2.0, l = fract( sin( floor( x ) * 12.9898 + 4.0 ) * 437.585 );
-  return min( 1.0, sqrt( max( s - 0.25 - 0.8 * l, 0.0 ) / 1.15 ) - c * 0.86 - 0.10 + 1.2 * smoothstep( 1.6, 2.5, s ) );
-}
-float fireHeat( float u, out float edge ) {
-  vec2 k = fireLocks( u, vFireAt.y ); float down = smoothstep( 0.0, 1.0, vBurn.y ), cut = vFireH.y < 2.9 * fireOf.z ? fireCut( u, vFireH.y ) : 1.0; edge = cut;
-  float h = 0.05 + k.x * mix( 0.62, 1.12, k.y ) * mix( 0.62, 1.0, down ) + 0.16 * down + 0.10 * ( vFireH.x - 0.3 ) * vBurn.x;
-  return h + 0.55 * ( 1.0 - smoothstep( 0.0, 0.20, cut ) ) + 0.22 * ( 1.0 - smoothstep( 0.0, 2.6, vFireH.y / max( fireOf.z, 1e-3 ) ) );
+float fireHeat( float u ) {
+  vec2 k = fireLocks( u, vFireAt.y ); float down = smoothstep( 0.0, 1.0, vBurn.y );
+  return 0.05 + k.x * mix( 0.62, 1.12, k.y ) * mix( 0.62, 1.0, down ) + 0.16 * down + 0.10 * ( vFireH.x - 0.3 ) * vBurn.x + ( 0.10 + 0.34 * k.x ) * ( 1.0 - smoothstep( 0.0, 0.10, vFireH.y ) );
 }`;
 
 /* The pattern under it all, made once by code and laid side by side without a seam: two soft clouds, red and blue. */
@@ -77,7 +71,7 @@ export function burning(o, net, thin) {
 
 /* f: the outfit's entry, with `fire: { wave, much, flames, light }`. Call ignite() once per outfit, then lay(mesh, thin) on each of its meshes after every other material change. */
 export function ignite(f) {
-  const { wave = 0.055, much = 1, flames = 1, light = 1 } = f.fire, u = { fireTime: { value: 0 }, fireOf: { value: new T.Vector4(wave * 0.6, much, 0.055 * flames, light) }, fireTile: { value: pattern() }, fireDeep: { value: new T.Color() }, fireMid: { value: new T.Color() }, fireHot: { value: new T.Color() }, fireCore: { value: new T.Color() } };
+  const { wave = 0.055, much = 1, flames = 1, light = 1 } = f.fire, u = { fireTime: { value: 0 }, fireOf: { value: new T.Vector4(wave * 0.36, much, 0.007 * flames, light) }, fireTile: { value: pattern() }, fireDeep: { value: new T.Color() }, fireMid: { value: new T.Color() }, fireHot: { value: new T.Color() }, fireCore: { value: new T.Color() } };
   const sideOf = thin => thin ? 'vec3 fireSide = vec3( 0.0, 0.0, 1.0 );' : 'vec3 fireSide = normalize( vec3( vFireAt.x, 0.0, vFireAt.z + 0.03 ) + 1e-4 );';      // a sleeve swings to and fro, a skirt out and in; both faces of a thick edge go the same way
   function lay(o, thin) {
     if (!o.isSkinnedMesh) return; burning(o, f.net, thin); const m = o.material, unit = { value: new T.Vector4(o.position.x, o.position.y, o.position.z, o.scale.x) }, before = m.onBeforeCompile, key = m.customProgramCacheKey();
@@ -90,12 +84,10 @@ export function ignite(f) {
       p.fragmentShader = p.fragmentShader.replace('#include <common>', (thin ? '' : '#define FIRE_ROUND\n') + '#include <common>' + ON)
         .replace('#include <map_fragment>', '#include <map_fragment>\n  vec3 firePaint = texture2D( map, vMapUv ).rgb;')
         .replace('#include <opaque_fragment>', thin ? `
-  { float cut, h = fireHeat( fireAcross(), cut ), on = smoothstep( 0.0, 0.5, vBurn.y + 0.25 * h ) * fireOf.y; outgoingLight = mix( outgoingLight, fireRamp( h ), on );
-    // lower down the darker cloth thins away, as if it had burnt
-    diffuseColor.a = max( diffuseColor.a, on * mix( 0.45, 0.92, smoothstep( 0.1, 0.6, h ) ) ) * smoothstep( 0.0, 0.16, cut ) * mix( 1.0, smoothstep( 0.06, 0.40, h ), 0.85 * smoothstep( 0.35, 0.95, vBurn.y ) ); if ( diffuseColor.a < 0.02 ) discard; }
+  { float h = fireHeat( fireAcross() ), on = smoothstep( 0.0, 0.5, vBurn.y + 0.25 * h ) * fireOf.y; outgoingLight = mix( outgoingLight, fireRamp( h ), on );
+    diffuseColor.a = max( diffuseColor.a, on * mix( 0.45, 0.88, smoothstep( 0.1, 0.6, h ) ) ); }
 #include <opaque_fragment>` : `
-  { float top = max( firePaint.r, 0.02 ), red = 1.0 - smoothstep( 0.20, 0.36, firePaint.g / top ), cut, h = fireHeat( fireAcross(), cut ), lum = dot( outgoingLight, vec3( 0.30, 0.59, 0.11 ) );      // what is painted red burns; skin and gold do not
-    if ( cut < 0.0 ) discard;
+  { float top = max( firePaint.r, 0.02 ), red = 1.0 - smoothstep( 0.20, 0.36, firePaint.g / top ), h = fireHeat( fireAcross() ), lum = dot( outgoingLight, vec3( 0.30, 0.59, 0.11 ) );      // what is painted red burns; skin and gold do not
     outgoingLight = mix( outgoingLight, fireRamp( h ) * ( 0.62 + 0.55 * smoothstep( 0.0, 0.11, lum ) ), red * fireOf.y );
     outgoingLight *= 1.0 + fireOf.w * ( 1.0 - red ) * 0.12 * smoothstep( 1.12, 0.62, vFireAt.y ) * smoothstep( 0.02, 0.45, vFireAt.y ) * fireMid; }
 #include <opaque_fragment>`);
