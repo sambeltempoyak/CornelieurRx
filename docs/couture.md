@@ -1,7 +1,7 @@
 # The couture dresses
 
-Hygieia sells five: the burgundy kebaya (C021, £48,000), the champagne satin gown (C031, £60,000), the burgundy satin dress (C033, £67,500), the crimson sequin gown (C030, £75,000) and the
-black crystal gown (C032, £90,000). These last four are the finale: at her own pay they come after the last building of the town ([economy.md](economy.md)). What sets the five apart is a
+Hygieia sells six: the burgundy kebaya (C021, £48,000), the champagne satin gown (C031, £60,000), the burgundy satin dress (C033, £67,500), the crimson sequin gown (C030, £75,000),
+the ivory satin gown with a white fur stole (C034, £82,500) and the black crystal gown (C032, £90,000). These last five are the finale: at her own pay they come after the last building of the town ([economy.md](economy.md)). What sets the six apart is a
 skirt that moves as one sheet of cloth, and three colours at the tailor.
 
 ## The skirt is a net of small bones
@@ -63,6 +63,16 @@ The burgundy satin dress has two long sleeves of thin cloth that hang from her l
 - `sleeves: 1` in `sheer`: the thin cloth on her arm bends round the elbow exactly as the skin in it does (`ocha-arm.js`). Close to the arm the cloth goes with the arm, further down with the net.
 - Her own arm is a few millimetres slimmer inside the sleeve, at the elbow, so that no skin comes through the bend.
 - Where a skirt starts at her hips (the gold belt), the row of the bodice under the belt goes with her hips too; else a gap opens when they tilt.
+
+## A stole that hangs from her elbows
+The ivory gown has a white fur stole over her back and arms, with long ends that hang from her elbows. Each end is a part of `net.parts`, 3 strands of 10 joints, sewn to her upper and lower arm.
+
+- `side: 1` as for a sleeve, so that the ends never hide a leg (`ocha-tuck.js`), and `round: 1`: a stole is thick, with a skin all round. Turned about like a sheet it would show its inside, so here its own strands tell the way it faces.
+- `over: 1`: the ends lie on the skirt and are kept out of it. `floor` is how high above the ground the net stays, for something thicker than cloth.
+- `inside` tells where the skirt lies in the picture. Only there the back of the cloth is darkened (`lining`); a bit of fur that turns over stays as light as the rest.
+- `seam: 1` on the skirt: the last row that is sewn all round looks up only. Below it the two edges of the wrap go their own ways, and without this the seam opened by a finger.
+- On her arms the stole goes no more than two thirds with the arm itself: something laid over an arm bends with it but does not turn with it.
+- The patches of the skirt are cut along its folds as it hangs, not all one way. A fold's edge is a clean line then, and no saw.
 
 ## A bigger budget
 Hygieia's dresses may have more points than any other outfit, so that the glamour stays: up to 50,000 triangles (25,000 quads) against about 17,000, one 2048 picture and
