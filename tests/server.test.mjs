@@ -214,6 +214,15 @@ test('the dense files of a laptop: a kit of their own, behind the same tick, tha
   assert.equal(s.call('kitFiles', tok, ['hd.json']).result.files['hd.json'], null);
 });
 
+test('the finest files (Better quality) are a third kit, apart from the other two', () => {
+  const s = server(); s.putKit('C001.glb', 'light'); s.ctx.indexKit(); const tok = s.signIn().result.token, sh = s.players(), priv = s.folder(s.props.FOLDER_PRIVATE);
+  assert.equal(s.call('kitInfo', tok, 'max').code, 'NOT_APPROVED'); sh.rows[1][sh.rows[0].indexOf('approved')] = true;
+  assert.deepEqual(s.call('kitInfo', tok, 'max').result, { version: '', files: {}, at: {}, which: 'max' });
+  priv.createFolder('kit-hd').createFile('C001.glb', Buffer.from('dense')); priv.createFolder('kit-max').createFile('C001.glb', Buffer.from('finest')); s.ctx.indexKit();
+  const text = (...w) => Buffer.from(s.call('kitFiles', tok, ['C001.glb'], ...w).result.files['C001.glb'].b64, 'base64').toString();
+  assert.deepEqual([text(), text('hd'), text('max'), text('anything else'), text('constructor')], ['light', 'dense', 'finest', 'light', 'light']);
+});
+
 test('a newer kit keeps the files that did not change', async () => {
   const { unchanged } = await import('../src/core/kit.js');
   const old = { version: 'a', sizes: { x: 1, y: 2, z: 3, gone: 4 }, at: { x: 10, y: 10, z: 10, gone: 10 } };

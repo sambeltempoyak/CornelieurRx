@@ -864,14 +864,19 @@ var KIT_FOLDER = 'kit';
 var KIT_BUDGET = 3500000; // bytes of files in one answer; a bigger file travels alone
 var KIT_CACHE = 'crx-kit-index';
 // The dense files for laptops, in a folder of their own: a phone fetches everything that is in `kit`, so they must never lie there.
-var KIT_HD = 'kit-hd';
+// kit-hd is what every laptop wears; kit-max, still finer, only comes to one where "Better quality" was chosen.
+var KIT_FINE = { hd: { folder: 'kit-hd', id: 'KIT_HD_INDEX_ID', index: 'kit-hd-index.json', cache: 'crx-kit-index-hd' }, max: { folder: 'kit-max', id: 'KIT_MAX_INDEX_ID', index: 'kit-max-index.json', cache: 'crx-kit-index-max' } };
+function kitFine_(which) { return which === 'hd' || which === 'max' ? KIT_FINE[which] : null; }
 
 /** Reads 70 PRIVATE/kit once and remembers what is in it. Run after every change to that folder. */
 function indexKit() {
   var priv = DriveApp.getFolderById(prop_('FOLDER_PRIVATE', true));
   child_(priv, KIT_FOLDER);
   // Trouble with the dense files must not hold up the ones everybody needs.
-  try { if (priv.getFoldersByName(KIT_HD).hasNext()) indexFolder_(priv, KIT_HD, 'KIT_HD_INDEX_ID', 'kit-hd-index.json', KIT_CACHE + '-hd'); } catch (e) { Logger.log('kit-hd was not read: ' + e.message); }
+  Object.keys(KIT_FINE).forEach(function (w) {
+    var k = KIT_FINE[w];
+    try { if (priv.getFoldersByName(k.folder).hasNext()) indexFolder_(priv, k.folder, k.id, k.index, k.cache); } catch (e) { Logger.log(k.folder + ' was not read: ' + e.message); }
+  });
   return indexFolder_(priv, KIT_FOLDER, 'KIT_INDEX_ID', 'kit-index.json', KIT_CACHE);
 }
 function indexFolder_(priv, folder, idProp, indexName, cacheKey) {
@@ -894,10 +899,10 @@ function indexFolder_(priv, folder, idProp, indexName, cacheKey) {
   return index;
 }
 function kitIndex_(which) {
-  var hd = which === 'hd', key = hd ? KIT_CACHE + '-hd' : KIT_CACHE, cache = CacheService.getScriptCache(), json = cache.get(key);
+  var fine = kitFine_(which), key = fine ? fine.cache : KIT_CACHE, cache = CacheService.getScriptCache(), json = cache.get(key);
   if (json) return JSON.parse(json);
-  var id = prop_(hd ? 'KIT_HD_INDEX_ID' : 'KIT_INDEX_ID');
-  if (!id) return hd ? { version: '', files: {} } : indexKit();
+  var id = prop_(fine ? fine.id : 'KIT_INDEX_ID');
+  if (!id) return fine ? { version: '', files: {} } : indexKit();
   json = DriveApp.getFileById(id).getBlob().getDataAsString();
   if (json.length < 95000) cache.put(key, json, CACHE_SECONDS);
   return JSON.parse(json);
@@ -913,7 +918,7 @@ function apiKitInfo(token, which) {
   kitUser_(token);
   var index = kitIndex_(which), sizes = {}, at = {};
   Object.keys(index.files).forEach(function (n) { sizes[n] = index.files[n].size; at[n] = index.files[n].at; });
-  return { version: index.version, files: sizes, at: at, which: which === 'hd' ? 'hd' : 'kit' };
+  return { version: index.version, files: sizes, at: at, which: kitFine_(which) ? which : 'kit' };
 }
 
 /** A few files by name, as base64. `left` lists the names that did not fit in this answer. */

@@ -11,11 +11,11 @@
   button:not(:disabled), a, summary { cursor: pointer; }
 
   /* ---------- the town: one line on top, the rest of the window is hers ---------- */
-  .hometop { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px 22px; padding: 14px 22px 26px; background: linear-gradient(180deg, rgba(52,30,96,.5), rgba(52,30,96,0)); }
+  .hometop { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px 18px; padding: 14px 22px 26px; background: linear-gradient(180deg, rgba(52,30,96,.5), rgba(52,30,96,0)); }
   .homebar { display: contents; }
   .hometitle { order: 0; flex: 0 1 auto; }
-  .homebooks { order: 1; flex: 0 1 430px; }
-  .rings { order: 2; flex: 1 1 500px; max-width: 640px; margin-left: auto; padding: 0; justify-content: space-between; }
+  .homebooks { order: 1; flex: 0 1 400px; }
+  .rings { order: 2; flex: 1 1 430px; max-width: 640px; margin-left: auto; padding: 0; justify-content: space-between; }
   .homeright { order: 3; }
   .homeocha { left: 12px; width: 300px; height: min(52%, 460px); }
   .homesay { left: 262px; bottom: min(33%, 292px); max-width: 300px; font-size: 14.5px; padding: 10px 28px 11px 14px; }
