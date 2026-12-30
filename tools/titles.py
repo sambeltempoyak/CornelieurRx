@@ -85,9 +85,9 @@ def thin(pts, eps):   # Ramer, Douglas and Peucker
     m = max(range(len(pts)), key=lambda i: (pts[i][0] - pts[0][0]) ** 2 + (pts[i][1] - pts[0][1]) ** 2)
     return run(0, m)[:-1] + run(m, len(pts) - 1)
 # (package, weight-style, words, before). A word's key in LETTERS is the word itself, with `before` in front of it when another face has the same word.
-SIGNS = [('grand-hotel', '400-normal', ("Dorothy's",)), ('libre-caslon-text', '700-normal', ('JACOB', 'BELL')), ('bodoni-moda', '700-normal', ('MAUVEINE', 'M')),
+SIGNS = [('grand-hotel', '400-normal', ('Dorothy', 'Hodgkin')), ('libre-caslon-text', '700-normal', ('JACOB', 'BELL')), ('bodoni-moda', '700-normal', ('MAUVEINE', 'M')),
          ('im-fell-double-pica', '400-normal', ('BARBER', 'SURGEON')), ('im-fell-double-pica', '400-italic', ('&',)),
-         ('paytone-one', '400-normal', ('DOROTHYS',), 'atoms:'), ('yellowtail', '400-normal', ("Dorothy's",), 'script:'), ('limelight', '400-normal', ('MAUVEINE',), 'blade:'),
+         ('paytone-one', '400-normal', ('DOROTHYH',), 'atoms:'), ('yellowtail', '400-normal', ('Dorothy', 'Hodgkin'), 'script:'), ('limelight', '400-normal', ('MAUVEINE',), 'blade:'),
          ('aref-ruqaa', '700-normal', ('SAPPHIRE', 'PRESCRIPTION')), ('marcellus-sc', '400-normal', ('HYGIEIA',))]
 out = ['// Written by tools/titles.py: the outlines of the lettering on the shop signs. Do not edit by hand.', 'export const LETTERS = {']
 for pk, ws, words, *before in SIGNS:

@@ -214,7 +214,7 @@ function tower(B, G, s, z, v, R = 1.7) { B.s = s; B.z = z; B.shop = 0; const w =
   for (let i = 0; i < 16; i++) { const a = Math.PI * i / 15, q = B.at(-Math.cos(a) * (R + .85), v + 1.02, w + Math.sin(a) * (R + .85)); G.add(q.x, q.y, q.z, .16, WARM[i % 3]); } }
 
 // The name once more, small, on the band over its own windows: for the walk to the door and for a look along the fronts.
-const FASCIA = { dorothy: [["Dorothy's"], .5, '#DDF1FF', 0], barber: [['BARBER', '&', 'SURGEON'], .38, '#FFF3D2', .04], mauveine: [['MAUVEINE'], .34, '#FFE9B4', .3], bell: [['JACOB', 'BELL'], .4, '#FFE2A0', .05], sapphire: [['SAPPHIRE', 'PRESCRIPTION'], .34, '#FFE9B4', .10], hygieia: [['HYGIEIA'], .4, '#6A3A2A', .42] };
+const FASCIA = { dorothy: [['Dorothy', 'Hodgkin'], .5, '#DDF1FF', 0], barber: [['BARBER', '&', 'SURGEON'], .38, '#FFF3D2', .04], mauveine: [['MAUVEINE'], .34, '#FFE9B4', .3], bell: [['JACOB', 'BELL'], .4, '#FFE2A0', .05], sapphire: [['SAPPHIRE', 'PRESCRIPTION'], .34, '#FFE9B4', .10], hygieia: [['HYGIEIA'], .4, '#6A3A2A', .42] };
 function fascia(B, q, shop) {
   B.s = q.s; B.z = q.z; B.shop = shop; const [words, cap, color, track] = FASCIA[q.id], gs = words.flatMap((w, i) => [...(i ? [null] : []), ...LETTERS[w]]), adv = g => (g ? g[0] / 100 * cap + track * cap : cap * .4), W = gs.reduce((a, g) => a + adv(g), 0) - track * cap; let u = -W / 2;
   for (const g of gs) { if (g) { const at = u; letter(B, g, (x, y) => B.at(q.L / 2 + (q.s < 0 ? 1 : -1) * (at + x), 4.7 + (.7 - cap) / 2 + y, .215), cap, color, 1); } u += adv(g); } B.shop = 0;

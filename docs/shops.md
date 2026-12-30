@@ -5,7 +5,7 @@ its name already carries (`SHOPS` in `src/ui/shop-art.js`). The test: cover the 
 
 | House | Sells | It would commission | Typeface (all SIL OFL) | Mark |
 |---|---|---|---|---|
-| **Dorothy's** | what she wears to the office: blouses, black tailoring, a trench coat, wool and tweed: £520 to £8,800 | A milk-bar sign of 1951: a long navy enamel pan with round ends, the name in one glass tube, rising as on a sports shirt, a coral stroke under it. Three rods with a ball each, as the Festival of Britain ended everything. Cold neon light. High on the near left front. | Grand Hotel: one even line, the way a tube is bent | Six dots round a ring: her insulin crystal as the Festival Pattern Group printed it. The same figure is on the shop's wall. |
+| **Dorothy Hodgkin** | what she wears to the office: blouses, black tailoring, a trench coat, wool and tweed: £520 to £8,800 | A milk-bar sign of 1951: a long navy enamel pan with round ends, the name on two lines in glass tube, rising as on a sports shirt, a coral stroke under it. Three rods with a ball each, as the Festival of Britain ended everything. Cold neon light. High on the near left front. | Grand Hotel: one even line, the way a tube is bent | Six dots round a ring: her insulin crystal as the Festival Pattern Group printed it. The same figure is on the shop's wall. |
 | **Barber & Surgeon** | four haircuts | The pole is the arm: red for surgery, white for barbering, turning, a brass ball at its end. Under it on two chains a plaque of oxblood enamel lettered as a sign-writer does a window: one word on an arch, one on a line, the & between. Bulbs round it that run when the shop is lit. | The Fell types (IM Fell Double Pica on the sign, IM Fell English SC inside): the letters London printed with while the two trades were one company, 1540 to 1745 | The italic & that joined the two trades |
 | **Mauveine** | dates, dinners, galas, a silk wrap dress and the Christmas party, £4,800 to £36,000 | No board at all. One length of silk in Perkin's colour from a gilded pole, the name worked down it in gold, a gold fringe. It stirs. A house at these prices shows cloth, not a sign. Near right, at the edge of the picture. | Bodoni Moda, capitals set wide: the fashion letter, and the "modern" face of 1856 | The drop of dye he found at the bottom of his flask, hung from the pole as a jewel, an M in it |
 | **Jacob Bell** | casual and sporty: tank top, gym sets, hoodies, a football shirt, autumn layers, linen, tennis whites: £95 to £920 | A chemist's label made large: a painted green board with its corners cut in, gilded letters with a painted shade, hung from wrought iron with a scroll, two brass swan-neck lamps over it. Far right, under the silk. | Libre Caslon Text bold: Caslon was the English letter of 1798, when his father opened on this street | A gilded bell in the board's crest: his name |
@@ -16,7 +16,7 @@ The names Hygieia and Sapphire Prescription are the maker's own choice. These tw
 to show both (`open(true)`, `tellNew` in `src/screens/shops.js`). Their ground floors are in `src/ui/street-houses.js`, drawn whole instead of by `front`.
 
 ## What a shop sells
-By what she wears it for, as the maker set it on 29 December 2026: Jacob Bell casual and sporty, Dorothy's for the office, Mauveine for dates, dinners and events, Hygieia the couture she reaches
+By what she wears it for, as the maker set it on 29 December 2026: Jacob Bell casual and sporty, Dorothy Hodgkin for the office, Mauveine for dates, dinners and events, Hygieia the couture she reaches
 last, Sapphire Prescription every jewel and all glasses. `RAILS` in `src/content/outfits.js` lists the outfits of each shop (`SOLD_AT` reads it by outfit), so **a new piece is one id in that list**. A shop of kind `gem`
 sells the jewels that name it in `src/content/jewels.js`. Moving a piece never touches a save: what she has is kept by its own id.
 
@@ -27,7 +27,7 @@ four that hang first were picked by the first player herself, 25 Dec 2026.
 
 | House | Hangs first | The others |
 |---|---|---|
-| Dorothy's | `crystal`: her insulin figure of 1951 as a lamp of coloured dots, the name thrown across it on a coral flash (Yellowtail, Apache Licence 2.0) | `tube`: the milk bar sign described above. `atoms`: her name as a molecule, eight enamel discs bonded in a zigzag (Paytone One) |
+| Dorothy Hodgkin | `crystal`: her insulin figure of 1951 as a lamp of coloured dots, the name thrown across it on a coral flash (Yellowtail, Apache Licence 2.0) | `tube`: the milk bar sign described above. `atoms`: her name as a molecule, DOROTHY and the H of Hodgkin, eight enamel discs bonded in a zigzag (Paytone One) |
 | Barber & Surgeon | `plaque`: the pole and plaque described above | `shears`: hung open from two chains, a word cut into each blade. `tower`: the pole at its full height, two plates clasped round it |
 | Mauveine | `blade`: tall, stepped, with bulbs round it (Limelight) | `silk`: the length of silk described above |
 | Jacob Bell | `bell`: a green enamel bell with his name round it, a lamp for a clapper | `board`: the label described above. `carboy`: the great glass flask of a chemist's window, his name on its label |
