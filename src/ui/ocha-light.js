@@ -27,7 +27,7 @@ export const LIGHT = {
 };
 
 // The richer light of a laptop (ocha-rays.js) puts its questions in here while it is on; on every other device this stays empty.
-export const RAYS = { on: null };
+export const RAYS = { on: null, trial: false };
 
 const KEY = 'crx-light';
 try { if (localStorage.getItem(KEY) === '0') LIGHT.amount.value = 0; } catch (e) { /* no storage: stay on */ }
@@ -82,10 +82,10 @@ export function softLight(m) {
       .replace('#include <begin_vertex>', '#ifndef USE_SKINNING\n  vec3 transformedNormal = normalMatrix * vec3( normal );\n#endif\n  vOlN = transformedNormal;\n#include <begin_vertex>');
     p.fragmentShader = p.fragmentShader.replace('#include <common>', '#include <common>' + FRAG_HEAD)
       .replace('#include <opaque_fragment>', 'outgoingLight = ochaLight( outgoingLight );\n#include <opaque_fragment>');
-    const r = m.defines && m.defines.OCHA_RAYS && RAYS.on; if (!r) return;
+    const r = (RAYS.trial || (m.defines && m.defines.OCHA_RAYS)) && RAYS.on; if (!r) return;
     Object.assign(p.uniforms, r.uniforms, { rtRest: m.userData.rest });
     p.vertexShader = p.vertexShader.replace('#include <common>', '#include <common>' + r.vert).replace('#include <project_vertex>', '#include <project_vertex>' + r.at);
-    p.fragmentShader = p.fragmentShader.replace('varying vec3 vOlN; varying vec2 vOlP;', 'varying vec3 vOlN; varying vec2 vOlP;' + r.frag)
+    p.fragmentShader = p.fragmentShader.replace('varying vec3 vOlN; varying vec2 vOlP;', 'varying vec3 vOlN; varying vec2 vOlP;' + r.frag).replace('void main() {', 'void main() {\n  if ( rtOn < - 0.5 ) { gl_FragColor = vec4( 0.0 ); return; }')
       .replace('outgoingLight = ochaLight( outgoingLight );', 'rtAsk( normalize( vOlN ) * ( gl_FrontFacing ? 1.0 : - 1.0 ) ); outgoingLight = rtLay( outgoingLight );\noutgoingLight = ochaLight( outgoingLight );');
   };
   m.customProgramCacheKey = () => 'ocha-light:' + m.name;
