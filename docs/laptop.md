@@ -24,6 +24,20 @@ One game, one save, one address. On a laptop the pages are laid out for a wide w
 - Its files are a third kit, `70 PRIVATE/kit-max`, served as `'max'`: same names, same `hd.json`. On the device: `her-max-…`, note `crx-kit-max`. While a finer piece travels she wears the dense one; what `kit-max` lacks comes from `kit-hd`.
 - Switching back wears the dense set at once and keeps the finer files until sign-out. Trying it: `globalThis.CRX_KIT_MAX` beside `CRX_KIT_HD`.
 
+## The richer light (`src/ui/ocha-rays.js`)
+Comes and goes with "Better quality", at once. Ejak asked for ray tracing as in a laptop game (30 December 2026). A web page has no way to the graphics chip's ray tracing: neither WebGL nor WebGPU offers it. So the same question, "is this
+point seen from there?", is asked another way, for every picture.
+- **Eight places** round her: the lamp, where the light in her pictures comes from, and seven parts of the room. From each she is drawn as a map of distances, with her own materials: whatever moves a point (bones, nets, arms, waves, a wrap) moves its shadow.
+  The lamp's map is 2048, new in every picture; the room's are 512, every other one in turn.
+- **Never a shadow twice.** Her pictures hold ray-traced light already. When she puts something on, the eight questions are asked once of the pose the picture was made in and kept for every point (`rest`). Only what has changed since is laid on: a new shadow
+  darkens, one that went away gives a little light back. In that pose nothing is added. The lamp turns with her, as the painted light does.
+- **What one sees:** soft shadows of a hand, an arm, her chin and hair, wider the further away they fall; darker creases; a real shadow on the floor in place of the disc; on satin, pearl, leather and sequins a mirrored room, dimmed where she herself stands in the way.
+  Her face keeps its own light nearly whole (`calm` in `rtLay`).
+- Strengths: `rtMix` = shadow, crease, light given back, reflection. Not in the jog: she is mirrored there and quick.
+- Tulle, sparks and other see-through things throw no shadow and take none. Jewels throw one and take none.
+- A phone never fetches the file, and its shaders are the ones it always had (`tests/rays.test.mjs`). Trying it anywhere: `globalThis.CRX_RAYS = true` before the figure is made.
+- `isXRRenderTarget` on the maps is no mistake: three.js then uses the programs she already has, instead of making each a second time. Look there again if `vendor/three` is replaced.
+
 ## How it arrives (`src/ui/dense.js`, `better()` in `src/ui/ocha3d.js`)
 The light kit first, so the game opens as fast as on a phone. Then one piece at a time: what she wears, what is hers, what is in the shops; nothing travels during a shift or a jog. Next time what is
 kept is worn from the start. A piece that is not in the list, not complete or not readable stays light. A server from before the dense kit leaves everything light.

@@ -37,6 +37,9 @@ vec3 ochaSilk( vec3 c, vec2 uv ) {
   vec3 lit = c * ( 1.0 - silkTone.y * ( 1.0 - min( lamp + pane, 1.0 ) ) );
   lit *= mix( vec3( 1.0 ), mix( vec3( 0.955, 0.975, 1.025 ), vec3( 1.025, 0.97, 0.975 ), 0.5 + 0.5 * n.x ), silkTone.w );   // pearl turns from rose to blue round her
   shine *= open * silkTone.z * mix( 1.0, mix( 0.5, 1.0, max( c.r, max( c.g, c.b ) ) ), silkTone.w );   // dyed dark, the same dress wants half of it
+  #ifdef OCHA_RAYS
+    shine *= 1.0 - 0.7 * rtShade; return rtShine( mix( c, lit + shine * ( 1.0 - lit ), on ), d.g, on );
+  #endif
   return mix( c, lit + shine * ( 1.0 - lit ), on );
 }`;
 
