@@ -201,6 +201,19 @@ test('an account whose Google id was stored bare or rounded is still the same ac
   s.signIn({ sub: '117257547297024564495', email: 'b@gmail.com' }); assert.equal(sh.rows.length, 3);
 });
 
+test('the dense files of a laptop: a kit of their own, behind the same tick, that nobody meets without asking', () => {
+  const s = server(); s.putKit('kit.json', '{}'); s.putKit('C001.glb', 'light'); s.ctx.indexKit();
+  const tok = s.signIn().result.token, sh = s.players(); assert.equal(s.call('kitInfo', tok, 'hd').code, 'NOT_APPROVED'); assert.equal(s.call('kitFiles', tok, ['C001.glb'], 'hd').code, 'NOT_APPROVED');
+  sh.rows[1][sh.rows[0].indexOf('approved')] = true;
+  assert.deepEqual(s.call('kitInfo', tok, 'hd').result, { version: '', files: {}, at: {}, which: 'hd' });      // no such folder yet
+  const was = s.call('kitInfo', tok).result, hd = s.folder(s.props.FOLDER_PRIVATE).createFolder('kit-hd'); hd.createFile('hd.json', Buffer.from('{"v":1}')); hd.createFile('C001.glb', Buffer.from('dense one')); s.ctx.indexKit();
+  assert.deepEqual(s.call('kitInfo', tok, 'hd').result.files, { 'hd.json': 7, 'C001.glb': 9 });
+  assert.deepEqual(s.call('kitInfo', tok).result, was);      // a phone is told of nothing new, and fetches nothing anew
+  const text = r => Buffer.from(r.result.files['C001.glb'].b64, 'base64').toString();
+  assert.equal(text(s.call('kitFiles', tok, ['C001.glb'], 'hd')), 'dense one'); assert.equal(text(s.call('kitFiles', tok, ['C001.glb'])), 'light');
+  assert.equal(s.call('kitFiles', tok, ['hd.json']).result.files['hd.json'], null);
+});
+
 test('a newer kit keeps the files that did not change', async () => {
   const { unchanged } = await import('../src/core/kit.js');
   const old = { version: 'a', sizes: { x: 1, y: 2, z: 3, gone: 4 }, at: { x: 10, y: 10, z: 10, gone: 10 } };

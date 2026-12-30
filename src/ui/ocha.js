@@ -7,7 +7,9 @@
 // Scenes: home, wardrobe, cards, jog. Moods: smile, wink, think, proud, soft, cheer.
 import { S } from '../core/store.js';
 import { CFG } from '../core/config.js';
-import { kitAllowed, openPrivateKit } from '../core/kit.js';
+import { kitAllowed, openPrivateKit, openDenseKit } from '../core/kit.js';
+import { dense } from './device.js';
+import { OUTFITS } from '../content/outfits.js';
 import { toast } from './dom.js';
 
 let three = null, trying = null, host = null, hostOpts = null, world = null, files = null;
@@ -27,8 +29,17 @@ const quiet = async () => { while (busy()) await new Promise(ok => setTimeout(ok
 async function follow(kit, rest, tries = 0) {
   const hers = n => S.owned.some(id => n.startsWith(id)) || S.hairs.some(id => n.startsWith(id));
   try { await kit.load(n => rest(n) && hers(n), () => {}, 1, quiet); await kit.load(rest, () => {}, 1, quiet); }
-  catch (e) { if (tries < 6 && e.code !== 'NOT_APPROVED' && e.code !== 'SIGNED_OUT') setTimeout(() => follow(kit, rest, tries + 1), 30000 * (tries + 1)); }
+  catch (e) { if (tries < 6 && e.code !== 'NOT_APPROVED' && e.code !== 'SIGNED_OUT') { await new Promise(ok => setTimeout(ok, 30000 * (tries + 1))); return follow(kit, rest, tries + 1); } }
 }
+// On a laptop her clothes come once more, dense and in 4K (ui/dense.js). A phone never gets as far as asking for them.
+async function finer(light, tries = 0) {
+  try {
+    const kit = globalThis.CRX_KIT_HD ? folderKit(globalThis.CRX_KIT_HD) : dense() ? await openDenseKit() : null;
+    if (kit && three.better && (!kit.has || kit.has('hd.json'))) await (await import('./dense.js')).dress4k(three, kit, { want: () => [S.wear, ...S.owned, ...OUTFITS.map(o => o.id)], light, calm: quiet });
+  } catch (e) { console.warn('the dense clothes wait:', e.message); if (tries < 4 && e.code !== 'NOT_APPROVED' && e.code !== 'SIGNED_OUT') setTimeout(() => finer(null, tries + 1), 60000 * (tries + 1)); }
+}
+// a folder of dense files, for trying them before they are in the private kit
+const folderKit = base => ({ has: () => true, kept: async () => true, url: async n => base + n, load: async () => {} });
 
 // Bring her in, once. With a kit folder her files are read from it as they are
 // needed; from the server she comes first, in what she wears (onProgress(done, total) in
@@ -37,7 +48,7 @@ async function follow(kit, rest, tries = 0) {
 export function bringOcha(onProgress = () => {}) {
   if (three) return Promise.resolve(true);
   return trying ||= (async () => {
-    let kit = null;
+    let kit = null, light = null;
     if (!kitUrl()) {
       if (!kitAllowed()) throw new Error('This account does not receive her files.');
       kit = await openPrivateKit();
@@ -46,12 +57,13 @@ export function bringOcha(onProgress = () => {}) {
       const { wear, hair } = S, still = n => /^C\d{3}\.glb$/.test(n) && kit.has(n.replace('.glb', '_cloth.glb')),      // the same outfit without moving cloth: only an older game reads it
         now = n => !still(n) && !/late/.test(n) && (!/^[BC]\d{3}/.test(n) || n.startsWith(wear) || n.startsWith(hair));      // '…-late': moves she can do without at first
       await kit.load(now, onProgress);
-      setTimeout(() => follow(kit, n => !now(n) && !still(n)), 6000);
+      light = new Promise(ok => setTimeout(ok, 6000)).then(() => follow(kit, n => !now(n) && !still(n)));
     }
     const m = await import('./ocha3d.js');
     three = await m.openKit(kitUrl(), kit, { outfit: S.wear, hair: S.hair }); if (world) three.world(world);
     if (host) put(host);
     if (soonWorld) ochaWarm(...soonWorld);
+    finer(light);
     return true;
   })().finally(() => { trying = null; });
 }

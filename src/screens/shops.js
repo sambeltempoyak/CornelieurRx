@@ -9,6 +9,7 @@
 //   Sapphire Prescription: her glasses and jewellery (content/jewels.js), tried on over her own clothes with the view close to the place; the five words above go from one place to the next.
 //   the tailor (ui/tailor.js), in every shop with clothes: makes what is tried on, or anything she already has, in a new colour.
 // She pays from her own purse (S.purse), never from the Foundation.
+import { wide } from '../ui/device.js';
 import { S, on, patch, buyOutfit, buyHair, buyJewel, orderColour, wearColour, dropColour, coloursOf } from '../core/store.js';
 import { OUTFITS, HAIR, SOLD_AT, outfitCost, hairCost, tailorFee } from '../content/outfits.js';
 import { JEWELS, JEWEL, SLOTS, COVERED, tale } from '../content/jewels.js';
@@ -231,7 +232,7 @@ function enter(id, from) {
   going = false; through(() => {
   inside = { shop: s, id: null, busy: false, want: null, bought: false, table: null, over: '', body: S.wear };   // table: the tailor is at work, { list, was, off, of, part, picks }: picks are the colours tried on the dress `of`, `part` the one under the wheel. over: what of her own clothes hides the piece. body: the clothes she stands in
   scr.innerHTML = `<div class="shin" data-house="${s.id}" style="--w:${s.wall[0]};--a:${s.accent};--f0:${s.floor[0]}"><header class="shhead in"><button class="back" data-out="1" aria-label="Back to the street">${ICON.back}</button><button class="shname" data-story="1" aria-label="${esc(s.name)}: why it is called that"><i class="shmark">${shopMark(s.id)}</i><b class="t-${s.id}">${esc(s.name)}</b><small>${esc(s.line)}</small></button><div class="rm-purse" aria-label="Her purse">${ICON.purse}<b class="num" id="shPurse">${change(S.purse)}</b></div></header>
-    <div class="rm-stage" data-swipe="1"><div class="rm-set"><div class="rm-art">${shopRoom(s, colsOf(s))}</div><div class="rm-ocha" id="shOcha"></div><i class="shflash" id="shFlash"></i></div>
+    <div class="rm-stage" data-swipe="1"><div class="rm-set"><div class="rm-art">${shopRoom(s, colsOf(s))}${wide() ? ['l', 'r'].map(x => `<div class="rm-wing ${x}" aria-hidden="true">${shopRoom(s, colsOf(s))}</div>`).join('') : ''}</div><div class="rm-ocha" id="shOcha"></div><i class="shflash" id="shFlash"></i></div>
       <div class="shtitle" id="shTitle" aria-live="polite"></div><div class="shstory" id="shStory" hidden></div>
       <span id="shArrows"></span>
       ${turnHint()}

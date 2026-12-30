@@ -24,7 +24,7 @@
   .askpill { right: 26px; bottom: 98px; }
   .where .homeocha, .wheremenu { --tall: min(76vh, 720px); height: var(--tall); width: calc(var(--tall) * .68); left: calc(50% - var(--tall) * .4); }
   .homeveil { background: radial-gradient(60% 80% at 50% 70%, rgba(60,34,100,.3), rgba(40,22,74,.74)); }
-  .spotveil { background: linear-gradient(270deg, rgba(48,24,84,.86) 0%, rgba(66,34,104,.6) 34%, rgba(110,60,130,.1) 58%, rgba(255,180,140,0) 70%); }
+  .spotveil { background: linear-gradient(270deg, rgba(48,24,84,.86) 0%, rgba(66,34,104,.62) 30%, rgba(88,46,118,.24) 50%, rgba(255,180,140,0) 80%); }
   .spotlight { background: radial-gradient(40% 60% at 31% 48%, rgba(255,238,205,.42) 0%, rgba(255,226,190,.2) 48%, rgba(255,214,180,0) 100%); }
   .spotcard, .spotcard.long { left: auto; right: 4vw; bottom: auto; top: 14%; width: 430px; max-width: none; height: min(66%, 540px); padding: 24px 26px 14px; border-radius: 24px; }
   .spotcard h2 { font-size: 28px; } .sp-over { font-size: 13px; } .sp-pages { margin-inline: -26px; } .sp-page { padding-inline: 26px; } .sp-page p { font-size: 15px; } .sp-page .sp-stage { font-size: 18px; } .sp-t { font-size: 14px; }
@@ -60,6 +60,7 @@
   /* ---------- her wardrobe: the room goes on at both sides ---------- */
   .wr .rm-art::before, .wr .rm-art::after { content: ""; position: absolute; top: 0; width: 100%; height: 100%; background: url(../assets/room/dressing.webp) center / 100% 100%; transform: scaleX(-1); }
   .wr .rm-art::before { right: calc(100% - 1px); } .wr .rm-art::after { left: calc(100% - 1px); }
+  .rm-wing { position: absolute; top: 0; width: 100%; height: 100%; transform: scaleX(-1); } .rm-wing.l { right: calc(100% - 1px); } .rm-wing.r { left: calc(100% - 1px); }
   .rm-arrow.l { left: calc(50% - 330px); } .rm-arrow.r { right: calc(50% - 330px); }
   .rm-kinds { left: 22px; } .rm-kinds button:not(.on) span { display: inline; } .rm-side { right: 22px; }
   .perch { right: calc(50% - 326px); }
@@ -67,6 +68,9 @@
 
   /* ---------- her journal: a shelf two rooms wide; what is read keeps the width of a page ---------- */
   .mtabs { width: min(640px, 100%); padding-inline: 22px; }
+  .den .dk { padding-inline: max(32px, calc(50% - 400px)); } .dk-sheet { width: 70%; }
+  .den .rc-page, .den > .rc { width: min(760px, 92%); margin-inline: auto; }
+  .den .st-top, .den .st-chest { width: min(1080px, 94%); margin-inline: auto; } .den .st-drawers { grid-template-columns: repeat(4, 1fr); gap: 10px; }
   .den .shelfhead { padding-inline: 28px; }
   .den .shelf { display: grid; grid-template-columns: 1fr 1fr; column-gap: 0; }
 
