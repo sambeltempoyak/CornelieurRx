@@ -3,7 +3,8 @@
 // stand her papers (the account), her books (the reading list) and the wireless (sound and settings).
 import { S, reset } from '../core/store.js';
 import { MEDS, CLASSES } from '../content/formulary.js';
-import { esc, sheet, closeSheet, reducedMotion } from '../ui/dom.js';
+import { esc, sheet, closeSheet } from '../ui/dom.js';
+import { layPages, paras } from '../ui/leaves.js';
 import { onBack } from '../ui/back.js';
 import { classIcon } from '../ui/icons.js';
 import { serverCard, openServer } from './server.js';
@@ -52,36 +53,12 @@ let told = null;
 const stories = () => told || (told = import('../content/medicine-stories.js').catch(() => { told = null; return null; }));
 
 // The pages of one medicine: { title, care: is it the caution page, html }. A text from before the cards is one page without a title.
-const CAUTION = 'Precautions', paras = s => s.split('\n\n').map(p => `<p>${esc(p)}</p>`).join('');
+const CAUTION = 'Precautions';
 function leafPages(x, t, b) {
   const src = `<div class="lf-src"><span>${t[0].length > 1 ? 'Sources' : 'Source'}</span>${t[0].map(p => `<a href="${esc(b.paperUrl(p))}" target="_blank" rel="noopener">${esc(b.PAPERS[p][0])}</a>`).join('')}</div>`;
   const cards = t.slice(1), list = Array.isArray(cards[0]) ? cards : [['', cards.join('\n\n')]];
   return list.map(([title, text], i) => ({ title, care: title === CAUTION, html: `${title || i ? '' : `<p class="lf-why">${esc(x.why)}</p>`}${paras(text)}${i === list.length - 1 ? src : ''}` }));
 }
-// They lie side by side and the finger pulls them, as on the cards of the town (ui/spot.js). A mouse can pull them too, the
-// arrow keys turn them, and so do the dots and the name of the page that comes next.
-function layPages(box, pages) {
-  const n = pages.length; let at = 0, g = null;
-  box.innerHTML = `<div class="lf-pages" tabindex="0" role="group" aria-label="${n} page${n > 1 ? 's, swipe to turn' : ''}">${pages.map(p => `<section class="lf-page${p.care ? ' care' : ''}"><div>${p.title ? `<h4>${esc(p.title)}</h4>` : ''}${p.html}</div></section>`).join('')}</div>
-    ${n > 1 ? `<div class="lf-nav"><span class="lf-dots">${pages.map((p, i) => `<button data-page="${i}" aria-label="Page ${i + 1} of ${n}: ${esc(p.title)}"></button>`).join('')}</span><button class="lf-next" data-page="next"></button></div>` : ''}`;
-  const strip = box.querySelector('.lf-pages'), leaves = [...strip.children], dots = [...box.querySelectorAll('.lf-dots button')], next = box.querySelector('.lf-next');
-  const mark = () => {
-    at = Math.max(0, Math.min(n - 1, Math.round(strip.scrollLeft / Math.max(1, strip.clientWidth))));
-    dots.forEach((d, i) => (i === at ? d.setAttribute('aria-current', 'true') : d.removeAttribute('aria-current')));
-    if (next) { const to = at < n - 1 ? pages[at + 1].title : 'From the start'; if (next.textContent !== to) next.textContent = to; next.classList.toggle('first', at === n - 1); }
-  };
-  const turn = i => { const to = Math.max(0, Math.min(n - 1, i)); leaves[to].scrollTop = 0; strip.scrollTo({ left: to * strip.clientWidth, behavior: reducedMotion() ? 'auto' : 'smooth' }); };
-  mark(); strip.addEventListener('scroll', mark, { passive: true });
-  strip.onpointerdown = e => { g = e.pointerType === 'mouse' && !e.target.closest('a') ? [e.clientX, e.clientY] : null; };
-  strip.onpointerup = e => { if (!g) return; const dx = e.clientX - g[0], far = Math.abs(dx) > 60 && Math.abs(dx) > 2 * Math.abs(e.clientY - g[1]); g = null; if (far) { getSelection().removeAllRanges(); turn(at + (dx < 0 ? 1 : -1)); } };
-  box.onclick = e => { const b = e.target.closest('[data-page]'); if (b) turn(b.dataset.page === 'next' ? (at + 1) % n : +b.dataset.page); };
-  return e => {
-    const by = { ArrowRight: 1, ArrowLeft: -1 }[e.key], down = { ArrowDown: 60, ArrowUp: -60 }[e.key];
-    if (e.altKey || e.ctrlKey || e.metaKey || !(by || down)) return;
-    e.preventDefault(); if (by) turn(at + by); else leaves[at].scrollBy(0, down);
-  };
-}
-
 // A drawer seen from above. A tap takes a medicine out: its paper lies over the compartments, with its story and, under
 // it, what the story was read in. The arrows go through the ones she has; back (hers or the phone's) puts it away again.
 function openDrawer(id) {

@@ -23,6 +23,7 @@ import { warmRoom } from './wardrobe.js';
 import { plushHers, fetchPlushies } from './plushies.js';
 import { SYMBOL, TAG, buildingCard, sources } from '../ui/building-words.js';
 import { openSpot, closeSpot, spotted } from '../ui/spot.js';
+import { openStory } from '../ui/building-story.js';
 import { reading, reread, openBooks, tellPurses } from '../ui/books.js';
 import { townBake } from '../ui/town-bake.js';
 import { sfx, soundButton } from '../ui/sound.js';
@@ -204,7 +205,7 @@ function buy(id, lotIx) {
 function spot(at, card) {
   if (spotted()) return;
   where(false); hush(false); clearTimeout(lineTimer); cancelAnimationFrame(glide); sfx('tap');
-  openSpot(at, card, { scale, look: x => bake.look(x), shot: bake.shot, step: (on, still) => { herBox(c => c.toggle('spot', on), still, 520); if (on) ochaSay('smile'); }, ledger: entry => nav('ledger', entry) });
+  openSpot(at, card, { scale, look: x => bake.look(x), shot: bake.shot, step: (on, still) => { herBox(c => c.toggle('spot', on), still, 520); if (on) ochaSay('smile'); }, story: entry => openStory(entry, () => { const b = document.querySelector('.sp-read'); if (b) b.focus({ preventScroll: true }); }), ledger: entry => nav('ledger', entry) });
 }
 // Her building number n of a part of her work: on its plot, or the one that lies in the river.
 function openBuilding(id, n, afloat) {

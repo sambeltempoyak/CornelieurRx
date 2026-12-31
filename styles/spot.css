@@ -17,12 +17,13 @@
 .sp-pages.peek .sp-page { animation: spPeek .9s 1.1s cubic-bezier(.4,0,.2,1); } @keyframes spPeek { 40% { transform: translate3d(-30px,0,0); } }
 .sp-t { display: block; margin: 0 0 4px; font: 650 13px/1.3 var(--body); color: #B8416F; }
 .sp-page p { margin: 0 0 8px; font: 500 13.5px/1.42 var(--body); color: #574260; text-wrap: pretty; }
-.sp-page .sp-after { font: italic 500 13.5px/1.35 var(--display); color: #75597C; }
 .sp-page .sp-stage { font: 500 16px/1.32 var(--display); color: #45304F; }
 .sp-page .sp-gives { display: grid; gap: 3px; } .sp-gives span { display: flex; align-items: center; gap: 6px; font-size: 13px; } .sp-gives svg { width: 16px; height: 16px; color: #A85A9A; }
 .sp-page .sp-when { font-size: 12.5px; color: #75597C; }
 .spotcard footer { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-height: 44px; }
 .spotcard footer button { min-height: 44px; border: 0; background: none; padding: 0; font: 650 13px var(--body); color: #6B4596; }
+.spotcard footer .sp-read { padding: 0 15px; border-radius: 22px; background: linear-gradient(115deg, #7A54B4, #C9547F 62%, #DF7B50); color: #FFF6EC; }
+.sp-read, .sp-book { white-space: nowrap; } @media (max-width: 380px) { .spotcard footer button { font-size: 12.5px; } .spotcard footer .sp-read { padding: 0 11px; } }
 .sp-book { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
 .sp-dots { margin-left: auto; display: flex; gap: 5px; } .sp-dots b { width: 7px; height: 7px; border-radius: 4px; background: rgba(184,65,111,.26); transition: width .2s; } .sp-dots b.on { width: 18px; background: linear-gradient(90deg, #C9547F, #E07F4C); }
 /* the evening lies over the whole town, but not over what she is showing: that stands in the light, as she does */
