@@ -104,8 +104,11 @@ Gifts from regular clients go to the Foundation: NHS staff may not take cash the
 
 The game calls it popularity; in the save it is `known`, everyone who has heard of her. `known` starts at nothing. A neighbour tells the family (5 people), one pack in ten makes a friend, and at closing time every
 building adds the people who hear of her through it. A dilemma answered well is talked about as much as a whole shift, a fair
-answer three quarters as much, another one a third: people argue about it, and nobody is punished. It stops at 8.25 billion,
-which is everybody.
+answer three quarters as much, another one a third: people argue about it, and nobody is punished. The ceiling is
+everybody alive, 8.3 billion in the middle of 2026 (`WORLD`; [United Nations, World Population Prospects 2024](https://population.un.org/wpp/)).
+Up to 7 billion (`FAMOUS`, what the last title asks for) her name travels freely. Beyond it only those who had not heard of her count
+(`newToHer`), so a shift of the finished town, about 269 million people, adds about 42 million at first and less each time; the number comes near
+everybody and never passes it. Every page shows what is really added.
 
 A title asks for popularity and for the parts of her work that would earn it in the real world. `at` is only its
 place on the shelf.
@@ -145,7 +148,7 @@ gown comes at about 216. Until v1.0.0 the town took about 270 shifts. To make th
 | 30 | 53 | £2,200 | £41,000 | £820 | 530,000 |
 | 60 | 105 | £111,000 | £2 million | £1,460 | 73 million |
 | 95 | 166 | £12 million | £203 million | £2,400 | 1.6 billion |
-| 119 | 207 | £340 million | £4.8 billion | £3,520 | 8.25 billion |
+| 119 | 207 | £340 million | £4.8 billion | £3,520 | 7.24 billion |
 
 First gym set after 4 shifts, first smart outfit after 25, first designer piece after 40 (with the jewels bought too, about 50), first evening dress after about 126, the kebaya after about 175, the ocean gown, the last of all, after about 356.
 

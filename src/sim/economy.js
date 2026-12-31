@@ -173,7 +173,11 @@ export const boardFee = (L, titles, game, level) => Math.round(boardDays(game, l
 export const backPay = (L, titles, shifts) => Math.max(START_PURSE, Math.round(Math.min(3, shifts) * herShift(L, titles)));
 
 /* ---------- her name: how many people have heard of her ---------- */
-export const WORLD = 8.25e9;            // everybody there is
+// Everybody there is: 8.3 billion in the middle of 2026 (United Nations, World Population Prospects 2024; docs/economy.md).
+export const WORLD = 8.3e9;
+// Up to here her name travels freely: it is what the last title asks for (content/titles.js), so no title comes later for what follows.
+// Beyond it most who hear of her have heard of her before, and only the few who are left can be added.
+export const FAMOUS = 7e9;
 // People who hear of her at the close of every shift through a building of level 1 to 15, and
 // how much each part of her work is seen: patients and students talk about her, a factory does not.
 export const HEARD = [50, 160, 900, 6500, 29000, 78000, 170000, 390000, 720000, 1000000, 1400000, 2200000, 3900000, 7800000, 14000000];
@@ -185,8 +189,14 @@ export const heardUsually = L => heardFrom(usualTier(L) ? orderWorth(L, usualTie
 // A dilemma answered: people talk about it, a good answer as much as about a whole shift.
 const JUDGED = { good: 1, fair: 0.75, other: 0.35 };
 export const heardJudged = (levels, how) => nice(Math.max(60, heardAll(levels)) * JUDGED[how]);
+// Of the people who hear of her, how many had not heard of her before. Beyond FAMOUS that is the part of the world still left, so
+// every shift adds a little less than the one before and the number comes near everybody without reaching it.
+export function newToHer(known, people) {
+  const all = Math.max(0, people || 0), was = Math.max(0, known || 0), free = Math.min(all, Math.max(0, FAMOUS - was)), left = Math.max(0, WORLD - Math.max(FAMOUS, was));
+  return free + Math.floor((all - free) * left / WORLD);
+}
 // More people know her now. Nobody forgets her, and there are only so many people.
-export const moreKnown = (known, people) => Math.min(WORLD, Math.max(0, known) + Math.max(0, people || 0));
+export const moreKnown = (known, people) => Math.max(0, known) + newToHer(known, people);
 // What one building brings at the close of every shift: to the Foundation, to her own purse, and to her name.
 // brings(id, n) for one, bringsAll(id, levels) for a whole ladder as far as it is built. The price of the next is levelCost (campus.js).
 export const brings = (id, n) => ({ coins: takingOf(id, n), purse: PAY.salary, people: heardOf(id, n) });
@@ -203,5 +213,5 @@ export function usuallyKnown(L) {
 }
 // Something to hold a big number against: the largest of these that fits in it.
 const LIKE = [[1000, 'a whole village'], [5700, 'everyone an English pharmacy looks after'], [20000, 'a full O2 arena'], [90000, 'a full Wembley Stadium'], [531000, 'all of Edinburgh'], [1.15e6, 'all of Birmingham'], [5.6e6, 'all of Scotland'],
-  [9.2e6, 'all of London'], [18.2e6, 'all of the Netherlands'], [69.5e6, 'the whole United Kingdom'], [122e6, 'all of Japan'], [213e6, 'all of Brazil'], [288e6, 'all of Indonesia'], [452e6, 'the whole European Union'], [1.48e9, 'all of India'], [2.89e9, 'India and China together'], [WORLD / 2, 'half the people alive'], [WORLD, 'everybody alive']];
+  [9.2e6, 'all of London'], [18.2e6, 'all of the Netherlands'], [69.5e6, 'the whole United Kingdom'], [122e6, 'all of Japan'], [213e6, 'all of Brazil'], [288e6, 'all of Indonesia'], [452e6, 'the whole European Union'], [1.48e9, 'all of India'], [2.89e9, 'India and China together'], [WORLD / 2, 'half the people alive'], [WORLD * .75, 'three in four of the people alive'], [WORLD * .9, 'nine in ten of the people alive'], [WORLD * .99, 'ninety-nine in a hundred of the people alive']];
 export const likeOf = n => (LIKE.filter(l => l[0] <= n).pop() || [0, ''])[1];

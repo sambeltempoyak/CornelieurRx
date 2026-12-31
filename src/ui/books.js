@@ -3,7 +3,7 @@
 // The rules and the sums are in sim/economy.js, their real examples in docs/economy.md.
 import { S, patch } from '../core/store.js';
 import { PILLARS, PILLAR } from '../content/pillars.js';
-import { gbp, change, folk, likeOf, herPart, usualDay, takings, takingOf, heardAll, heardUsually, REST_OF_DAY, PAY, salary } from '../sim/economy.js';
+import { gbp, change, folk, likeOf, herPart, usualDay, takings, takingOf, heardAll, heardUsually, newToHer, FAMOUS, REST_OF_DAY, PAY, salary } from '../sim/economy.js';
 import { titlesEarned, nextTitle, titleGaps, rankOf, stagesBuilt } from '../sim/campus.js';
 import { esc, sheet, closeSheet } from './dom.js';
 import { popularityRows } from './popularity-words.js';
@@ -41,9 +41,9 @@ const WRITE = {
       ${src(`The fees are real ones. The NHS pays a pharmacist ${a('£14 for a talk about a new medicine', 'https://cpe.org.uk/our-work/negotiations/cpcf-settlement-2024-25-and-2025-26/')} and ${a('£17 for treating a common illness', 'https://www.gov.uk/government/publications/community-pharmacy-contractual-framework-financial-year-2026-to-2027/community-pharmacy-contractual-framework-financial-year-2026-to-2027')}. A day on a research panel pays ${a('£165', 'https://arc-eoe.nihr.ac.uk/sites/default/files/documents/ARC%20EoE%20Public%20Contributor%20Reimbursement%20Guide%20June%202026.%20Version%206.pdf')}, a meeting of the medicines commission ${a('£325', 'https://apply-for-public-appointment.service.gov.uk/roles/8984')}.`)}`;
   },
   known() {
-    const nx = nextTitle(S.levels, S.known), g = nx && titleGaps(S.levels, nx, S.known), more = heardAll(S.levels), like = likeOf(S.known), made = popularityRows(S.known, S.levels);
-    return `<p class="bk-lead"><b>Her popularity is ${folk(S.known)}</b>: so many people have heard of her${like ? `, more than ${like}` : ''}. Her buildings, her orders and her answers spread her name. Nobody forgets it.</p>
-      ${lines([['It grows through her buildings, every shift', more ? folk(more) : 'not yet'], ['And through an ordinary order', folk(heardUsually(stagesBuilt(S.levels)))]])}
+    const nx = nextTitle(S.levels, S.known), g = nx && titleGaps(S.levels, nx, S.known), more = newToHer(S.known, heardAll(S.levels)), like = likeOf(S.known), made = popularityRows(S.known, S.levels);
+    return `<p class="bk-lead"><b>Her popularity is ${folk(S.known)}</b>: so many people have heard of her${like ? `, more than ${like}` : ''}. Her buildings, her orders and her answers spread her name. Nobody forgets it.${S.known >= FAMOUS ? ' Most of the world knows her by now, so each shift finds fewer people who have not heard of her.' : ''}</p>
+      ${lines([['It grows through her buildings, every shift', more ? folk(more) : 'not yet'], ['And through an ordinary order', folk(newToHer(S.known, heardUsually(stagesBuilt(S.levels))))]])}
       ${made.length ? `<p class="bk-next">What it looks like</p>${lines(made)}` : ''}
       ${nx ? `<p class="bk-next">Her next title asks for</p>${lines([[`A popularity of ${folk(nx.known)}`, S.known >= nx.known ? '✓' : `${Math.floor(100 * S.known / nx.known)}%`],
         ...(g.pillars.length === 8 && g.pillars.every(x => x.need === g.pillars[0].need) ? [[`every part of her work at level ${g.pillars[0].need}`, g.pillars.every(x => x.have >= x.need) ? '✓' : `${g.pillars.filter(x => x.have >= x.need).length} of 8`]]

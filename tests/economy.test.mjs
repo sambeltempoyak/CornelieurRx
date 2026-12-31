@@ -2,8 +2,9 @@
 // buildings bring, what things cost, how a title is earned, and how long the whole journey takes.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { TITLES } from '../src/content/titles.js';
 import { LADDER, LADDER_LEVELS, PATH, START_MONEY, START_PURSE, ORDERS, TIER_FROM, PAY, HERS, WORLD, REST_OF_DAY, gbp, change, folk, investPrice, usualTier, orderWorth, whoComes, clientOrder, priceOrder, herPart, herDay, herShift, backPay,
-  YIELD, boardGift, boardFee, takingOf, takings, usualDay, heardOf, heardAll, heardFrom, moreKnown, usuallyKnown, likeOf, brings, bringsAll } from '../src/sim/economy.js';
+  YIELD, boardGift, boardFee, takingOf, takings, usualDay, heardOf, heardAll, heardFrom, moreKnown, newToHer, FAMOUS, usuallyKnown, likeOf, brings, bringsAll } from '../src/sim/economy.js';
 import { titlesEarned, knownForTitles } from '../src/sim/campus.js';
 import { shiftPlan } from '../src/sim/balance.js';
 import { PILLARS } from '../src/content/pillars.js';
@@ -73,12 +74,22 @@ test('every building brings something for the Foundation, for her and for her na
 });
 
 test('her name only grows, and never past everybody there is', () => {
-  assert.equal(moreKnown(10, 5), 15); assert.equal(moreKnown(10, -5), 10); assert.equal(moreKnown(WORLD, 1e9), WORLD); assert.ok(heardFrom(1) >= 1);
+  assert.equal(moreKnown(10, 5), 15); assert.equal(moreKnown(10, -5), 10); assert.equal(moreKnown(WORLD, 1e9), WORLD); assert.equal(moreKnown(WORLD + 5, 1e9), WORLD + 5); assert.ok(heardFrom(1) >= 1);
   let was = -1; for (let L = 0; L <= 120; L++) { const k = usuallyKnown(L); assert.ok(k > was, `L${L}`); was = k; }
   assert.equal(likeOf(100), ''); assert.equal(likeOf(6e6), 'all of Scotland');
   // with every building of the first levels she still needs people, and the other way round
   assert.equal(titlesEarned(levels(15), 0).length, 0); assert.equal(titlesEarned(levels(0), WORLD).length, 0);
   assert.equal(titlesEarned(levels(15), knownForTitles(levels(15))).length, 24);
+});
+
+test('the finished town: every title in reach, then each shift adds less, and the world is never passed', () => {
+  assert.equal(FAMOUS, Math.max(...TITLES.map(t => t.known)));      // nothing slows down before the last title
+  assert.equal(newToHer(1e6, 5e5), 5e5); assert.equal(newToHer(FAMOUS - 10, 10), 10);
+  const shift = heardAll(levels(15)); let k = FAMOUS, was = Infinity;
+  for (let n = 0; n < 2000; n++) { const add = newToHer(k, shift); assert.ok(add <= was && add < shift / 5, `shift ${n}`); was = add; k = moreKnown(k, shift); assert.ok(k <= WORLD); }
+  assert.ok(k > WORLD * .99);
+  // a game finished before this, standing at the old ceiling, keeps its number and still grows a little
+  assert.ok(moreKnown(8.25e9, shift) > 8.25e9 && newToHer(8.25e9, shift) < 2e6);
 });
 
 test('a dilemma pays for her time, whatever she answers; a good answer is talked about more', () => {
