@@ -20,7 +20,7 @@ export const PLUSHIES = [
   row('foxglove', 'Hamish', 'Highland bull, Kilmahog', 'highlander', 'In 1996 mad cow disease condemned all cattle over three. A campaign called Save Hamish spared him, and he lived until 2014, photographed by the world.', ['Stirling Smith museum', 'https://www.smithmuseum.scot/?p=8038'], 'hamish-dossan'),
   row('vida', 'Sefton', 'Household Cavalry', 'trooper', 'In 1982 a bomb in Hyde Park hurt him so badly that he was given half a chance. After eight hours of surgery he got well, and went back on duty.', ['Household Cavalry Museum', 'https://householdcavalrymuseum.co.uk/blog/seftons-story-courage-in-the-face-of-tragedy/'], 'sefton'),
   row('billy', 'Punch', 'Ichikawa City Zoo, Japan', 'macaque', 'His mother left him, so his keepers gave him a toy orangutan. He ran to hug it whenever the others shooed him away. On his first birthday 2,500 cards came.', ['Associated Press', 'https://www.opb.org/article/2026/12/11/punch-the-orphaned-monkey-in-japan-that-moved-many-worldwide-has-died/'], 'punch'),
-  row('viola', 'Viola', 'London’s husky', 'husky', 'She greets strangers on the trains and streets of London, and millions follow her walks. Now she knows the window seat.', ['Famous Birthdays', 'https://www.famousbirthdays.com/people/viola-snow.html'], 'viola-husky'),
+  row('viola', 'Viola', 'London’s husky', 'husky', 'She greets strangers on the trains and streets of London, and millions follow her walks. Now she knows the window seat.', ['Famous Birthdays', 'https://www.famousbirthdays.com/people/viola-snow.html'], 'viola-ruff'),
 ];
 export const PLUSH = Object.fromEntries(PLUSHIES.map(p => [p.id, p]));
 export const plushPic = id => new URL(`../../assets/plush/${PLUSH[id].art}.webp`, import.meta.url).href;
