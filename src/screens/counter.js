@@ -424,11 +424,11 @@ function endShift() {
   const quick = waiting ? 0 : Math.round(shift.movesLeft * PAY.spareMove * shift.mine), titles = titlesEarned(S.levels, S.known).length;
   const hers = [['Of the orders', shift.hers], ['For advice', shift.advice], ['Quick hands, flair', quick + shift.flairPay], ['Salary', salary(levelsOwned(S.levels), titles)]];
   const theirs = [['Of the orders', shift.coins], ['Rest of the day', REST_OF_DAY], ['Her buildings', takings(S.levels)], ['Gifts, extras', shift.extra]];
-  const sum = list => list.reduce((n, l) => n + l[1], 0), people = shift.people + heardAll(S.levels);
+  const sum = list => list.reduce((n, l) => n + l[1], 0), heard = shift.people + heardAll(S.levels);
   S.shifts++; keepShift();
   const done = { ms: shift.ms, pills: shift.sent.reduce((n, p) => n + p.need, 0), orders: shift.sent.length }, place = shift.ms ? timedShift(done) : 0;
   tire();
-  gain({ coins: sum(theirs), purse: sum(hers), health: shift.health, people });
+  const people = gain({ coins: sum(theirs), purse: sum(hers), health: shift.health, people: heard });   // those who had not heard of her before
   const promoted = titlesEarned(S.levels, S.known).length > titles;
   const column = (id, mark, name, list) => `<section class="${id}"><h3>${mark}${name}</h3><b class="num" aria-label="${gbp(sum(list))}">${gbp(sum(list))}</b>
       <dl>${list.filter(l => l[1]).map(([what, n]) => `<div><dt>${what}</dt><dd class="num">${gbp(n)}</dd></div>`).join('')}</dl></section>`;

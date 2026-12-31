@@ -3,7 +3,7 @@
 import { S } from '../core/store.js';
 import { PILLAR, MAX_LEVEL } from '../content/pillars.js';
 import { PAPERS, HISTORY } from '../content/paper-links.js';
-import { gbp, folk, brings } from '../sim/economy.js';
+import { gbp, folk, brings, newToHer } from '../sim/economy.js';
 import { ICON } from './icons.js';
 import { buildingSvg } from './buildings/index.js';
 import { esc } from './dom.js';
@@ -40,7 +40,7 @@ export const cite = c => (c ? `<a class="srcline" href="${esc(c[1])}" target="_b
 // Several sources under one text, given as [reference, address, reference, address ...].
 export const sources = list => list.reduce((h, x, i) => (i % 2 ? h + cite([list[i - 1], x]) : h), '');
 export const after = l => `after ${esc(l.example.replace(/^(A|An|The) /, x => x.toLowerCase()))}`;
-export const gives = (id, n) => { const g = brings(id, n); return `<span>${ICON.foundation}<b class="num">${gbp(g.coins)}</b> every shift</span><span>${ICON.purse}<b class="num">${gbp(g.purse)}</b> more salary</span><span>${ICON.people}<b class="num">+${folk(g.people)}</b> popularity</span>`; };
+export const gives = (id, n) => { const g = brings(id, n); return `<span>${ICON.foundation}<b class="num">${gbp(g.coins)}</b> every shift</span><span>${ICON.purse}<b class="num">${gbp(g.purse)}</b> more salary</span><span>${ICON.people}<b class="num">+${folk(newToHer(S.known, g.people))}</b> popularity</span>`; };
 export const story = (id, n) => `${esc(PILLAR[id].levels[n - 1].history)}${cite(HISTORY[id + ':' + n])}`;
 export const lesson = (id, n) => `${esc(PILLAR[id].levels[n - 1].learn)}${cite(PAPERS[id + ':' + n])}`;
 

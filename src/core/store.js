@@ -219,13 +219,14 @@ export function tick(days) {
 }
 
 // Something came in: coins for the Foundation, purse for herself, healthy years, and people who have heard of her.
-// Tells listeners 'title' too when enough of them now know her.
+// Tells listeners 'title' too when enough of them now know her. Answers how many had not heard of her before.
 export function gain({ coins = 0, purse = 0, health = 0, people = 0 }) {
-  const titles = titlesEarned(S.levels, S.known).length;
+  const titles = titlesEarned(S.levels, S.known).length, knew = S.known;
   S.coins += coins; S.purse += purse; S.health += health; S.known = moreKnown(S.known, people);
   save();
   emit('gain');
   if (titlesEarned(S.levels, S.known).length > titles) emit('title');
+  return S.known - knew;
 }
 
 // A shift at the counter tires her a little.

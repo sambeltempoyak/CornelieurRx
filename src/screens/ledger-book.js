@@ -11,7 +11,7 @@ import { S, on, upgrade } from '../core/store.js';
 import { PILLARS, PILLAR, MAX_LEVEL, TOTAL_LEVELS } from '../content/pillars.js';
 import { EARNS } from '../content/earns.js';
 import { levelCost, stagesBuilt } from '../sim/campus.js';
-import { gbp, folk, bringsAll, investPrice } from '../sim/economy.js';
+import { gbp, folk, bringsAll, newToHer, investPrice } from '../sim/economy.js';
 import { SYMBOL, picOf, boughtAt, boughtLine, cite, after, gives, story, lesson } from '../ui/building-words.js';
 import { $, esc, reducedMotion } from '../ui/dom.js';
 import { ICON } from '../ui/icons.js';
@@ -38,7 +38,7 @@ function part(p) {
   return `<header>${seal(p.id, n)}<div class="lg-seat">${mark(p.id)}</div>
       <h2 tabindex="-1">${esc(p.full)}</h2><p class="lg-what">${esc(p.measure.name)}: ${esc(p.measure.what)}</p></header>
     <p class="lg-far">${l ? counted(l.stage) : '<b class="wordy">Not begun yet</b>'}</p>
-    <dl class="lg-sum"><div><dt>Buildings</dt><dd class="num">${n}<small>/${MAX_LEVEL}</small></dd></div><div><dt>To the Foundation</dt><dd class="num">${gbp(g.coins)}</dd></div><div><dt>Popularity</dt><dd class="num">${folk(g.people, true)}</dd></div></dl>
+    <dl class="lg-sum"><div><dt>Buildings</dt><dd class="num">${n}<small>/${MAX_LEVEL}</small></dd></div><div><dt>To the Foundation</dt><dd class="num">${gbp(g.coins)}</dd></div><div><dt>Popularity</dt><dd class="num">${folk(newToHer(S.known, g.people), true)}</dd></div></dl>
     <p class="lg-each">${n ? 'every time a shift closes' : esc(p.summary)}</p>
     <ol class="lg-lines">${Array.from({ length: n }, (_, i) => line(p.id, i + 1)).join('')}${coming(p.id)}</ol>
     <details class="lg-note"><summary>How it pays its way</summary><p>${esc(e.how)} ${esc(e.real)}${cite([e.src, e.url])}</p></details>`;
