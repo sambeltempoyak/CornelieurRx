@@ -72,8 +72,8 @@ test('every drawer holds at least ten medicines, each with its story and a paper
   }
   assert.equal(new Set(MEDS.map(m => m.id)).size, MEDS.length);
   for (const m of MEDS) {
-    const [papers, ...text] = STORIES[m.id] || [[]];
-    assert.ok(text.length >= 1 && text.length <= 2 && text.join(' ').length > 300, m.id + ' has no story');
+    const [papers, ...cards] = STORIES[m.id] || [[]];
+    assert.ok(cards.length === 7 && cards.map(c => c[1]).join(' ').length > 300, m.id + ' has no story');
     assert.ok(papers.length && papers.every(p => PAPERS[p] && /^https:\/\//.test(paperUrl(p))), m.id + ' has no source');
   }
   assert.equal(Object.keys(STORIES).length, MEDS.length);
