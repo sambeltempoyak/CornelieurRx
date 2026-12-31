@@ -113,14 +113,32 @@ export const TOYS = {
     for (const x of [.031, -.031]) t.bits.push({ x, y: .497, r: .0125, s: [1, 1.1, .7], col: '#2B1E22', sink: .2 }); t.threads.push([[-.024, .447], [0, .437], [.024, .447]]);
     t.limb([0, .14, -.24], [.02, .16, -.32], .05, .035, { f: .034 }); t.eye(.086, .735, .043, '#4A2C22', .85).eye(-.086, .735, .043, '#4A2C22', .85); return t;
   },
-  // The real one: white, a copper back and hip, copper ears, a plume of a tail, a nose the colour of tea with milk and very pale blue eyes
-  'viola-snow'() {
-    const COAT = p => { const v = clamp((.13 - p[2]) * .8 + (p[1] - .3) * .12 + (Math.abs(p[0]) - .16) * .35 - Math.max(0, p[1] - .5) * .5 + Math.sin(p[1] * 21 + p[0] * 9) * .012, -.05, .05); return [[0, -v], [1, v]]; };
-    const t = sitter({ cloths: ['#FFFBF6', '#AE6B45', '#F2B7B0', '#A98BE0', '#F1D8BE', '#C68F69'], foot: 0, sole: 2, f: .046, fh: .03, ff: .028, face: p => { const h = [Math.abs(p[0]), p[1] - .69, p[2] - .05], v = clamp(h[1] - .175 + h[0] * .32 - Math.max(0, h[2]) * .55 + Math.sin(p[0] * 40) * .008, -.05, .05); return [[0, -v], [4, v]]; } }); t.yaw = .2;
-    t.L[0].c = COAT; for (const l of t.L) if (l.ra === .078) l.c = p => { const v = clamp((.07 - p[2]) * .7 + (Math.abs(p[0]) - .19) * 1.1 + (p[1] - .31) * .5, -.05, .05); return [[0, -v], [1, v]]; };   // the back, and the backs of her shoulders
-    earsUp(t, .16, .165, .2, .092, { c: 5, inner: 2, out: .16 }); muzzle(t, -.06, .205, .07, 0); smile(t, .656, { r: .031, col: '#A9776C' }, { w: .064, d: .06, bx: .185 }); t.bits.push({ x: 0, y: .55, r: .032, s: [.85, 1.2, .5], col: '#F08C94', sink: .3 });
-    t.limb([.12, .14, -.18], [.36, .2, -.16], .08, .115, { c: 1, f: .055 }).limb([.36, .2, -.16], [.46, .44, -.12], .115, .125, { c: either(1, 0, p => (p[1] - .27) * .8), f: .06 }).limb([.46, .44, -.12], [.34, .6, -.12], .125, .06, { c: 0, f: .055 }); t.ball([.41, .27, -.05, .13, .14], [.45, .48, -.05, .115, .08]);
-    bow(t, .452, .215, 3, 1.1); t.eye(.108, .705, .042, '#93CDF3', .5).eye(-.108, .705, .042, '#93CDF3', .5); return t;
+  // The real one, after two photographs: she sits as a dog does, on straight forelegs; a long broad muzzle with a big liver nose and her tongue out,
+  // small almond eyes of pale blue, tall ears edged with copper, a white ruff, a brown saddle and a white plume of a tail; in the ruff her tag, a bone
+  'viola-husky'() {
+    const t = new Toy(['#FFFCF8', '#80604F', '#A87F78', '#5A3838', '#E07F8A', '#DCC3AE']); t.yaw = -.3; t.head = [0, .8, .1]; t.hr = .25; t.grid = 1.03;
+    const saddle = p => { const v = clamp((.075 - p[2]) * .9 + (p[1] - .24) * .35 + Math.sin(p[1] * 23 + p[2] * 11) * .012, -.05, .05); return [[0, -v], [1, v]]; };
+    t.limb([0, .235, -.13], [0, .44, -.02], .245, .175, { c: saddle, f: .05 }).limb([0, .5, .06], [0, .36, .1], .2, .175, { f: .06, k: .07 });
+    for (const s of [1, -1]) {
+      t.limb([s * .2, .175, -.1], [s * .235, .145, .03], .145, .11, { c: p => { const v = clamp((p[1] - .19) * .8 - (p[2] + .02) * .5, -.05, .05); return [[0, -v], [1, v]]; }, f: .045 }).limb([s * .27, .06, .06], [s * .295, .056, .19], .07, .064, { k: .03, f: .022 });
+      t.limb([s * .095, .36, .12], [s * .112, .09, .215], .086, .07, { k: .035, f: .03 }).limb([s * .112, .062, .235], [s * .116, .058, .3], .074, .07, { k: .03, f: .018 });
+      for (const d of [-.022, .022]) t.threads.push([[s * .116 + d, .084], [s * .116 + d, .052]]);
+      const tan = p => { const v = clamp((.055 - p[2]) * .7 + (Math.abs(p[0]) - .27) * .8 + (p[1] - .78) * .35, -.05, .05); return [[0, -v], [5, v]]; };
+      t.limb([s * .13, .77, .07], [s * .27, .64, .035], .155, .075, { k: .06, f: .062, c: tan }).limb([s * .12, .66, .08], [s * .19, .545, .05], .12, .075, { k: .06, f: .062 });   // the ruff of her cheeks
+      // tall ears, broad at the foot: white in front, dusky inside, copper along the outer edge and behind
+      const A = [s * .165, .95, .06], B = [s * .245, 1.2, .03]; t.limb(A, B, .125, .012, { s: [1, 1, .5], k: .03, f: .022, c: p => { const h = clamp((p[1] - A[1]) / (B[1] - A[1])), w = .12 * (1 - h * .85), x = (p[0] - A[0] - (B[0] - A[0]) * h) * s, i = clamp(Math.min(w * .56 - Math.abs(x + .008), (p[2] - A[2]) * 2, .8 - h, (p[1] - .965) * 1.5), -.05, .05), e = clamp(Math.min(Math.max(x - w * .62, A[2] - .03 - p[2]), (p[1] - .985) * .8), -.05, .05); return [[0, Math.min(-i, -e)], [2, Math.min(i, -e)], [1, e]]; } });
+      t.ball([s * .205, 1.08, .05, .085, .16]);
+    }
+    t.balls.unshift([0, .79, .1, .26, .5], [0, .28, -.03, .265, .7]);
+    t.limb([-.03, .81, .07], [.03, .81, .1], .225, .225, { s: [1.1, .94, 1], k: .05, f: .034 });
+    t.limb([0, .722, .24], [0, .706, .385], .122, .092, { k: .06, f: .02, s: [1.12, .88, 1] }).limb([0, .64, .22], [0, .628, .33], .075, .055, { k: .025, f: .018 });
+    t.limb([0, .752, .462], [0, .748, .477], .042, .04, { c: 0, s: [1.3, .88, .8], k: .004, f: .02 }).limb([0, .64, .36], [0, .553, .395], .046, .048, { c: () => [[4, .03]], s: [1.1, 1, .45], k: .006, f: .002, slim: 1 }); t.bits.push({ x: 0, y: .752, r: .06, s: [1.28, .9, .6], col: '#5E3A38', sink: 1.2 }, { x: .026, y: .738, r: .013, s: [1.1, .8, .5], col: '#2E1A1C', sink: -2.6 }, { x: -.026, y: .738, r: .013, s: [1.1, .8, .5], col: '#2E1A1C', sink: -2.6 });
+    t.threads.push([[0, .705], [0, .675]], [[-.112, .7], [-.098, .672], [-.068, .652], [-.032, .655], [0, .675], [.032, .655], [.068, .652], [.098, .672], [.112, .7]]);
+    const T = p => { const v = clamp((.3 - p[1]) * .8, -.05, .05); return [[0, -v], [1, v]]; };
+    t.limb([.08, .16, -.3], [.34, .24, -.27], .08, .1, { c: 1, f: .05 }).limb([.34, .24, -.27], [.455, .45, -.2], .1, .112, { c: T, f: .065 }).limb([.455, .45, -.2], [.415, .62, -.16], .112, .085, { c: 0, f: .065 }).limb([.415, .62, -.16], [.3, .68, -.13], .085, .035, { c: 0, f: .06 });
+    for (const [x, y, r, q] of [[0, .405, .033, [1.4, .62, .5]], [-.046, .421, .022, [1, 1, .7]], [-.046, .389, .022, [1, 1, .7]], [.046, .421, .022, [1, 1, .7]], [.046, .389, .022, [1, 1, .7]]]) t.bits.push({ x, y, r, s: q, col: '#7E97B3', sink: -.4 });
+    t.ball([.23, .13, .02, .15, .45], [-.23, .13, .02, .15, .45], [.4, .27, -.2, .12, .14], [.44, .49, -.15, .11, .08]);
+    for (const s of [1, -1]) t.eyes.push({ x: s * .116, y: .84, r: .036, col: '#7FB4DD', pupil: .56, almond: s * .28 }); return t;
   },
   // Highland cattle: a long red coat, a fringe down to the nose, horns as wide as a door
   'hamish-dossan'() {
@@ -220,9 +238,9 @@ function reach(p, l) {
 // size: how fine the grid is; puff: stuffed fuller by so much all round; bare: the cloth body alone; pile: how much of the fur's length is left
 export function toy(id, { size = CELL, puff = 0, bare = false, pile = 1 } = {}) {
   const t = TOYS[id](), L = t.L, melt = list => p => { let d = 9; for (const l of list) { const q = reach(p, l) - (l.p || 0), k = l.k, e = Math.abs(d - q); d = Math.min(d, q); if (e < k) { const h = 1 - e / k; d -= h * h * k * .25; } } return d; }, f = melt(L);
-  if (puff) { for (const l of L) { l.p = puff * clamp((l.ra + l.rb) / 2 / .15, .12, 1) * (l.s ? Math.min(...l.s) : 1); if (l.k > .02) l.k *= 1.4; } for (const b of t.balls) b[3] += puff * .9; } if (bare) { for (const l of L) { l.ra = Math.max(l.ra, .036); l.rb = Math.max(l.rb, .036); if (l.s) l.s = [l.s[0], l.s[1], Math.max(.95, l.s[2])]; if (Math.min(l.ra, l.rb) < .1) l.p = .02; } t.eyes = []; t.bits = []; t.threads = []; t.whisk = null; }
+  if (puff) { for (const l of L) { l.p = puff * clamp((l.ra + l.rb) / 2 / .15, .12, 1) * (l.s ? Math.min(...l.s) : 1); if (l.k > .02) l.k *= 1.4; } for (const b of t.balls) b[3] += puff * .9; } if (bare) { for (const l of L) { l.ra = Math.max(l.ra, .036); l.rb = Math.max(l.rb, .036); if (l.s) l.s = [l.s[0], l.s[1], Math.max(.95, l.s[2])]; if (Math.min(l.ra, l.rb) < .1) l.p = l.slim ? -.006 : .02; } t.eyes = []; t.bits = []; t.threads = []; t.whisk = null; }
   const lo = [9, 9, 9], hi = [-9, -9, -9]; for (const l of L) for (const [p, r] of [[l.a, l.ra], [l.b, l.rb]]) for (let i = 0; i < 3; i++) { const w = r * Math.max(1, l.s ? l.s[i] : 1) * 1.15 + .05 + puff; lo[i] = Math.min(lo[i], p[i] - w); hi[i] = Math.max(hi[i], p[i] + w); }
-  const s = size, N = lo.map((v, i) => Math.ceil((hi[i] - v) / s / 4) * 4 + 1), nx = N[0], nxy = N[0] * N[1], g = new Float32Array(nxy * N[2]).fill(1), at = (x, y, z) => x + nx * y + nxy * z;
+  const s = size * (bare ? t.grid || 1 : 1), N = lo.map((v, i) => Math.ceil((hi[i] - v) / s / 4) * 4 + 1), nx = N[0], nxy = N[0] * N[1], g = new Float32Array(nxy * N[2]).fill(1), at = (x, y, z) => x + nx * y + nxy * z;
   // the grid is only worked out near the skin: a block of cells whose middle is far from it is skipped
   const far = s * 4 * .87 + .03 + puff;
   for (let z = 0; z < N[2]; z += 4) for (let y = 0; y < N[1]; y += 4) for (let x = 0; x < N[0]; x += 4) {
@@ -261,7 +279,15 @@ export function toy(id, { size = CELL, puff = 0, bare = false, pile = 1 } = {}) 
   // hair that hangs over the face (over) does not carry the eyes: they sit on the face behind it
   const face = L.some(l => l.over) ? melt(L.filter(l => !l.over)) : f;
   for (const y of t.eyes) { const m = front(y.x, y.y, face), n = normal(m, face), C = rgb(y.col), D = rgb('#1B1318'), W = rgb('#2A1C22'), ax = [n[0] * .55, n[1] * .4, 1].map((v, i, a) => v / hyp(...a)), q = add(m, n.map(v => -v * y.r * .28));
-    ball(add(q, ax.map(v => -v * y.r * .3)), y.r * 1.2, [1, 1, .8], () => W, ax); ball(q, y.r, [1, 1, .95], (v, a) => { const k = v[0] * a[0] + v[1] * a[1] + v[2] * a[2], u = smooth(Math.cos(y.pupil * 1.15 + .12), Math.cos(y.pupil * 1.15 - .12), k); return C.map((h, i) => h * (.75 + .5 * clamp(.5 - v[1])) * (1 - u) + D[i] * u); }, ax, 18, 14); }
+    const iris = (v, a) => { const k = v[0] * a[0] + v[1] * a[1] + v[2] * a[2], u = smooth(Math.cos(y.pupil * 1.15 + .12), Math.cos(y.pupil * 1.15 - .12), k); return C.map((h, i) => h * (.75 + .5 * clamp(.5 - v[1])) * (1 - u) + D[i] * u); };
+    // an almond: a dark lid longer than it is high, rising outwards (almond: by how much), and the eye in it, both lying flat on the face
+    if (y.almond) {
+      const from = out.p.length, u0 = [n[2], 0, -n[0]], l = hyp(...u0), u = u0.map(v => v / l), v = [n[1] * u[2], n[2] * u[0] - n[0] * u[2], -n[1] * u[0]], c = Math.cos(y.almond), e = Math.sin(y.almond), look = [-Math.sin(t.yaw) * .6, 0, Math.cos(t.yaw)], g = [u, v, n].map((w, i) => (w[0] * look[0] + w[2] * look[2]) * (i === 1 ? .3 : 1)), gl = hyp(...g);
+      ball([0, 0, y.r * .1], y.r * 1.2, [1.36, .86, .4], () => W, ax); ball([0, 0, y.r * .22], y.r, [1, .86, .6], iris, g.map(w => w / gl), 18, 14);
+      for (let i = from; i < out.p.length; i++) { const put = (w, o) => { const a = w[0] * c - w[1] * e, b = w[0] * e + w[1] * c; return o.map((h, j) => h + u[j] * a + v[j] * b + n[j] * w[2]); }; out.p[i] = put(out.p[i], m); out.n[i] = put(out.n[i], [0, 0, 0]); }
+      continue;
+    }
+    ball(add(q, ax.map(v => -v * y.r * .3)), y.r * 1.2, [1, 1, .8], () => W, ax); ball(q, y.r, [1, 1, .95], iris, ax, 18, 14); }
   for (const b of t.bits) { const m = front(b.x, b.y), n = normal(m), C = rgb(b.col); ball(add(m, n.map(v => v * b.r * (.35 - b.sink * .5))), b.r, b.s, () => C); }
   const line = (pts, r, col) => { const Q = []; for (let i = 0; i + 1 < pts.length; i++) for (let k = 0; k < 4; k++) Q.push([pts[i][0] + (pts[i + 1][0] - pts[i][0]) * k / 4, pts[i][1] + (pts[i + 1][1] - pts[i][1]) * k / 4]); Q.push(pts.at(-1)); const M = Q.map(q => { const m = front(...q); return add(m, normal(m).map(v => v * (r * .9 + .009))); }), base = out.p.length, C = rgb(col), S = 5;
     M.forEach((m, i) => { const a = M[Math.max(0, i - 1)], b = M[Math.min(M.length - 1, i + 1)], d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], l = hyp(...d) || 1, T = d.map(v => v / l), U = [T[1], -T[0], 0], ul = hyp(...U) || 1, u = U.map(v => v / ul), v = [T[1] * u[2] - T[2] * u[1], T[2] * u[0] - T[0] * u[2], T[0] * u[1] - T[1] * u[0]], end = i === 0 || i === M.length - 1 ? .35 : 1; for (let k = 0; k <= S; k++) { const g2 = k / S * 6.2832, n = u.map((h, j) => h * Math.cos(g2) + v[j] * Math.sin(g2)); hard(add(m, n.map(h => h * r * end)), n, C); } });
