@@ -44,15 +44,13 @@ export const gives = (id, n) => { const g = brings(id, n); return `<span>${ICON.
 export const story = (id, n) => `${esc(PILLAR[id].levels[n - 1].history)}${cite(HISTORY[id + ':' + n])}`;
 export const lesson = (id, n) => `${esc(PILLAR[id].levels[n - 1].learn)}${cite(PAPERS[id + ':' + n])}`;
 
-// The pages of the card beside a building that stands in the town.
+// The card beside a building that stands in the town. Its story is longer and opens on a sheet of its own (building-story.js).
 export function buildingCard(id, n) {
   const p = PILLAR[id], l = p.levels[n - 1];
   return {
     over: `${p.measure.name} · ${n} of ${MAX_LEVEL}`, name: l.building,
     pages: [
       ['', `<p class="sp-stage">${esc(l.stage)}</p><p class="sp-gives">${gives(id, n)}</p><p class="sp-when">${boughtLine(id, n)}</p>`],
-      ['Its story', `<p class="sp-after">${after(l)}</p><p>${story(id, n)}</p>`],
-      ['Worth knowing', `<p>${lesson(id, n)}</p>`],
     ],
     book: `${id}:${n}`,
   };

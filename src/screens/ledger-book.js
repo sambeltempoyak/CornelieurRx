@@ -3,7 +3,7 @@
 //
 // Every part begins with its seal. It is engraved the way banknotes are, a rosette of crossing waves, a different one for
 // each part, and it gains a ring with every building. Under it stands how far the work has come, what it gives back, and
-// one line for each building: when it was bought, what it is, how far it brought her. A line unfolds to the whole story.
+// one line for each building: when it was bought, what it is, how far it brought her. A line unfolds to its picture, and from there to its story.
 //
 // The book is light: a closed line is a few words. The picture and the story are made when a line is unfolded and
 // thrown away when it closes, and only one line is open at a time.
@@ -12,7 +12,8 @@ import { PILLARS, PILLAR, MAX_LEVEL, TOTAL_LEVELS } from '../content/pillars.js'
 import { EARNS } from '../content/earns.js';
 import { levelCost, stagesBuilt } from '../sim/campus.js';
 import { gbp, folk, bringsAll, newToHer, investPrice } from '../sim/economy.js';
-import { SYMBOL, picOf, boughtAt, boughtLine, cite, after, gives, story, lesson } from '../ui/building-words.js';
+import { SYMBOL, picOf, boughtAt, boughtLine, cite, after, gives } from '../ui/building-words.js';
+import { openStory } from '../ui/building-story.js';
 import { $, esc, reducedMotion } from '../ui/dom.js';
 import { ICON } from '../ui/icons.js';
 import { seal, cover } from '../ui/ledger-art.js';
@@ -47,8 +48,7 @@ function unfolded(id, n) {
   const l = PILLAR[id].levels[n - 1];
   return `<div class="lg-open"><div><figure><img alt="" src="${picOf(id, n)}"><figcaption>No. ${n}</figcaption></figure>
     <p class="lg-after">${after(l)}</p><p class="lg-when">${boughtLine(id, n)}. Its price was ${gbp(investPrice(id, n - 1))}.</p><p class="lg-gives">${gives(id, n)}</p>
-    <p class="lg-story">${story(id, n)}</p><p class="lg-learn">${lesson(id, n)}</p>
-    <button class="lg-map" data-map="${id}:${n}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5.200 7 13 7 13s7-7.800 7-13a7 7 0 0 0-7-7z" fill="currentColor"/><circle cx="12" cy="9" r="2.600" fill="#FFF3E6"/></svg>See it in the town</button></div></div>`;
+    <button class="lg-read" data-story="${id}:${n}">Read its story</button><button class="lg-map" data-map="${id}:${n}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5.200 7 13 7 13s7-7.800 7-13a7 7 0 0 0-7-7z" fill="currentColor"/><circle cx="12" cy="9" r="2.600" fill="#FFF3E6"/></svg>See it in the town</button></div></div>`;
 }
 
 const page = () => $('scr-ledger').querySelector('.lg-page');
@@ -119,6 +119,7 @@ export function initLedger(navigate) {
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.tab) turnTo(b.dataset.tab);
     else if (b.dataset.buy) buy(b.dataset.buy);
+    else if (b.dataset.story) openStory(b.dataset.story, () => { if (b.isConnected) b.focus({ preventScroll: true }); });
     else if (b.dataset.map) { const [id, n] = b.dataset.map.split(':'); nav('home', { building: [id, +n] }); }
     else if (b.classList.contains('lg-row')) toggle(b.parentElement.dataset.line);
   });

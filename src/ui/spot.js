@@ -13,7 +13,8 @@ export const spotted = () => !!now;
 
 // at: { x, y, r, h, deep } in city units: the middle of its ground, its reach to each side, its height; deep = how far up the
 // screen the lower edge of the town may rise for it (a bridge lies at that edge).
-// card: { over, name, pages: [[title, html]], book }: without a page in the ledger the card is taller, for a longer story. env: { scale, look(x), shot(x, y, w, h, px), step(on, still), ledger(entry) }
+// card: { over, name, pages: [[title, html]], book }: without a page in the ledger the card is taller, for a longer story.
+// env: { scale, look(x), shot(x, y, w, h, px), step(on, still), story(entry), ledger(entry) }
 export function openSpot(at, card, env) {
   closeSpot(true);
   const box = $('homeCity'), town = $('homeTown'), k = env.scale, W = box.clientWidth, H = box.clientHeight, calm = reducedMotion();
@@ -46,8 +47,8 @@ export function openSpot(at, card, env) {
   el.innerHTML = `<button class="spotveil" data-shut="1" aria-label="Back to the town"></button><i class="spotlight" aria-hidden="true"></i>
     <section class="spotcard${card.book ? '' : ' long'}" role="dialog" aria-label="${esc(card.name)}"><button class="sp-x" data-shut="1" aria-label="Close">×</button>
       <p class="sp-over">${esc(card.over)}</p><h2>${esc(card.name)}</h2>
-      <div class="sp-pages" tabindex="0" role="group" aria-label="${n} pages, swipe to turn">${card.pages.map(([t, html]) => `<div class="sp-page">${t ? `<b class="sp-t">${esc(t)}</b>` : ''}${html}</div>`).join('')}</div>
-      <footer>${card.book ? '<button class="sp-book" data-book="1">In the ledger</button>' : ''}${n > 1 ? `<span class="sp-dots" aria-hidden="true">${card.pages.map(() => '<b></b>').join('')}</span>` : ''}</footer></section>`;
+      <div class="sp-pages" tabindex="0" role="group" aria-label="${n > 1 ? `${n} pages, swipe to turn` : esc(card.name)}">${card.pages.map(([t, html]) => `<div class="sp-page">${t ? `<b class="sp-t">${esc(t)}</b>` : ''}${html}</div>`).join('')}</div>
+      <footer>${card.book ? '<button class="sp-read" data-read="1">Read its story</button><button class="sp-book" data-book="1">In the ledger</button>' : ''}${n > 1 ? `<span class="sp-dots" aria-hidden="true">${card.pages.map(() => '<b></b>').join('')}</span>` : ''}</footer></section>`;
   // The pages lie side by side and the finger pulls them; the phone's own scrolling does the rest.
   const pages = el.querySelector('.sp-pages'), dots = [...el.querySelectorAll('.sp-dots b')];
   const mark = () => { at1 = Math.max(0, Math.min(n - 1, Math.round(pages.scrollLeft / Math.max(1, pages.clientWidth)))); dots.forEach((b, i) => b.classList.toggle('on', i === at1)); };
@@ -64,6 +65,7 @@ export function openSpot(at, card, env) {
     if (e.target.closest('a') && performance.now() - swiped > 80) return;
     if (performance.now() - swiped < 80) { e.preventDefault(); return; }   // the end of a stroke is not a tap
     if (e.target.closest('[data-shut]')) { if (performance.now() - t0 > 350) closeSpot(); }   // the touch that opened it does not close it
+    else if (e.target.closest('[data-read]')) env.story(card.book);
     else if (e.target.closest('[data-book]')) { closeSpot(true); env.ledger(card.book); }
   };
   me.off = onBack(() => { me.off = null; closeSpot(); });

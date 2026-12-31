@@ -8,7 +8,7 @@
   .sheet { width: min(580px, 92%); max-height: min(86%, 860px); border-radius: 24px; padding: 14px 28px 26px; box-shadow: 0 30px 80px rgba(40,20,70,.45), inset 0 1px 0 #fff; }
   .sheet .grab { margin-inline: -28px; margin-top: -14px; }
   .sheet.drawersheet.reading { height: min(94%, 720px); max-height: none; padding-bottom: 18px; }
-  @media (max-height: 760px) { .reading .dr-head { padding: 14px 20px 9px; } .reading .dr-leaf { padding: 13px 24px 2px; } .reading .lf-pages { margin: 0 -24px; } .reading .lf-page { padding: 0 24px; } .reading .lf-top svg { width: 50px; height: 47px; } .reading .lf-text { margin-top: 8px; } .reading .lf-text p { font-size: 15px; line-height: 1.5; } }
+  @media (max-height: 760px) { .reading .dr-head { padding: 14px 20px 9px; } .reading .dr-leaf { padding: 13px 24px 2px; } .reading .lf-pages { margin: 0 -24px; } .reading .lf-page { padding: 0 24px; } .reading .lf-top svg { width: 50px; height: 47px; } .deed .lf-top img { width: 50px; height: 54px; } .reading .lf-text { margin-top: 8px; } .reading .lf-text p { font-size: 15px; line-height: 1.5; } }
   .toast { max-width: 520px; }
   button:not(:disabled), a, summary { cursor: pointer; }
 

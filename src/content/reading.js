@@ -15,6 +15,7 @@ import { JEWELS } from './jewels.js';
 import { CITY } from '../ui/buildings/city.js';
 import { CITY_STORIES } from './city-stories.js';
 import { PAPERS as BUILT, HISTORY } from './paper-links.js';
+import { CARDS } from './investment-cards.js';
 import { HERBS } from './herbs.js';
 import { NOTES, PAPERS, KIND, WHO_LIST } from './herb-notes.js';
 import { PAPERS as MED_PAPERS, STORIES, paperUrl } from './medicine-stories.js';
@@ -350,8 +351,8 @@ export function shelves(tools = TOOLS) {
   return [
     { id: 'medicines', name: 'The medicines', line: 'What the story of each medicine in her drawers was written from.',
       groups: CLASSES.map(c => ({ name: cap(c.plain), items: [...new Set(MEDS.filter(m => m.cls === c.id && STORIES[m.id]).flatMap(m => STORIES[m.id][0]))].map(p => ({ cite: MED_PAPERS[p][0], url: paperUrl(p) })).sort((a, b) => a.cite.localeCompare(b.cite)) })) },
-    { id: 'buildings', name: 'The buildings', line: 'The source behind each of the hundred and twenty.',
-      groups: PILLARS.map(p => ({ name: p.full, items: p.levels.flatMap(l => [BUILT[`${p.id}:${l.n}`], HISTORY[`${p.id}:${l.n}`]].filter(Boolean).map(s => ({ label: l.building, cite: s[0], url: s[1], rec: s[2] === 'record' }))) })) },
+    { id: 'buildings', name: 'The buildings', line: 'What the story of each of the hundred and twenty was written from.',
+      groups: PILLARS.map(p => ({ name: p.full, items: once(p.levels.flatMap(l => [...CARDS[`${p.id}:${l.n}`][0].filter(s => s[1]), BUILT[`${p.id}:${l.n}`], HISTORY[`${p.id}:${l.n}`]].filter(Boolean).map(s => ({ label: l.building, cite: s[0], url: s[1], rec: s[2] === 'record' })))) })) },
     { id: 'dilemmas', name: 'The dilemmas', line: 'The real case behind every letter on her desk, and more on the same questions.',
       groups: [...PILLARS.map(p => ({ name: p.full, items: once([...CASES.filter(c => c.pillar === p.id).map(c => ({ label: c.title, ...sourceOf(c) })), ...DILEMMAS[p.id].map(paper)]) })),
         { name: 'For the whole town', items: once(CASES.filter(c => !c.pillar).map(c => ({ label: c.title, ...sourceOf(c) }))) }].filter(g => g.items.length) },
