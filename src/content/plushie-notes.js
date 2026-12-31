@@ -38,7 +38,7 @@ export const NOTES = {
     ['Medicine', 'Comfort is health. The World Health Organization links loneliness to more than 871,000 deaths a year.', 'WHO', 'https://who.int/news/item/30-06-2025-social-connection-linked-to-improved-heath-and-reduced-risk-of-early-death'],
     ['London', 'In January 2018 the government here appointed the world’s first minister to lead on loneliness.', 'GOV.UK', 'https://www.gov.uk/government/publications/loneliness-annual-report-the-first-year/loneliness-annual-report-january-2020--2'],
   ],
-  'viola-snow': [
+  'viola-husky': [
     ['Medicine', 'In Germany and Australia, people with a pet go to the doctor about 15% less often than people without one.', 'Social Indicators Research', 'https://www.doi.org/10.1007%2Fs11205-005-5072-z'],
     ['Her eyes', 'The blue of a husky’s eyes comes from a doubled piece of DNA. It was found in 2018, when thousands of owners had sent in a test of their dogs.', 'PLOS Genetics', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC6171790/'],
   ],
