@@ -21,8 +21,8 @@ its story and a source (`src/content/plushies.js`).
   light bodies), `assets/plush/<name>.webp` (pictures for the jog and its card), `ui/plush-bodies.js` (weights). One toy alone:
   `node tools/plush/pictures.cjs http://localhost:8080 hamish-dossan`, and in the jog `node tools/jog/pets.mjs`, then
   `node tools/jog/walk.cjs http://localhost:8080 highlander`. Hair that hangs over a face is marked `over`, so that the eyes stay on the face behind it.
-  `almond` gives an eye a dark lid and a slant, `grid` a coarser light body (under 3,000 triangles), `slim` keeps a thin part that stands free (a tongue) thin on the light body.
-  Viola (`viola-husky`, since v1.6.2) sits as a dog does, on straight forelegs: with the round head and the soles in front that the others share she looked like a cat.
+  `almond` gives an eye a dark lid and a slant, `grid` a coarser light body (under 3,000 triangles).
+  Viola (`viola-ruff`, since v1.6.3) sits as a dog does, on straight forelegs: with the round head and the soles in front that the others share she looked like a cat.
 - **In the jog afterwards.** The live animal of an owned toy walks by often, as flat pictures: `ui/critters.js`, `assets/walk/`, made by
   `tools/jog/pets.mjs` (shapes) and `tools/jog/walk.cjs` (photographs).
 - **Speed.** `tools/plush/compare.html` runs the furry toys of v0.15.0, the light ones and flat pictures on the phone that opens it.
