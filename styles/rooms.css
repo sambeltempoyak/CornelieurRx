@@ -84,15 +84,24 @@
 @keyframes lfIn { from { transform: translateY(26px); opacity: 0; } }
 .lf-top { display: flex; align-items: center; gap: 14px; } .lf-top svg { width: 66px; height: 62px; flex: none; filter: drop-shadow(-4px 4px 3px rgba(70,30,50,.3)); }
 .dr-leaf h3 { font-size: 25px; line-height: 1.12; color: #6E2F58; overflow-wrap: anywhere; } .dr-leaf h3:focus-visible { outline: none; } .dr-leaf small { display: block; margin-top: 5px; font-size: 12.5px; line-height: 1.35; color: #75506C; } .lf-top .nw { white-space: nowrap; }
-.lf-why { margin: 14px 0 0; font: 500 17px/1.42 var(--display); color: #5C3A62; }
-.lf-text { min-height: 44vh; } .lf-text p { margin: 12px 0 0; font-size: 15.5px; line-height: 1.56; color: #45344C; text-wrap: pretty; }
+.lf-text .lf-why { margin: 6px 0 0; font: 500 17px/1.42 var(--display); color: #5C3A62; }
+/* its pages lie side by side in a paper of one height, so nothing jumps when they are turned; a long page scrolls by itself */
+.sheet.drawersheet.reading { height: min(88%, 720px); overflow: hidden; } .reading .dr-leaf { display: flex; flex-direction: column; min-height: 0; padding-bottom: max(10px, env(safe-area-inset-bottom)); } .reading .dr-leaf[hidden] { display: none; }
+.lf-text { flex: 1; min-height: 0; display: flex; flex-direction: column; margin-top: 12px; } .lf-text p { margin: 10px 0 0; font-size: 15.5px; line-height: 1.56; color: #45344C; text-wrap: pretty; }
 .lf-src { margin-top: 18px; padding-top: 12px; border-top: 1px solid rgba(110,47,88,.2); display: flex; flex-direction: column; gap: 8px; }
 .lf-src span { font: 600 12.5px/1 var(--body); color: #75506C; } .lf-src a { font-size: 12.5px; line-height: 1.42; color: #5C4166; text-decoration-color: rgba(122,84,150,.45); text-underline-offset: 2.5px; overflow-wrap: anywhere; }
-.lf-foot { margin-top: 20px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.lf-pages { flex: 1; min-height: 0; display: flex; margin: 0 -22px; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; overscroll-behavior: contain; scrollbar-width: none; outline: none; } .lf-pages::-webkit-scrollbar { display: none; }
+.lf-page { flex: 0 0 100%; box-sizing: border-box; scroll-snap-align: start; scroll-snap-stop: always; padding: 0 22px; overflow-y: auto; overscroll-behavior: auto contain; scrollbar-width: thin; scrollbar-color: rgba(110,47,88,.35) transparent; -webkit-mask: linear-gradient(0deg, transparent, #000 16px); mask: linear-gradient(0deg, transparent, #000 16px); }
+.lf-page > div { padding: 2px 0 18px; } .lf-page h4 { margin: 0; font: 650 19px/1.25 var(--display); color: #A23C6B; }
+.lf-page.care > div { margin-bottom: 18px; padding: 12px 15px 15px; border-radius: 14px; background: linear-gradient(250deg, #FFEFCB, #FBDDB4); box-shadow: inset 0 0 0 1px rgba(176,112,40,.35); } .lf-page.care h4 { color: #84480F; } .lf-page.care p { color: #4A3222; }
+.lf-nav { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-left: -7px; border-top: 1px solid rgba(110,47,88,.14); }
+.lf-dots { display: flex; } .lf-dots button { width: 22px; height: 44px; padding: 0; border: 0; background: none; display: grid; place-items: center; } .lf-dots button::before { content: ""; width: 8px; height: 8px; border-radius: 4px; background: rgba(110,47,88,.28); transition: width .2s; } .lf-dots button[aria-current]::before { width: 18px; background: linear-gradient(90deg, #C9547F, #E07F4C); }
+.lf-next { min-height: 44px; padding: 0; border: 0; background: none; font: 600 14px/1.15 var(--body); color: #6E2F58; text-align: right; } .lf-next::after { content: ""; display: inline-block; width: 7px; height: 7px; margin-left: 8px; border: solid; border-width: 2px 2px 0 0; transform: translateY(-1px) rotate(45deg); } .lf-next.first::after { display: none; }
+.lf-foot { margin-top: 2px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .lf-foot button { min-height: 44px; border: 0; background: none; color: #6E2F58; font: 600 14.5px/1 var(--body); } .lf-foot button[data-turn="0"] { flex: 1; }
 .lf-foot button:not([data-turn="0"]) { width: 44px; border-radius: 50%; background: rgba(110,47,88,.1); display: grid; place-items: center; }
 .lf-foot button:not([data-turn="0"])::before { content: ""; width: 9px; height: 9px; border: solid #6E2F58; border-width: 0 0 2.2px 2.2px; transform: translateX(2px) rotate(45deg); } .lf-foot button[data-turn="1"]::before { transform: translateX(-2px) rotate(225deg); }
-@media (prefers-reduced-motion: reduce) { .dr-leaf { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .dr-leaf { animation: none; } .lf-dots button::before { transition: none; } }
 
 .sheet.booksheet { padding: 0; background: linear-gradient(250deg, #FFF8EC, #F6E2DE); }
 .booksheet .grab { position: absolute; z-index: 2; left: 0; right: 0; top: 0; margin: 0; }

@@ -3,7 +3,7 @@
 // stand her papers (the account), her books (the reading list) and the wireless (sound and settings).
 import { S, reset } from '../core/store.js';
 import { MEDS, CLASSES } from '../content/formulary.js';
-import { esc, sheet, closeSheet } from '../ui/dom.js';
+import { esc, sheet, closeSheet, reducedMotion } from '../ui/dom.js';
 import { onBack } from '../ui/back.js';
 import { classIcon } from '../ui/icons.js';
 import { serverCard, openServer } from './server.js';
@@ -51,11 +51,42 @@ const thing = m => `<svg viewBox="0 0 64 60" aria-hidden="true">${THINGS[[...m.i
 let told = null;
 const stories = () => told || (told = import('../content/medicine-stories.js').catch(() => { told = null; return null; }));
 
+// The pages of one medicine: { title, care: is it the caution page, html }. A text from before the cards is one page without a title.
+const CAUTION = 'Precautions', paras = s => s.split('\n\n').map(p => `<p>${esc(p)}</p>`).join('');
+function leafPages(x, t, b) {
+  const src = `<div class="lf-src"><span>${t[0].length > 1 ? 'Sources' : 'Source'}</span>${t[0].map(p => `<a href="${esc(b.paperUrl(p))}" target="_blank" rel="noopener">${esc(b.PAPERS[p][0])}</a>`).join('')}</div>`;
+  const cards = t.slice(1), list = Array.isArray(cards[0]) ? cards : [['', cards.join('\n\n')]];
+  return list.map(([title, text], i) => ({ title, care: title === CAUTION, html: `${title || i ? '' : `<p class="lf-why">${esc(x.why)}</p>`}${paras(text)}${i === list.length - 1 ? src : ''}` }));
+}
+// They lie side by side and the finger pulls them, as on the cards of the town (ui/spot.js). A mouse can pull them too, the
+// arrow keys turn them, and so do the dots and the name of the page that comes next.
+function layPages(box, pages) {
+  const n = pages.length; let at = 0, g = null;
+  box.innerHTML = `<div class="lf-pages" tabindex="0" role="group" aria-label="${n} page${n > 1 ? 's, swipe to turn' : ''}">${pages.map(p => `<section class="lf-page${p.care ? ' care' : ''}"><div>${p.title ? `<h4>${esc(p.title)}</h4>` : ''}${p.html}</div></section>`).join('')}</div>
+    ${n > 1 ? `<div class="lf-nav"><span class="lf-dots">${pages.map((p, i) => `<button data-page="${i}" aria-label="Page ${i + 1} of ${n}: ${esc(p.title)}"></button>`).join('')}</span><button class="lf-next" data-page="next"></button></div>` : ''}`;
+  const strip = box.querySelector('.lf-pages'), leaves = [...strip.children], dots = [...box.querySelectorAll('.lf-dots button')], next = box.querySelector('.lf-next');
+  const mark = () => {
+    at = Math.max(0, Math.min(n - 1, Math.round(strip.scrollLeft / Math.max(1, strip.clientWidth))));
+    dots.forEach((d, i) => (i === at ? d.setAttribute('aria-current', 'true') : d.removeAttribute('aria-current')));
+    if (next) { const to = at < n - 1 ? pages[at + 1].title : 'From the start'; if (next.textContent !== to) next.textContent = to; next.classList.toggle('first', at === n - 1); }
+  };
+  const turn = i => { const to = Math.max(0, Math.min(n - 1, i)); leaves[to].scrollTop = 0; strip.scrollTo({ left: to * strip.clientWidth, behavior: reducedMotion() ? 'auto' : 'smooth' }); };
+  mark(); strip.addEventListener('scroll', mark, { passive: true });
+  strip.onpointerdown = e => { g = e.pointerType === 'mouse' && !e.target.closest('a') ? [e.clientX, e.clientY] : null; };
+  strip.onpointerup = e => { if (!g) return; const dx = e.clientX - g[0], far = Math.abs(dx) > 60 && Math.abs(dx) > 2 * Math.abs(e.clientY - g[1]); g = null; if (far) { getSelection().removeAllRanges(); turn(at + (dx < 0 ? 1 : -1)); } };
+  box.onclick = e => { const b = e.target.closest('[data-page]'); if (b) turn(b.dataset.page === 'next' ? (at + 1) % n : +b.dataset.page); };
+  return e => {
+    const by = { ArrowRight: 1, ArrowLeft: -1 }[e.key], down = { ArrowDown: 60, ArrowUp: -60 }[e.key];
+    if (e.altKey || e.ctrlKey || e.metaKey || !(by || down)) return;
+    e.preventDefault(); if (by) turn(at + by); else leaves[at].scrollBy(0, down);
+  };
+}
+
 // A drawer seen from above. A tap takes a medicine out: its paper lies over the compartments, with its story and, under
 // it, what the story was read in. The arrows go through the ones she has; back (hers or the phone's) puts it away again.
 function openDrawer(id) {
   const c = CLASSES.find(x => x.id === id), m = inClass(id), got = m.filter(met);
-  let off = null, at = -1;
+  let off = null, at = -1, keys = null;
   const el = sheet(`<div class="dr" style="--c:${c.col}"><div class="dr-head"><i>${classIcon(c)}</i><h2>${esc(c.full || c.name)}</h2><em>${got.length}/${m.length}</em></div>
     <div class="dr-in">${m.map(x => (met(x) ? `<button data-med="${x.id}">${thing(x)}<span>${esc(x.name)}</span></button>` : '<i></i>')).join('')}</div>
     <p class="dr-tip">${got.length ? 'Each has a story. Tap one to read it.' : 'A medicine lies here once she has dispensed it at the counter.'}</p>
@@ -63,19 +94,21 @@ function openDrawer(id) {
   el.classList.add('drawersheet');
   if (got.length) stories();
   const box = el.querySelector('.dr'), leaf = el.querySelector('.dr-leaf');
-  const away = () => { if (off) off(); off = null; box.classList.remove('read'); leaf.hidden = true; el.scrollTop = 0; const b = el.querySelector(`[data-med="${got[at] && got[at].id}"]`); if (b) { b.focus({ preventScroll: true }); b.scrollIntoView({ block: 'nearest' }); } };
+  const away = () => { if (off) off(); off = null; box.classList.remove('read'); el.classList.remove('reading'); keys = null; leaf.hidden = true; el.scrollTop = 0; const b = el.querySelector(`[data-med="${got[at] && got[at].id}"]`); if (b) { b.focus({ preventScroll: true }); b.scrollIntoView({ block: 'nearest' }); } };
   const take = async i => {
     at = (i + got.length) % got.length; const x = got[at];
     leaf.innerHTML = `<div class="lf-top">${thing(x)}<div><h3 tabindex="-1">${esc(x.name)}</h3><small>For ${esc(x.use)} · <span class="nw">ATC ${esc(x.atc || c.id)}</span></small></div></div>
-      <p class="lf-why">${esc(x.why)}</p><div class="lf-text" aria-live="polite"></div>
+      <div class="lf-text" aria-live="polite"></div>
       <div class="lf-foot">${got.length > 1 ? '<button data-turn="-1" aria-label="The medicine before"></button>' : ''}<button data-turn="0">Back to the drawer</button>${got.length > 1 ? '<button data-turn="1" aria-label="The next medicine"></button>' : ''}</div>`;
-    leaf.hidden = false; box.classList.add('read'); el.scrollTop = 0; leaf.querySelector('h3').focus({ preventScroll: true });
+    keys = null; leaf.hidden = false; box.classList.add('read'); el.classList.add('reading'); el.scrollTop = 0; leaf.querySelector('h3').focus({ preventScroll: true });
     if (!off) off = onBack(() => { off = null; away(); });
     const b = await stories(), t = b && b.STORIES[x.id];
     if (got[at] !== x || leaf.hidden) return;
-    leaf.querySelector('.lf-text').innerHTML = t ? `${t.slice(1).map(p => `<p>${esc(p)}</p>`).join('')}<div class="lf-src"><span>${t[0].length > 1 ? 'Sources' : 'Source'}</span>${t[0].map(p => `<a href="${esc(b.paperUrl(p))}" target="_blank" rel="noopener">${esc(b.PAPERS[p][0])}</a>`).join('')}</div>`
-      : '<p>Its story could not be fetched just now. It will be here when there is a signal.</p>';
+    const text = leaf.querySelector('.lf-text');
+    if (t) keys = layPages(text, leafPages(x, t, b));
+    else text.innerHTML = `<p class="lf-why">${esc(x.why)}</p><p>Its story could not be fetched just now. It will be here when there is a signal.</p>`;
   };
+  leaf.addEventListener('keydown', e => { if (keys) keys(e); });
   el.addEventListener('click', e => {
     const b = e.target.closest('[data-med]'); if (b) { take(got.findIndex(x => x.id === b.dataset.med)); return; }
     const t = e.target.closest('[data-turn]'); if (t) { if (+t.dataset.turn) take(at + +t.dataset.turn); else away(); }
