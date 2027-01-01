@@ -212,8 +212,8 @@ function openBuilding(id, n, afloat) {
   const ix = S.lots.indexOf(`${id}:${n}`), sh = CITY.ship, q = ix >= 0 && !afloat ? CITY.plots[ix] : sh.pillar === id && sh.level === n && hasShip() ? sh : null;
   if (q) spot(q === sh ? { x: q.x, y: q.y + 6, r: 62, h: 84 } : { x: q.x, y: q.y + 26, r: 76, h: 124 }, buildingCard(id, n));
 }
-// London's own blocks: a landmark, a royal park or a Victorian street that opens as she builds. Its card has three small
-// pages (content/city-stories.js): the place, what it has to do with medicines, and the money in it, each with its source.
+// London's own blocks: a landmark, a royal park or a Victorian street that opens as she builds. Its card has three
+// pages (content/city-stories.js): the story of the place, one story that ties it to medicines, and whether it is worth a visit.
 const KIND = { landmark: 'London landmark', park: 'Royal park', street: 'Victorian street' };
 let told = null;
 const cityStories = () => told ||= import('../content/city-stories.js').then(m => m.CITY_STORIES).catch(() => { told = null; return {}; });
@@ -221,7 +221,7 @@ async function openFixed(f) {
   const pages = (await cityStories())[f.id] || [['', f.note || '']];
   if (!$('scr-home').classList.contains('on')) return;
   spot({ x: f.x, y: f.y + (f.bridge ? 0 : 40), r: 136, h: f.kind === 'park' ? 130 : 170, deep: f.bridge && 0.4 }, { over: KIND[f.kind] || 'London', name: f.name,
-    pages: pages.map(([title, text, ...from], i) => [title, `<p>${esc(text)}</p><p class="sp-src">${sources(from)}</p>${i ? '' : `<p class="sp-when">It joined the Quarter when ${f.at} of her buildings stood.</p>`}`]) });
+    pages: pages.map(([title, text, ...from], i) => [title, `<p>${esc(text)}</p>${from.length ? `<p class="sp-src">${sources(from)}</p>` : ''}${i ? '' : `<p class="sp-when">It joined the Quarter when ${f.at} of her buildings stood.</p>`}`]) });
 }
 // From the ledger to the town: the street stands at the building already, and she walks up to it once the page is there.
 function comeTo(id, n) {
