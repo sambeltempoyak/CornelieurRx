@@ -31,7 +31,7 @@ import { every, wireRest } from './ui/rest.js';
 import { watch } from './ui/watch.js';
 import { initDevice } from './ui/device.js';
 
-const VERSION = 'v1.8.0';
+const VERSION = 'v1.8.1';
 document.documentElement.dataset.ver = VERSION;
 let current = 'home', shiftsSeen = 0, offAway = null;
 const screens = {};

@@ -10,6 +10,7 @@
 import { S, on, upgrade } from '../core/store.js';
 import { PILLARS, PILLAR, MAX_LEVEL, TOTAL_LEVELS } from '../content/pillars.js';
 import { EARNS } from '../content/earns.js';
+import { NOTES } from '../content/investment-notes.js';
 import { levelCost, stagesBuilt } from '../sim/campus.js';
 import { gbp, folk, bringsAll, newToHer, investPrice } from '../sim/economy.js';
 import { SYMBOL, picOf, boughtAt, boughtLine, cite, after, gives } from '../ui/building-words.js';
@@ -26,10 +27,12 @@ const counted = t => { const m = /^([\d.,]*\d(?: (?:million|billion))?)( .+)$/.e
 const date = (id, n) => { const b = boughtAt(id, n); return b ? `<time><b>${b.day}</b>${b.time}</time>` : `<time class="none">No. ${n}</time>`; };
 
 const line = (id, n) => { const l = PILLAR[id].levels[n - 1]; return `<li class="lg-line" data-line="${id}:${n}"><button class="lg-row" aria-expanded="false">${date(id, n)}<span><b>${esc(l.building)}</b><em>${esc(l.stage)}</em></span><i class="lg-fold" aria-hidden="true"></i></button></li>`; };
+// what the building is and why it follows the one before: a few lines, and the story tells the rest
+const about = (id, n) => (NOTES[`${id}:${n}`] ? `<p class="lg-about">${esc(NOTES[`${id}:${n}`])}</p>` : '');
 function coming(id) {
   const n = lv(id) + 1, p = PILLAR[id]; if (n > MAX_LEVEL) return '<li class="lg-last">The last line is written. This part is whole.</li>';
   const l = p.levels[n - 1], cost = levelCost(id, n - 1), short = cost - S.coins, left = MAX_LEVEL - n;
-  return `<li class="lg-next"><p class="lg-pencil">Next, in pencil</p><h3>${esc(l.building)}</h3><p class="lg-after">${after(l)}</p><p>${esc(l.stage)}</p><p class="lg-gives">${gives(id, n)}</p>
+  return `<li class="lg-next"><p class="lg-pencil">Next, in pencil</p><h3>${esc(l.building)}</h3><p class="lg-after">${after(l)}</p><p>${esc(l.stage)}</p>${about(id, n)}<p class="lg-gives">${gives(id, n)}</p>
       <button class="lg-buy" data-buy="${id}" ${short > 0 ? 'disabled' : ''}><span>${n > 1 ? 'Build it' : 'Break ground'}</span><b class="num">${gbp(cost)}</b></button>
       <small>${short > 0 ? `The Foundation needs ${gbp(short)} more. Every shift brings it closer.` : S.boon && S.boon.id === id ? '10% less, thanks to a good answer in the town.' : esc(l.basis)}</small></li>
     ${left ? `<li class="lg-blank" style="--n:${Math.min(4, left)}"><span>${left === 1 ? 'one more line' : `${left} more lines`}, still blank</span></li>` : ''}`;
@@ -46,7 +49,7 @@ function part(p) {
 }
 function unfolded(id, n) {
   const l = PILLAR[id].levels[n - 1];
-  return `<div class="lg-open"><div><figure><img alt="" src="${picOf(id, n)}"><figcaption>No. ${n}</figcaption></figure>
+  return `<div class="lg-open"><div><img class="lg-pic" alt="" src="${picOf(id, n)}">${about(id, n)}
     <p class="lg-after">${after(l)}</p><p class="lg-when">${boughtLine(id, n)}. Its price was ${gbp(investPrice(id, n - 1))}.</p><p class="lg-gives">${gives(id, n)}</p>
     <button class="lg-read" data-story="${id}:${n}">Read its story</button><button class="lg-map" data-map="${id}:${n}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5.200 7 13 7 13s7-7.800 7-13a7 7 0 0 0-7-7z" fill="currentColor"/><circle cx="12" cy="9" r="2.600" fill="#FFF3E6"/></svg>See it in the town</button></div></div>`;
 }

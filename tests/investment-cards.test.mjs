@@ -45,3 +45,9 @@ test('every building names what it was written from, with a whole address where 
     for (const [cite, url] of from) assert.ok(cite.length > 7 && !/https?:|[<>]/.test(cite) && (url === undefined || URL.canParse(url) && /^https?:\/\/\S+$/.test(url)), `${key}: ${cite} ${url}`);
   }
 });
+
+test('every building has a few lines for the ledger', async () => {
+  const { NOTES } = await import('../src/content/investment-notes.js');
+  assert.deepEqual(Object.keys(NOTES).sort(), Object.keys(CARDS).sort());
+  for (const [key, text] of Object.entries(NOTES)) { const n = text.split(' ').length; assert.ok(n >= 25 && n <= 60 && !/[—–!<>\n]/.test(text), `${key}: ${n} words`); }
+});

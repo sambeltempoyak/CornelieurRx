@@ -45,12 +45,10 @@
 .lg-open { overflow: hidden; }
 .lg-open > div { padding: 4px 0 20px; display: flow-root; }
 .lg-open p { margin: 10px 0 0; font: 500 14px/1.5 var(--body); color: #574260; text-wrap: pretty; }
-/* the picture is pasted in, a little crooked, under two strips of tape */
-.lg-open figure { position: relative; margin: 8px 12px 14px 4px; padding: 8px 8px 0; background: linear-gradient(215deg, #FFE7C9, #F7BFC0 55%, #C9A9DC); transform: rotate(-1.6deg); box-shadow: -4px 5px 10px rgba(80,40,90,.24); }
-.lg-open figure img { display: block; width: 100%; height: 190px; object-fit: contain; object-position: 50% 100%; }
-.lg-open figcaption { position: absolute; right: 9px; top: 8px; font: 650 13px var(--display); color: #6B3F6E; }
-.lg-open figure::before, .lg-open figure::after { content: ""; position: absolute; width: 52px; height: 17px; top: -8px; background: rgba(255,236,190,.8); box-shadow: 0 1px 2px rgba(80,40,90,.16); }
-.lg-open figure::before { left: -16px; transform: rotate(-34deg); } .lg-open figure::after { right: -16px; transform: rotate(32deg); }
+/* the building stands small beside its few lines, with no frame */
+.lg-pic { float: right; width: 104px; height: 114px; margin: 2px 0 4px 12px; object-fit: contain; object-position: 50% 100%; shape-outside: inset(0); }
+.lg-open .lg-about, .lg-next .lg-about { font: 500 14.5px/1.5 var(--body); color: #45304F; text-wrap: pretty; }
+.lg-open .lg-after { clear: both; }
 .lg-open .lg-after, .lg-next .lg-after { font: italic 500 14px/1.35 var(--display); color: #75597C; }
 .lg-gives { display: flex; flex-wrap: wrap; gap: 4px 16px; } .lg-gives span { display: inline-flex; align-items: center; gap: 5px; font-size: 13.5px; } .lg-gives svg { width: 16px; height: 16px; color: #A85A9A; }
 .srcline { display: block; width: fit-content; padding: 6px 0 1px; font: 500 11px/1.3 var(--body); color: #75597C; text-decoration: none; } .srcline::before { content: 'Source: '; }
