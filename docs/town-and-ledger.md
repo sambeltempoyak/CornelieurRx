@@ -13,7 +13,7 @@ one spot is drawn once more, sharp. The card has pages and never needs a long sc
 
 **London's own forty (`src/content/city-stories.js`).** Fifteen landmarks, five bridges, ten parks and ten streets,
 three cards each: the story of the landmark, one fun fact that ties it to medicines, and whether it is worth a visit. What the
-three were read from stands under the last. Four streets are not real addresses and say so. The file is written by
+three were read from stands under the last. All forty are real places: four streets the game once made up now carry the names of real ones that look like their drawings (ids `street3`, `street4`, `street6`, `street9` unchanged). The file is written by
 `node tools/import_places.mjs <the text>`: never by hand. It is fetched when the first of these cards is opened. The card is
 taller than a building's (`.spotcard.long`); a card has 50 to 90 words and may scroll a little (`tests/city-stories.test.mjs`). The town may
 rise further for a bridge (`deep` in `openSpot`), or the card would lie over it. Every source also stands on the reading list, shelf London.
