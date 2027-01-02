@@ -4,8 +4,6 @@ import assert from 'node:assert/strict';
 import { CITY } from '../src/ui/buildings/city.js';
 import { CITY_STORIES } from '../src/content/city-stories.js';
 
-// Streets that are not real addresses: their first card says so.
-const OURS = ['street3', 'street4', 'street6', 'street9'];
 const TITLES = ['Story of the landmark', 'Fun fact', 'Worth a visit?'];
 
 test('every landmark, bridge, park and street of the town has its story, and no story is left over', () => {
@@ -20,7 +18,8 @@ test('a story has three cards: the place, one story about medicines, and whether
       assert.ok(words >= 40 && words <= 95 && text.length < 560, `${id} card ${i + 1}: ${words} words, ${text.length} letters`);
       assert.ok(!/[—–!<>]|\bTODO\b|'/.test(text), `${id} card ${i + 1}: ${text}`);
     });
-    if (OURS.includes(id)) assert.match(pages[0][1], /not a real address/, id);
+    // Every place is a real one since v1.9.1: four streets the game had made up took the names of real places.
+    assert.ok(!/not a real address/.test(pages.map(p => p[1]).join(' ')), id);
   }
 });
 
